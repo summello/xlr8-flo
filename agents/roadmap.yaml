@@ -2898,7 +2898,7 @@ epics:
           - RPT-006
         dep:
           - E07-S06
-        st: todo
+        st: in_progress
       - id: E15-S02
         t: Read models and materialized summaries with as-of time and refresh status
         k: engine
