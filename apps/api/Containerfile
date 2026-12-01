@@ -27,12 +27,16 @@ ENV PATH=/opt/venv/bin:${PATH} \
 # (CVE-2026-8643 is CVSS 8.0). Removing it also removes a package manager from the runtime image.
 RUN /usr/local/bin/python -m pip uninstall --yes pip setuptools wheel
 
-# Debian published fixes for these two after the base image was last rebuilt; Trivy fails the
+# Debian published fixes for these after the base image was last rebuilt; Trivy fails the
 # deploy on their HIGH findings. Pinned so the layer is reproducible; drop this once a base
 # digest ships them (the scan in CI will say so by passing without it).
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends --only-upgrade \
         perl-base=5.36.0-7+deb12u4 libpcre2-8-0=10.42-1+deb12u2 \
+        libpam0g=1.5.2-6+deb12u3 libpam-modules=1.5.2-6+deb12u3 \
+        libpam-modules-bin=1.5.2-6+deb12u3 libpam-runtime=1.5.2-6+deb12u3 \
+        apt=2.6.2 libapt-pkg6.0=2.6.2 libzstd1=1.5.4+dfsg2-5+deb12u1 \
+        libssl3=3.0.22-1~deb12u2 openssl=3.0.22-1~deb12u2 zlib1g=1:1.2.13.dfsg-1+deb12u1 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --gid 1001 flo \
