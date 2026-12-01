@@ -3033,7 +3033,7 @@ epics:
           - CUS-010
         dep:
           - E05-S03
-        st: todo
+        st: in_progress
       - id: E16-S02
         t: JSONB values with GIN index; generated column plus btree for searchable
           fields
