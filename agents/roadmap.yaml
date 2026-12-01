@@ -2993,6 +2993,17 @@ epics:
           - E15-S08
           - E03-S06
         st: todo
+      - id: E15-S10
+        t: Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026)
+        k: crud
+        s: S
+        tags:
+          - money
+        reqs:
+          - RPT-006
+        dep:
+          - E15-S01
+        st: todo
 
   - id: E16
     name: Custom fields & rules
