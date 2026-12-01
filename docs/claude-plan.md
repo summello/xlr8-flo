@@ -704,7 +704,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E16-S09** Tag component and grid density: pill outline plus dot, max 3 inline plus overflow, keyboard reachable | E16 | ui | M | TAG-010, TAG-015, A11Y-002 | E16-S08 |
 | ⬜ | **E16-S10** Reportable groups become group-by axis, filter facet and export column automatically | E16 | engine | L | TAG-007, TAG-016, RPT-008, IMP-010 | E16-S07, E15-S07 |
 | ⬜ | **E17-S01** Global search over authorized records: identifiers, names, vendor, project, documents | E17 | api | L | XFN-001, SEC-008, SEC-010 | E15-S03 |
-| ⬜ | **E17-S02** Notification engine: in-app and email channels, per-event preferences | E17 | engine | L | XFN-005, XFN-006, AUTH-001 | ~~E03-S06~~ |
+| 🔨 | **E17-S02** Notification engine: in-app and email channels, per-event preferences | E17 | engine | L | XFN-005, XFN-006, AUTH-001 | ~~E03-S06~~ |
 | ⬜ | **E17-S03** Digest batching so notifications never starve transactional email | E17 | engine | M | EML-004, OPS-004 | E17-S02 |
 | ⬜ | **E17-S04** Safe notification content: authorized deep links, no sensitive data in subjects or previews | E17 | security | M | XFN-007, COL-009, AUD-006 | E17-S02 |
 | ⬜ | **E17-S05** Mentions and subscriptions without exposing unauthorized records | E17 | engine | M | COL-009 | E17-S04 |
