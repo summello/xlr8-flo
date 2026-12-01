@@ -2870,6 +2870,17 @@ epics:
           - E14-S04
           - E07-S05
         st: todo
+      - id: E14-S08
+        t: A BU grant covers its OUs (authorization roll-down; placeholder, operator decision raised 2 Dec 2026)
+        k: security
+        s: M
+        tags:
+          - auth
+          - security
+        reqs:
+          - AUTH-001
+        dep: []
+        st: todo
 
   - id: E15
     name: Reporting
