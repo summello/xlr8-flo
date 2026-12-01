@@ -3264,6 +3264,17 @@ epics:
         dep:
           - E17-S07
         st: todo
+      - id: E17-S09
+        t: Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026)
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-008
+        dep:
+          - E17-S07
+        st: todo
 
   # ──────────────────── M5 — Customer-ready ────────────────────
 
