@@ -2734,8 +2734,9 @@ def cmd_facts(argv):
         "project": ROOT.name, "max_in_flight": pol["max_stories_in_flight"],
         "max_rounds": pol.get("max_review_rounds", 3),
         "in_flight": sum(1 for _, s in stories(rm) if s["st"] in ACTIVE),
-        "line_stopped": F.line_stopped(rm["milestones"], {n[:-7] for n in names if n.endswith(".ci-red")},
-                                       git("rev-parse", "--abbrev-ref", "HEAD")),
+        # git is asked only when a marker exists: most ticks have none, and the gate tests stub git out
+        "line_stopped": F.line_stopped(rm["milestones"], red_ms, git("rev-parse", "--abbrev-ref", "HEAD"))
+                        if (red_ms := {n[:-7] for n in names if n.endswith(".ci-red")}) else [],
         "line_stopped_jobs": {m["id"]: {"sha": (_read(sc / f"{m['id']}.ci-red") or "").split("\n", 1)[0],
                                         "jobs": F.red_jobs(_read(sc / f"{m['id']}.ci-red"))}
                               for m in rm["milestones"] if (sc / f"{m['id']}.ci-red").exists()},
