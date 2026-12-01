@@ -96,6 +96,13 @@ def ci_red(marker: str | None, submitted_sha: str | None) -> bool:
     return bool(marker and submitted_sha and submitted_sha in marker.split("\n", 1)[0])
 
 
+def line_stopped(milestones: list[dict], red: set[str], head: str) -> list[str]:
+    """Milestones whose red CI stops this runner's line: only the one whose branch the runner has
+    checked out (AGENTS.md 2.4, red on the milestone branch stops merges into it). A red `main`
+    (MT, or a failed production deploy after a milestone PR) stopped every M4 start on 2 Dec."""
+    return [m["id"] for m in milestones if m["id"] in red and m["branch"] == head]
+
+
 def open_blockers(reviews: list[dict]) -> list[dict]:
     """Blocker findings still open: every blocker except those Opus dismissed in arbitration
     (`"arbitration": "dismissed"`, AGENTS.md §2.3; the scorecard counts them against the reviewer)."""
