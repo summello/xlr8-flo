@@ -37,6 +37,7 @@ RUN apt-get update \
         libpam-modules-bin=1.5.2-6+deb12u3 libpam-runtime=1.5.2-6+deb12u3 \
         apt=2.6.2 libapt-pkg6.0=2.6.2 libzstd1=1.5.4+dfsg2-5+deb12u1 \
         libssl3=3.0.22-1~deb12u2 openssl=3.0.22-1~deb12u2 zlib1g=1:1.2.13.dfsg-1+deb12u1 \
+        tzdata=2026f-0+deb12u1 ca-certificates=20250419~deb12u2 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --gid 1001 flo \
