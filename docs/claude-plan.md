@@ -695,7 +695,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | 🔨 | **E15-S10** Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026) | E15 | crud | S | RPT-006 | ~~E15-S01~~ |
 | ✅ | **E15-S11** PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026) | E15 | engine | M | RPT-006 | ~~E15-S01~~ |
 | ✅ | **E16-S01** Field definitions: types, scope, effective dates, order, permissions, retirement | E16 | engine | L | CUS-001, CUS-002, CUS-003, CUS-010 | ~~E05-S03~~ |
-| ⬜ | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |
+| 🔨 | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |
 | ⬜ | **E16-S03** Field-level authorization, export and log exclusion for sensitive fields | E16 | security | M | CUS-008, AUD-006, IMP-010 | E16-S02, ~~E02-S05~~ |
 | ⬜ | **E16-S04** Propagation of project custom fields into downstream transactions | E16 | engine | M | CUS-004 | E16-S02 |
 | ⬜ | **E16-S05** Rule engine: deterministic, versioned, auditable, cycle-protected | E16 | engine | L | CUS-005, CUS-006, CUS-007 | E16-S04 |
