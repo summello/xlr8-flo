@@ -534,4 +534,17 @@ describe("design token contract", () => {
       }
     }
   });
+
+  it("meets contrast for the help bubble text and the help trigger glyph in both themes (E17-S07)", () => {
+    // .help-bubble-body paints --fg on .material-surface (--surface); .help-tip paints --fg-muted on canvas, surface or sunken
+    for (const theme of ["light", "dark"] as const) {
+      const values = actualThemeValues(theme);
+      const text = contrast(resolve(values, "--fg"), resolve(values, "--surface"));
+      expect(text, `${theme}: help bubble text is ${text.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      for (const ground of ["--canvas", "--surface", "--sunken"]) {
+        const glyph = contrast(resolve(values, "--fg-muted"), resolve(values, ground));
+        expect(glyph, `${theme}: help trigger on ${ground} is ${glyph.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
 });
