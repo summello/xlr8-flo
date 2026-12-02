@@ -1,0 +1,106 @@
+"""Wire and read shapes for custom field definitions."""
+
+from datetime import date, datetime
+from typing import Annotated, Final, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
+
+DOCUMENT_TYPES: Final = (
+    "project",
+    "requisition",
+    "requisition_line",
+    "vendor",
+    "rfq",
+    "purchase_order",
+    "purchase_order_line",
+)
+type DocumentType = Literal[
+    "project",
+    "requisition",
+    "requisition_line",
+    "vendor",
+    "rfq",
+    "purchase_order",
+    "purchase_order_line",
+]
+type FieldType = Literal[
+    "text",
+    "number",
+    "money",
+    "date",
+    "datetime",
+    "boolean",
+    "single_select",
+    "multi_select",
+    "reference",
+]
+type Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+type HelpText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+]
+type Order = Annotated[int, Field(ge=0, le=10000)]
+
+
+class FieldDefinitionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_type: DocumentType
+    key: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
+    field_type: FieldType
+    label: Label
+    help_text: HelpText
+    required: bool = False
+    default_value: JsonValue = None
+    validation: dict[str, JsonValue] = Field(default_factory=dict)
+    unit_id: UUID | None = None
+    effective_from: date | None = None
+    effective_to: date | None = None
+    display_order: Order = 0
+    read_permission: str | None = None
+    edit_permission: str | None = None
+    searchable: bool = False
+    reportable: bool = False
+
+
+class FieldDefinitionPatch(BaseModel):
+    """`key`, `document_type` and `field_type` are absent on purpose: extra=forbid answers 422."""
+
+    model_config = ConfigDict(extra="forbid")
+    label: Label = None  # type: ignore[assignment]
+    help_text: HelpText = None  # type: ignore[assignment]
+    required: bool = None  # type: ignore[assignment]
+    default_value: JsonValue = None
+    validation: dict[str, JsonValue] = None  # type: ignore[assignment]
+    unit_id: UUID | None = None
+    effective_from: date = None  # type: ignore[assignment]
+    effective_to: date | None = None
+    display_order: Order = None  # type: ignore[assignment]
+    read_permission: str | None = None
+    edit_permission: str | None = None
+    searchable: bool = None  # type: ignore[assignment]
+    reportable: bool = None  # type: ignore[assignment]
+
+
+class FieldDefinitionRead(BaseModel):
+    id: UUID
+    document_type: str
+    key: str
+    field_type: str
+    label: str
+    help_text: str
+    required: bool
+    default_value: JsonValue
+    validation: dict[str, JsonValue]
+    unit_id: UUID | None
+    effective_from: date
+    effective_to: date | None
+    display_order: int
+    read_permission: str | None
+    edit_permission: str | None
+    searchable: bool
+    reportable: bool
+    created_at: datetime
+    created_by: UUID
+    retired_at: datetime | None
+    retired_by: UUID | None
+    version: int

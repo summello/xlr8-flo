@@ -9489,6 +9489,63 @@
         },
         "gate_s": 3057
       }
+    },
+    {
+      "story": "E16-S01",
+      "kind": "engine",
+      "size": "L",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 2,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "c81f4aa6-98a2-4202-bd1c-9a4b1c34813b",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23642-0902-7fc0-96da-ac212e7dd18d",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Adds the customfields module, migration 0091 (RLS, no-delete trigger) and five /api/v1/custom-fields routes: typed, scoped, effective-dated, versioned definitions that can be retired but never deleted. Values, enforcement of field permissions and the admin screen are left to later stories.",
+      "title": "Field definitions: types, scope, effective dates, order, permissions, retirement",
+      "durations": {
+        "wall_s": 47637,
+        "author_s": 2425,
+        "review_s": {
+          "codex-a": 198
+        },
+        "gate_s": 873
+      }
     }
   ]
 }

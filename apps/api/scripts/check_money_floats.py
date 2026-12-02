@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 MONEY_FILES = ("org/fx.py",)
-MONEY_MODULES = ("budget", "purchasing", "sourcing", "requisitions", "reporting")
+MONEY_MODULES = ("budget", "purchasing", "sourcing", "requisitions", "customfields", "reporting")
 
 
 def annotation_contains_float(annotation: ast.expr) -> bool:

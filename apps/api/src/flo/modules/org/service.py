@@ -90,6 +90,7 @@ __all__ = [
     "codes_read",
     "create_organization",
     "known_key",
+    "known_kind",
     "list_currencies",
     "period_for",
     "range_for",
@@ -97,6 +98,7 @@ __all__ = [
     "unit_by_code",
     "unit_chain",
     "valid_value",
+    "validate_currency",
     "validate_master_dates",
 ]
 

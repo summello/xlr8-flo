@@ -2810,7 +2810,7 @@ epics:
           - ARCH-003
         dep:
           - E14-S01
-        st: in_progress
+        st: review
       - id: E14-S03
         t: FIFO physical assignment with audited exception override
         k: engine
@@ -3044,7 +3044,7 @@ epics:
           - CUS-010
         dep:
           - E05-S03
-        st: review
+        st: done
       - id: E16-S02
         t: JSONB values with GIN index; generated column plus btree for searchable
           fields

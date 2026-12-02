@@ -13,6 +13,7 @@ from flo.api.assets import router as assets_router
 from flo.api.auth import router as auth_router
 from flo.api.budget import router as budget_router
 from flo.api.collaboration import router as collaboration_router
+from flo.api.customfields import router as customfields_router
 from flo.api.fiscal import router as fiscal_router
 from flo.api.imports import router as imports_router
 from flo.api.invitations import router as invitations_router
@@ -83,6 +84,9 @@ CROUTES = "vendors/test_changes.py::test_vendor_change_routes_conceal_foreign_te
 LISTDOCS = (
     "vendors/test_list_documents.py::"
     "test_counts_and_documents_filter_routes_conceal_foreign_tenants"
+)
+CUSTOM_FIELD_ROUTES = (
+    "customfields/test_definitions.py::test_custom_field_routes_conceal_foreign_tenants"
 )
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 COVERED = {
@@ -793,6 +797,16 @@ COVERED = {
         "PATCH",
         "/api/v1/projects/{id}/milestones/{mid}",
     ): "projects/test_schedule.py::test_schedule_foreign_tenant_routes",
+    **{
+        (method, path): CUSTOM_FIELD_ROUTES
+        for method, path in (
+            ("GET", "/api/v1/custom-fields"),
+            ("POST", "/api/v1/custom-fields"),
+            ("GET", "/api/v1/custom-fields/{id}"),
+            ("PATCH", "/api/v1/custom-fields/{id}"),
+            ("POST", "/api/v1/custom-fields/{id}/retire"),
+        )
+    },
 }
 
 
@@ -839,6 +853,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 purchasing_router,
                 suppressions_router,
                 collaboration_router,
+                customfields_router,
                 notifications_router,
                 assets_router,
             ),
@@ -872,6 +887,7 @@ def test_gate_fails_on_an_uncovered_route_and_on_a_dangling_reference() -> None:
             purchasing_router,
             suppressions_router,
             collaboration_router,
+            customfields_router,
             assets_router,
         )
         | widget

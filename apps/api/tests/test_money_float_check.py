@@ -76,3 +76,17 @@ def test_fx_file_is_default_scope_and_float_plant_fails(tmp_path: Path) -> None:
     source = next(path for path in checker.default_money_modules() if path.name == "fx.py")
     target.write_text(source.read_text() + "\namount = float(1)\n")
     assert checker.main([str(target)]) == 1
+
+
+def test_customfields_is_a_money_module_and_float_plant_fails(tmp_path: Path) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("money_checker", CHECKER)
+    assert spec is not None and spec.loader is not None
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    assert any(path.name == "customfields" for path in checker.default_money_modules())
+    target = tmp_path / "customfields" / "validation.py"
+    target.parent.mkdir()
+    target.write_text("x: float = 0\n")
+    assert checker.main([str(target)]) == 1

@@ -27,6 +27,7 @@ from flo.api.authz_factory import production_authorization_resolver
 from flo.api.budget import router as budget_router
 from flo.api.catalogue import router as catalogue_router
 from flo.api.collaboration import router as collaboration_router
+from flo.api.customfields import router as customfields_router
 from flo.api.document_types import register_document_types
 from flo.api.fiscal import router as fiscal_router
 from flo.api.fx import router as fx_router
@@ -116,6 +117,7 @@ app.include_router(auth_router)
 app.include_router(admin_users_router)
 app.include_router(org_router)
 app.include_router(master_router)
+app.include_router(customfields_router)
 app.include_router(fiscal_router)
 app.include_router(fx_router)
 app.include_router(projects_router)

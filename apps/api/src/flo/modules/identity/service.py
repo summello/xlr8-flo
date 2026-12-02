@@ -22,6 +22,7 @@ from flo.modules.identity.models import (
     BASELINE_ROLE_PERMISSIONS,
     BASELINE_ROLES,
     MFA_REQUIRED_ROLE_CODES,
+    PERMISSION_CODES,
     PermissionCode,
     Role,
     RoleCode,
@@ -678,6 +679,10 @@ class IdentityAuthorizationService:
                 after_fields=("email", "status"),
             )
             return True
+
+
+def is_permission_code(code: str) -> bool:
+    return code in PERMISSION_CODES
 
 
 def register_business_unit_scope(

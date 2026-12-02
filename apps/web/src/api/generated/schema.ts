@@ -920,6 +920,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Definitions */
+        get: operations["list_definitions_api_v1_custom_fields_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_custom_fields_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/custom-fields/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One */
+        get: operations["get_one_api_v1_custom_fields__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch */
+        patch: operations["patch_api_v1_custom_fields__id__patch"];
+        trace?: never;
+    };
+    "/api/v1/custom-fields/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retire */
+        post: operations["retire_api_v1_custom_fields__id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{document_type}/{document_id}/attachments": {
         parameters: {
             query?: never;
@@ -5976,6 +6029,8 @@ export interface components {
             issue_date?: string | null;
         };
         /** @enum {string} */
+        DocumentType: "project" | "requisition" | "requisition_line" | "vendor" | "rfq" | "purchase_order" | "purchase_order_line";
+        /** @enum {string} */
         DomainResult: "pass" | "fail" | "unknown";
         /** DriftPage */
         DriftPage: {
@@ -6348,6 +6403,142 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** FieldDefinitionCreate */
+        FieldDefinitionCreate: {
+            default_value?: components["schemas"]["JsonValue"];
+            /** @default 0 */
+            display_order?: components["schemas"]["Order"];
+            document_type: components["schemas"]["DocumentType"];
+            /** Edit Permission */
+            edit_permission?: string | null;
+            /** Effective From */
+            effective_from?: string | null;
+            /** Effective To */
+            effective_to?: string | null;
+            field_type: components["schemas"]["FieldType"];
+            help_text: components["schemas"]["HelpText"];
+            /** Key */
+            key: string;
+            label: components["schemas"]["Label"];
+            /** Read Permission */
+            read_permission?: string | null;
+            /**
+             * Reportable
+             * @default false
+             */
+            reportable?: boolean;
+            /**
+             * Required
+             * @default false
+             */
+            required?: boolean;
+            /**
+             * Searchable
+             * @default false
+             */
+            searchable?: boolean;
+            /** Unit Id */
+            unit_id?: string | null;
+            /** Validation */
+            validation?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /**
+         * FieldDefinitionPatch
+         * @description `key`, `document_type` and `field_type` are absent on purpose: extra=forbid answers 422.
+         */
+        FieldDefinitionPatch: {
+            default_value?: components["schemas"]["JsonValue"];
+            display_order?: components["schemas"]["Order"];
+            /** Edit Permission */
+            edit_permission?: string | null;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from?: string;
+            /** Effective To */
+            effective_to?: string | null;
+            help_text?: components["schemas"]["HelpText"];
+            label?: components["schemas"]["Label"];
+            /** Read Permission */
+            read_permission?: string | null;
+            /** Reportable */
+            reportable?: boolean;
+            /** Required */
+            required?: boolean;
+            /** Searchable */
+            searchable?: boolean;
+            /** Unit Id */
+            unit_id?: string | null;
+            /** Validation */
+            validation?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** FieldDefinitionRead */
+        FieldDefinitionRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            default_value: components["schemas"]["JsonValue"];
+            /** Display Order */
+            display_order: number;
+            /** Document Type */
+            document_type: string;
+            /** Edit Permission */
+            edit_permission: string | null;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Effective To */
+            effective_to: string | null;
+            /** Field Type */
+            field_type: string;
+            /** Help Text */
+            help_text: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Read Permission */
+            read_permission: string | null;
+            /** Reportable */
+            reportable: boolean;
+            /** Required */
+            required: boolean;
+            /** Retired At */
+            retired_at: string | null;
+            /** Retired By */
+            retired_by: string | null;
+            /** Searchable */
+            searchable: boolean;
+            /** Unit Id */
+            unit_id: string | null;
+            /** Validation */
+            validation: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Version */
+            version: number;
+        };
+        /** @enum {string} */
+        FieldType: "text" | "number" | "money" | "date" | "datetime" | "boolean" | "single_select" | "multi_select" | "reference";
         /** FiscalPeriod */
         FiscalPeriod: {
             /** Closed At */
@@ -6438,6 +6629,7 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        HelpText: string;
         /** ImportBatchRead */
         ImportBatchRead: {
             /** Committed At */
@@ -7078,6 +7270,7 @@ export interface components {
             /** Version */
             version: number;
         };
+        Label: string;
         /**
          * LedgerBucket
          * @enum {string}
@@ -7777,6 +7970,7 @@ export interface components {
             /** Version Number */
             version_number: number;
         };
+        Order: number;
         /** OrgAddressClose */
         OrgAddressClose: {
             /**
@@ -14028,6 +14222,226 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogueRows"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_definitions_api_v1_custom_fields_get: {
+        parameters: {
+            query?: {
+                document_type?: string | null;
+                include_retired?: boolean;
+                on?: string | null;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldDefinitionRead"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_api_v1_custom_fields_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldDefinitionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldDefinitionRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_one_api_v1_custom_fields__id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldDefinitionRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    patch_api_v1_custom_fields__id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldDefinitionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldDefinitionRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    retire_api_v1_custom_fields__id__retire_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldDefinitionRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */
