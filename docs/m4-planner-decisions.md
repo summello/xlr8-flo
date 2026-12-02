@@ -108,6 +108,9 @@ out to the vendor. At this point, we freeze the conversion."
 | T15 | E17-S03 digest template hosted in Resend; repo fixture + operator publish step | Production sends template ids to Resend |
 | T16 | E15-S02 staleness computed in one SQL statement (one snapshot) | Avoids a false "current" under concurrent posting |
 | T17 | Packet commits batched; milestone pushes only when CI is idle | Each push cancelled the running CI, keeping the line stopped |
+| T19 | E15-S11: "sent to vendor" = the `issue` command; reject/withdraw keep the submit conversion until resubmit; draft edits reuse the recorded rate; header base total = Σ rounded line base amounts; M3 POs back-filled once (issued ones at their issue-date rate, frozen) | Operator's three points mapped onto the existing lifecycle; header/line reconciliation as in `pricing.py` |
+| T20 | E17-S04's COL-009 question split into placeholder E17-S10 so §1–5 can start | Business/authorization rule kept out of the worker's path |
+| T21 | E16-S02: projection table + pg_trgm in the same database (see 1.2), no runtime DDL | Transactions, tenancy and Neon limits |
 | T18 | Pre-flights never run in parallel (shared `.scratch/preflight-wt`); queued behind any running one | Two runs corrupt the shared checkout |
 
 ## 3. Business decisions waiting for the operator (each is its own story)
@@ -116,4 +119,4 @@ out to the vendor. At this point, we freeze the conversion."
 |---|---|---|
 | E14-S08 | BU grant covers OUs — confirm after the impact in 1.3 (approval pools grow) | Go, with the pre-merge access report |
 | E17-S10 | COL-009: may a recipient who cannot read a record see its number in a notification? | (b) deliver without the number |
-| E15-S11 | Decided (1.5); no open question | — |
+| E15-S11 | Decided (1.5). Follow-up: a PO in a currency ECB does not publish cannot be drafted — add a manual-rate path? (new story when you answer) | Manual rate entered by a finance role, audited, used only when ECB has none |
