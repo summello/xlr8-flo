@@ -3025,7 +3025,7 @@ epics:
           - RPT-006
         dep:
           - E15-S01
-        st: todo
+        st: in_progress
 
   - id: E16
     name: Custom fields & rules
