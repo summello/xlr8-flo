@@ -41,23 +41,28 @@ export const GRID_FEATURES = tableFeatures({
 });
 
 export type GridFeatures = typeof GRID_FEATURES;
-export type GridColumnDef<TData extends RowData> = ColumnDef<GridFeatures, TData, unknown>;
-
 type WithMeta = { meta: GridColumnMeta };
 
-/** The only way grid columns are authored: `meta` (and so `help`) is required, so omitting either fails `tsc`. */
+/** `meta` is required: a column with no `meta` (so no `help` decision) fails `tsc`, here and in DataGrid. */
+export type GridColumnDef<TData extends RowData> = ColumnDef<GridFeatures, TData, unknown> & WithMeta;
+
+/**
+ * The only way grid columns are authored. Every column it returns carries `meta`, so `columns()` yields
+ * `GridColumnDef[]` and DataGrid never sees an optional-meta column.
+ */
 export function gridColumnHelper<TData extends RowData>() {
   const helper = createColumnHelper<GridFeatures, TData>();
   return {
-    columns: helper.columns,
-    display: (column: DisplayColumnDef<GridFeatures, TData> & WithMeta) => helper.display(column),
+    // the helper's own accessor/display below are the only producers, and both demand `meta`
+    columns: <const T extends readonly unknown[]>(columns: T) => columns as unknown as GridColumnDef<TData>[] & T,
+    display: (column: DisplayColumnDef<GridFeatures, TData> & WithMeta) => helper.display(column) as ReturnType<typeof helper.display> & WithMeta,
     accessor: <
       TAccessor extends AccessorFn<TData> | DeepKeys<TData>,
       TValue extends TAccessor extends AccessorFn<TData, infer TReturn> ? TReturn : TAccessor extends DeepKeys<TData> ? DeepValue<TData, TAccessor> : never,
     >(
       accessor: TAccessor,
       column: (TAccessor extends AccessorFn<TData> ? DisplayColumnDef<GridFeatures, TData, TValue> : IdentifiedColumnDef<GridFeatures, TData, TValue>) & WithMeta,
-    ) => helper.accessor(accessor, column),
+    ) => helper.accessor(accessor, column) as ReturnType<typeof helper.accessor<TAccessor, TValue>> & WithMeta,
   };
 }
 export type GridTable<TData extends RowData> = ReactTable<GridFeatures, TData>;
