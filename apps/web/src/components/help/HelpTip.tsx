@@ -16,7 +16,7 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
   const { term: label, text } = TERMS[term];
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [host, setHost] = useState<Element>(() => document.body);
+  const [host, setHost] = useState<Element | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
@@ -95,7 +95,7 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
                 {text}
               </Surface>
             </div>,
-            host,
+            host ?? document.body,
           )
         : null}
     </>
