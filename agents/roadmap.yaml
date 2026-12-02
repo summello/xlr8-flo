@@ -2911,7 +2911,7 @@ epics:
           - PERF-003
         dep:
           - E15-S01
-        st: in_progress
+        st: review
       - id: E15-S03
         t: Row- and field-level authorization enforced at query time
         k: security
@@ -3025,7 +3025,7 @@ epics:
           - RPT-006
         dep:
           - E15-S01
-        st: review
+        st: done
 
   - id: E16
     name: Custom fields & rules

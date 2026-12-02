@@ -9611,6 +9611,71 @@
         },
         "gate_s": 2643
       }
+    },
+    {
+      "story": "E15-S11",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "e8f20ed2-a7d0-43e8-9a4e-609974e134ff",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S11",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23883-748e-7893-ba36-218f97d062fd",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Every PO now records a base-currency conversion at draft, submit and issue (history table, header and line amounts, freeze trigger at issue), with a read route and a one-time back-fill command for M3 orders.",
+      "title": "PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026)",
+      "durations": {
+        "wall_s": 26406,
+        "author_s": 6396,
+        "review_s": {
+          "codex-a": 310,
+          "opus": 1411
+        },
+        "gate_s": 3
+      }
     }
   ]
 }

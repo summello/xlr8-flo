@@ -2200,6 +2200,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders/{id}/base-conversions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Po Base Conversions */
+        get: operations["po_base_conversions_api_v1_purchase_orders__id__base_conversions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders/{id}/budget-summary": {
         parameters: {
             query?: never;
@@ -8541,6 +8558,72 @@ export interface components {
             /** Vendor Facing */
             vendor_facing: boolean;
         };
+        /**
+         * PoBaseConversionRead
+         * @description One recorded conversion; the list is the append-only history, oldest first.
+         */
+        PoBaseConversionRead: {
+            /** Actor Id */
+            actor_id: string | null;
+            /** Base Currency */
+            base_currency: string;
+            /** Base Total */
+            base_total: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rate */
+            rate: string;
+            /**
+             * Rate Date
+             * Format: date
+             */
+            rate_date: string;
+            /** Rate Source */
+            rate_source: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "draft" | "submit" | "issue";
+            /** Total */
+            total: string;
+        };
+        /**
+         * PoBaseRead
+         * @description The PO's base-currency conversion (E15-S11); `frozen_at` is set once the order is issued.
+         */
+        PoBaseRead: {
+            /** Currency */
+            currency: string;
+            /** Frozen At */
+            frozen_at: string | null;
+            /** Rate */
+            rate: string;
+            /**
+             * Rate Date
+             * Format: date
+             */
+            rate_date: string;
+            /** Rate Source */
+            rate_source: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "draft" | "submit" | "issue";
+            /** Total */
+            total: string;
+        };
         /** PoBudgetEffectRead */
         PoBudgetEffectRead: {
             /** Currency */
@@ -8630,6 +8713,7 @@ export interface components {
              * Format: uuid
              */
             award_id: string;
+            base?: components["schemas"]["PoBaseRead"] | null;
             /** Bill To */
             bill_to: {
                 [key: string]: unknown;
@@ -8932,6 +9016,8 @@ export interface components {
             line_no: number;
             /** Line Total */
             line_total: string;
+            /** Line Total Base */
+            line_total_base?: string | null;
             /** Price */
             price: string;
             /**
@@ -9060,6 +9146,7 @@ export interface components {
              * Format: uuid
              */
             award_id: string;
+            base?: components["schemas"]["PoBaseRead"] | null;
             /** Bill To */
             bill_to: {
                 [key: string]: unknown;
@@ -18610,6 +18697,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoAttachmentRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    po_base_conversions_api_v1_purchase_orders__id__base_conversions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoBaseConversionRead"][];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

@@ -34,6 +34,7 @@ from flo.modules.budget.service import (
 )
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import today
+from flo.modules.purchasing.fx import record_base_conversion
 from flo.modules.purchasing.issue import enqueue_transmission
 from flo.modules.purchasing.lifecycle import parse_if_match, transition
 from flo.modules.purchasing.pdf import freeze
@@ -837,6 +838,7 @@ class ChangeService:
                 {"po": new_id} | {c: k[c] for c in LINE.split(", ")},
             )
         transition(self.connection, self.scope, old_id, "supersede", actor, cast(int, h["version"]))
+        record_base_conversion(self.connection, self.scope, new_id, "issue", actor)  # E15-S11
         transition(self.connection, self.scope, new_id, "issue", actor, 1)
         self.repo.execute(
             "UPDATE purchase_order SET issued_at = now(), issued_by = %(actor)s "

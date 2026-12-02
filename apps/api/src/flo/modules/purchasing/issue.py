@@ -24,6 +24,7 @@ from flo.modules.budget.service import commit, lock_balance, reservation_remaini
 from flo.modules.notifications.service import notify
 from flo.modules.org.service import today
 from flo.modules.purchasing import transmission
+from flo.modules.purchasing.fx import record_base_conversion
 from flo.modules.purchasing.lifecycle import parse_if_match, transition
 from flo.modules.purchasing.pdf import freeze
 from flo.modules.purchasing.pricing import Figures
@@ -205,6 +206,8 @@ def issue(
             )
 
         issue_lines(conn, scope, [(cast(UUID, r[2]), cast(Decimal, r[3])) for r in lines], actor_id)
+        # E15-S11: the conversion freezes first; once the status is `issued` the trigger refuses it
+        record_base_conversion(conn, scope, po_id, "issue", actor_id)
         transition(conn, scope, po_id, "issue", actor_id, version)
         service.repo.execute(
             "UPDATE purchase_order SET issued_at = now(), issued_by = %(actor)s "

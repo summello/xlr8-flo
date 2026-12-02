@@ -11899,6 +11899,144 @@
         "title": "PoAttachmentVendorFacing",
         "type": "object"
       },
+      "PoBaseConversionRead": {
+        "description": "One recorded conversion; the list is the append-only history, oldest first.",
+        "properties": {
+          "actor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "base_total": {
+            "title": "Base Total",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "rate_date": {
+            "format": "date",
+            "title": "Rate Date",
+            "type": "string"
+          },
+          "rate_source": {
+            "title": "Rate Source",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "draft",
+              "submit",
+              "issue"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "currency",
+          "base_currency",
+          "rate",
+          "rate_date",
+          "rate_source",
+          "total",
+          "base_total",
+          "actor_id",
+          "recorded_at"
+        ],
+        "title": "PoBaseConversionRead",
+        "type": "object"
+      },
+      "PoBaseRead": {
+        "description": "The PO's base-currency conversion (E15-S11); `frozen_at` is set once the order is issued.",
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "frozen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen At"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "rate_date": {
+            "format": "date",
+            "title": "Rate Date",
+            "type": "string"
+          },
+          "rate_source": {
+            "title": "Rate Source",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "draft",
+              "submit",
+              "issue"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "rate",
+          "rate_date",
+          "rate_source",
+          "stage",
+          "total",
+          "frozen_at"
+        ],
+        "title": "PoBaseRead",
+        "type": "object"
+      },
       "PoBudgetEffectRead": {
         "properties": {
           "currency": {
@@ -12116,6 +12254,16 @@
             "format": "uuid",
             "title": "Award Id",
             "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoBaseRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "bill_to": {
             "additionalProperties": true,
@@ -12914,6 +13062,17 @@
             "title": "Line Total",
             "type": "string"
           },
+          "line_total_base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Total Base"
+          },
           "price": {
             "title": "Price",
             "type": "string"
@@ -13224,6 +13383,16 @@
             "format": "uuid",
             "title": "Award Id",
             "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoBaseRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "bill_to": {
             "additionalProperties": true,
@@ -34553,6 +34722,79 @@
           }
         },
         "summary": "Mark Po Attachment",
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{id}/base-conversions": {
+      "get": {
+        "operationId": "po_base_conversions_api_v1_purchase_orders__id__base_conversions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PoBaseConversionRead"
+                  },
+                  "title": "Response Po Base Conversions Api V1 Purchase Orders  Id  Base Conversions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Po Base Conversions",
         "tags": [
           "purchasing"
         ]

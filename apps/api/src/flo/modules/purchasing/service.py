@@ -10,7 +10,7 @@ import base64
 import json
 from collections import defaultdict
 from collections.abc import Collection
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal, cast
 from uuid import UUID, uuid4
@@ -34,6 +34,7 @@ from flo.modules.identity.service import AuthorizationConnection, AuthorizationR
 from flo.modules.org.schemas import OrgAddressRead
 from flo.modules.org.service import NumberingService, OrgService, today
 from flo.modules.projects.service import ProjectService, generated_for
+from flo.modules.purchasing.fx import follow_lines, record_base_conversion
 from flo.modules.purchasing.lifecycle import parse_if_match, transition
 from flo.modules.purchasing.models import ATTENTION_SQL, WORST_SENT_SQL, PurchaseOrderRepository
 from flo.modules.purchasing.pricing import Figures, landed, spread
@@ -42,6 +43,8 @@ from flo.modules.purchasing.schemas import (
     AwardedLinesRead,
     AwardedVendorRead,
     PoAttachmentRead,
+    PoBaseConversionRead,
+    PoBaseRead,
     PoBudgetProjectRead,
     PoBudgetSummaryRead,
     PoCreate,
@@ -290,7 +293,7 @@ class PurchaseOrderService:
             lines = self.repo.execute(
                 "SELECT line_no, rfq_line_id, requisition_line_id, description, uom_code, "
                 "quantity, unit_price, project_id, department_code, ledger_account_code, "
-                "price, tax, freight, budget_amount, budget_amount_project "
+                "price, tax, freight, budget_amount, budget_amount_project, line_total_base "
                 "FROM po_line WHERE org_id = %(org_id)s AND po_id = %(id)s ORDER BY line_no",
                 {"id": id},
             ).fetchall()
@@ -303,6 +306,12 @@ class PurchaseOrderService:
                 {"root": self._root(id), "actual": CONSUMED_BY_ACTUAL},
             ).fetchone()
             assert released is not None  # an aggregate always returns a row
+            base = self.repo.execute(
+                "SELECT base_currency, base_rate, base_rate_date, base_rate_source, base_stage, "
+                "base_total, base_frozen_at FROM purchase_order "
+                "WHERE org_id = %(org_id)s AND id = %(id)s",
+                {"id": id},
+            ).fetchone()
         currency = cast(str, h["currency"]).strip()
         rate = cast(dict[str, str], h["rate"])
         to, factor = rate["to"], Decimal(rate["rate"])
@@ -346,6 +355,7 @@ class PurchaseOrderService:
                     budget_amount_project=_fmt(project),
                     value=_fmt(f.line_total),
                     value_converted=_fmt(converted),
+                    line_total_base=None if r[15] is None else _fmt(cast(Decimal, r[15])),
                 )
             )
         document = cast(Decimal | None, h["document_freight"])
@@ -369,7 +379,45 @@ class PurchaseOrderService:
             released_currency=None if released[0] is None else str(released[1]).strip(),
             tax_consumes_budget=flags[0] if live else None,
             freight_consumes_budget=flags[1] if live else None,
+            base=None
+            if base is None or base[0] is None
+            else PoBaseRead(
+                currency=cast(str, base[0]),
+                rate=str(base[1]),
+                rate_date=cast(date, base[2]),
+                rate_source=cast(str, base[3]),
+                stage=cast(Literal["draft", "submit", "issue"], base[4]),
+                total=_fmt(cast(Decimal, base[5])),
+                frozen_at=cast(datetime | None, base[6]),
+            ),
         )
+
+    def base_conversions(self, id: UUID) -> list[PoBaseConversionRead]:
+        """The recorded conversions, oldest first (E15-S11); 404 for a foreign or deleted PO."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            self._row(id)
+            rows = self.repo.execute(
+                "SELECT id, stage, currency, base_currency, rate, rate_date, rate_source, total, "
+                "base_total, actor_id, recorded_at FROM po_base_conversion "
+                "WHERE org_id = %(org_id)s AND po_id = %(id)s ORDER BY recorded_at, id",
+                {"id": id},
+            ).fetchall()
+        return [
+            PoBaseConversionRead(
+                id=cast(UUID, r[0]),
+                stage=cast(Literal["draft", "submit", "issue"], r[1]),
+                currency=cast(str, r[2]),
+                base_currency=cast(str, r[3]),
+                rate=str(r[4]),
+                rate_date=cast(date, r[5]),
+                rate_source=cast(str, r[6]),
+                total=_fmt(cast(Decimal, r[7])),
+                base_total=_fmt(cast(Decimal, r[8])),
+                actor_id=cast(UUID | None, r[9]),
+                recorded_at=cast(datetime, r[10]),
+            )
+            for r in rows
+        ]
 
     def awarded(
         self, award_id: UUID, vendor_id: UUID | None, can_override: bool = False
@@ -917,6 +965,7 @@ class PurchaseOrderService:
                         "budget_project": project,
                     },
                 )
+            record_base_conversion(self.connection, self.scope, id, "draft", actor)
             self._audit(
                 "purchase_order.create",
                 id,
@@ -1150,6 +1199,7 @@ class PurchaseOrderService:
                 "WHERE org_id = %(org_id)s AND id = %(id)s",
                 params,
             )
+            follow_lines(self.connection, self.scope, id)
             self._audit("purchase_order.update", id, before, after)
         return self.get(id)
 
@@ -1224,6 +1274,7 @@ class PurchaseOrderService:
                 if not found.eligible:
                     raise _not_eligible(found)
             transition(self.connection, self.scope, id, "submit", actor, cast(int, h["version"]))
+            record_base_conversion(self.connection, self.scope, id, "submit", actor)
             start(
                 self.connection,
                 self.scope,
