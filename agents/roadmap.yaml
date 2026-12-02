@@ -3250,7 +3250,7 @@ epics:
           - UX-010
         dep:
           - E04-S04
-        st: todo
+        st: in_progress
       - id: E17-S08
         t: Role-based onboarding tour, skippable, plus quick-start documentation
         k: ui
