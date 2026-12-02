@@ -454,3 +454,58 @@ def test_risk_belongs_to_requested_project(schedule_db):
             assert (await send(browser, "GET", root)).json()["rows"][0]["title"] == "Risk"
 
     asyncio.run(scenario())
+
+
+def test_risk_owner_is_notified_only_when_a_risk_becomes_high_and_someone_else_made_it(
+    schedule_db,
+):
+    from tests.notifications.conftest import member
+
+    conn, org, _, (root, _) = schedule_db
+    owner = member((conn, org), "risk-owner@example.test")
+    number = conn.execute("SELECT number FROM project WHERE id=%s", (root.id,)).fetchone()[0]
+
+    def notices():
+        with tenant_transaction(conn, Scope(org)):
+            return conn.execute(
+                "SELECT event,recipient_id,reference,link,idempotency_key FROM notification "
+                "WHERE org_id=%s ORDER BY created_at,id",
+                (org,),
+            ).fetchall()
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser)
+            medium = (
+                await send(browser, "POST", root, payload(root, owner_id=str(owner)))
+            ).json()  # 3 x 4 = 12
+            assert notices() == []
+            raised = await send(
+                browser, "PATCH", root, {"likelihood": 4, "impact": 4}, medium["id"], "1"
+            )  # 16: high now
+            assert raised.status_code == 200, raised.text
+            [first] = notices()
+            assert first == (
+                "project.risk_high",
+                owner,
+                number,
+                f"/projects/{root.id}",
+                f"risk:{medium['id']}:high:2",
+            )
+            await send(browser, "PATCH", root, {"title": "Renamed"}, medium["id"], "2")
+            assert len(notices()) == 1  # already high: not re-notified
+            created = await send(
+                browser, "POST", root, payload(root, owner_id=str(owner), likelihood=5, impact=5)
+            )
+            assert created.status_code == 201
+            assert len(notices()) == 2  # a new risk that is high on create
+            mine = await send(
+                browser,
+                "POST",
+                root,
+                payload(root, owner_id=str(root.owner_id), likelihood=5, impact=5),
+            )
+            assert mine.status_code == 201
+            assert len(notices()) == 2  # the owner made it themselves
+
+    asyncio.run(scenario())

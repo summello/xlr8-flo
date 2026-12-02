@@ -18,6 +18,7 @@ from flo.modules.budget.service import (
     lock_balance,
     reservation_remaining,
 )
+from flo.modules.notifications.service import notify
 from flo.modules.requisitions.funding import move_funds, reduce_to
 from flo.modules.requisitions.lifecycle import read_row, rereserve, write_status
 from flo.modules.requisitions.links import assert_current_upstream
@@ -451,9 +452,30 @@ def lock_lines(conn: Conn, scope: Scope, line_ids: Sequence[UUID]) -> None:
 
 
 def notify_requester_lines_cancelled(
-    conn: Conn, scope: Scope, requisition_id: UUID, line_ids: Sequence[UUID]
+    conn: Conn, scope: Scope, requisition_id: UUID, line_ids: Sequence[UUID], award_id: UUID
 ) -> None:
-    """E17-S02 wires the requester's notification here, in the award approval transaction."""
+    """Tell the requester, in the award approval transaction (one call per requisition)."""
+    row = (
+        RequisitionRepository(conn, scope)
+        .execute(
+            "SELECT number, requester_id FROM requisition "
+            "WHERE org_id = %(org_id)s AND id = %(id)s",
+            {"id": requisition_id},
+        )
+        .fetchone()
+    )
+    if row is None:
+        return
+    notify(
+        conn,
+        scope,
+        event="requisition.lines_cancelled",
+        recipients=[cast(UUID, row[1])],
+        link=f"/requisitions/{requisition_id}",
+        reference=cast(str, row[0]),
+        context={},
+        idempotency_key=f"award:{award_id}:lines-cancelled:{requisition_id}",
+    )
 
 
 def _move_unpriced(
@@ -555,7 +577,7 @@ def _move_unpriced(
             by_requisition[owner].append(line_id)
         if cancel:
             for requisition_id, ids in sorted(by_requisition.items()):
-                notify_requester_lines_cancelled(conn, scope, requisition_id, ids)
+                notify_requester_lines_cancelled(conn, scope, requisition_id, ids, award_id)
 
 
 def cancel_unpriced(

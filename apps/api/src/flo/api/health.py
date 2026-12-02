@@ -34,11 +34,13 @@ from flo.api.imports import router as imports_router
 from flo.api.internal import router as internal_router
 from flo.api.invitations import router as invitations_router
 from flo.api.master import router as master_router
+from flo.api.notifications import router as notifications_router
 from flo.api.org import router as org_router
 from flo.api.origin_auth import require_origin_secret
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import sending_domain_router, suppressions_router
+from flo.api.reporting import router as reporting_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.sourcing import router as sourcing_router
 from flo.api.vendor_questionnaires import router as vendor_questionnaires_router
@@ -120,6 +122,7 @@ app.include_router(projects_router)
 app.include_router(assets_router)
 register_document_types()
 app.include_router(collaboration_router)
+app.include_router(notifications_router)
 app.include_router(requisitions_router)
 app.include_router(vendors_router)
 app.include_router(vendor_questionnaires_router)
@@ -130,6 +133,7 @@ app.include_router(sending_domain_router)
 app.include_router(webhooks_router)
 app.include_router(catalogue_router)
 app.include_router(budget_router)
+app.include_router(reporting_router)
 app.include_router(imports_router)
 app.include_router(invitations_router)
 app.include_router(workflows_router)

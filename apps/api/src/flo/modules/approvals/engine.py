@@ -18,7 +18,6 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import AuthorizationTarget, PermissionHoldersResolver
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity import IdentityId
-from flo.kernel.outbox.store import OutboxConnection, OutboxStore
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals import conditions
@@ -47,10 +46,9 @@ from flo.modules.approvals.schemas import (
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
-    IdentityAuthorizationConnection,
-    emails_by_id,
 )
 from flo.modules.identity.service import AuthorizationTarget as IdentityTarget
+from flo.modules.notifications.service import notify
 
 INSTANCE_FIELDS = (
     "id",
@@ -434,30 +432,28 @@ def _save(repo: WorkflowRepository, instance: Mapping[str, object]) -> None:
 
 
 def notify_outcome(repo: WorkflowRepository, instance: Mapping[str, object]) -> None:
-    """Email the requester the outcome (outbox); shared by decisions and the zero-step path."""
+    """Tell the requester the outcome; shared by decisions and the zero-step path."""
     if instance["status"] not in {"approved", "rejected", "returned"}:
         return
     adapter = adapter_for(str(instance["document_type"]))
     summary = adapter.summaries(repo.connection, repo.scope, [cast(UUID, instance["document_id"])])[
         cast(UUID, instance["document_id"])
     ]
-    emails = emails_by_id(
-        cast(IdentityAuthorizationConnection, repo.connection),
-        [cast(UUID, instance["requester_id"])],
+    notify(
+        repo.connection,
+        repo.scope,
+        event="approval.outcome",
+        recipients=[cast(UUID, instance["requester_id"])],
+        link=summary.href,
+        reference=summary.number,
+        context={
+            "document_type": instance["document_type"],
+            "number": summary.number,
+            "outcome": instance["status"],
+            "link": summary.href,
+        },
+        idempotency_key=f"approval:{instance['id']}:{instance['status']}",
     )
-    recipient = emails.get(cast(UUID, instance["requester_id"]))
-    if recipient is not None:
-        OutboxStore(cast(OutboxConnection, repo.connection), repo.scope).add_email(
-            to=recipient,
-            template="approval-outcome-v1",
-            context={
-                "document_type": instance["document_type"],
-                "number": summary.number,
-                "outcome": instance["status"],
-                "link": summary.href,
-            },
-            idempotency_key=f"approval:{instance['id']}:{instance['status']}",
-        )
 
 
 def _outcome(

@@ -133,9 +133,24 @@ def test_each_decision_records_attribution_audit_and_private_outbox(case, outcom
         .execute("SELECT payload FROM outbox WHERE payload->>'template'='approval-outcome-v1'")
         .fetchall()
     )
+    notices = (
+        db[0]
+        .execute("SELECT event,reference,link,in_app,email,recipient_id FROM notification")
+        .fetchall()
+    )
     if status == "running":
-        assert payloads == [] and not adapter.calls
+        assert payloads == [] and not adapter.calls and notices == []
     else:
+        assert notices == [
+            (
+                "approval.outcome",
+                "REQ-001",
+                "/requisitions/" + str(adapter.document),
+                True,
+                True,
+                db[0].execute("SELECT id FROM identity WHERE email='c@example.test'").fetchone()[0],
+            )
+        ]
         assert len(adapter.calls) == 1 and adapter.calls[0][0].value == status
         assert payloads == [
             (

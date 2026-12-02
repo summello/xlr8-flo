@@ -27,6 +27,7 @@ from flo.modules.identity.service import (
     IdentityAuthorizationConnection,
     emails_by_id,
 )
+from flo.modules.notifications.service import channels_for
 
 Connection = psycopg.Connection[tuple[object, ...]]
 DIGEST_WINDOW = timedelta(hours=24)
@@ -112,7 +113,7 @@ def run_org(conn: Connection, scope: Scope, *, now: datetime | None = None) -> R
         outbox = OutboxStore(cast(OutboxConnection, conn), scope)
         for user, items in per_user.items():
             recipient = emails.get(user)
-            if recipient is None:
+            if recipient is None or not channels_for(conn, scope, user, "approval.reminder").email:
                 continue
             key = f"approval-digest:{user}:{today.isoformat()}"
             if repo.execute(

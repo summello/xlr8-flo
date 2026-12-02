@@ -17,6 +17,7 @@ from flo.api.fiscal import router as fiscal_router
 from flo.api.imports import router as imports_router
 from flo.api.invitations import router as invitations_router
 from flo.api.master import router as master_router
+from flo.api.notifications import router as notifications_router
 from flo.api.org import router as org_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
@@ -85,6 +86,13 @@ LISTDOCS = (
 )
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 COVERED = {
+    ("POST", "/api/v1/notifications/{id}/read"): (
+        "notifications/test_inbox_routes.py::"
+        "test_user_b_cannot_read_or_mark_user_a_and_foreign_tenant_is_404"
+    ),
+    ("PUT", "/api/v1/me/notification-preferences/{event}"): (
+        "notifications/test_preferences.py::test_preferences_are_per_user_and_never_cross_tenant"
+    ),
     ("GET", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
     ("PATCH", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
     ("POST", "/api/v1/warehouses/{id}/locations"): WAREHOUSE_ROUTES,
@@ -514,6 +522,12 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/reporting/kpis/"): (
+        "reporting/test_kpi_values.py::test_authorization_by_role_and_scope"
+    ),
+    ("GET", "/api/v1/reporting/kpis/{code}/values"): (
+        "reporting/test_kpi_values.py::test_foreign_tenant_unit_and_project_are_404"
+    ),
     (
         "POST",
         "/api/v1/imports/{id}/cancel",
@@ -825,6 +839,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 purchasing_router,
                 suppressions_router,
                 collaboration_router,
+                notifications_router,
                 assets_router,
             ),
             COVERED,

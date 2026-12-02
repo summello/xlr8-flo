@@ -35,7 +35,9 @@ from flo.modules.budget.postings import commit as commit
 from flo.modules.budget.postings import record_actual as record_actual
 from flo.modules.budget.postings import release_commitment as release_commitment
 from flo.modules.budget.postings import reverse_entry as reverse_entry
+from flo.modules.budget.queries import Period as Period
 from flo.modules.budget.queries import balance_query as balance_query
+from flo.modules.budget.queries import consumption_ratio as consumption_ratio
 from flo.modules.budget.queries import ledger_query as ledger_query
 from flo.modules.budget.reservations import (
     release_reservation as release_reservation,
@@ -83,6 +85,8 @@ __all__ = [
     "record_actual",
     "release_commitment",
     "CONSUMED_BY_ACTUAL",
+    "Period",
+    "consumption_ratio",
     "release_reservation",
     "reserve",
     "reverse_entry",

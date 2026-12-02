@@ -575,3 +575,27 @@ def test_second_same_day_run_sends_no_second_digest_and_defers_new_documents(hea
     # the deferred document goes out in the next day's digest
     assert expiry.run_org(db[0], scope, on=ON + timedelta(days=1)) == 1
     assert [i["type_code"] for i in digests(db)[1]["context"]["items"]] == ["INS"]
+
+
+def test_expiry_digest_skips_a_recipient_who_turned_email_off_and_still_reaches_others(header_db):
+    from flo.modules.notifications.service import set_preference
+    from tests.notifications.conftest import member
+
+    db = header_db
+    types(db, TAX=True)
+    manager(db)
+    other = member(db, "second-manager@example.test")
+    role = sql(db, "SELECT id FROM role WHERE code='vendor-manager'")[0][0]
+    IdentityAuthorizationService(db[0], Scope(db[1]), db[3]).grant_role(
+        other, role, AuthorizationTarget.organization(db[1])
+    )
+    with tenant_transaction(db[0], Scope(db[1])):
+        set_preference(
+            db[0], Scope(db[1]), db[3], "vendor_document.expiry", in_app=False, email=False
+        )
+    vendor = new_vendor(db)
+    add(db, vendor.id, "TAX", ON)
+    assert expiry.run_org(db[0], Scope(db[1]), on=ON) == 1
+    assert [d["to"] for d in digests(db)] == ["second-manager@example.test"]
+    stamped = "SELECT count(*) FROM vendor_document WHERE notified_expiring_at IS NOT NULL"
+    assert sql(db, stamped)[0][0] == 1

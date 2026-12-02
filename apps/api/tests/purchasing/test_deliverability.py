@@ -753,3 +753,36 @@ def test_a_routed_tagged_event_is_applied_and_answers_200(stack):
     body = tagged(message_id, {"kind": "po"}, iso(0), "email.delivered")
     assert post_webhook(body, sign(body, "evt_1")).status_code == 200
     assert result(db, po) == [(1, "delivered", None)]
+
+
+def failure_notices(db):
+    return sql(
+        db,
+        "SELECT event, recipient_id, reference, link FROM notification "
+        "WHERE event = 'purchase_order.transmission_failed'",
+    )
+
+
+def test_a_hard_bounce_tells_the_sender_once_and_a_soft_bounce_tells_nobody(lifecycle_db):
+    db, _ = lifecycle_db
+    po, _ = sent_po(db)
+    [(outbox_id,)] = sql(db, "SELECT outbox_id FROM po_transmission")
+    [(number,)] = sql(db, "SELECT number FROM purchase_order")
+    sender = sql(db, "SELECT created_by FROM po_transmission")[0][0]
+
+    def apply(event_id, type_, hard):
+        with correlation_context("event"):
+            apply_email_event(
+                db[0], Scope(db[1]), outbox_id, event_id=event_id, type=type_, hard=hard
+            )
+
+    apply("soft", "email.bounced", False)
+    apply("ok", "email.delivered", True)
+    assert failure_notices(db) == []  # a soft bounce and a delivery notify nothing
+    apply("hard", "email.bounced", True)
+    apply("hard", "email.bounced", True)  # a duplicate delivery of the same event
+    assert failure_notices(db) == [
+        ("purchase_order.transmission_failed", sender, number, f"/purchase-orders/{po.id}")
+    ]
+    apply("again", "email.complained", True)  # a later, different bad result is its own notice
+    assert len(failure_notices(db)) == 1  # bounced is already final: no row moved
