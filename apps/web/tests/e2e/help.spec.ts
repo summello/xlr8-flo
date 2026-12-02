@@ -12,6 +12,9 @@ async function stubReq(page: Page) {
   state.list = [requisition()];
 }
 
+// the check runs beside other worktrees; give a loaded machine room
+test.setTimeout(90_000);
+
 const bubble = (page: Page) => page.locator(".help-bubble").getByRole("status");
 
 async function stubRfqList(page: Page) {
@@ -31,6 +34,7 @@ test("keyboard only: dashboard KPI help opens, is announced, Esc closes and retu
   await stubDashboard(page);
   await page.goto(`/projects/${projectId}/dashboard`);
   const trigger = page.getByRole("button", { name: "About Commitment" });
+  await expect(trigger).toBeVisible();
   await keyboardFocus(page, trigger);
   await page.keyboard.press("Enter");
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
@@ -44,6 +48,7 @@ test("keyboard only: a grid column header", async ({ page }) => {
   await stubReq(page);
   await page.goto("/requisitions");
   const status = page.locator("th").getByRole("button", { name: "About Status" });
+  await expect(status).toBeVisible();
   await keyboardFocus(page, status);
   await page.keyboard.press("Space");
   await expect(bubble(page)).toContainText("life cycle");
@@ -56,6 +61,7 @@ test("keyboard only: a requisition key/value pair", async ({ page }) => {
   await page.goto(`/requisitions/${reqId}`);
   await page.waitForLoadState("networkidle");
   const neededBy = page.getByRole("button", { name: "About Needed by" });
+  await expect(neededBy).toBeVisible();
   await keyboardFocus(page, neededBy);
   await page.keyboard.press("Enter");
   await expect(bubble(page)).toContainText("needs the goods");

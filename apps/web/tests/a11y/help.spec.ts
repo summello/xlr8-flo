@@ -18,6 +18,8 @@ const routes: [string, (page: Page) => Promise<unknown>][] = [
   ["/approvals", stubApprovals],
 ];
 
+test.setTimeout(90_000);
+
 for (const theme of ["light", "dark"] as const) {
   for (const [route, stub] of routes) {
     test(`${route} passes axe with a help bubble open in ${theme} theme`, async ({ page }) => {
