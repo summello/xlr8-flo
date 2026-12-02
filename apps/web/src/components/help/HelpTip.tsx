@@ -16,6 +16,7 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
   const { term: label, text } = TERMS[term];
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [host, setHost] = useState<Element>(() => document.body);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
@@ -25,6 +26,7 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
     const close = () => setOpen(false);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      event.stopPropagation(); // Esc closes the bubble only, never a dialog behind it
       setOpen(false);
       trigger.current?.focus();
     };
@@ -35,7 +37,7 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
     const onOther = (event: Event) => {
       if ((event as CustomEvent<string>).detail !== id) setOpen(false);
     };
-    document.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     document.addEventListener("pointerdown", onDown);
     document.addEventListener(OPENED, onOther);
     // ponytail: a fixed bubble detaches from its trigger on scroll or resize, so close; reposition if that proves annoying
@@ -43,7 +45,7 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
     window.addEventListener("resize", close);
     document.dispatchEvent(new CustomEvent(OPENED, { detail: id }));
     return () => {
-      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener(OPENED, onOther);
       window.removeEventListener("scroll", close, true);
@@ -72,6 +74,8 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
         className="help-tip"
         onClick={() => {
           setPos(null);
+          // inside a modal dialog the bubble must live in the dialog, or the dialog's inert/aria-hidden covers it
+          setHost(trigger.current?.closest('[role="dialog"]') ?? document.body);
           setOpen((value) => !value);
         }}
         ref={trigger}
@@ -91,7 +95,7 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
                 {text}
               </Surface>
             </div>,
-            document.body,
+            host,
           )
         : null}
     </>

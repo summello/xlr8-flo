@@ -5,7 +5,12 @@ import { stubDashboard } from "./dashboard-fixture";
 import { keyboardFocus } from "./helpers";
 import { stubPo } from "./po-screens-fixture";
 import { projectId, stubProjects } from "./projects-fixture";
-import { reqId, stubRequisitions } from "./requisitions-fixture";
+import { reqId, requisition, stubRequisitions } from "./requisitions-fixture";
+
+async function stubReq(page: Page) {
+  const state = await stubRequisitions(page, { row: requisition() });
+  state.list = [requisition()];
+}
 
 const bubble = (page: Page) => page.locator(".help-bubble").getByRole("status");
 
@@ -36,7 +41,7 @@ test("keyboard only: dashboard KPI help opens, is announced, Esc closes and retu
 });
 
 test("keyboard only: a grid column header and a requisition key/value pair", async ({ page }) => {
-  await stubRequisitions(page);
+  await stubReq(page);
   await page.goto("/requisitions");
   const status = page.locator("th").getByRole("button", { name: "About Status" });
   await keyboardFocus(page, status);
@@ -45,6 +50,7 @@ test("keyboard only: a grid column header and a requisition key/value pair", asy
   await page.keyboard.press("Escape");
   await expect(status).toBeFocused();
   await page.goto(`/requisitions/${reqId}`);
+  await page.waitForLoadState("networkidle");
   const neededBy = page.getByRole("button", { name: "About Needed by" });
   await keyboardFocus(page, neededBy);
   await page.keyboard.press("Enter");
@@ -101,7 +107,7 @@ test("KPI cards hold no interactive element inside their link", async ({ page })
 // One trigger per column header whose meta.help is non-null, none where it is null.
 const NULL_HELP = { requisitions: ["Number", "Title"], projects: ["Number", "Name"], "purchase orders": ["PO Number"], rfqs: ["Number", "Title"] };
 const grids: [keyof typeof NULL_HELP, string, (page: Page) => Promise<unknown>][] = [
-  ["requisitions", "/requisitions", stubRequisitions],
+  ["requisitions", "/requisitions", stubReq],
   ["projects", "/projects", stubProjects],
   ["purchase orders", "/purchase-orders", stubPo],
   ["rfqs", "/sourcing/rfqs", stubRfqList],
@@ -111,7 +117,7 @@ for (const [name, path, stub] of grids) {
     await stub(page);
     await page.goto(path);
     await expect(page.locator("tr[data-grid-row]").first()).toBeVisible();
-    const headers = await page.locator("thead th[scope=col]").evaluateAll(nodes => nodes.map(node => ({ text: node.textContent ?? "", tips: node.querySelectorAll(".help-tip").length })));
+    const headers = await page.locator("thead th[scope=col]").evaluateAll(nodes => nodes.map(node => ({ text: node.querySelector(".grid-sort-button, .grid-header-label")?.textContent ?? "", tips: node.querySelectorAll(".help-tip").length })));
     expect(headers.length).toBeGreaterThan(2);
     for (const header of headers) {
       const without = NULL_HELP[name].some(label => header.text.trim() === label);
