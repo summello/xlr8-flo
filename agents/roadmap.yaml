@@ -2810,7 +2810,7 @@ epics:
           - ARCH-003
         dep:
           - E14-S01
-        st: todo
+        st: in_progress
       - id: E14-S03
         t: FIFO physical assignment with audited exception override
         k: engine
