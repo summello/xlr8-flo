@@ -31,6 +31,7 @@ from flo.kernel.outbox.store import OutboxStore
 from flo.kernel.ports.email import EmailAttachment
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.notifications.service import notify
 from flo.modules.purchasing.models import READ_STATE, TRANSMISSION_FROM
 from flo.modules.purchasing.pdf import VendorCopyRead, filename, frozen, pdf_for, vendor_copy_read
 from flo.modules.purchasing.schemas import (
@@ -375,13 +376,13 @@ def apply_email_event(
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = PurchaseOrderService(conn, scope).repo
         found = repo.execute(
-            "SELECT id, vendor_contact_id, recipient_email FROM po_transmission "
+            "SELECT id, vendor_contact_id, recipient_email, po_id, created_by FROM po_transmission "
             "WHERE org_id = %(org_id)s AND outbox_id = %(o)s",
             {"o": outbox_id},
         ).fetchone()
         if found is None:
             return
-        transmission_id, contact_id, email = found
+        transmission_id, contact_id, email, po_id, sender_id = found
         event_row = uuid4()
         if not repo.execute(
             "INSERT INTO email_event (id, org_id, provider_event_id, type, transmission_id, "
@@ -401,13 +402,28 @@ def apply_email_event(
         result, reason = _EVENT_RESULT[type]
         # delivered is the only result that moves: a bounce or complaint can follow it, and
         # nothing may hide a bounced, complained or failed send (EML-003)
-        repo.execute(
+        moved = repo.execute(
             "UPDATE po_transmission SET result = %(new)s, result_at = now(), "
             "result_reason = %(reason)s WHERE org_id = %(org_id)s AND id = %(t)s "
             "AND (result IS NULL OR "
             "(result = 'delivered' AND %(new)s IN ('bounced','complained')))",
             {"new": result, "reason": reason, "t": transmission_id},
-        )
+        ).rowcount
+        if moved == 1 and result in ("bounced", "complained", "failed"):
+            number = repo.execute(
+                "SELECT number FROM purchase_order WHERE org_id = %(org_id)s AND id = %(id)s",
+                {"id": po_id},
+            ).fetchone()
+            notify(
+                conn,
+                scope,
+                event="purchase_order.transmission_failed",
+                recipients=[cast(UUID, sender_id)],
+                link=f"/purchase-orders/{po_id}",
+                reference=None if number is None else cast(str, number[0]),
+                context={},
+                idempotency_key=f"transmission:{transmission_id}:{result}",
+            )
         if result in ("bounced", "complained"):
             suppression_id = uuid4()
             if repo.execute(

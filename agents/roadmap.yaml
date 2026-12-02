@@ -3189,7 +3189,7 @@ epics:
           - AUTH-001
         dep:
           - E03-S06
-        st: review
+        st: done
       - id: E17-S03
         t: Digest batching so notifications never starve transactional email
         k: engine

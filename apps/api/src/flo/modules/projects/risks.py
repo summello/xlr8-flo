@@ -2,6 +2,7 @@
 
 import base64
 import json
+from collections.abc import Mapping
 from datetime import date
 from typing import cast
 from uuid import UUID, uuid4
@@ -11,8 +12,10 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.identity.service import IdentityAuthorizationConnection, user_exists
+from flo.modules.notifications.service import notify
 from flo.modules.projects.lifecycle import invalid
 from flo.modules.projects.models import ProjectRepository
+from flo.modules.projects.risk_indicators import recorded_level
 from flo.modules.projects.schemas import RiskCreate, RiskPage, RiskPatch, RiskRead, RiskStatus
 
 FIELDS = (
@@ -168,7 +171,33 @@ class Risks:
                 after_source=after,
                 after_fields=FIELDS,
             )
+            self._notify_high(project_id, before, after)
             return self._read(after)
+
+    def _notify_high(
+        self, project_id: UUID, before: Mapping[str, object] | None, after: Mapping[str, object]
+    ) -> None:
+        """Tell the owner when a risk becomes high; never when they made the change."""
+        if recorded_level(cast(int, after["score"])) != "high" or (
+            before is not None and recorded_level(cast(int, before["score"])) == "high"
+        ):
+            return
+        owner = cast(UUID, after["owner_id"])
+        if owner == self.actor_id:
+            return
+        number = self.repo.execute(
+            "SELECT number FROM project WHERE org_id=%(org_id)s AND id=%(id)s", {"id": project_id}
+        ).fetchone()
+        notify(
+            self.repo.connection,
+            self.repo.scope,
+            event="project.risk_high",
+            recipients=[owner],
+            link=f"/projects/{project_id}",
+            reference=None if number is None else cast(str, number[0]),
+            context={},
+            idempotency_key=f"risk:{after['id']}:high:{after['version']}",
+        )
 
     def list(
         self,

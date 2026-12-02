@@ -216,3 +216,18 @@ def test_reminder_runs_serialize_daily_recipient_check(setup, monkeypatch):
     monkeypatch.setattr(OutboxStore, "add_email", competing_run)
     assert run_org(db[0], Scope(db[1]), now=created_at(db) + timedelta(hours=1)).digests == 1
     assert checked == [True]
+
+
+def test_digest_skips_a_member_who_turned_reminder_email_off_and_reaches_the_others(setup):
+    from flo.modules.notifications.service import set_preference
+
+    db, adapter, users, *_ = setup
+    publish(setup, users_graph(users[0], users[1], due_days=2))
+    begin(setup)
+    with tenant_transaction(db[0], Scope(db[1])):
+        set_preference(
+            db[0], Scope(db[1]), users[0], "approval.reminder", in_app=False, email=False
+        )
+    soon = created_at(db) + timedelta(days=1, minutes=1)
+    assert run_org(db[0], Scope(db[1]), now=soon).digests == 1
+    assert {r[0]["to"] for r in digests(db)} == {"b@example.test"}

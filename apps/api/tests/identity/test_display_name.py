@@ -147,6 +147,9 @@ NOT_A_PERSON = {
     "flo.modules.purchasing.schemas.SendingDomainRead.po_email_allowed",
     "flo.modules.purchasing.pdf.VendorCopyRead.po_email_allowed",
     "flo.modules.purchasing.schemas.PoIssue.send_email",
+    # `email` is the email-channel on/off flag of a notification preference, not an address
+    "flo.modules.notifications.schemas.PreferenceWrite.email",
+    "flo.modules.notifications.schemas.PreferenceRead.email",
 }
 
 

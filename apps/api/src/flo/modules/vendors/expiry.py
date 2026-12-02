@@ -25,6 +25,7 @@ from flo.modules.identity.service import (
     ScopeType,
     emails_by_id,
 )
+from flo.modules.notifications.service import channels_for
 from flo.modules.org.service import today
 from flo.modules.vendors.documents import EXPIRING_DAYS, KIND
 from flo.modules.vendors.models import VendorRepository
@@ -129,8 +130,11 @@ def run_org(conn: Connection, scope: Scope, *, on: date | None = None) -> int:
         outbox = OutboxStore(cast(OutboxConnection, conn), scope)
         for user, items in per_user.items():
             recipient = emails.get(user)
-            if recipient is None:
-                continue
+            if (
+                recipient is None
+                or not channels_for(conn, scope, user, "vendor_document.expiry").email
+            ):
+                continue  # opted out: the documents are still stamped notified below
             outbox.add_email(
                 to=recipient,
                 template="vendor-document-expiry-v1",

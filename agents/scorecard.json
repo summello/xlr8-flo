@@ -9432,6 +9432,63 @@
         },
         "gate_s": 636
       }
+    },
+    {
+      "story": "E17-S02",
+      "kind": "engine",
+      "size": "L",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "a1802cf1-1828-4ee7-8bca-92eab6fdf1f0",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23524-0d6b-7731-9e62-930ddbee9fbf",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Added the notifications module (catalogue, notify() engine, inbox and preference routes, migration 0091 with two RLS tables) and wired the eight emitters and the two digest opt-outs onto it. Every new event is in-app only, so no new Resend volume.",
+      "title": "Notification engine: in-app and email channels, per-event preferences",
+      "durations": {
+        "wall_s": 29109,
+        "author_s": 7889,
+        "review_s": {
+          "codex-a": 201
+        },
+        "gate_s": 3057
+      }
     }
   ]
 }

@@ -21,6 +21,7 @@ from flo.kernel.money import quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget.service import commit, lock_balance, reservation_remaining
+from flo.modules.notifications.service import notify
 from flo.modules.org.service import today
 from flo.modules.purchasing import transmission
 from flo.modules.purchasing.lifecycle import parse_if_match, transition
@@ -46,7 +47,28 @@ def enqueue_transmission(conn: Conn, scope: Scope, po_id: UUID, version: int) ->
 
 
 def notify_requester_issued(conn: Conn, scope: Scope, po_id: UUID) -> None:
-    """E17-S02 wires the requester's in-app notification here, in the issue transaction."""
+    """The requester gets an internal notice, in the issue transaction (decision 168)."""
+    row = (
+        PurchaseOrderService(conn, scope)
+        .repo.execute(
+            "SELECT number, requester_id FROM purchase_order "
+            "WHERE org_id = %(org_id)s AND id = %(id)s",
+            {"id": po_id},
+        )
+        .fetchone()
+    )
+    if row is None:
+        return
+    notify(
+        conn,
+        scope,
+        event="purchase_order.issued",
+        recipients=[cast(UUID, row[1])],
+        link=f"/purchase-orders/{po_id}",
+        reference=cast(str, row[0]),
+        context={},
+        idempotency_key=f"po:{po_id}:issued",
+    )
 
 
 def issue(
