@@ -3,6 +3,7 @@
 @import "./material.css";
 @import "./grid.css";
 @import "./form.css";
+@import "./help.css";
 @import "./access-explorer.css";
 @config "../../tailwind.config.ts";
 

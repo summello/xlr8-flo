@@ -1,8 +1,7 @@
-import { createColumnHelper } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../api/client";
 import DataGrid, { type GridPage } from "../../components/grid/DataGrid";
-import { GRID_FEATURES } from "../../components/grid/config";
+import { gridColumnHelper } from "../../components/grid/config";
 import ExpiredCodeBadge from "../../components/codes/ExpiredCodeBadge";
 import StatusPill from "../../components/status/StatusPill";
 import ProjectPreview from "../../components/projects/Preview";
@@ -13,7 +12,7 @@ import type { GridViewDefinition } from "../../lib/grid-preferences";
 import "../../styles/projects.css";
 
 type Extra = NonNullable<GridViewDefinition["extra"]>;
-const helper = createColumnHelper<typeof GRID_FEATURES, Project>();
+const helper = gridColumnHelper<Project>();
 const sorts = ["number", "name", "status", "created_at"] as const;
 function readExtra(): Extra {
   const params = new URLSearchParams(window.location.search);
@@ -69,26 +68,26 @@ export default function ProjectList({ navigate }: { navigate: (href: string) => 
     const grouped = (row: Project) => extra.group_by === "status" ? label(row.status) : row.bu_name ?? row.bu_id;
     return helper.columns([
       ...(extra.group_by ? [helper.display({
-        id: "group", header: "Group", meta: { label: "Group" }, enableSorting: false,
+        id: "group", header: "Group", meta: { label: "Group", help: "group" }, enableSorting: false,
         cell: ({ row, table }) => {
           const previous = table.getRowModel().rows[row.index - 1]?.original;
           const first = !previous || groupKey(previous) !== groupKey(row.original);
           return first ? <span className="project-group-start"><span className="visually-hidden">Group: </span>{grouped(row.original)}</span> : null;
         },
       })] : []),
-      helper.accessor("number", { header: "Number", meta: { label: "Number" }, enableSorting: !extra.group_by }),
-      helper.accessor("name", { header: "Name", meta: { label: "Name" }, enableSorting: !extra.group_by,
+      helper.accessor("number", { header: "Number", meta: { label: "Number", help: null }, enableSorting: !extra.group_by }),
+      helper.accessor("name", { header: "Name", meta: { label: "Name", help: null }, enableSorting: !extra.group_by,
         cell: ({ row }) => <a href={`/projects/${row.original.id}`} onClick={e => { e.preventDefault(); navigate(`/projects/${row.original.id}`); }}>{row.original.name}</a> }),
-      helper.accessor("status", { header: "Status", meta: { label: "Status" }, enableSorting: !extra.group_by,
+      helper.accessor("status", { header: "Status", meta: { label: "Status", help: "status" }, enableSorting: !extra.group_by,
         cell: ({ getValue }) => <StatusPill docType="project" status={getValue() as ProjectStatus} /> }),
-      helper.accessor("codes_expired", { header: "Codes", meta: { label: "Codes" }, enableSorting: false,
+      helper.accessor("codes_expired", { header: "Codes", meta: { label: "Codes", help: "codes" }, enableSorting: false,
         cell: ({ getValue }) => getValue() ? <ExpiredCodeBadge /> : <span className="visually-hidden">Codes usable</span> }),
-      helper.accessor("bu_name", { header: "BU / OU", meta: { label: "BU / OU" }, enableSorting: false }),
-      helper.accessor("owner_id", { header: "Owner", meta: { label: "Owner" }, enableSorting: false }),
-      helper.accessor("health", { header: "Health", meta: { label: "Health" }, enableSorting: false, cell: ({ getValue }) => label(getValue()) }),
-      helper.accessor("allocated", { header: "Allocated", meta: { label: "Allocated", numeric: true }, enableSorting: false,
+      helper.accessor("bu_name", { header: "BU / OU", meta: { label: "BU / OU", help: "business_unit" }, enableSorting: false }),
+      helper.accessor("owner_id", { header: "Owner", meta: { label: "Owner", help: "owner" }, enableSorting: false }),
+      helper.accessor("health", { header: "Health", meta: { label: "Health", help: "health" }, enableSorting: false, cell: ({ getValue }) => label(getValue()) }),
+      helper.accessor("allocated", { header: "Allocated", meta: { label: "Allocated", numeric: true, help: "allocated" }, enableSorting: false,
         cell: ({ row }) => <Money value={row.original.allocated ?? null} currency={row.original.currency} /> }),
-      helper.accessor("available", { header: "Available", meta: { label: "Available", numeric: true }, enableSorting: false,
+      helper.accessor("available", { header: "Available", meta: { label: "Available", numeric: true, help: "available" }, enableSorting: false,
         cell: ({ row }) => <Money value={row.original.available ?? null} currency={row.original.currency} /> }),
     ]);
   }, [extra.group_by, navigate]);

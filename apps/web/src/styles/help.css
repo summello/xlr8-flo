@@ -1,0 +1,68 @@
+@layer components {
+  .help-tip {
+    display: inline-flex;
+    min-width: var(--icon-inline);
+    min-height: var(--icon-inline);
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-inline-start: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--fg-muted);
+    cursor: pointer;
+    vertical-align: middle;
+  }
+
+  .help-tip svg {
+    width: var(--icon-inline);
+    height: var(--icon-inline);
+  }
+
+  @media (max-width: 1023px) {
+    .help-tip {
+      min-width: var(--touch-target);
+      min-height: var(--touch-target);
+      margin-block: calc((var(--icon-inline) - var(--touch-target)) / 2);
+    }
+  }
+
+  .help-bubble {
+    position: fixed;
+    z-index: var(--z-tooltip);
+    max-width: min(calc(var(--space-8) * 6), calc(100vw - var(--space-4)));
+  }
+
+  .help-bubble-body {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    color: var(--fg);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    line-height: var(--leading-caption);
+    text-align: start;
+    text-transform: none;
+    animation: help-in var(--dur-fast) var(--ease-out);
+    transform-origin: top left;
+  }
+
+  @keyframes help-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .help-bubble-body {
+      animation-name: help-fade;
+    }
+
+    @keyframes help-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}

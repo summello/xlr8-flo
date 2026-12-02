@@ -40,6 +40,7 @@ import DensityToggle from "./DensityToggle";
 import GridHeader from "./Header";
 import GridRow, { type ActiveGridCell } from "./Row";
 import SavedViews from "./SavedViews";
+import HelpTip from "../help/HelpTip";
 import { GRID_FEATURES, type GridColumnDef } from "./config";
 import GridEmpty from "./states/Empty";
 import GridError from "./states/Error";
@@ -596,6 +597,7 @@ export default function DataGrid<TData extends RowData>({
       <div className="grid-toolbar">
         <form className="grid-filter" onSubmit={submitFilter}>
           <label htmlFor={`${gridId}-filter`}>{filterLabel}</label>
+          <HelpTip term="grid_filter" />
           <input
             id={`${gridId}-filter`}
             onChange={(event) => setFilterDraft(event.target.value)}

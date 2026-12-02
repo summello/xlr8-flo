@@ -2,6 +2,7 @@ import { FloppyDisk, Trash } from "@phosphor-icons/react";
 import { useId, useState, type FormEvent } from "react";
 
 import type { GridViewDefinition } from "../../lib/grid-preferences";
+import HelpTip from "../help/HelpTip";
 
 type SavedViewsProps = {
   onApply: (view: GridViewDefinition) => void;
@@ -32,6 +33,7 @@ export default function SavedViews({ onApply, onDelete, onSave, views }: SavedVi
     <div className="grid-saved-views">
       <div className="grid-view-picker">
         <label htmlFor={`${nameId}-select`}>Saved view</label>
+        <HelpTip term="saved_view" />
         <select
           id={`${nameId}-select`}
           onChange={(event) => {
@@ -65,6 +67,7 @@ export default function SavedViews({ onApply, onDelete, onSave, views }: SavedVi
       </div>
       <form className="grid-view-save" onSubmit={submit}>
         <label htmlFor={nameId}>View name</label>
+        <HelpTip term="view_name" />
         <input
           aria-describedby={error === null ? undefined : `${nameId}-error`}
           aria-invalid={error === null ? undefined : true}

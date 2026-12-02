@@ -40,7 +40,7 @@
 .dashboard { container-type: inline-size; }
 @container (max-width: 759px) {
   .dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dashboard-kpi:last-child { grid-column: 1 / -1; }
+  .dashboard-kpi-card:last-child { grid-column: 1 / -1; }
   .dashboard-kpi strong { font-size: var(--text-title); }
   .dashboard-panels { grid-template-columns: minmax(0, 1fr); }
 }
@@ -78,17 +78,21 @@
 .dashboard .chart-value, .dashboard-tooltip { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 @container (min-width: 760px) and (max-width: 1099px) {
   .dashboard-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .dashboard-kpi, .dashboard-kpi-skeleton { grid-column: span 2; }
-  .dashboard-kpi:nth-child(n + 4), .dashboard-kpi-skeleton:nth-child(n + 4) { grid-column: span 3; }
+  .dashboard-kpi-card, .dashboard-kpi-skeleton { grid-column: span 2; }
+  .dashboard-kpi-card:nth-child(n + 4), .dashboard-kpi-skeleton:nth-child(n + 4) { grid-column: span 3; }
   .dashboard-panels { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 }
 @container (min-width: 1100px) {
   .dashboard-kpis { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-  .dashboard-kpi, .dashboard-kpi-skeleton { grid-column: span 2; }
-  .dashboard-kpi:nth-child(n + 6), .dashboard-kpi-skeleton:nth-child(n + 6) { grid-column: span 5; }
+  .dashboard-kpi-card, .dashboard-kpi-skeleton { grid-column: span 2; }
+  .dashboard-kpi-card:nth-child(n + 6), .dashboard-kpi-skeleton:nth-child(n + 6) { grid-column: span 5; }
 }
 
 @media (max-width: 659px) { .dashboard #ledger td::before { content: attr(data-label); display: block; color: var(--fg-secondary); font-size: var(--text-label); font-weight: var(--weight-label); } }
 
 .dashboard-record { display: flex; flex-direction: column; gap: var(--space-2); min-height: var(--dashboard-kpi-height); }
 .dashboard-load-status { min-height: var(--touch-target); }
+
+.dashboard-kpi-card { position: relative; display: grid; min-width: 0; }
+.dashboard-kpi-card > .help-tip { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); }
+.dashboard-kpi-card .dashboard-kpi-label { padding-inline-end: var(--space-8); }
