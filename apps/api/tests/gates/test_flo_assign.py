@@ -129,8 +129,9 @@ def test_no_independent_reviewer_stops_the_assignment(assign):
 
 def test_the_committed_config_has_sonnet_first_and_codex_b_overflow_authoring():
     text = (REPO / "agents" / "agents.yaml").read_text()
-    # 7 Nov 2026, operator: Sonnet first; codex-b (own login) only when no Sonnet slot is free
-    assert re.search(r"^  author_priority: \[sonnet, codex-b\]$", text, re.M)
+    # 7 Nov 2026, operator: Sonnet first; codex-b (own login) only when no Sonnet slot is free.
+    # 2 Dec 2026, operator: codex-b overflow paused until confirmed; restore the pair then.
+    assert re.search(r"^  author_priority: \[sonnet(, codex-b)?\]$", text, re.M)
 
     def roles(name: str) -> list[str]:
         block = re.search(
