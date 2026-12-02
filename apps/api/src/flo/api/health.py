@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 
 from flo.api.admin_users import router as admin_users_router
 from flo.api.approvals import router as approvals_router
+from flo.api.assets import router as assets_router
 from flo.api.auth import (
     _database_url,
     production_mfa_service_factory,
@@ -116,6 +117,7 @@ app.include_router(master_router)
 app.include_router(fiscal_router)
 app.include_router(fx_router)
 app.include_router(projects_router)
+app.include_router(assets_router)
 register_document_types()
 app.include_router(collaboration_router)
 app.include_router(requisitions_router)
