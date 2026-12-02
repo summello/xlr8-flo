@@ -10,14 +10,21 @@ from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes, require, require_granted
 from flo.kernel.tenancy.context import current_scope
 from flo.modules.assets.schemas import (
+    DisposalCreate,
     LocationCreate,
     LocationPatch,
+    MovementPage,
+    MovementRead,
+    ReceiptCreate,
+    StockPage,
+    TransferCreate,
+    TransferRead,
     WarehouseCreate,
     WarehousePage,
     WarehousePatch,
     WarehouseRead,
 )
-from flo.modules.assets.service import WarehouseService
+from flo.modules.assets.service import StockService, WarehouseService
 from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
 from flo.modules.org.service import OrgService
 
@@ -127,4 +134,54 @@ def patch_location(
         WarehouseService(connection, current_scope(), context.user_id).update_location(
             id, location_id, body, version
         ),
+    )
+
+
+@router.post("/{id}/stock/receipts", status_code=201, response_model=MovementRead)
+def receive_stock(
+    id: UUID, body: ReceiptCreate, context: EditContext, connection: Connection
+) -> MovementRead:
+    return StockService(connection, current_scope(), context.user_id).receive(id, body)
+
+
+@router.post("/{id}/stock/transfers", status_code=201, response_model=TransferRead)
+def transfer_stock(
+    id: UUID, body: TransferCreate, context: EditContext, connection: Connection
+) -> TransferRead:
+    return StockService(connection, current_scope(), context.user_id).transfer(id, body)
+
+
+@router.post("/{id}/stock/disposals", status_code=201, response_model=MovementRead)
+def dispose_stock(
+    id: UUID, body: DisposalCreate, context: EditContext, connection: Connection
+) -> MovementRead:
+    return StockService(connection, current_scope(), context.user_id).dispose(id, body)
+
+
+@router.get("/{id}/stock", response_model=StockPage)
+def list_stock(
+    id: UUID,
+    context: ReadContext,
+    connection: Connection,
+    q: str = "",
+    cursor: str | None = None,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 50,
+) -> StockPage:
+    return StockService(connection, current_scope(), context.user_id).stock(
+        id, q=q, cursor=cursor, page_size=page_size
+    )
+
+
+@router.get("/{id}/stock/movements", response_model=MovementPage)
+def list_movements(
+    id: UUID,
+    context: ReadContext,
+    connection: Connection,
+    item_id: UUID | None = None,
+    kind: str | None = None,
+    cursor: str | None = None,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 50,
+) -> MovementPage:
+    return StockService(connection, current_scope(), context.user_id).movements(
+        id, item_id=item_id, kind=kind, cursor=cursor, page_size=page_size
     )

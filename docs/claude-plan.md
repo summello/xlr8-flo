@@ -669,16 +669,16 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 4/40 done
+#### M4 — Full Phase-1 scope · 5/40 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
 | | Story | Epic | Kind | Size | Requirements | Depends on |
 |---|---|---|---|---|---|---|
 | ✅ | **E14-S01** Warehouses: locations, custodians, status, supported categories | E14 | crud | M | AST-001, AST-002, ORG-007 | ~~E05-S01~~ |
-| 👀 | **E14-S02** Append-only stock movements: receipt, transfer, assignment, return, adjustment, disposal | E14 | migration | L | AST-003, AST-006, ARCH-003 | ~~E14-S01~~ |
-| ⬜ | **E14-S03** FIFO physical assignment with audited exception override | E14 | engine | M | AST-004 | E14-S02 |
-| ⬜ | **E14-S04** Weighted-average valuation, negative-stock prevention | E14 | ledger | M | AST-005, AST-007 | E14-S02 |
+| ✅ | **E14-S02** Append-only stock movements: receipt, transfer, assignment, return, adjustment, disposal | E14 | migration | L | AST-003, AST-006, ARCH-003 | ~~E14-S01~~ |
+| ⬜ | **E14-S03** FIFO physical assignment with audited exception override | E14 | engine | M | AST-004 | ~~E14-S02~~ |
+| ⬜ | **E14-S04** Weighted-average valuation, negative-stock prevention | E14 | ledger | M | AST-005, AST-007 | ~~E14-S02~~ |
 | 👀 | **E14-S05** Fixed-asset register with full attribute set and BU/OU linkage | E14 | crud | M | AST-008, ORG-006 | ~~E14-S01~~ |
 | ⬜ | **E14-S06** Asset creation from PO with lineage to the originating purchase | E14 | engine | M | AST-009, AUD-007 | E14-S05, ~~E13-S05~~ |
 | ⬜ | **E14-S07** Stock-count adjustment with reason and configurable approval; manual actual posting | E14 | ledger | M | AST-010, BUD-007 | E14-S04, ~~E07-S05~~ |
@@ -693,7 +693,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E15-S08** Export to HTML, PDF and Excel with context header, reconciling to the dashboard | E15 | engine | L | RPT-009, RPT-010, RPT-007, IMP-010, IMP-011 | E15-S06 |
 | ⬜ | **E15-S09** Async long reports and bulk exports with progress and notification | E15 | engine | M | RPT-011, IMP-012, PERF-004 | E15-S08, ~~E03-S06~~ |
 | 🔨 | **E15-S10** Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026) | E15 | crud | S | RPT-006 | ~~E15-S01~~ |
-| 🔨 | **E15-S11** PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026) | E15 | engine | M | RPT-006 | ~~E15-S01~~ |
+| 👀 | **E15-S11** PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026) | E15 | engine | M | RPT-006 | ~~E15-S01~~ |
 | ✅ | **E16-S01** Field definitions: types, scope, effective dates, order, permissions, retirement | E16 | engine | L | CUS-001, CUS-002, CUS-003, CUS-010 | ~~E05-S03~~ |
 | ⬜ | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |
 | ⬜ | **E16-S03** Field-level authorization, export and log exclusion for sensitive fields | E16 | security | M | CUS-008, AUD-006, IMP-010 | E16-S02, ~~E02-S05~~ |

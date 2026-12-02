@@ -4144,6 +4144,91 @@ export interface paths {
         patch: operations["patch_location_api_v1_warehouses__id__locations__location_id__patch"];
         trace?: never;
     };
+    "/api/v1/warehouses/{id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Stock */
+        get: operations["list_stock_api_v1_warehouses__id__stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{id}/stock/disposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispose Stock */
+        post: operations["dispose_stock_api_v1_warehouses__id__stock_disposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{id}/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Movements */
+        get: operations["list_movements_api_v1_warehouses__id__stock_movements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{id}/stock/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive Stock */
+        post: operations["receive_stock_api_v1_warehouses__id__stock_receipts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{id}/stock/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transfer Stock */
+        post: operations["transfer_stock_api_v1_warehouses__id__stock_transfers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflows": {
         parameters: {
             query?: never;
@@ -4368,6 +4453,18 @@ export interface components {
             name: string | null;
             /** Status */
             status: string;
+        };
+        /** ActorRead */
+        ActorRead: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** AdjustmentCreate */
         AdjustmentCreate: {
@@ -5889,6 +5986,22 @@ export interface components {
         DisableCreate: {
             /** Reason */
             reason: string;
+        };
+        /** DisposalCreate */
+        DisposalCreate: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Location Id */
+            location_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference?: string | null;
         };
         /** DisputeCreate */
         DisputeCreate: {
@@ -7807,6 +7920,63 @@ export interface components {
              */
             project_id: string;
         };
+        /** MovementPage */
+        MovementPage: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Rows */
+            rows: components["schemas"]["MovementRead"][];
+        };
+        /** MovementRead */
+        MovementRead: {
+            actor: components["schemas"]["ActorRead"];
+            /** Currency */
+            currency: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Item Description */
+            item_description: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Kind */
+            kind: string;
+            /** Location Code */
+            location_code: string | null;
+            /** Location Id */
+            location_id: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Quantity */
+            quantity: string;
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Source Type */
+            source_type: string;
+            /** Transfer Id */
+            transfer_id: string | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Uom Code */
+            uom_code: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+        };
         /** MyUnit */
         MyUnit: {
             /** Name */
@@ -9520,6 +9690,26 @@ export interface components {
             /** User Ids */
             user_ids: string[];
         };
+        /** ReceiptCreate */
+        ReceiptCreate: {
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Location Id */
+            location_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference?: string | null;
+            /** Unit Cost */
+            unit_cost: number | string;
+        };
         /** ReconcileStatus */
         ReconcileStatus: {
             /** Drift Rows */
@@ -10762,6 +10952,31 @@ export interface components {
             system: boolean;
             to_status: components["schemas"]["RequisitionStatus"];
         };
+        /** StockPage */
+        StockPage: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Rows */
+            rows: components["schemas"]["StockRow"][];
+            /** Total */
+            total: number;
+        };
+        /** StockRow */
+        StockRow: {
+            /** Category Code */
+            category_code: string | null;
+            /** Description */
+            description: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Quantity */
+            quantity: string;
+            /** Uom Code */
+            uom_code: string;
+        };
         /** SubmissionCheck */
         SubmissionCheck: {
             funding: components["schemas"]["FundingCheck"] | null;
@@ -10904,31 +11119,15 @@ export interface components {
         };
         /** @enum {string} */
         Tone: "neutral" | "info" | "success" | "warning" | "danger";
-        /** TransferCreate */
-        TransferCreate: {
-            /** Amount */
-            amount: string;
-            /** Currency */
-            currency: string;
+        /** TransferRead */
+        TransferRead: {
+            in: components["schemas"]["MovementRead"];
+            out: components["schemas"]["MovementRead"];
             /**
-             * Effective Date
-             * Format: date
-             */
-            effective_date: string;
-            /** Evidence Ref */
-            evidence_ref?: string | null;
-            /**
-             * From Project Id
+             * Transfer Id
              * Format: uuid
              */
-            from_project_id: string;
-            /** Reason */
-            reason: string;
-            /**
-             * To Project Id
-             * Format: uuid
-             */
-            to_project_id: string;
+            transfer_id: string;
         };
         /** TransitionAvailable */
         TransitionAvailable: {
@@ -11761,6 +11960,55 @@ export interface components {
         /** WorkflowVersionWrite */
         WorkflowVersionWrite: {
             graph: components["schemas"]["WorkflowGraph"];
+        };
+        /** TransferCreate */
+        flo__modules__assets__schemas__TransferCreate: {
+            /** From Location Id */
+            from_location_id?: string | null;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference?: string | null;
+            /** To Location Id */
+            to_location_id?: string | null;
+            /**
+             * To Warehouse Id
+             * Format: uuid
+             */
+            to_warehouse_id: string;
+        };
+        /** TransferCreate */
+        flo__modules__budget__schemas__TransferCreate: {
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Evidence Ref */
+            evidence_ref?: string | null;
+            /**
+             * From Project Id
+             * Format: uuid
+             */
+            from_project_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * To Project Id
+             * Format: uuid
+             */
+            to_project_id: string;
         };
         /** @enum {string} */
         flo__modules__sourcing__awards__Basis: "lowest_cost_supplier" | "best_average_cost" | "manual";
@@ -14166,7 +14414,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TransferCreate"];
+                "application/json": components["schemas"]["flo__modules__budget__schemas__TransferCreate"];
             };
         };
         responses: {
@@ -24515,6 +24763,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WarehouseRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_stock_api_v1_warehouses__id__stock_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                cursor?: string | null;
+                page_size?: number;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPage"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dispose_stock_api_v1_warehouses__id__stock_disposals_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisposalCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_movements_api_v1_warehouses__id__stock_movements_get: {
+        parameters: {
+            query?: {
+                item_id?: string | null;
+                kind?: string | null;
+                cursor?: string | null;
+                page_size?: number;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementPage"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    receive_stock_api_v1_warehouses__id__stock_receipts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    transfer_stock_api_v1_warehouses__id__stock_transfers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["flo__modules__assets__schemas__TransferCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

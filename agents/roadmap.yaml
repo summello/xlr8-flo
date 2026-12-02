@@ -2810,7 +2810,7 @@ epics:
           - ARCH-003
         dep:
           - E14-S01
-        st: review
+        st: done
       - id: E14-S03
         t: FIFO physical assignment with audited exception override
         k: engine
@@ -3025,7 +3025,7 @@ epics:
           - RPT-006
         dep:
           - E15-S01
-        st: in_progress
+        st: review
 
   - id: E16
     name: Custom fields & rules

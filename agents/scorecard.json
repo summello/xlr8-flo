@@ -9546,6 +9546,71 @@
         },
         "gate_s": 873
       }
+    },
+    {
+      "story": "E14-S02",
+      "kind": "migration",
+      "size": "L",
+      "tags": [
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 2,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "c2aeb863-f5c1-47dc-aff2-bfa90f0af6c6",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23762-118b-75f3-ac41-256d24772ca9",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Adds append-only stock_movement and an in-transaction stock_balance (migration 0093) with manual receipt, same-unit transfer and disposal routes plus stock and movement reads. Outbound stock locks the balance before checking, transfers lock in warehouse-id order, and warehouse deactivation/category removal are refused while stock is on hand.",
+      "title": "Append-only stock movements: receipt, transfer, assignment, return, adjustment, disposal",
+      "durations": {
+        "wall_s": 38282,
+        "author_s": 14578,
+        "review_s": {
+          "codex-a": 262,
+          "opus": 1762
+        },
+        "gate_s": 2643
+      }
     }
   ]
 }

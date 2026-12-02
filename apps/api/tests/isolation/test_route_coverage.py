@@ -89,6 +89,7 @@ CUSTOM_FIELD_ROUTES = (
     "customfields/test_definitions.py::test_custom_field_routes_conceal_foreign_tenants"
 )
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
+STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
 COVERED = {
     ("POST", "/api/v1/notifications/{id}/read"): (
         "notifications/test_inbox_routes.py::"
@@ -101,6 +102,11 @@ COVERED = {
     ("PATCH", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
     ("POST", "/api/v1/warehouses/{id}/locations"): WAREHOUSE_ROUTES,
     ("PATCH", "/api/v1/warehouses/{id}/locations/{location_id}"): WAREHOUSE_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/receipts"): STOCK_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/transfers"): STOCK_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/disposals"): STOCK_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock"): STOCK_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/movements"): STOCK_ROUTES,
     ("GET", "/api/v1/purchase-orders"): PO_ROUTES,
     ("GET", "/api/v1/purchase-orders/awarded-lines"): PO_ROUTES,
     ("POST", "/api/v1/purchase-orders"): PO_ROUTES,

@@ -2,6 +2,7 @@
 
 import re
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -84,4 +85,96 @@ class WarehouseRead(BaseModel):
 class WarehousePage(BaseModel):
     total: int
     rows: list[WarehouseRead]
+    next_cursor: str | None
+
+
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+Reference = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+# Decimal end to end; the 4-place limit is checked in the service (422 on `quantity`).
+# NUMERIC(18,4): 14 integer digits and 4 places, so the bound is 10**14.
+Quantity = Annotated[Decimal, Field(gt=0, lt=10**14, max_digits=18, allow_inf_nan=False)]
+
+
+class ReceiptCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    item_id: UUID
+    quantity: Quantity
+    unit_cost: Annotated[Decimal, Field(ge=0, lt=10**14, max_digits=18, allow_inf_nan=False)]
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    location_id: UUID | None = None
+    reason: Reason
+    reference: Reference | None = None
+
+
+class DisposalCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    item_id: UUID
+    quantity: Quantity
+    location_id: UUID | None = None
+    reason: Reason
+    reference: Reference | None = None
+
+
+class TransferCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    item_id: UUID
+    quantity: Quantity
+    to_warehouse_id: UUID
+    from_location_id: UUID | None = None
+    to_location_id: UUID | None = None
+    reason: Reason
+    reference: Reference | None = None
+
+
+class ActorRead(BaseModel):
+    user_id: UUID
+    email: str
+    name: str | None
+
+
+class MovementRead(BaseModel):
+    id: UUID
+    warehouse_id: UUID
+    item_id: UUID
+    item_description: str
+    uom_code: str
+    location_id: UUID | None
+    location_code: str | None
+    kind: str
+    quantity: Decimal
+    unit_cost: Decimal | None
+    currency: str | None
+    reason: str
+    source_type: str
+    source_id: UUID | None
+    reference: str | None
+    transfer_id: UUID | None
+    actor: ActorRead
+    occurred_at: datetime
+
+
+class TransferRead(BaseModel):
+    transfer_id: UUID
+    out: MovementRead
+    in_: MovementRead = Field(serialization_alias="in", validation_alias="in")
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class MovementPage(BaseModel):
+    rows: list[MovementRead]
+    next_cursor: str | None
+
+
+class StockRow(BaseModel):
+    item_id: UUID
+    description: str
+    uom_code: str
+    category_code: str | None
+    quantity: Decimal
+
+
+class StockPage(BaseModel):
+    total: int
+    rows: list[StockRow]
     next_cursor: str | None

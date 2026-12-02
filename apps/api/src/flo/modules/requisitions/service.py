@@ -28,6 +28,7 @@ from flo.modules.projects.service import ProjectService, is_requisition_generate
 from flo.modules.requisitions.approval import ProjectRequestAdapter as ProjectRequestAdapter
 from flo.modules.requisitions.approval import RequisitionAdapter as RequisitionAdapter
 from flo.modules.requisitions.approval import open_document_count as open_document_count
+from flo.modules.requisitions.catalogue import CatalogueService as CatalogueService
 from flo.modules.requisitions.catalogue import record_event, record_requested
 from flo.modules.requisitions.lifecycle import SYSTEM_ACTOR_ID
 from flo.modules.requisitions.lifecycle import assert_completable as assert_completable
@@ -87,6 +88,7 @@ from flo.modules.requisitions.sourcing import sourcing_basis as sourcing_basis
 from flo.modules.requisitions.validation import check_submission as check_submission
 
 __all__ = [
+    "CatalogueService",
     "ProjectRequestAdapter",
     "RequisitionAdapter",
     "open_document_count",

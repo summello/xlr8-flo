@@ -27,6 +27,7 @@ from flo.modules.assets.schemas import (
     WarehousePatch,
     WarehouseRead,
 )
+from flo.modules.assets.stock import StockService as StockService
 from flo.modules.identity.service import (
     IdentityAuthorizationConnection,
     emails_by_id,
@@ -36,7 +37,7 @@ from flo.modules.identity.service import (
 from flo.modules.org.service import MasterCodeUnusable, OrgService, assert_usable, today
 from flo.modules.vendors.schemas import conflict, expected_version, stale
 
-__all__ = ["WarehouseService"]
+__all__ = ["StockService", "WarehouseService"]
 
 type Conn = psycopg.Connection[tuple[object, ...]]
 
@@ -369,12 +370,39 @@ class WarehouseService:
             if body.active is not None and body.active != before.active:
                 changed["active"] = body.active
                 sets += ", active=%(active)s"
+            if body.active is False and before.active:
+                on_hand = self.repo.execute(
+                    "SELECT 1 FROM stock_balance WHERE org_id=%(org_id)s "
+                    "AND warehouse_id=%(id)s AND quantity > 0 LIMIT 1",
+                    {"id": warehouse_id},
+                ).fetchone()
+                if on_hand:
+                    raise conflict(
+                        "stock_on_hand",
+                        "Move or dispose of the stock in this warehouse before deactivating it.",
+                    )
             custodians = (
                 None if body.custodian_ids is None else self._custodians(body.custodian_ids)
             )
             categories = (
                 None if body.category_codes is None else self._categories(body.category_codes)
             )
+            if categories:  # [] accepts every item, so it only widens
+                stranded = self.repo.execute(
+                    "SELECT DISTINCT coalesce(i.category_code, 'uncategorised') "
+                    "FROM stock_balance b JOIN catalogue_item i "
+                    "ON i.org_id=b.org_id AND i.id=b.item_id WHERE b.org_id=%(org_id)s "
+                    "AND b.warehouse_id=%(id)s AND b.quantity > 0 "
+                    "AND (i.category_code IS NULL OR NOT (i.category_code = ANY(%(keep)s))) "
+                    "ORDER BY 1 LIMIT 1",
+                    {"id": warehouse_id, "keep": categories},
+                ).fetchone()
+                if stranded:
+                    raise conflict(
+                        "category_in_use",
+                        f"Item category {stranded[0]} still has stock here. "
+                        "Move or dispose of it before dropping the category.",
+                    )
             if custodians is not None:
                 changed["custodian_ids"] = [str(u) for u in custodians]
             if categories is not None:
