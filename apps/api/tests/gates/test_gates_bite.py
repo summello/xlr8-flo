@@ -76,6 +76,7 @@ def assert_release_workflow_policy(source: str) -> None:
     assert "severity: 'CRITICAL,HIGH'" in image_scan
     assert "exit-code: '1'" in image_scan
     assert "ignore-unfixed: true" in image_scan
+    assert "limit-severities-for-sarif: true" in image_scan
     assert "format: sarif" in image_scan
     assert "continue-on-error" not in image_scan
     assert source.index("- name: Scan built API image") < source.index('docker push "$IMAGE_TAG"')
@@ -758,6 +759,20 @@ def test_release_workflow_policy_rejects_a_nonblocking_image_scan_and_then_passe
     violation = source.replace(
         image_scan,
         image_scan.replace("exit-code: '1'", "exit-code: '0'"),
+        1,
+    )
+
+    with pytest.raises(AssertionError):
+        assert_release_workflow_policy(violation)
+    assert_release_workflow_policy(source)
+
+
+def test_release_workflow_policy_rejects_an_unlimited_sarif_severity_scan_and_then_passes() -> None:
+    source = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    image_scan = workflow_step(source, "Scan built API image")
+    violation = source.replace(
+        image_scan,
+        image_scan.replace("limit-severities-for-sarif: true", "limit-severities-for-sarif: false"),
         1,
     )
 
