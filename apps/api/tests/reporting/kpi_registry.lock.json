@@ -1,0 +1,26 @@
+{
+  "budget.actual": {
+    "version": 1,
+    "sha256": "1f8abdf41e2406521f93c50c4af0b84d2804c389e33800db47a374fd6d355cbd"
+  },
+  "budget.allocated": {
+    "version": 1,
+    "sha256": "62d4f223a81a772ae0d5f4913c6186c87a71b8b49b4e81078c96a5f8fe993b97"
+  },
+  "budget.available": {
+    "version": 1,
+    "sha256": "cf505f91e179e3ea338fd38cab636ea4b4198ede3b1094e25063b65a794e63cd"
+  },
+  "budget.committed": {
+    "version": 1,
+    "sha256": "e044de673067594020556daf2c61a626a05e4c95ad45f43dbd8b1dfbadc76f86"
+  },
+  "budget.reserved": {
+    "version": 1,
+    "sha256": "74e24a9f12d88cf2a483040f9d1f25bc51d2ce1251490cf14431a396abf6f7c1"
+  },
+  "budget.utilization": {
+    "version": 1,
+    "sha256": "c8c6a7d4b880d6291325264d7f47e58f7110a2fb807bfcdf6f7a4ca8debe1997"
+  }
+}

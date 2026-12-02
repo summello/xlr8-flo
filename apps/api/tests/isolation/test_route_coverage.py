@@ -514,6 +514,12 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/reporting/kpis/"): (
+        "reporting/test_kpi_values.py::test_authorization_by_role_and_scope"
+    ),
+    ("GET", "/api/v1/reporting/kpis/{code}/values"): (
+        "reporting/test_kpi_values.py::test_foreign_tenant_unit_and_project_are_404"
+    ),
     (
         "POST",
         "/api/v1/imports/{id}/cancel",

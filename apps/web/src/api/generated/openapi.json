@@ -7781,6 +7781,292 @@
         "type": "object"
       },
       "JsonValue": {},
+      "KpiDefinitionRead": {
+        "properties": {
+          "audiences": {
+            "items": {
+              "enum": [
+                "executive",
+                "operational"
+              ],
+              "type": "string"
+            },
+            "title": "Audiences",
+            "type": "array"
+          },
+          "calculation": {
+            "title": "Calculation",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "currency_basis": {
+            "title": "Currency Basis",
+            "type": "string"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "refresh": {
+            "const": "live",
+            "title": "Refresh",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "time_basis": {
+            "additionalProperties": {
+              "items": {
+                "enum": [
+                  "mtd",
+                  "qtd",
+                  "ytd",
+                  "fiscal_year",
+                  "life",
+                  "range"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "enum": [
+                "organization",
+                "unit",
+                "project"
+              ]
+            },
+            "title": "Time Basis",
+            "type": "object"
+          },
+          "unit": {
+            "enum": [
+              "money",
+              "percent"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "version",
+          "name",
+          "definition",
+          "source",
+          "calculation",
+          "time_basis",
+          "currency_basis",
+          "refresh",
+          "audiences",
+          "unit"
+        ],
+        "title": "KpiDefinitionRead",
+        "type": "object"
+      },
+      "KpiFx": {
+        "properties": {
+          "effective_date": {
+            "format": "date",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "from_currency": {
+            "title": "From Currency",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_currency",
+          "rate",
+          "effective_date",
+          "source"
+        ],
+        "title": "KpiFx",
+        "type": "object"
+      },
+      "KpiRange": {
+        "properties": {
+          "from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "KpiRange",
+        "type": "object"
+      },
+      "KpiScope": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "enum": [
+              "organization",
+              "unit",
+              "project"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "KpiScope",
+        "type": "object"
+      },
+      "KpiValueRead": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "fx": {
+            "items": {
+              "$ref": "#/components/schemas/KpiFx"
+            },
+            "title": "Fx",
+            "type": "array"
+          },
+          "period": {
+            "enum": [
+              "mtd",
+              "qtd",
+              "ytd",
+              "fiscal_year",
+              "life",
+              "range"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KpiRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refresh": {
+            "const": "live",
+            "title": "Refresh",
+            "type": "string"
+          },
+          "refreshed_at": {
+            "format": "date-time",
+            "title": "Refreshed At",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/KpiScope"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "version",
+          "scope",
+          "period",
+          "range",
+          "as_of",
+          "currency",
+          "value",
+          "fx",
+          "refresh",
+          "refreshed_at"
+        ],
+        "title": "KpiValueRead",
+        "type": "object"
+      },
       "LedgerBucket": {
         "enum": [
           "allocated",
@@ -34119,6 +34405,260 @@
         "summary": "Withdraw Purchase Order",
         "tags": [
           "purchasing"
+        ]
+      }
+    },
+    "/api/v1/reporting/kpis/": {
+      "get": {
+        "operationId": "list_kpis_api_v1_reporting_kpis__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "audience",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "executive",
+                    "operational"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Audience"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KpiDefinitionRead"
+                  },
+                  "title": "Response List Kpis Api V1 Reporting Kpis  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "List Kpis",
+        "tags": [
+          "reporting"
+        ]
+      }
+    },
+    "/api/v1/reporting/kpis/{code}/values": {
+      "get": {
+        "operationId": "read_kpi_value_api_v1_reporting_kpis__code__values_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unit_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "life",
+              "enum": [
+                "mtd",
+                "qtd",
+                "ytd",
+                "fiscal_year",
+                "life",
+                "range"
+              ],
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KpiValueRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Read Kpi Value",
+        "tags": [
+          "reporting"
         ]
       }
     },

@@ -33,6 +33,7 @@ from flo.modules.org.fx import FxRateMissing as FxRateMissing
 from flo.modules.org.fx import assert_single_currency as assert_single_currency
 from flo.modules.org.fx import convert as convert
 from flo.modules.org.fx import rate_for as rate_for
+from flo.modules.org.fx import rate_on_or_before as rate_on_or_before
 from flo.modules.org.fx import status as fx_status
 from flo.modules.org.fx import validate_currency
 from flo.modules.org.master_kinds import (
@@ -77,6 +78,7 @@ __all__ = [
     "assert_single_currency",
     "convert",
     "rate_for",
+    "rate_on_or_before",
     "fx_status",
     "FiscalService",
     "MasterCodeUnusable",
@@ -157,6 +159,11 @@ class OrgService:
                     {"tenant_label": label},
                 )
         return label
+
+    def base_currency(self) -> str | None:
+        """Unlocked read, so a KPI never queues behind ``set_base_currency``."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            return self.repo.base_currency(lock=False)
 
     def set_base_currency(self, body: BaseCurrencyPut) -> BaseCurrencyPut:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):

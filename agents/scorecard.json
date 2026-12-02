@@ -9367,6 +9367,71 @@
         },
         "gate_s": 1301
       }
+    },
+    {
+      "story": "E15-S01",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "42852612-ee1e-497b-ab9b-9f60e56d3323",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a234bc-7f8e-7290-8e17-40f1654aac0d",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added the reporting module: a code-defined registry of six budget KPIs with a hash lock file, and GET /api/v1/reporting/kpis routes that read budget_summary/balance_query and convert non-base project currencies at the latest ECB rate on or before the DB's UTC date (available and utilization derived after conversion). Added org.fx.rate_on_or_before and an unlocked OrgService.base_currency.",
+      "title": "Governed KPI registry: definition, source, calculation, time basis, currency, refresh",
+      "durations": {
+        "wall_s": 25669,
+        "author_s": 19741,
+        "review_s": {
+          "codex-a": 820,
+          "opus": 1050
+        },
+        "gate_s": 636
+      }
     }
   ]
 }

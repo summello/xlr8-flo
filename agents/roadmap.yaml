@@ -2898,7 +2898,7 @@ epics:
           - RPT-006
         dep:
           - E07-S06
-        st: in_progress
+        st: done
       - id: E15-S02
         t: Read models and materialized summaries with as-of time and refresh status
         k: engine
@@ -3250,7 +3250,7 @@ epics:
           - UX-010
         dep:
           - E04-S04
-        st: in_progress
+        st: review
       - id: E17-S08
         t: Role-based onboarding tour, skippable, plus quick-start documentation
         k: ui

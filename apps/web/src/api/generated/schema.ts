@@ -2407,6 +2407,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/kpis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Kpis */
+        get: operations["list_kpis_api_v1_reporting_kpis__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/kpis/{code}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Kpi Value */
+        get: operations["read_kpi_value_api_v1_reporting_kpis__code__values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requisitions": {
         parameters: {
             query?: never;
@@ -6860,6 +6894,105 @@ export interface components {
             node_id?: string | null;
         };
         JsonValue: unknown;
+        /** KpiDefinitionRead */
+        KpiDefinitionRead: {
+            /** Audiences */
+            audiences: ("executive" | "operational")[];
+            /** Calculation */
+            calculation: string;
+            /** Code */
+            code: string;
+            /** Currency Basis */
+            currency_basis: string;
+            /** Definition */
+            definition: string;
+            /** Name */
+            name: string;
+            /**
+             * Refresh
+             * @constant
+             */
+            refresh: "live";
+            /** Source */
+            source: string;
+            /** Time Basis */
+            time_basis: {
+                [key: string]: ("mtd" | "qtd" | "ytd" | "fiscal_year" | "life" | "range")[];
+            };
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "money" | "percent";
+            /** Version */
+            version: number;
+        };
+        /** KpiFx */
+        KpiFx: {
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** From Currency */
+            from_currency: string;
+            /** Rate */
+            rate: string;
+            /** Source */
+            source: string;
+        };
+        /** KpiRange */
+        KpiRange: {
+            /** From */
+            from: string | null;
+            /** To */
+            to: string | null;
+        };
+        /** KpiScope */
+        KpiScope: {
+            /** Id */
+            id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "organization" | "unit" | "project";
+        };
+        /** KpiValueRead */
+        KpiValueRead: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Code */
+            code: string;
+            /** Currency */
+            currency: string | null;
+            /** Fx */
+            fx: components["schemas"]["KpiFx"][];
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "mtd" | "qtd" | "ytd" | "fiscal_year" | "life" | "range";
+            range: components["schemas"]["KpiRange"] | null;
+            /**
+             * Refresh
+             * @constant
+             */
+            refresh: "live";
+            /**
+             * Refreshed At
+             * Format: date-time
+             */
+            refreshed_at: string;
+            scope: components["schemas"]["KpiScope"];
+            /** Value */
+            value: string | null;
+            /** Version */
+            version: number;
+        };
         /**
          * LedgerBucket
          * @enum {string}
@@ -18417,6 +18550,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_kpis_api_v1_reporting_kpis__get: {
+        parameters: {
+            query?: {
+                audience?: ("executive" | "operational") | null;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpiDefinitionRead"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_kpi_value_api_v1_reporting_kpis__code__values_get: {
+        parameters: {
+            query?: {
+                unit_id?: string | null;
+                project_id?: string | null;
+                period?: "mtd" | "qtd" | "ytd" | "fiscal_year" | "life" | "range";
+                as_of?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpiValueRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */
