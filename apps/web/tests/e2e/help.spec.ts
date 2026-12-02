@@ -40,7 +40,7 @@ test("keyboard only: dashboard KPI help opens, is announced, Esc closes and retu
   await expect(trigger).toBeFocused();
 });
 
-test("keyboard only: a grid column header and a requisition key/value pair", async ({ page }) => {
+test("keyboard only: a grid column header", async ({ page }) => {
   await stubReq(page);
   await page.goto("/requisitions");
   const status = page.locator("th").getByRole("button", { name: "About Status" });
@@ -49,6 +49,10 @@ test("keyboard only: a grid column header and a requisition key/value pair", asy
   await expect(bubble(page)).toContainText("life cycle");
   await page.keyboard.press("Escape");
   await expect(status).toBeFocused();
+});
+
+test("keyboard only: a requisition key/value pair", async ({ page }) => {
+  await stubReq(page);
   await page.goto(`/requisitions/${reqId}`);
   await page.waitForLoadState("networkidle");
   const neededBy = page.getByRole("button", { name: "About Needed by" });
@@ -116,7 +120,8 @@ for (const [name, path, stub] of grids) {
   test(`${name} grid: a help trigger on every column header with help, none without`, async ({ page }) => {
     await stub(page);
     await page.goto(path);
-    await expect(page.locator("tr[data-grid-row]").first()).toBeVisible();
+    await expect(page.locator("thead th[scope=col]").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
     const headers = await page.locator("thead th[scope=col]").evaluateAll(nodes => nodes.map(node => ({ text: node.querySelector(".grid-sort-button, .grid-header-label")?.textContent ?? "", tips: node.querySelectorAll(".help-tip").length })));
     expect(headers.length).toBeGreaterThan(2);
     for (const header of headers) {
