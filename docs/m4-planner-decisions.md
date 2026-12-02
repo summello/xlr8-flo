@@ -1,0 +1,119 @@
+# M4 planner decisions log (planner B session, from 2 Dec 2026)
+
+Kept at the operator's request (2 Dec 2026): every **technical** decision the planner takes in this session is noted
+here with its reason; every **business** decision goes to the operator as its own placeholder story (listed at the
+end). Durable rules still live in `docs/claude-plan.md` §1 and the story packets; this file is the running record.
+
+## 1. Operator answers of 2 Dec 2026 and the planner's follow-up
+
+### 1.1 PR #25 / #26 (deploy fix)
+
+Operator: #26 merged, #25 closed. M4 already carries the same Debian package fix (`71a11221`), so merging main into
+M4 later is a no-op for that file.
+
+### 1.2 E16-S02 custom-field search — operator asked for the planner's view
+
+Operator direction: search must be fast with type-ahead where possible (long text may be excluded); log who created
+a field, when, and how many records hold a value; "probably a separate database dedicated to custom fields by
+documents … let me know if you feel otherwise."
+
+**Planner view: separate tables, not a separate database.** Same Postgres database, a dedicated set of tables:
+
+- A second database would break the one-transaction rule: a document save and its custom-field values must commit
+  or roll back together (D-06 pooled tenancy, RLS, D-09 outbox all assume one database). Two databases means
+  two-phase commit or eventual consistency, and Neon's free tier gives one compute (the 512 MB quota is the binding
+  constraint, `agents/project-memory.md`).
+- Separate **tables** give everything asked for: `custom_field_value` (D-12: relational definitions + JSONB values)
+  stays the source of truth, and a **search projection table** `custom_field_search(org_id, field_id,
+  document_type, document_id, value_norm text, value_num numeric, value_date date)` is written in the same
+  transaction as each value. Indexes: btree on `(org_id, field_id, value_norm text_pattern_ops)` for prefix
+  type-ahead, `(org_id, field_id, value_num)` and `(org_id, field_id, value_date)` for ranges, and a `pg_trgm` GIN
+  index on `value_norm` for contains-search (pg_trgm is a stock Postgres extension available on Neon; no new
+  service). Long-text fields are not projected (not searchable), as the operator allowed.
+- No runtime DDL: the earlier draft added a generated column per searchable field to shared tables (table rewrite
+  for every tenant, DDL rights for the app, Postgres's 1,600-column limit). The projection table removes all three.
+- Field statistics: `created_by` / `created_at` live on the definition (E16-S01); "records holding a value" is a
+  counter on the definition maintained in the same transaction as value writes (D-11 style, no materialized view),
+  with the existing nightly drift report pattern to catch mismatch. Reads are O(1).
+- Action: Claude A revises `design/E16-S02.md` to this shape (B1 resolved), then pre-flight on Codex A after E16-S01
+  merges.
+
+### 1.3 E14-S08 BU grant covers its OUs — operator asked for impact before implementation
+
+Operator: "Yes, BU grant should cover OUs — let me know if this affects the other document permissions and is a
+large change, before you implement."
+
+**Impact assessment (not implemented; waiting for the operator's go):**
+
+- *How it works today.* `authorization_scope` holds org → unit and unit → project edges; every unit (BU or OU) is a
+  `bu` scope whose parent must be the organization (`migrations/20260825_0008_rbac.py`
+  `authorization_scope_bu_parent_valid`). The resolver walks parents (`identity/resolver.py` `_scope_cte`,
+  `granted_scopes`). "Units never roll down to units."
+- *The code change is small:* relax that constraint so an OU's scope parent is its BU; set the parent when an OU is
+  created or re-parented (`identity/service.py` scope upsert, ~207, called from org unit writes); a migration that
+  back-fills existing OUs' scope parent from `org_unit.parent_id`; tests. The resolver queries need no change — they
+  already walk any parent chain. Roughly one M story (`auth`, `security`, migration; Opus review).
+- *The effect is broad — it changes every permission check in the product at once,* because one resolver serves all
+  modules:
+  - **Visibility and actions:** anyone holding a role at a BU gains the same role at every OU under it, for
+    projects, requisitions, RFQs, awards, POs, vendors' unit-scoped data, warehouses, assets, reports and imports.
+  - **Approval routing:** `resolver.holders()` (used by `approvals/eligibility.py`, `approvals/service.py`,
+    `approvals/delegation.py`) returns BU-level approvers as eligible approvers for OU documents. Approval pools grow;
+    separation-of-duty checks still apply, but who *can* approve an OU requisition changes.
+  - **Notifications:** `vendors/expiry.py` and any holder-based recipients reach more people.
+  - **List routes:** `require_granted` returns OUs inside `bu_ids`, so BU users see OU rows in every list.
+  - No money arithmetic changes; no data is moved.
+- *Planner recommendation:* do it as one story (E14-S08) **with an audit-visible migration note and a pre-merge
+  report** listing, per organization, which users gain which OU access and which approval pools grow — so the
+  operator can review the access change before it ships. Business confirmation needed: approval pools growing to
+  BU-level approvers is intended (yes/no).
+
+### 1.4 Codex B
+
+Paused until the operator confirms (`agents/agents.yaml` `author_priority: [sonnet]`, `9277a0db`); pre-flights on
+Codex A, then Opus.
+
+### 1.5 PO currency — decided by the operator (D-22 amendment)
+
+Operator: "POs should always contain both the PO currency as well as a base currency conversion. Points at which the
+base currency is re-calculated and recorded — when PO is drafted, when PO is submitted for approval, when PO is sent
+out to the vendor. At this point, we freeze the conversion."
+
+- Recorded as a D-22 amendment in `docs/claude-plan.md` §1.
+- New story **E15-S11** (M4): record the base-currency conversion (rate, date, source, base amounts) on the PO at
+  draft, at submit-for-approval and at send-to-vendor; the send-time conversion is frozen and is the one reports,
+  KPIs and asset values use. Rate source per D-22: latest ECB rate on or before that day (`org/fx.py`).
+- Note: today `purchase_order.rate` is the PO-currency → RFQ-currency rate captured at award, not a base conversion
+  (`purchasing/service.py` ~860); the new columns sit beside it.
+- E14-S06 (asset from PO) will take the PO's frozen base conversion; that closes the question raised for it.
+
+## 2. Technical decisions taken by the planner (2 Dec 2026)
+
+| # | Decision | Reason |
+|---|---|---|
+| T1 | `preflight.sh` runs codex-b through `codex exec` like codex-a (`d3ec1847`) | It fell through to the opencode branch |
+| T2 | Only the runner's own milestone red CI stops the line (`25e2ee6e`, `7f55eb4f`) | Main's red deploy scan was stopping all M4 starts |
+| T3 | D-22 conversion uses the latest ECB rate on or before today; non-base budgets converted in KPI totals | Operator answers 2 Dec |
+| T4 | Composite `(org_id, id)` keys and child FKs on every new M4 table | Tenant-safe pattern of `20261014_0058` |
+| T5 | Unit grants stay exact in E14-S01/S05/S02 until E14-S08 ships | Current resolver rule; E14-S08 changes it in one place |
+| T6 | E15-S10 base-currency read guarded by `require_granted("project.create")`, unit-level grants only | `require_member()` is for self-scoped lists (m2 §P); project-scoped grants create nothing |
+| T7 | Submit buttons are never disabled to signal an error (E15-S10 form) | MASTER §8 |
+| T8 | E14-S05 asset status = tenant master kind `asset_status`, no coded lifecycle | Avoids inventing a state machine |
+| T9 | E14-S05 asset links only to a project / location of the asset's own unit; `AssetRead` returns `project_id` only | Exact unit grants; no project data leaks to asset-only users |
+| T10 | Manual asset cost and stock receipt cost in base currency only | D-22 text; PO-sourced values follow E15-S11 |
+| T11 | E14-S02 stock key = catalogue item (`line_type='item'`); balance per warehouse+item; transfers within one unit; empty warehouse category set accepts all items; reason required on every movement | Reuse catalogue visibility; single-grant authorization; AST-003 lists reason |
+| T12 | E14-S02 negative stock refused by default (`CHECK quantity >= 0` + lock-then-check) | AST-007 default; E14-S04 owns the policy exception |
+| T13 | E17-S03 email cap enforced in the outbox claim: cap 100/day, 30 reserved for transactional; at the cap email waits (no error) | EML-004, OPS-004; one place no sender can bypass |
+| T14 | E17-S03 one notification digest per recipient per UTC day at 01:30 UTC (07:00 IST), 20 items, date-based idempotency key | Existing reminder-digest precedent; per-user time after E17-S06 |
+| T15 | E17-S03 digest template hosted in Resend; repo fixture + operator publish step | Production sends template ids to Resend |
+| T16 | E15-S02 staleness computed in one SQL statement (one snapshot) | Avoids a false "current" under concurrent posting |
+| T17 | Packet commits batched; milestone pushes only when CI is idle | Each push cancelled the running CI, keeping the line stopped |
+| T18 | Pre-flights never run in parallel (shared `.scratch/preflight-wt`); queued behind any running one | Two runs corrupt the shared checkout |
+
+## 3. Business decisions waiting for the operator (each is its own story)
+
+| Story | Question | Planner recommendation |
+|---|---|---|
+| E14-S08 | BU grant covers OUs — confirm after the impact in 1.3 (approval pools grow) | Go, with the pre-merge access report |
+| E17-S10 | COL-009: may a recipient who cannot read a record see its number in a notification? | (b) deliver without the number |
+| E15-S11 | Decided (1.5); no open question | — |

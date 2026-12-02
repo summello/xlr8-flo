@@ -3015,6 +3015,17 @@ epics:
         dep:
           - E15-S01
         st: todo
+      - id: E15-S11
+        t: PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026)
+        k: engine
+        s: M
+        tags:
+          - money
+        reqs:
+          - RPT-006
+        dep:
+          - E15-S01
+        st: todo
 
   - id: E16
     name: Custom fields & rules
