@@ -9310,6 +9310,63 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E14-S01",
+      "kind": "crud",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d4ee0793-bfff-4cd8-92d8-41354fa8f74c",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23495-cadf-7b51-9500-85e0ec72239b",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Adds the assets module: warehouse, location, custodian and category tables (migration 0091, RLS and composite tenant keys), six routes under /api/v1/warehouses with If-Match, audit and unit-scoped authorization, tests, ops note and regenerated client.",
+      "title": "Warehouses: locations, custodians, status, supported categories",
+      "durations": {
+        "wall_s": 12385,
+        "author_s": 1969,
+        "review_s": {
+          "codex-a": 407
+        },
+        "gate_s": 1301
+      }
     }
   ]
 }

@@ -2796,7 +2796,7 @@ epics:
           - ORG-007
         dep:
           - E05-S01
-        st: review
+        st: done
       - id: E14-S02
         t: 'Append-only stock movements: receipt, transfer, assignment, return,
           adjustment, disposal'
@@ -3238,7 +3238,7 @@ epics:
           - XFN-003
         dep:
           - E04-S04
-        st: in_progress
+        st: review
       - id: E17-S07
         t: Contextual field help and tooltips across every screen
         k: ui

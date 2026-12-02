@@ -9,6 +9,7 @@ from fastapi import APIRouter
 
 from flo.api.admin_users import router as admin_users_router
 from flo.api.approvals import router as approvals_router
+from flo.api.assets import router as assets_router
 from flo.api.auth import router as auth_router
 from flo.api.budget import router as budget_router
 from flo.api.collaboration import router as collaboration_router
@@ -82,7 +83,12 @@ LISTDOCS = (
     "vendors/test_list_documents.py::"
     "test_counts_and_documents_filter_routes_conceal_foreign_tenants"
 )
+WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 COVERED = {
+    ("GET", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
+    ("PATCH", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/locations"): WAREHOUSE_ROUTES,
+    ("PATCH", "/api/v1/warehouses/{id}/locations/{location_id}"): WAREHOUSE_ROUTES,
     ("GET", "/api/v1/purchase-orders"): PO_ROUTES,
     ("GET", "/api/v1/purchase-orders/awarded-lines"): PO_ROUTES,
     ("POST", "/api/v1/purchase-orders"): PO_ROUTES,
@@ -819,6 +825,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 purchasing_router,
                 suppressions_router,
                 collaboration_router,
+                assets_router,
             ),
             COVERED,
         )
@@ -850,6 +857,7 @@ def test_gate_fails_on_an_uncovered_route_and_on_a_dangling_reference() -> None:
             purchasing_router,
             suppressions_router,
             collaboration_router,
+            assets_router,
         )
         | widget
     )

@@ -1,0 +1,130 @@
+"""Parse and authorize warehouse operations."""
+
+from typing import Annotated, cast
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, Query, Response
+
+from flo.api.org import Connection
+from flo.kernel.authz import AuthorizationTarget as TargetProtocol
+from flo.kernel.authz import GrantedScopes, require, require_granted
+from flo.kernel.tenancy.context import current_scope
+from flo.modules.assets.schemas import (
+    LocationCreate,
+    LocationPatch,
+    WarehouseCreate,
+    WarehousePage,
+    WarehousePatch,
+    WarehouseRead,
+)
+from flo.modules.assets.service import WarehouseService
+from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
+from flo.modules.org.service import OrgService
+
+router = APIRouter(prefix="/api/v1/warehouses", tags=["warehouses"])
+
+
+def _unit(unit_id: UUID) -> TargetProtocol:
+    return cast(TargetProtocol, AuthorizationTarget(ScopeType.BU, unit_id))
+
+
+def create_target(body: WarehouseCreate, connection: Connection) -> TargetProtocol:
+    # 404 for a foreign unit, before authorization
+    return _unit(OrgService(connection, current_scope()).get_unit(body.unit_id).id)
+
+
+def warehouse_target(id: UUID, connection: Connection) -> TargetProtocol:
+    return _unit(WarehouseService(connection, current_scope()).unit_of(id))
+
+
+CreateContext = Annotated[AuthorizationContext, Depends(require("asset.create", create_target))]
+ReadContext = Annotated[AuthorizationContext, Depends(require("asset.view", warehouse_target))]
+EditContext = Annotated[AuthorizationContext, Depends(require("asset.edit", warehouse_target))]
+ListScopes = Annotated[GrantedScopes, Depends(require_granted("asset.view"))]
+IfMatch = Annotated[str | None, Header(alias="If-Match")]
+
+
+def _etag(response: Response, warehouse: WarehouseRead) -> WarehouseRead:
+    response.headers["ETag"] = f'"{warehouse.row_version}"'
+    return warehouse
+
+
+@router.post("", status_code=201, response_model=WarehouseRead)
+def create_warehouse(
+    body: WarehouseCreate, context: CreateContext, connection: Connection, response: Response
+) -> WarehouseRead:
+    return _etag(
+        response, WarehouseService(connection, current_scope(), context.user_id).create(body)
+    )
+
+
+@router.get("", response_model=WarehousePage)
+def list_warehouses(
+    granted: ListScopes,
+    connection: Connection,
+    unit_id: UUID | None = None,
+    active: bool | None = None,
+    q: str = "",
+    cursor: str | None = None,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 50,
+) -> WarehousePage:
+    return WarehouseService(connection, current_scope(), granted.user_id).list(
+        granted, unit_id=unit_id, active=active, q=q, cursor=cursor, page_size=page_size
+    )
+
+
+@router.get("/{id}", response_model=WarehouseRead)
+def get_warehouse(
+    id: UUID, context: ReadContext, connection: Connection, response: Response
+) -> WarehouseRead:
+    return _etag(response, WarehouseService(connection, current_scope(), context.user_id).get(id))
+
+
+@router.patch("/{id}", response_model=WarehouseRead)
+def patch_warehouse(
+    id: UUID,
+    body: WarehousePatch,
+    context: EditContext,
+    connection: Connection,
+    response: Response,
+    version: IfMatch = None,
+) -> WarehouseRead:
+    return _etag(
+        response,
+        WarehouseService(connection, current_scope(), context.user_id).update(id, body, version),
+    )
+
+
+@router.post("/{id}/locations", status_code=201, response_model=WarehouseRead)
+def add_location(
+    id: UUID,
+    body: LocationCreate,
+    context: EditContext,
+    connection: Connection,
+    response: Response,
+    version: IfMatch = None,
+) -> WarehouseRead:
+    return _etag(
+        response,
+        WarehouseService(connection, current_scope(), context.user_id).add_location(
+            id, body, version
+        ),
+    )
+
+
+@router.patch("/{id}/locations/{location_id}", response_model=WarehouseRead)
+def patch_location(
+    id: UUID,
+    location_id: UUID,
+    body: LocationPatch,
+    context: EditContext,
+    connection: Connection,
+    response: Response,
+    version: IfMatch = None,
+) -> WarehouseRead:
+    return _etag(
+        response,
+        WarehouseService(connection, current_scope(), context.user_id).update_location(
+            id, location_id, body, version
+        ),
+    )
