@@ -205,3 +205,14 @@ def test_only_the_runners_own_milestone_stops_the_line() -> None:
     assert F.line_stopped(ms, {"MT", "M3"}, head) == []
     assert F.line_stopped(ms, {"MT", "M4"}, head) == ["M4"]
     assert F.line_stopped(ms, set(), head) == []
+
+
+def test_a_verdict_from_an_earlier_commit_is_a_leftover_unless_carried() -> None:
+    # E14-S05: codex-a approved f04, was relaunched on bee, died before writing; facts read approve
+    review = {"reviewer": "codex-a", "verdict": "approve", "evidence": {"commit": "f04"}}
+    assert F.leftover(review, "bee", [])
+    assert not F.leftover(review, "f04", [])
+    carried = [{"reviewer": "codex-a", "carried_from": "f04", "carried_to": "bee"}]
+    assert not F.leftover(review, "bee", carried)
+    assert F.leftover(review, "bee", [{**carried[0], "reviewer": "opus"}])
+    assert not F.leftover({"verdict": "approve"}, "bee", [])  # no evidence block: not judged here

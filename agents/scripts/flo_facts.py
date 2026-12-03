@@ -66,6 +66,25 @@ def verdict_state(review: dict | None, reviewed_sha: str | None, submitted_sha: 
     return "malformed"
 
 
+def evidence_commit(review: dict, carried: list[dict]) -> str | None:
+    """The commit a verdict's evidence block vouches for, following `flo facts` carries (E23-S16).
+    None when the verdict has no evidence block."""
+    block = review.get("evidence")
+    seen = block.get("commit") if isinstance(block, dict) else None
+    for c in carried:
+        if seen and c.get("reviewer") == review.get("reviewer") and c.get("carried_from") == seen:
+            seen = c.get("carried_to")
+    return seen
+
+
+def leftover(review: dict, launched: str, carried: list[dict]) -> bool:
+    """A verdict file whose evidence names an earlier commit than the reviewer's last launch: that run
+    wrote nothing (it died at startup or at the cap), so the file is not its verdict. Read as an
+    approval it sends the fleet to finish, and the gate refuses on every tick (E14-S05, 3 Dec)."""
+    ev = evidence_commit(review, carried)
+    return ev is not None and ev != launched
+
+
 GENERATED = "apps/web/src/api/generated/"
 
 

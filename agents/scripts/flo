@@ -1158,10 +1158,8 @@ def evidence_failure(pkt, review):
     submitted = pkt.get("submitted_sha")
     # E23-S16: `flo facts` carries a verdict over a milestone-only delta; follow that chain here too,
     # or facts says approve, the fleet finishes, and the gate refuses on every tick
-    seen = block["commit"]
-    for c in pkt.get("carried_reviews") or []:
-        if c.get("reviewer") == review.get("reviewer") and c.get("carried_from") == seen:
-            seen = c.get("carried_to")
+    import flo_facts as F
+    seen = F.evidence_commit(review, pkt.get("carried_reviews") or [])
     if seen != submitted:
         return f"its evidence is for {str(block['commit'])[:10]}, not the submitted {str(submitted)[:10]}"
     profile = block.get("profile") or "light"
@@ -2709,6 +2707,8 @@ def cmd_facts(argv):
             seen = next((t.strip() for t in (_read(sc / f"{sid}.{r}.{x}") for x in ("launched", "sha", "sha.new")) if t), None)
             if review and seen and sub and seen != sub and F.carries(review, seen):
                 seen = _carry(sc, wt, pkt, sid, r, seen, sub) or seen
+            if review and seen and seen == sub and F.leftover(review, seen, pkt.get("carried_reviews") or []):
+                review = None  # the run on `sub` wrote nothing; the file is an earlier commit's verdict
             verdicts[r] = _verdict(sc, sid, r, review, seen, sub)
         approved = bool(verdicts) and all(v == "approve" for v in verdicts.values())
         out.append({
