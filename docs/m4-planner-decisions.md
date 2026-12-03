@@ -155,5 +155,6 @@ out to the vendor. At this point, we freeze the conversion."
 
 | Story | Question | Planner recommendation |
 |---|---|---|
+| E15-S03 (before E15-S05/S06) | **Q3:** may a reader without an org-level grant see the org-wide summary *freshness status* (no amounts)? **Q4:** do org totals stay restricted to org-level grants, with a separately labelled "Your projects" scope in E15-S06? | Q3: yes (freshness only). Q4: yes |
 | E14-S06 | **Q1:** cost basis of an asset created from a PO line. **Q2:** may an asset user without PO view create assets from a PO? | Q1: full landed line (price + tax + freight) at the PO's frozen issue rate (`line_total_base`), split equally by quantity. Q2: no — require both permissions |
 | Known gap | Manual rates for non-ECB currencies (D-27) | Parked until a customer needs it |
