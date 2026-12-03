@@ -523,8 +523,28 @@ class ProjectService:
                 "planned_end", "Planned end precedes start. Choose an end on or after start."
             )
 
+    def _resolve_currency(self, body: ProjectCreate) -> tuple[ProjectCreate, str]:
+        """D-22: a new project holds the organization's base currency, and only that."""
+        base = OrgService(self.connection, self.scope).base_currency()
+        if base is None:
+            raise ProblemError(
+                ErrorCode.CONFLICT,
+                detail="The organization has no base currency. Ask an organization "
+                "administrator to set it before creating a project.",
+                checks={"problem": "base_currency_unset"},
+            )
+        if body.currency is not None and body.currency != base:
+            raise invalid(
+                "currency",
+                f"Projects hold budgets in the organization's base currency, {base}. "
+                "Purchase orders may use other currencies.",
+                "currency_not_base",
+            )
+        return body.model_copy(update={"currency": base}), base
+
     def create(self, body: ProjectCreate) -> ProjectRead:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            body, currency = self._resolve_currency(body)
             OrgService(self.connection, self.scope).get_unit(body.bu_id)
             if body.parent_id is not None:
                 parent = self.depth_of(body.parent_id)
@@ -549,7 +569,7 @@ class ProjectService:
                     raise invalid(
                         field, f"Code {exc.code} is {exc.reason}. Choose a usable code.", exc.reason
                     ) from exc
-            if body.currency not in {currency.code for currency in list_currencies()}:
+            if currency not in {item.code for item in list_currencies()}:
                 raise invalid(
                     "currency", "Unknown ISO 4217 currency. Choose a valid currency code."
                 )
@@ -561,8 +581,8 @@ class ProjectService:
             for sponsor in body.sponsor_ids:
                 self._user("sponsor_ids", sponsor)
             if body.parent_id is not None:
-                self.check_main_currency(body.parent_id, body.currency)
-            self._check_budget(body.budget, body.currency, body.parent_id)
+                self.check_main_currency(body.parent_id, currency)
+            self._check_budget(body.budget, currency, body.parent_id)
             self._dates(body.planned_start, body.planned_end)
             created = self._insert_project(body, codes=codes, owner=owner, on_date=on_date)
             if body.sponsor_ids:
@@ -683,6 +703,12 @@ class ProjectService:
         reason: str,
     ) -> ProjectRead:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            if body.parent_id is None:
+                body, _ = self._resolve_currency(body)
+            else:
+                # A generated sub-project draws from its main project, so it keeps that currency:
+                # a main project that predates D-22 must still take approvals.
+                self.check_main_currency(body.parent_id, cast(str, body.currency))
             return self._insert_project(
                 body,
                 codes={

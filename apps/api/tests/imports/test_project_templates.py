@@ -213,6 +213,34 @@ def test_parent_order_error_names_row_and_blocks_atomic(concrete):
     asyncio.run(scenario())
 
 
+def test_create_rows_must_use_the_base_currency_but_updates_are_untouched(concrete):
+    conn, org, _, _, _, _ = concrete
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser)
+            id, batch, preview = await validate(browser, "projects", [project(currency="EUR")])
+            assert issues_of(preview) == [{("currency_not_base", "error")}]
+            message = preview[0]["issues"][0]["message"]
+            assert "base currency, USD" in message
+            response = await send(browser, "POST", id, "commit", {"mode": "atomic"})
+            assert (
+                response.status_code == 409 and response.json()["checks"]["problem"] == "has_errors"
+            )
+            assert conn.execute("SELECT count(*) FROM project").fetchone() == (0,)
+            conn.execute("UPDATE organization SET base_currency=NULL WHERE id=%s", (org,))
+            _, _, preview = await validate(browser, "projects", [project()])
+            assert issues_of(preview) == [{("base_currency_unset", "error")}]
+            conn.execute("UPDATE organization SET base_currency='USD' WHERE id=%s", (org,))
+            id, batch, preview = await validate(browser, "projects", [project()])
+            await commit(browser, id)
+            conn.execute("UPDATE project SET currency='EUR' WHERE external_ref='ROOT'")
+            _, batch, preview = await validate(browser, "projects", [project(currency="EUR")])
+            assert issues_of(preview) == [set()] and batch["counts"]["error"] == 0
+
+    asyncio.run(scenario())
+
+
 @pytest.mark.parametrize(
     "column,value",
     [

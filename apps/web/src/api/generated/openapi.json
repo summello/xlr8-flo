@@ -1663,6 +1663,26 @@
         "title": "BaseCurrencyPut",
         "type": "object"
       },
+      "BaseCurrencyRead": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "title": "BaseCurrencyRead",
+        "type": "object"
+      },
       "Basis-Input": {
         "enum": [
           "lowest_cost_supplier",
@@ -14302,8 +14322,15 @@
             ]
           },
           "currency": {
-            "title": "Currency",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
           },
           "department_code": {
             "title": "Department Code",
@@ -14415,8 +14442,7 @@
           "bu_id",
           "name",
           "department_code",
-          "ledger_account_code",
-          "currency"
+          "ledger_account_code"
         ],
         "title": "ProjectCreate",
         "type": "object"
@@ -30534,6 +30560,63 @@
       }
     },
     "/api/v1/org/base-currency": {
+      "get": {
+        "operationId": "get_base_currency_api_v1_org_base_currency_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseCurrencyRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Get Base Currency",
+        "tags": [
+          "organization"
+        ]
+      },
       "put": {
         "operationId": "set_base_currency_api_v1_org_base_currency_put",
         "parameters": [

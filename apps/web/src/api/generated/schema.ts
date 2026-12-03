@@ -1616,7 +1616,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get Base Currency */
+        get: operations["get_base_currency_api_v1_org_base_currency_get"];
         /** Set Base Currency */
         put: operations["set_base_currency_api_v1_org_base_currency_put"];
         post?: never;
@@ -5052,6 +5053,11 @@ export interface components {
         BaseCurrencyPut: {
             /** Currency */
             currency: string;
+        };
+        /** BaseCurrencyRead */
+        BaseCurrencyRead: {
+            /** Currency */
+            currency: string | null;
         };
         /** @enum {string} */
         "Basis-Input": "lowest_cost_supplier" | "best_average_cost" | "manual";
@@ -9504,7 +9510,7 @@ export interface components {
             bu_id: string;
             budget?: components["schemas"]["BudgetRequest"] | null;
             /** Currency */
-            currency: string;
+            currency?: string | null;
             /** Department Code */
             department_code: string;
             /** Description */
@@ -16705,6 +16711,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_base_currency_api_v1_org_base_currency_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCurrencyRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

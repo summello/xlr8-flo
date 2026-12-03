@@ -23,7 +23,13 @@ from flo.modules.identity.service import (
 )
 from flo.modules.imports.handlers import Issue, RowContext, RowPlan
 from flo.modules.imports.schemas import Column, Template
-from flo.modules.org.service import MasterCodeUnusable, assert_usable, list_currencies, unit_by_code
+from flo.modules.org.service import (
+    MasterCodeUnusable,
+    OrgService,
+    assert_usable,
+    list_currencies,
+    unit_by_code,
+)
 from flo.modules.projects.schemas import (
     ProjectCreate,
     ProjectPatch,
@@ -161,6 +167,31 @@ class ProjectsHandler:
                 )
             )
         project = get_by_external_ref(context.connection, context.scope, ref)
+        if project is None and currency in {item.code for item in list_currencies()}:
+            # D-22: only a row that creates a project is held to the base currency.
+            if "base" not in context.scratch:
+                context.scratch["base"] = OrgService(
+                    context.connection, context.scope
+                ).base_currency()
+            base = cast("str | None", context.scratch["base"])
+            if base is None:
+                issues.append(
+                    Issue(
+                        "currency",
+                        "base_currency_unset",
+                        "The organization has no base currency. Ask an organization "
+                        "administrator to set it before creating a project.",
+                    )
+                )
+            elif currency != base:
+                issues.append(
+                    Issue(
+                        "currency",
+                        "currency_not_base",
+                        f"Projects hold budgets in the organization's base currency, {base}. "
+                        "Purchase orders may use other currencies.",
+                    )
+                )
         if unit is not None:
             target = (
                 AuthorizationTarget(ScopeType.BU, unit.id)

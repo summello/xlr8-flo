@@ -5,8 +5,45 @@ import { keyboardFocus } from "./helpers";
 
 async function createFields(page: Page) {
   await page.getByLabel(/^Business unit\s*\*?$/).selectOption(unitId);
-  for (const [label, value] of [["Project name", "Plant renewal"], ["Department", "D"], ["Ledger account", "L"], ["Currency", "USD"], ["Description", "Preserved description"], ["Planned start", "2026-10-01"], ["Planned end", "2026-12-31"]]) await page.getByLabel(new RegExp(`^${label}\\s*\\*?$`)).fill(value!);
+  for (const [label, value] of [["Project name", "Plant renewal"], ["Department", "D"], ["Ledger account", "L"], ["Description", "Preserved description"], ["Planned start", "2026-10-01"], ["Planned end", "2026-12-31"]]) await page.getByLabel(new RegExp(`^${label}\\s*\\*?$`)).fill(value!);
 }
+
+test("the project form has no currency field and shows the base currency on the budget", async ({ page }) => {
+  await stubProjects(page);
+  await page.goto("/projects/new");
+  await expect(page.getByLabel(/^Currency/)).toHaveCount(0);
+  await expect(page.locator(".money-input")).toContainText("USD");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("an unset base currency is explained and the form sends nothing", async ({ page }) => {
+  await stubProjects(page);
+  await page.route("**/api/v1/org/base-currency", route => route.fulfill({ json: { currency: null } }));
+  const posts: string[] = [];
+  page.on("request", request => { if (request.method() === "POST" && request.url().endsWith("/api/v1/projects")) posts.push(request.url()); });
+  await page.goto("/projects/new");
+  const detail = "The organization has no base currency. Ask an organization administrator to set it before creating a project.";
+  await expect(page.locator(".error-summary")).toContainText(detail);
+  await expect(page.getByLabel(/^Budget/)).toBeDisabled();
+  await createFields(page);
+  const create = page.getByRole("button", { name: "Create project", exact: true });
+  await expect(create).toBeEnabled();
+  await create.click();
+  await expect(page.locator(".error-summary")).toBeFocused();
+  expect(posts).toEqual([]);
+});
+
+test("a failed base currency load offers a retry that recovers", async ({ page }) => {
+  await stubProjects(page);
+  let fail = true;
+  await page.route("**/api/v1/org/base-currency", route => fail ? route.fulfill({ status: 503, json: { status: 503, detail: "down" } }) : route.fallback());
+  await page.goto("/projects/new");
+  await expect(page.getByRole("alert").filter({ hasText: "The base currency could not load" })).toBeVisible();
+  fail = false;
+  await page.getByRole("button", { name: "Retry suggestions" }).click();
+  await expect(page.locator(".money-input")).toContainText("USD");
+  await expect(page.getByText("The base currency could not load")).toHaveCount(0);
+});
 
 test("create, list, submit and approve with a second identity sends version and idempotency headers", async ({ page }) => {
   const state = await stubProjects(page);
@@ -43,7 +80,7 @@ test("keyboard-only create, submit, second-user approval and Escape return focus
   await expect(page.locator("#project-bu_id option")).toHaveCount(2);
   await keyboardFocus(page, page.getByLabel(/^Business unit\s*\*?$/)); await page.keyboard.type("INFRA"); // select type-ahead: the same keyboard path on every platform
   await expect(page.getByLabel(/^Business unit\s*\*?$/).locator("option:checked")).toHaveText("INFRA Infrastructure");
-  for (const [label, value] of [["Project name", "Plant renewal"], ["Department", "D"], ["Ledger account", "L"], ["Currency", "USD"]]) {
+  for (const [label, value] of [["Project name", "Plant renewal"], ["Department", "D"], ["Ledger account", "L"]]) {
     await keyboardFocus(page, page.getByLabel(new RegExp(`^${label}\\s*\\*?$`))); await page.keyboard.type(value!);
   }
   await keyboardFocus(page, page.getByRole("button", { name: "Create project", exact: true })); await page.keyboard.press("Enter");
@@ -67,7 +104,7 @@ test("422 preserves every create field and focuses the error summary", async ({ 
   await expect(page.locator(".error-summary")).toBeFocused();
   await expect(page.getByLabel(/^Department\s*\*?$/)).toHaveValue("INACTIVE");
   await expect(page.getByLabel(/^Department\s*\*?$/)).toHaveAttribute("aria-invalid", "true");
-  for (const [label, value] of [["Business unit", unitId], ["Project name", "Plant renewal"], ["Ledger account", "L"], ["Currency", "USD"], ["Description", "Preserved description"], ["Planned start", "2026-10-01"], ["Planned end", "2026-12-31"]]) await expect(page.getByLabel(new RegExp(`^${label}\\s*\\*?$`))).toHaveValue(value!);
+  for (const [label, value] of [["Business unit", unitId], ["Project name", "Plant renewal"], ["Ledger account", "L"], ["Description", "Preserved description"], ["Planned start", "2026-10-01"], ["Planned end", "2026-12-31"]]) await expect(page.getByLabel(new RegExp(`^${label}\\s*\\*?$`))).toHaveValue(value!);
   state.failCreate = false; await page.getByLabel(/^Department\s*\*?$/).fill("D");
   await page.getByRole("button", { name: "Create project", exact: true }).click(); await expect(page).toHaveURL(new RegExp(projectId));
 });
@@ -321,7 +358,7 @@ test("required create fields fail locally with a focused summary and no POST", a
   const state = await stubProjects(page); await page.goto("/projects/new");
   await page.getByRole("button", { name: "Create project", exact: true }).click();
   await expect(page.locator(".error-summary")).toBeFocused();
-  await expect(page.locator(".error-summary li")).toHaveCount(5);
+  await expect(page.locator(".error-summary li")).toHaveCount(4);
   expect(state.requests.filter(r => r.path === "/api/v1/projects" && r.method === "POST")).toHaveLength(0);
 });
 

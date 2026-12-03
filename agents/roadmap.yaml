@@ -3026,7 +3026,7 @@ epics:
           - RPT-006
         dep:
           - E15-S01
-        st: review
+        st: done
       - id: E15-S11
         t: PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026)
         k: engine

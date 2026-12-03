@@ -70,10 +70,16 @@ def make(db, bu, currency="USD", parent=None, name="P"):
             name=name,
             department_code="D",
             ledger_account_code="L",
-            currency=currency,
             parent_id=parent.id if parent else None,
         )
     )
+    if currency != row.currency:  # D-22: a non-base project predates the rule
+        with tenant_transaction(db.connection, Scope(db.org_a)):
+            for table, key in (("project", "id"), ("project_balance", "project_id")):
+                db.connection.execute(
+                    f"UPDATE {table} SET currency=%s WHERE {key}=%s", (currency, row.id)
+                )
+        row = row.model_copy(update={"currency": currency})
     db.connection.execute("UPDATE project SET status='active' WHERE id=%s", (row.id,))
     return row
 

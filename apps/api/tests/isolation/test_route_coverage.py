@@ -645,6 +645,10 @@ COVERED = {
         "/api/v1/org/base-currency",
     ): "org/test_fx.py::test_base_currency_set_repeat_lock_and_foreign_org",
     (
+        "GET",
+        "/api/v1/org/base-currency",
+    ): "org/test_fx.py::test_base_currency_read_needs_a_unit_level_project_create_grant",
+    (
         "POST",
         "/internal/jobs/fx-ingest",
     ): "org/test_fx.py::test_internal_fx_production_stack_repeats_failures_and_guards",

@@ -175,7 +175,7 @@ def test_parent_currency_users_and_dates_are_validated(project_db):
         role = identity.create_role("member", "Member")
         identity.grant_role(foreign, role.id, AuthorizationTarget.organization(db.org_b))
     for changes, field, label in [
-        ({"currency": "ZZZ"}, "currency", "invalid_project"),
+        ({"currency": "ZZZ"}, "currency", "currency_not_base"),  # D-22 runs first
         ({"owner_id": str(foreign)}, "owner_id", "invalid_project"),
         ({"sponsor_id": str(foreign)}, "sponsor_id", "invalid_project"),
         (

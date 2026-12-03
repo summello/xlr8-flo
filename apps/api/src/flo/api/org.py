@@ -11,10 +11,12 @@ from pydantic import BaseModel, ConfigDict
 from flo.api.admin_users import get_admin_connection, organization_target
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes, require, require_granted
+from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import current_scope
 from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
 from flo.modules.org.schemas import (
     BaseCurrencyPut,
+    BaseCurrencyRead,
     EffectiveSetting,
     OrgAddressClose,
     OrgAddressCreate,
@@ -178,6 +180,17 @@ def close_address(
     connection: Connection,
 ) -> OrgAddressRead:
     return OrgService(connection, current_scope(), context.user_id).close_address(unit_id, id, body)
+
+
+@router.get("/base-currency", response_model=BaseCurrencyRead)
+def get_base_currency(
+    granted: Annotated[GrantedScopes, Depends(require_granted("project.create"))],
+    connection: Connection,
+) -> BaseCurrencyRead:
+    # Projects are created in a unit: only a unit-level grant qualifies, not project_ids alone.
+    if not (granted.org_wide or granted.bu_ids):
+        raise ProblemError(ErrorCode.FORBIDDEN)
+    return BaseCurrencyRead(currency=OrgService(connection, current_scope()).base_currency())
 
 
 @router.put("/base-currency", response_model=BaseCurrencyPut)

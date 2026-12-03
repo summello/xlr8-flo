@@ -161,6 +161,10 @@ class BaseCurrencyPut(BaseModel):
     currency: str = Field(pattern=r"^[A-Z]{3}$")
 
 
+class BaseCurrencyRead(BaseModel):
+    currency: str | None
+
+
 class FxRateRead(BaseModel):
     base: str
     quote: str

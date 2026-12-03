@@ -77,14 +77,14 @@ def test_summary_groups_currencies_and_excludes_other_units(schedule_db):
             rows.append(
                 svc.create(
                     ProjectCreate(
-                        bu_id=bu_id,
-                        name=currency,
-                        department_code="D",
-                        ledger_account_code="L",
-                        currency=currency,
+                        bu_id=bu_id, name=currency, department_code="D", ledger_account_code="L"
                     )
                 )
             )
+        # D-22: new projects are base (USD); the EUR one stands for a pre-D-22 project.
+        with tenant_transaction(conn, Scope(org)):
+            for table, key in (("project", "id"), ("project_balance", "project_id")):
+                conn.execute(f"UPDATE {table} SET currency='EUR' WHERE {key}=%s", (rows[0].id,))
         with tenant_transaction(conn, Scope(org)):
             for row, amount in ((root, "10.1"), (rows[0], "20.2"), (rows[1], "30.3")):
                 conn.execute(

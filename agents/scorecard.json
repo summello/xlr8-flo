@@ -9843,6 +9843,59 @@
         },
         "gate_s": 784
       }
+    },
+    {
+      "story": "E15-S10",
+      "kind": "crud",
+      "size": "S",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "planner B 4 Dec 2026 (T40): Codex reviews hit the time cap on every run (slow light check under load + gRPC host timeouts); 14-47 void launches on one commit"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "61ddd029-b924-426f-881e-d2a5859d1996",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S10",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "New main and user-created projects hold only the organization's base currency (422 currency_not_base, 409 base_currency_unset), including project imports and standalone requisitions; a sub-project generated from a requisition keeps its main project's currency. GET /org/base-currency feeds the project form, which no longer has a currency field.",
+      "title": "Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026)",
+      "durations": {
+        "wall_s": 114061,
+        "author_s": 65189,
+        "review_s": {
+          "opus": 598
+        },
+        "gate_s": 1770
+      }
     }
   ]
 }

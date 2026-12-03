@@ -63,6 +63,8 @@ def project_db(org_database) -> Iterator:
     try:
         for org in (db.org_a, db.org_b):
             svc = OrgService(db.connection, Scope(org), db.actor_id)
+            # D-22: new projects are base-currency; set directly so no audit row is added.
+            db.connection.execute("UPDATE organization SET base_currency='USD' WHERE id=%s", (org,))
             svc.create_master(
                 "department",
                 MasterCreate(code="D", name="Department", effective_from=date(2000, 1, 1)),
