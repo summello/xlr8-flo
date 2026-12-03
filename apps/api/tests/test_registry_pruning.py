@@ -24,6 +24,10 @@ def _digest(number: int) -> str:
     return f"sha256:{number:064x}"
 
 
+def _no_children(image: str, version: str) -> tuple[str, ...]:
+    return ()
+
+
 class FakeGcloud:
     def __init__(self, *, delete_works: bool = True) -> None:
         self.versions: list[str] = []
@@ -64,6 +68,7 @@ def test_four_deploys_leave_exactly_three_images() -> None:
             image,
             f"{image}@{current}",
             runner=gcloud,
+            children_of=_no_children,
         )
 
     assert remaining == (_digest(4), _digest(3), _digest(2))
@@ -82,6 +87,7 @@ def test_prune_guard_bites_when_delete_reports_success_but_does_nothing() -> Non
             image,
             f"{image}@{_digest(4)}",
             runner=gcloud,
+            children_of=_no_children,
         )
 
 
@@ -97,3 +103,32 @@ def test_prune_fails_as_missing_when_current_digest_is_absent() -> None:
             f"{image}@{_digest(2)}",
             runner=gcloud,
         )
+
+
+def test_prune_keeps_index_children_and_deletes_old_parents_first() -> None:
+    module = _load_script()
+    # Four pushes, each an index (n0) with an image (n1) and an attestation (n2). Both indexes
+    # list before any child, as a re-run that moves a tag leaves them.
+    indexes = {_digest(n * 10): (_digest(n * 10 + 1), _digest(n * 10 + 2)) for n in (1, 2, 3, 4)}
+
+    class IndexRegistry(FakeGcloud):
+        def __call__(self, command, **kwargs):  # type: ignore[no-untyped-def]
+            if command[4] == "delete":
+                version = command[5].rpartition("@")[2]
+                if any(version in indexes[i] for i in self.versions if i in indexes):
+                    return subprocess.CompletedProcess(command, 1, "", "referenced by parent")
+            return super().__call__(command, **kwargs)
+
+    gcloud = IndexRegistry()
+    gcloud.versions = [*reversed(indexes), *(c for i in reversed(indexes) for c in indexes[i])]
+    image = "us-central1-docker.pkg.dev/project/flo/flo-api"
+
+    remaining = module.prune_registry(
+        image,
+        f"{image}@{_digest(40)}",
+        runner=gcloud,
+        children_of=lambda _image, version: indexes.get(version, ()),
+    )
+
+    kept = {_digest(n) for n in (40, 41, 42, 30, 31, 32, 20, 21, 22)}
+    assert set(remaining) == kept
