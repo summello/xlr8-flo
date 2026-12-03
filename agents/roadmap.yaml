@@ -3127,7 +3127,7 @@ epics:
         t: "Label groups and tags: scoped definitions, single/multi, required, retire-not-delete"
         k: engine
         s: L
-        tags: []
+        tags: [auth]
         reqs:
           - TAG-004
           - TAG-005
