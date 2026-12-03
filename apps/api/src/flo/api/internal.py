@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Annotated, Literal, cast
 from uuid import UUID
@@ -37,6 +37,7 @@ from flo.kernel.jobs.runner import RunnerConnection
 from flo.kernel.logging import correlation_context
 from flo.kernel.outbox import OutboxDispatcher, email_handler
 from flo.kernel.outbox.dispatcher import DispatcherConnection
+from flo.kernel.outbox.store import EMAIL_DAILY_CAP, EMAIL_SENDS_24H_SQL
 from flo.kernel.ports.email import PermanentEmailError, TransientEmailError
 from flo.kernel.storage import create_storage
 from flo.kernel.tenancy.context import Scope
@@ -45,6 +46,7 @@ from flo.modules.approvals.reminders import run_all as run_approval_reminders
 from flo.modules.approvals.schemas import ReminderReport
 from flo.modules.budget.reconcile import job_handler, reconcile_all
 from flo.modules.imports.jobs import handlers as import_handlers
+from flo.modules.notifications import digest as notification_digest
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
 from flo.modules.org.schemas import FxIngestReport
 from flo.modules.requisitions.service import expire_org
@@ -97,7 +99,7 @@ QUOTA_POLICIES: dict[str, QuotaPolicy] = {
         cost="~$0.15/mo per 10 GB",
     ),
     "email_sends": QuotaPolicy(
-        limit=100,
+        limit=EMAIL_DAILY_CAP,  # the report uses settings.email_daily_cap
         unit="emails",
         thresholds=(80,),
         action="Transactional sends continue and digests wait; move to Resend's paid tier",
@@ -306,11 +308,7 @@ async def _email_sends_24h(settings: Settings) -> int:
         # account's, so tenant and identity rows both count.
         await connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
         await connection.execute("SET LOCAL app.worker = 'jobs'")
-        # ponytail: no index on sent_at; add a partial one if the scan shows
-        cursor = await connection.execute(
-            "SELECT count(*) FROM outbox WHERE topic = 'email' "
-            "AND sent_at > now() - interval '24 hours'"
-        )
+        cursor = await connection.execute(EMAIL_SENDS_24H_SQL)
         row = await cursor.fetchone()
     finally:
         await connection.close()
@@ -370,6 +368,9 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
                 vendor_expiry.JOB_KIND: vendor_expiry.job_handler(
                     lambda: psycopg.connect(database_url)
                 ),
+                notification_digest.JOB_KIND: notification_digest.job_handler(
+                    lambda: psycopg.connect(database_url)
+                ),
                 **import_handlers(
                     lambda: psycopg.connect(database_url),
                     cast(PermissionResolverFactory, production_authorization_resolver),
@@ -390,6 +391,8 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
                 )
             },
             random_fraction=random.random,
+            email_daily_cap=settings.email_daily_cap,
+            email_transactional_reserve=settings.email_transactional_reserve,
         ).run(25.0)
     finally:
         connection.close()
@@ -434,7 +437,9 @@ def _alert(metric: str, current: int, policy: QuotaPolicy) -> QuotaAlert | None:
     )
 
 
-async def build_quota_report(collectors: Mapping[str, QuotaCollector]) -> QuotaReport:
+async def build_quota_report(
+    collectors: Mapping[str, QuotaCollector], *, email_daily_cap: int = EMAIL_DAILY_CAP
+) -> QuotaReport:
     """Collect every required metric and fail loudly if a mapping disappears."""
 
     expected = set(QUOTA_POLICIES)
@@ -463,6 +468,8 @@ async def build_quota_report(collectors: Mapping[str, QuotaCollector]) -> QuotaR
     alerts: list[QuotaAlert] = []
     for name, current in zip(names, values, strict=True):
         policy = QUOTA_POLICIES[name]
+        if name == "email_sends":
+            policy = replace(policy, limit=email_daily_cap)
         alert = _alert(name, current, policy)
         if alert is not None:
             alerts.append(alert)
@@ -494,10 +501,11 @@ router = APIRouter(dependencies=[Depends(require_origin_secret)])
 @public_route
 async def quota_health(
     collectors: Annotated[Mapping[str, QuotaCollector], Depends(get_quota_collectors)],
+    settings: Annotated[Settings, Depends(get_internal_settings)],
 ) -> QuotaReport:
     """Report current free-tier usage and any pre-agreed graduation action."""
 
-    return await build_quota_report(collectors)
+    return await build_quota_report(collectors, email_daily_cap=settings.email_daily_cap)
 
 
 @router.post(
@@ -629,6 +637,35 @@ async def vendor_document_expiry(
     (stamped on the row), so extra runs send nothing.
     """
     return await asyncio.to_thread(_run_vendor_document_expiry, settings)
+
+
+class NotificationDigestTriggerReport(BaseModel):
+    organizations: int
+
+
+def _run_notification_digest(settings: Settings) -> NotificationDigestTriggerReport:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    with psycopg.connect(settings.database_url.get_secret_value()) as connection:
+        return NotificationDigestTriggerReport(
+            organizations=notification_digest.enqueue_all(connection)
+        )
+
+
+@router.post(
+    "/internal/jobs/notification-digest",
+    response_model=NotificationDigestTriggerReport,
+    include_in_schema=False,
+)
+@public_route
+async def notification_digests(
+    settings: Annotated[Settings, Depends(get_internal_settings)],
+) -> NotificationDigestTriggerReport:
+    """Require origin secret and Idempotency-Key; never replayed. Only queues tenant jobs.
+
+    A repeat queues another job per organization; a person gets one digest per UTC day.
+    """
+    return await asyncio.to_thread(_run_notification_digest, settings)
 
 
 def fetch_fx(url: str) -> bytes:

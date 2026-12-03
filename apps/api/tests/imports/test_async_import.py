@@ -19,6 +19,7 @@ from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.identity.service import identity_email
 from flo.modules.imports.jobs import ImportWorker, handlers
 from flo.modules.imports.service import ImportService
+from flo.modules.notifications import digest
 from tests.imports.test_validation import send, upload
 from tests.isolation.test_real_sessions import client, headers, login
 from tests.org.test_bootstrap import connection_url
@@ -142,16 +143,6 @@ def test_5000_rows_validate_commit_slices_progress_and_single_notification(probe
                 assert conn.execute(
                     "SELECT count(*) FROM import_result WHERE batch_id=%s", (id,)
                 ).fetchone() == (5000,)
-                rows = conn.execute(
-                    "SELECT payload FROM outbox WHERE idempotency_key=%s",
-                    (f"import:{id}:finished:{actor}",),
-                ).fetchall()
-                assert len(rows) == 1
-                payload = rows[0][0]
-                assert payload["to"] == identity_email(conn, actor)
-                assert payload["context"]["counts"]["committed"] == 5000
-                assert payload["context"]["link"].endswith(id)
-                assert "private-row-value" not in json.dumps(payload)
                 assert conn.execute(
                     "SELECT event,reference,link,recipient_id FROM notification "
                     "WHERE idempotency_key=%s",
@@ -160,9 +151,18 @@ def test_5000_rows_validate_commit_slices_progress_and_single_notification(probe
                 # Plant target: dropping the transition guard tries to enqueue a duplicate.
                 ImportService(conn, Scope(org)).notify(UUID(id), "committed", "committed")
                 assert conn.execute(
-                    "SELECT count(*) FROM outbox WHERE idempotency_key=%s",
-                    (f"import:{id}:finished:{actor}",),
+                    "SELECT count(*) FROM notification WHERE idempotency_key=%s AND email_pending",
+                    (f"import:{id}:finished",),
                 ).fetchone() == (1,)
+            assert digest.run_org(conn, Scope(org)) == 1
+            with tenant_transaction(conn, Scope(org)):
+                rows = conn.execute(
+                    "SELECT payload FROM outbox WHERE payload->>'template'='notification-digest-v1'"
+                ).fetchall()
+                assert len(rows) == 1
+                assert rows[0][0]["to"] == identity_email(conn, actor)
+                assert rows[0][0]["context"]["items"][0]["link"] == f"/imports/{id}"
+                assert "private-row-value" not in json.dumps(rows)
             assert len(handler.applied) == len(set(handler.applied)) == 5000
 
     asyncio.run(scenario())
@@ -309,11 +309,6 @@ def test_permanent_failure_and_retry_exhaustion_notify_once_without_row_data(pro
     assert batch.status == "failed" and batch.error_class == "RuntimeError"
     assert conn.execute("SELECT count(*) FROM import_probe").fetchone() == (0,)
     with tenant_transaction(conn, Scope(org)):
-        rows = conn.execute(
-            "SELECT payload FROM outbox WHERE idempotency_key=%s", (f"import:{id}:failed:{actor}",)
-        ).fetchall()
-        assert len(rows) == 1
-        assert "secret-row-value" not in json.dumps(rows)
         assert conn.execute(
             "SELECT event,reference,link,recipient_id FROM notification WHERE idempotency_key=%s",
             (f"import:{id}:failed",),
@@ -323,8 +318,15 @@ def test_permanent_failure_and_retry_exhaustion_notify_once_without_row_data(pro
     assert tick(probe).done == 1
     with tenant_transaction(conn, Scope(org)):
         assert conn.execute(
-            "SELECT count(*) FROM outbox WHERE idempotency_key=%s", (f"import:{id}:failed:{actor}",)
+            "SELECT count(*) FROM notification WHERE idempotency_key=%s AND email_pending",
+            (f"import:{id}:failed",),
         ).fetchone() == (1,)
+    assert digest.run_org(conn, Scope(org)) == 1
+    with tenant_transaction(conn, Scope(org)):
+        digests = conn.execute(
+            "SELECT payload FROM outbox WHERE payload->>'template'='notification-digest-v1'"
+        ).fetchall()
+        assert "secret-row-value" not in json.dumps(digests)
     # Exhausted transient failures enter failed and emit one failure event.
     id2 = asyncio.run(prepare("partial"))
 

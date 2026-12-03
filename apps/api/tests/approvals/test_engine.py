@@ -268,10 +268,7 @@ def test_condition_route_auto_approval_and_atomic_callback(setup):
         (approved.id,),
     ).fetchone() == (1,)
     assert db[0].execute(
-        "SELECT count(*) FROM outbox WHERE payload->>'template'='approval-outcome-v1'"
-    ).fetchone() == (1,)
-    assert db[0].execute(
-        "SELECT count(*) FROM notification WHERE event='approval.outcome'"
+        "SELECT count(*) FROM notification WHERE event='approval.outcome' AND email_pending"
     ).fetchone() == (1,)
     ctx = adapter.calls[0][1]
     assert ctx.actor_id == db[3] and ctx.decision_id is None and ctx.assign_project_id is None

@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from flo.kernel.outbox.store import EMAIL_DAILY_CAP, EMAIL_TRANSACTIONAL_RESERVE
+
 CGROUP_V2_MEMORY_LIMIT = Path("/sys/fs/cgroup/memory.max")
 ARGON2_PROCESS_BASELINE_MIB = 256
 _BYTES_PER_MIB = 1024 * 1024
@@ -83,6 +85,15 @@ class Settings(BaseSettings):
         min_length=3,
         validation_alias="EMAIL_FROM",
     )
+    email_daily_cap: int = Field(default=EMAIL_DAILY_CAP)
+    email_transactional_reserve: int = Field(default=EMAIL_TRANSACTIONAL_RESERVE)
+
+    @model_validator(mode="after")
+    def require_reserve_inside_the_cap(self) -> Settings:
+        if not 0 <= self.email_transactional_reserve < self.email_daily_cap:
+            raise ValueError("email reserve must be at least 0 and below the daily cap")
+        return self
+
     resend_api_key: SecretStr | None = Field(
         default=None,
         validation_alias="RESEND_API_KEY",

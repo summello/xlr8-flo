@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import Protocol, cast
+from typing import Literal, Protocol, cast
 from uuid import UUID, uuid4
 
 from psycopg.types.json import Jsonb
@@ -20,6 +20,18 @@ from flo.kernel.tenancy.context import Scope
 
 type DatabaseRow = Sequence[object] | Mapping[str, object]
 type JsonObject = dict[str, object]
+
+# Resend's free tier, platform-wide per 24 hours, and the part of it digests may not spend.
+EMAIL_DAILY_CAP = 100
+EMAIL_TRANSACTIONAL_RESERVE = 30
+EMAIL_SENDS_24H_SQL = (
+    "SELECT count(*) FROM outbox WHERE topic = 'email' AND sent_at > now() - interval '24 hours'"
+)
+# A claimed row has no sent_at until delivery commits; it counts while its claim lock lasts.
+_EMAIL_IN_FLIGHT_SQL = (
+    "SELECT count(*) FROM outbox WHERE topic = 'email' AND state IN ('pending', 'failed') "
+    "AND locked_at > now() - interval '5 minutes'"
+)
 
 
 class OutboxState(StrEnum):
@@ -76,6 +88,22 @@ def _value(row: DatabaseRow, index: int, name: str) -> object:
     return row[index]
 
 
+def email_sends_24h(connection: OutboxConnection) -> int:
+    """Emails sent in the last 24 hours; the connection must carry the worker marker."""
+    row = connection.execute(EMAIL_SENDS_24H_SQL).fetchone()
+    if row is None:
+        raise RuntimeError("email count returned no row")
+    return cast(int, _value(row, 0, "count"))
+
+
+@dataclass(frozen=True, slots=True)
+class EmailHold:
+    """Email rows a claim left waiting because of the daily cap."""
+
+    sent: int
+    held: int
+
+
 def _record(row: DatabaseRow) -> OutboxRecord:
     return OutboxRecord(
         id=cast(UUID, _value(row, 0, "id")),
@@ -110,6 +138,7 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
         *,
         idempotency_key: str,
         max_attempts: int = 5,
+        priority: Literal["transactional", "digest"] = "transactional",
     ) -> OutboxRecord:
         correlation_id = current_correlation_id()
         if not correlation_id:
@@ -124,10 +153,10 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
             f"""
             INSERT INTO outbox (
                 id, org_id, topic, payload, max_attempts,
-                idempotency_key, correlation_id
+                idempotency_key, correlation_id, priority
             ) VALUES (
                 %(id)s, %(org_id)s, %(topic)s, %(payload)s, %(max_attempts)s,
-                %(idempotency_key)s, %(correlation_id)s
+                %(idempotency_key)s, %(correlation_id)s, %(priority)s
             )
             RETURNING {_RETURNING}
             """,
@@ -139,6 +168,7 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
                     "max_attempts": max_attempts,
                     "idempotency_key": idempotency_key,
                     "correlation_id": correlation_id,
+                    "priority": {"transactional": 0, "digest": 1}[priority],
                 }
             ),
         ).fetchone()
@@ -154,6 +184,7 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
         context: Mapping[str, object],
         idempotency_key: str,
         attachments: Sequence[EmailAttachment] = (),
+        priority: Literal["transactional", "digest"] = "transactional",
     ) -> OutboxRecord:
         payload: JsonObject = {"to": to, "template": template, "context": dict(context)}
         if attachments:
@@ -165,7 +196,7 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
                 }
                 for a in attachments
             ]
-        return self.add("email", payload, idempotency_key=idempotency_key)
+        return self.add("email", payload, idempotency_key=idempotency_key, priority=priority)
 
     def discard_email(self, idempotency_key: str) -> int:
         """Remove undelivered bearer-link payloads without deleting sent evidence."""
@@ -196,8 +227,11 @@ class WorkerOutboxStore:
 
     def __init__(self, connection: OutboxConnection) -> None:
         self._connection = connection
+        self.email_hold: EmailHold | None = None
 
-    def claim(self) -> OutboxRecord | None:
+    def claim(
+        self, cap: int = EMAIL_DAILY_CAP, reserve: int = EMAIL_TRANSACTIONAL_RESERVE
+    ) -> OutboxRecord | None:
         # See WorkerJobQueue: the marker is local to this authenticated cron
         # transaction and grants only SELECT/UPDATE on durable work tables.
         self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
@@ -205,6 +239,28 @@ class WorkerOutboxStore:
         self._connection.execute(
             "DELETE FROM outbox WHERE identity_id IS NOT NULL AND expires_at <= CURRENT_TIMESTAMP"
         )
+        # Held until this claim commits: two workers cannot both spend the last send.
+        self._connection.execute("SELECT pg_advisory_xact_lock(hashtext('outbox-email-cap'))")
+        # One statement, one snapshot: a row moving from in flight to sent is never missed.
+        counted = self._connection.execute(
+            f"SELECT ({EMAIL_SENDS_24H_SQL}) + ({_EMAIL_IN_FLIGHT_SQL}) AS used"
+        ).fetchone()
+        if counted is None:
+            raise RuntimeError("email count returned no row")
+        used = cast(int, _value(counted, 0, "used"))
+        blocked = None
+        if used >= cap:
+            blocked = "topic = 'email'"
+        elif used >= cap - reserve:
+            blocked = "topic = 'email' AND priority = 1"
+        self.email_hold = None
+        if blocked is not None:
+            waiting = self._connection.execute(
+                f"SELECT count(*) FROM outbox WHERE {blocked} AND state IN ('pending', 'failed') "
+                "AND (locked_at IS NULL OR locked_at <= now() - interval '5 minutes')"
+            ).fetchone()
+            if waiting is not None and (held := cast(int, _value(waiting, 0, "count"))):
+                self.email_hold = EmailHold(sent=used, held=held)
         row = self._connection.execute(
             f"""
             UPDATE outbox
@@ -218,7 +274,8 @@ class WorkerOutboxStore:
                       locked_at IS NULL
                       OR locked_at < CURRENT_TIMESTAMP - INTERVAL '5 minutes'
                   )
-                ORDER BY run_after, id
+                  {"" if blocked is None else f"AND NOT ({blocked})"}
+                ORDER BY priority, run_after, id
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1
             )

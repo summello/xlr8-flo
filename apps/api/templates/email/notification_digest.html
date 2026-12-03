@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><title>Your XLR8 FLO notifications</title></head><body>
+<p>Your notifications:</p>
+<ul>
+{% for item in items %}<li><a href="{{ item.link }}">{{ item.title }}{% if item.reference %} {{ item.reference }}{% endif %}</a></li>
+{% endfor %}</ul>
+{% if more %}<p>And {{ more }} more.</p>{% endif %}
+<p><a href="{{ home_link }}">Open XLR8 FLO</a></p>
+</body></html>

@@ -140,6 +140,7 @@ def run_org(conn: Connection, scope: Scope, *, on: date | None = None) -> int:
                 template="vendor-document-expiry-v1",
                 context={"items": items},
                 idempotency_key=_digest_key(scope, user, on),
+                priority="digest",
             )
             digests += 1
         if expiring or expired:

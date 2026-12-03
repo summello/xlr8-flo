@@ -58,6 +58,10 @@ def test_one_digest_per_person_per_day_without_amounts(setup):
     assert (first.digests, second.digests) == (2, 0)
     rows = digests(db)
     assert len(rows) == 2
+    with tenant_transaction(db[0], Scope(db[1])):
+        assert db[0].execute(
+            "SELECT DISTINCT priority FROM outbox WHERE payload->>'template'='approval-digest-v1'"
+        ).fetchall() == [(1,)]
     assert all(len(r[0]["context"]["items"]) == 2 for r in rows)
     text = json.dumps([r[0] for r in rows])
     assert "300000" not in text and "amount" not in text

@@ -136,6 +136,7 @@ def run_org(conn: Connection, scope: Scope, *, now: datetime | None = None) -> R
                     ]
                 },
                 idempotency_key=key,
+                priority="digest",
             )
             digests += 1
         if reminded:

@@ -7,7 +7,8 @@ transaction, so a rolled-back business change leaves no notification and no emai
 Per recipient it skips ex-members, resolves channels (the member's preference row, else the catalogue
 default, intersected with what the event offers), inserts a `notification` row (the unique key
 `org, recipient, idempotency_key` is the dedupe for every channel), and only for a newly inserted row
-queues the email through the outbox with key `<idempotency_key>:<recipient>`.
+marks the row for the daily digest (`docs/ops/email.md`). A locked (mandatory) event instead queues
+its email at once through the outbox with key `<idempotency_key>:<recipient>`.
 
 ## Catalogue
 
@@ -20,16 +21,15 @@ locked (mandatory notices cannot be turned off) and an email template or none.
 1. Add an `Event(...)` to `CATALOGUE`. No migration.
 2. Call `notify(...)` from the module that owns the event, inside its transaction. The link is an
    app-relative path (`/...`, never `//` or a URL); `reference` is a document number or `None`.
-3. Put no amount, comment, rationale or free text in a row. `context` reaches the email template only.
+3. Put no amount, comment, rationale or free text in a row. `context` reaches the email template only
+   for a locked event; a digest carries label, reference and link.
 4. Add a test that asserts recipient, event, reference and link.
 
-## No new email volume
+## Email volume
 
-Resend allows 100 emails a day. Only the events that email today (approval outcome, import finished
-or failed) offer the email channel, plus the two digests, which keep their own senders and now skip a
-member who turned the email off. Every event added by a later story is in-app only until digests
-(E17-S03) batch them. The password reset is locked and stays on `IdentityOutboxStore`; it never
-reads preferences.
+Resend allows 100 emails a day. Notification email is batched into one digest per person per day
+(E17-S03, `docs/ops/email.md`); only locked events send at once. The password reset stays on
+`IdentityOutboxStore` and never reads preferences.
 
 ## Retention
 

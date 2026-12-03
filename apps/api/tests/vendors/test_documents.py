@@ -386,6 +386,9 @@ def test_expiry_job_notifies_once_per_threshold_through_the_outbox(header_db):
     add(db, vendor.id, "INS", ON + timedelta(days=31))
     assert expiry.run_org(db[0], scope, on=ON) == 1  # TAX only, INS is 31 days out
     [first] = digests(db)
+    assert sql(db, "SELECT priority FROM outbox WHERE payload->>'template'=%s", (TEMPLATE,)) == [
+        (1,)
+    ]
     assert first["to"] == "admin@example.test"
     assert [(i["type_code"], i["threshold"]) for i in first["context"]["items"]] == [
         ("TAX", "expiring")

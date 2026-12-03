@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import logging
 import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -16,7 +17,14 @@ from flo.kernel.audit import ActorKind, AuditActor, AuditWriter, Outcome
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.jobs.backoff import RandomFraction, backoff_seconds
 from flo.kernel.logging import correlation_context
-from flo.kernel.outbox.store import OutboxConnection, OutboxRecord, WorkerOutboxStore
+from flo.kernel.outbox.store import (
+    EMAIL_DAILY_CAP,
+    EMAIL_TRANSACTIONAL_RESERVE,
+    EmailHold,
+    OutboxConnection,
+    OutboxRecord,
+    WorkerOutboxStore,
+)
 from flo.kernel.ports.email import (
     EmailAttachment,
     EmailSender,
@@ -25,6 +33,8 @@ from flo.kernel.ports.email import (
 )
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+
+_logger = logging.getLogger(__name__)
 
 
 class TransientOutboxError(RuntimeError):
@@ -142,6 +152,8 @@ class OutboxDispatcher:
         *,
         random_fraction: RandomFraction,
         monotonic: MonotonicClock = time.monotonic,
+        email_daily_cap: int = EMAIL_DAILY_CAP,
+        email_transactional_reserve: int = EMAIL_TRANSACTIONAL_RESERVE,
     ) -> None:
         missing = REQUIRED_OUTBOX_TOPICS - set(handlers)
         if missing:
@@ -151,15 +163,19 @@ class OutboxDispatcher:
         self._store = WorkerOutboxStore(cast(OutboxConnection, connection))
         self._random_fraction = random_fraction
         self._monotonic = monotonic
+        self._cap = email_daily_cap
+        self._reserve = email_transactional_reserve
 
     def run(self, time_budget_seconds: float = 50.0) -> OutboxSummary:
         if time_budget_seconds <= 0 or time_budget_seconds > 50:
             raise ValueError("outbox tick budget must be in (0, 50] seconds")
         deadline = self._monotonic() + time_budget_seconds
         claimed = sent = retried = dead = 0
+        hold: EmailHold | None = None
         while self._monotonic() < deadline:
             with self._connection.transaction():
-                row = self._store.claim()
+                row = self._store.claim(self._cap, self._reserve)
+            hold = self._store.email_hold or hold
             if row is None:
                 break
             claimed += 1
@@ -170,6 +186,21 @@ class OutboxDispatcher:
                 retried += 1
             else:
                 dead += 1
+        if hold is not None:
+            _logger.error(
+                "business_monitor=email_cap_reached sent=%s cap=%s reserve=%s held=%s",
+                hold.sent,
+                self._cap,
+                self._reserve,
+                hold.held,
+                extra={
+                    "business_monitor": "email_cap_reached",
+                    "sent": hold.sent,
+                    "cap": self._cap,
+                    "reserve": self._reserve,
+                    "held": hold.held,
+                },
+            )
         return OutboxSummary(claimed=claimed, sent=sent, retried=retried, dead=dead)
 
     def _deliver(self, row: OutboxRecord) -> str:

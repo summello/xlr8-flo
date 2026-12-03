@@ -104,8 +104,8 @@ def notify(
         channels = channels_for(conn, scope, recipient, event)
         row = repo.execute(
             "INSERT INTO notification (org_id,id,recipient_id,event,reference,link,"
-            "idempotency_key,in_app,email) VALUES (%(org_id)s,gen_random_uuid(),%(r)s,%(event)s,"
-            "%(ref)s,%(link)s,%(key)s,%(in_app)s,false) "
+            "idempotency_key,in_app,email,email_pending) VALUES (%(org_id)s,gen_random_uuid(),"
+            "%(r)s,%(event)s,%(ref)s,%(link)s,%(key)s,%(in_app)s,false,%(pending)s) "
             "ON CONFLICT (org_id,recipient_id,idempotency_key) DO NOTHING RETURNING id",
             {
                 "r": recipient,
@@ -114,6 +114,8 @@ def notify(
                 "link": link,
                 "key": idempotency_key,
                 "in_app": channels.in_app,
+                # Mandatory notices go now; every other email waits for the daily digest.
+                "pending": channels.email and not definition.locked,
             },
         ).fetchone()
         if row is None:
@@ -121,7 +123,7 @@ def notify(
         inserted += 1
         address = (
             emails_by_id(cast(IdentityAuthorizationConnection, conn), [recipient]).get(recipient)
-            if channels.email
+            if channels.email and definition.locked
             else None
         )
         if address is not None and definition.template is not None:

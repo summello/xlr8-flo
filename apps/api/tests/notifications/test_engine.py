@@ -37,17 +37,20 @@ def counts(db):
     )
 
 
-def test_notify_twice_with_one_key_writes_one_row_and_one_email(header_db):
+def test_notify_twice_with_one_key_writes_one_row_held_for_the_digest(header_db):
     user = member(header_db, "a@example.test")
     assert send(header_db, [user]) == 1
     assert send(header_db, [user]) == 0
-    assert counts(header_db) == (1, 1)
-    assert rows(header_db, "SELECT in_app,email FROM notification") == [(True, True)]
+    assert counts(header_db) == (1, 0)
+    assert rows(header_db, "SELECT in_app,email,email_pending FROM notification") == [
+        (True, False, True)
+    ]
 
 
 def test_two_recipients_get_two_rows_and_two_outbox_keys(header_db):
     a, b = member(header_db, "a@example.test"), member(header_db, "b@example.test")
-    assert send(header_db, [b, a, a]) == 2
+    # a locked event: the only kind that still emails per recipient at once
+    assert send(header_db, [b, a, a], event="security.password_reset") == 2
     keys = {r[0] for r in rows(header_db, "SELECT idempotency_key FROM outbox")}
     assert keys == {f"{KEY}:{a}", f"{KEY}:{b}"}
 

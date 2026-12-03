@@ -241,6 +241,10 @@ COVERED = {
     ): "vendors/test_documents.py::test_vendor_document_routes_conceal_foreign_tenants",
     (
         "POST",
+        "/internal/jobs/notification-digest",
+    ): "notifications/test_digest.py::test_internal_digest_trigger_origin_key_and_nonreplay",
+    (
+        "POST",
         "/internal/jobs/vendor-document-expiry",
     ): "vendors/test_documents.py::test_internal_expiry_trigger_origin_key_and_nonreplay",
     (

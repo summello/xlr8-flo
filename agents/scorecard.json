@@ -9741,6 +9741,57 @@
         },
         "gate_s": 3
       }
+    },
+    {
+      "story": "E17-S03",
+      "kind": "engine",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "planner B 4 Dec 2026 (T40): Codex reviews hit the time cap on every run (slow light check under load + gRPC host timeouts); 14-47 void launches on one commit"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "82ece051-86ff-4b06-8659-37d5d1d3c0a0",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Notification email now goes as one digest per person per day, and the outbox holds digests (then all email) back as the 24-hour cap is approached, without erroring. Mandatory notices and transactional mail still send at once.",
+      "title": "Digest batching so notifications never starve transactional email",
+      "durations": {
+        "wall_s": 59173,
+        "author_s": 17197,
+        "review_s": {
+          "opus": 775
+        },
+        "gate_s": 802
+      }
     }
   ]
 }

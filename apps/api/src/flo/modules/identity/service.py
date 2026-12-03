@@ -740,6 +740,19 @@ def user_exists(connection: IdentityAuthorizationConnection, scope: Scope, user_
     )
 
 
+def active_user_ids(
+    connection: IdentityAuthorizationConnection, scope: Scope, ids: Sequence[UUID]
+) -> set[UUID]:
+    """Of `ids`, the members of the session organization whose identity is still active."""
+    repository = RoleRepository(connection, scope)
+    rows = connection.execute(
+        """SELECT id FROM identity WHERE id = ANY(%(ids)s) AND status = 'active' AND EXISTS (
+        SELECT 1 FROM user_role WHERE org_id = %(org_id)s AND user_id = identity.id)""",
+        repository.scoped_params({"ids": list(ids)}),
+    ).fetchall()
+    return {cast(UUID, _value(row, 0, "id")) for row in rows}
+
+
 def identity_organization(connection: IdentityAuthorizationConnection, email: str) -> UUID | None:
     """Resolve global membership before tenant context exists."""
     row = connection.execute(
