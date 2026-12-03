@@ -20,6 +20,9 @@ export default defineConfig({
   // A pass on retry is reported as flaky, not hidden.
   // ponytail: drop the CI retry after three consecutive green milestone runs with zero flakes.
   retries: process.env.CI ? 1 : 0,
+  // Locally the dev server transforms modules on demand: a full page load took ~10 s at load ~8,
+  // so a spec with three navigations overran 30 s. CI serves the built bundle and keeps 30 s.
+  timeout: process.env.CI ? 30_000 : 90_000,
   use: {
     baseURL: url,
   },
