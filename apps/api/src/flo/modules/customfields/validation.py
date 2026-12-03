@@ -164,6 +164,11 @@ def _selected(rule: dict[str, JsonValue], code: object, field: str) -> None:
     raise bad(field, f"{code!r} is not an option.", "unknown_option")
 
 
+def parse_datetime(value: str) -> datetime:
+    """The one normalisation of a stored datetime string (validation and search share it)."""
+    return datetime.fromisoformat(value.removesuffix("z") + "Z" if value[-1:] == "z" else value)
+
+
 def check_value(
     field_type: str, rule: dict[str, JsonValue], value: JsonValue, field: str
 ) -> JsonValue:
@@ -194,9 +199,7 @@ def check_value(
         if not isinstance(value, str) or DATETIME.fullmatch(value) is None:
             raise bad(field, "Use a date and time with an offset.", "datetime")
         try:
-            instant = datetime.fromisoformat(
-                value.removesuffix("z") + "Z" if value[-1] == "z" else value
-            )
+            instant = parse_datetime(value)
         except ValueError:
             raise bad(field, "This is not a real date and time.", "datetime") from None
         if instant.tzinfo is None:

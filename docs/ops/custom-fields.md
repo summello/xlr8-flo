@@ -2,7 +2,7 @@
 
 Custom fields let an organization add its own typed data to documents without a code change
 (CUS-001). This release delivers the **definitions** only: there is no administration screen yet
-(a registered gap) and no values are stored. Definitions are managed through
+(a registered gap) and no screen or route reads or writes values. Definitions are managed through
 `/api/v1/custom-fields`.
 
 **Who may manage them.** Only the organization administrator (`master.manage`). Anyone holding
@@ -28,3 +28,12 @@ relabelled or retired, never removed, so historical values keep their meaning.
 
 **Concurrent edits.** Changes carry `If-Match` with the definition version; a stale version
 answers 409.
+
+## Searchable fields
+
+- Marking a field searchable builds search rows for it, back-filled at once. No schema change.
+- Text search ignores case and width, with prefix and "contains" (3 characters or more).
+- Text longer than 600 characters cannot be searchable; searchable money needs a fixed currency.
+- Retiring a field keeps its values and search rows. Turning searchable off removes only the rows.
+- `values_count` on a definition is the number of records holding a value.
+- The search rows are derived: they can be rebuilt from `custom_field_value`.

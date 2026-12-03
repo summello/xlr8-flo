@@ -27,11 +27,14 @@ def cf_db(org_database: AuthorizationDatabase) -> Iterator[AuthorizationDatabase
     migration = load_migration(
         ROOT / "migrations/20261108_0093_custom_field_definitions.py", "cf_definitions"
     )
+    values = load_migration(ROOT / "migrations/20261202_0098_custom_field_search.py", "cf_search")
     master.upgrade(org_database.connection)
     migration.upgrade(org_database.connection)
+    values.upgrade(org_database.connection)
     try:
         yield org_database
     finally:
+        values.downgrade(org_database.connection)
         migration.downgrade(org_database.connection)
         master.downgrade(org_database.connection)
 

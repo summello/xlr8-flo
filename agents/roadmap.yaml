@@ -3057,7 +3057,7 @@ epics:
           - D-12
         dep:
           - E16-S01
-        st: in_progress
+        st: done
       - id: E16-S03
         t: Field-level authorization, export and log exclusion for sensitive fields
         k: security

@@ -1,7 +1,7 @@
-"""Wire and read shapes for custom field definitions."""
+"""Wire and read shapes for custom field definitions and value search."""
 
 from datetime import date, datetime
-from typing import Annotated, Final, Literal
+from typing import Annotated, Final, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
@@ -104,3 +104,21 @@ class FieldDefinitionRead(BaseModel):
     retired_at: datetime | None
     retired_by: UUID | None
     version: int
+    values_count: int
+
+
+class DocumentKey(NamedTuple):
+    """A document, or a PO line (`document_id` is the PO, `line_no` its line)."""
+
+    document_id: UUID
+    line_no: int = 0
+
+
+class FieldFilter(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: str
+    eq: JsonValue | None = None
+    gte: JsonValue | None = None
+    lte: JsonValue | None = None
+    prefix: str | None = None
+    contains: str | None = None

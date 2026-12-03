@@ -18,9 +18,17 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.models import EDITABLE, DefinitionRepository
 from flo.modules.customfields.schemas import (
     DOCUMENT_TYPES,
+    DocumentKey,
     FieldDefinitionCreate,
     FieldDefinitionPatch,
     FieldDefinitionRead,
+    FieldFilter,
+)
+from flo.modules.customfields.search import (
+    check_searchable,
+    find_documents,
+    is_projected,
+    sync_projection,
 )
 from flo.modules.customfields.validation import (
     bad,
@@ -29,6 +37,7 @@ from flo.modules.customfields.validation import (
     check_value,
     validate_value,
 )
+from flo.modules.customfields.values import get_values, set_values
 from flo.modules.identity.service import is_permission_code
 from flo.modules.org.service import OrgService, today, validate_master_dates
 from flo.modules.vendors.schemas import conflict, expected_version, stale
@@ -36,8 +45,13 @@ from flo.modules.vendors.schemas import conflict, expected_version, stale
 __all__ = [
     "DOCUMENT_TYPES",
     "CustomFieldService",
+    "DocumentKey",
+    "FieldFilter",
     "definitions_for",
+    "find_documents",
     "get_definition",
+    "get_values",
+    "set_values",
     "validate_value",
 ]
 
@@ -121,6 +135,7 @@ class CustomFieldService:
             check_options_kept(cast(dict[str, JsonValue], before["validation"]), rule, field_type)
         row["validation"] = rule
         _default(field_type, rule, cast(JsonValue, row["default_value"]))
+        check_searchable(row)
 
     def create(self, body: FieldDefinitionCreate) -> FieldDefinitionRead:
         row: dict[str, object] = body.model_dump() | {
@@ -158,6 +173,12 @@ class CustomFieldService:
             self._checked(after, before)
             self.repo.update(id, after)
             updated = _read(cast(dict[str, object], self.repo.get(id)))
+            sync_projection(
+                self.connection,
+                self.scope,
+                updated,
+                was_projected=is_projected(before["field_type"], before["searchable"]),
+            )
             changed = [name for name in EDITABLE if after[name] != before[name]]
             self._audit(
                 "custom_field.update",

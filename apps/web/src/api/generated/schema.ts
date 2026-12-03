@@ -6664,6 +6664,8 @@ export interface components {
             validation: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+            /** Values Count */
+            values_count: number;
             /** Version */
             version: number;
         };

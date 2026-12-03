@@ -1,10 +1,12 @@
-"""Only tenant-scoped custom field definition queries."""
+"""Only tenant-scoped custom field queries."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from typing import cast
 from uuid import UUID
 
 import psycopg
 from psycopg.types.json import Jsonb
+from pydantic import JsonValue
 
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.tenancy.context import Scope
@@ -32,6 +34,7 @@ FIELDS = (
     "retired_at",
     "retired_by",
     "version",
+    "values_count",  # last: EDITABLE slices by position, and PATCH must never write it
 )
 COLUMNS = ", ".join(FIELDS)
 # Columns a PATCH may change, in the order of the UPDATE below.
@@ -71,6 +74,111 @@ class DefinitionRepository(ScopedRepo[object]):
             "WHERE org_id = %(org_id)s AND id = %(id)s",
             self.scoped_params(_wire(row) | {"id": id}),
         )
+
+    def lock_for_values(
+        self, document_type: str, keys: Sequence[str], creating: bool
+    ) -> list[dict[str, object]]:
+        """Lock the touched definitions (all of the type on create), in id order."""
+        return self.rows(
+            "AND document_type = %(document_type)s AND (key = ANY(%(keys)s) OR %(creating)s) "
+            "ORDER BY id FOR NO KEY UPDATE",
+            {"document_type": document_type, "keys": list(keys), "creating": creating},
+        )
+
+    def add_values_count(self, id: UUID, delta: int) -> None:
+        self.connection.execute(
+            "UPDATE custom_field_definition SET values_count = values_count + %(delta)s "
+            "WHERE org_id = %(org_id)s AND id = %(id)s",
+            self.scoped_params({"id": id, "delta": delta}),
+        )
+
+
+VALUE_ROW = (
+    "org_id = %(org_id)s AND document_type = %(document_type)s "
+    "AND document_id = %(document_id)s AND line_no = %(line_no)s"
+)
+PROJECTION_INSERT = (
+    "INSERT INTO custom_field_search (org_id, field_id, document_type, document_id, line_no, "
+    "value_norm, value_num, value_ccy, value_date) VALUES (%(org_id)s, %(field_id)s, "
+    "%(document_type)s, %(document_id)s, %(line_no)s, %(value_norm)s, %(value_num)s, "
+    "%(value_ccy)s, %(value_date)s)"
+)
+
+
+class ValueRepository(ScopedRepo[object]):
+    """The value rows and their search projection."""
+
+    def __init__(self, connection: psycopg.Connection[tuple[object, ...]], scope: Scope) -> None:
+        super().__init__(connection, scope)
+        self.connection = connection
+
+    def _key(self, document_type: str, document_id: UUID, line_no: int) -> dict[str, object]:
+        return self.scoped_params(
+            {"document_type": document_type, "document_id": document_id, "line_no": line_no}
+        )
+
+    def read(self, document_type: str, document_id: UUID, line_no: int) -> dict[str, JsonValue]:
+        row = self.connection.execute(
+            f"SELECT fields FROM custom_field_value WHERE {VALUE_ROW}",  # noqa: S608
+            self._key(document_type, document_id, line_no),
+        ).fetchone()
+        return cast(dict[str, JsonValue], row[0]) if row else {}
+
+    def ensure_and_lock(
+        self, document_type: str, document_id: UUID, line_no: int
+    ) -> dict[str, JsonValue]:
+        params = self._key(document_type, document_id, line_no)
+        self.connection.execute(
+            "INSERT INTO custom_field_value (org_id, document_type, document_id, line_no) "
+            "VALUES (%(org_id)s, %(document_type)s, %(document_id)s, %(line_no)s) "
+            "ON CONFLICT DO NOTHING",
+            params,
+        )
+        # NO KEY UPDATE: the projection FK takes KEY SHARE, which a searchable back-fill needs.
+        row = self.connection.execute(
+            f"SELECT fields FROM custom_field_value WHERE {VALUE_ROW} FOR NO KEY UPDATE",  # noqa: S608
+            params,
+        ).fetchone()
+        assert row is not None
+        return cast(dict[str, JsonValue], row[0])
+
+    def update(
+        self, document_type: str, document_id: UUID, line_no: int, fields: Mapping[str, JsonValue]
+    ) -> None:
+        self.connection.execute(
+            f"UPDATE custom_field_value SET fields = %(fields)s WHERE {VALUE_ROW}",  # noqa: S608
+            self._key(document_type, document_id, line_no) | {"fields": Jsonb(dict(fields))},
+        )
+
+    def delete_projection(self, field_id: UUID, document_id: UUID, line_no: int) -> None:
+        self.connection.execute(
+            "DELETE FROM custom_field_search WHERE org_id = %(org_id)s "
+            "AND field_id = %(field_id)s AND document_id = %(document_id)s "
+            "AND line_no = %(line_no)s",
+            self.scoped_params(
+                {"field_id": field_id, "document_id": document_id, "line_no": line_no}
+            ),
+        )
+
+    def insert_projections(self, rows: Sequence[Mapping[str, object]]) -> None:
+        with self.connection.cursor() as cursor:
+            cursor.executemany(PROJECTION_INSERT, [self.scoped_params(row) for row in rows])
+
+    def delete_field_projection(self, field_id: UUID) -> None:
+        self.connection.execute(
+            "DELETE FROM custom_field_search WHERE org_id = %(org_id)s AND field_id = %(field_id)s",
+            self.scoped_params({"field_id": field_id}),
+        )
+
+    def holding(self, document_type: str, key: str) -> list[tuple[UUID, int, JsonValue]]:
+        """Every value row of the type holding `key`, for the back-fill."""
+        cursor = self.connection.execute(
+            "SELECT document_id, line_no, fields -> %(key)s::text FROM custom_field_value "
+            "WHERE org_id = %(org_id)s AND document_type = %(document_type)s "
+            "AND fields ? %(key)s::text",
+            self.scoped_params({"document_type": document_type, "key": key}),
+        )
+        return cast(list[tuple[UUID, int, JsonValue]], cursor.fetchall())
 
 
 def _wire(row: Mapping[str, object]) -> dict[str, object]:

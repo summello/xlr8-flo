@@ -6448,6 +6448,10 @@
             "title": "Validation",
             "type": "object"
           },
+          "values_count": {
+            "title": "Values Count",
+            "type": "integer"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -6475,7 +6479,8 @@
           "created_by",
           "retired_at",
           "retired_by",
-          "version"
+          "version",
+          "values_count"
         ],
         "title": "FieldDefinitionRead",
         "type": "object"

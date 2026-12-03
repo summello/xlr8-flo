@@ -9676,6 +9676,71 @@
         },
         "gate_s": 3
       }
+    },
+    {
+      "story": "E16-S02",
+      "kind": "migration",
+      "size": "L",
+      "tags": [
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "f5ec8841-e3ff-4d70-9eb2-23862ec762fe",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2390c-1359-7a32-8374-4314bdbd75fc",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Custom field values are stored as one JSONB document per record, with a search projection table and a per-field count kept in the same transaction. Back end only; nothing outside customfields can reach the values yet.",
+      "title": "JSONB values with GIN index; generated column plus btree for searchable fields",
+      "durations": {
+        "wall_s": 7215,
+        "author_s": 4178,
+        "review_s": {
+          "codex-a": 552,
+          "opus": 1660
+        },
+        "gate_s": 3
+      }
     }
   ]
 }
