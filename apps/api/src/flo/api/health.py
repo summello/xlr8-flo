@@ -38,6 +38,7 @@ from flo.api.master import router as master_router
 from flo.api.notifications import router as notifications_router
 from flo.api.org import router as org_router
 from flo.api.origin_auth import require_origin_secret
+from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import sending_domain_router, suppressions_router
@@ -114,6 +115,7 @@ app = FastAPI(
 )
 app.include_router(internal_router)
 app.include_router(auth_router)
+app.include_router(preferences_router)
 app.include_router(admin_users_router)
 app.include_router(org_router)
 app.include_router(master_router)

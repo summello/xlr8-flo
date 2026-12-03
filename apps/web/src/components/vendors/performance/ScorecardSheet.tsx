@@ -8,11 +8,12 @@ import { failure, formatDate, formatDateTime } from "../../requisitions/api";
 import { useLoad } from "../../requisitions/useLoad";
 import { openDispute, type Dispute, type Performance, type Score } from "./api";
 import { AddScoreForm, DisputeForm, ResolveForm } from "./ScoreForms";
+import { formatMonth } from "../../../lib/format";
 
 type Props = { vendorId: string; categories: string[]; actions: NonNullable<Performance["actions"]>; opener: HTMLElement | null; onClose: () => void; onChanged: () => void };
 type Panel = { kind: "add" } | { kind: "dispute"; score: Score } | { kind: "resolve"; score: Score; dispute: Dispute };
 
-const monthLabel = (period: string) => new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short" }).format(new Date(`${period}T00:00:00`));
+const monthLabel = (period: string) => formatMonth(period);
 
 /** §3.6 scorecard sheet (DECISIONS 134). Rows are append-only: an adjustment shows the struck original beside it (VEN-015). */
 export default function ScorecardSheet({ vendorId, categories, actions, opener, onClose, onChanged }: Props) {

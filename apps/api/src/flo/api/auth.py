@@ -7,7 +7,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 from uuid import UUID
 
 import psycopg
@@ -53,7 +53,7 @@ from flo.modules.identity.service import (
     list_identity_memberships,
     read_profile,
     select_identity_organization,
-    set_display_name,
+    update_profile,
 )
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
@@ -638,6 +638,9 @@ class CurrentIdentityResponse(BaseModel):
     identity_id: UUID
     email: str
     display_name: str | None
+    locale: str | None
+    time_zone: str | None
+    theme: Literal["light", "dark", "system"]
 
 
 def _current_identity(
@@ -645,7 +648,12 @@ def _current_identity(
 ) -> CurrentIdentityResponse:
     response.headers["ETag"] = f'"{profile.version}"'  # PATCH /me's If-Match
     return CurrentIdentityResponse(
-        identity_id=session.identity_id, email=profile.email, display_name=profile.display_name
+        identity_id=session.identity_id,
+        email=profile.email,
+        display_name=profile.display_name,
+        locale=profile.locale,
+        time_zone=profile.time_zone,
+        theme=profile.theme,
     )
 
 
@@ -670,14 +678,14 @@ def update_me(
     response: Response,
     if_match: Annotated[str | None, Header(alias="If-Match")] = None,
 ) -> CurrentIdentityResponse:
-    """Set or clear the caller's own display name; audited in the session's organization."""
+    """Set or clear the caller's own profile fields; audited in the session's organization."""
     if session.org_id is None:
         raise ProblemError(ErrorCode.BAD_REQUEST, detail="Select an organization first.")
-    profile = set_display_name(
+    profile = update_profile(
         cast(IdentityAuthorizationConnection, connection),
         Scope(session.org_id),
         session.identity_id,
-        body.display_name,
+        body.changes(),
         if_match,
     )
     return _current_identity(session, profile, response)

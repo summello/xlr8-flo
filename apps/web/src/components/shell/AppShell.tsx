@@ -8,6 +8,9 @@ import {
   type Command,
   type Phase,
 } from "../command/registry";
+import { apiClient } from "../../api/client";
+import { setFormatPreferences } from "../../lib/preferences";
+import { syncThemePreference } from "../../lib/theme";
 import { isEditableTarget, useFocusOnRouteChange } from "../../lib/focus";
 import Surface from "../ui/Surface";
 import Header from "./Header";
@@ -44,6 +47,15 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
     );
     setCommandOpen(true);
   };
+
+  // ponytail: four list routes also fetch /me for their user id; share one query if the extra request shows.
+  useEffect(() => {
+    void apiClient.GET("/api/v1/auth/me").then(({ data }) => {
+      if (!data) return;
+      setFormatPreferences({ locale: data.locale, timeZone: data.time_zone });
+      syncThemePreference(data.theme);
+    }).catch(() => { /* Browser defaults stay in force. */ });
+  }, []);
 
   const executeCommand = useCallback((command: Command) => navigate(command.href), [navigate]);
 

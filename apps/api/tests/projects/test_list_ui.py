@@ -149,6 +149,9 @@ def test_auth_me_unauthenticated_and_session_identity_isolation(multi):
                 "identity_id": str(identity),
                 "email": "admin@example.test",
                 "display_name": None,
+                "locale": None,
+                "time_zone": None,
+                "theme": "system",
             }
             await select(browser, b.org_id)
             assert (await browser.get("/api/v1/auth/me")).json()["identity_id"] == str(identity)

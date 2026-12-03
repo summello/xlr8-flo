@@ -611,7 +611,7 @@ export interface paths {
         head?: never;
         /**
          * Update Me
-         * @description Set or clear the caller's own display name; audited in the session's organization.
+         * @description Set or clear the caller's own profile fields; audited in the session's organization.
          */
         patch: operations["update_me_api_v1_auth_me_patch"];
         trace?: never;
@@ -1466,6 +1466,24 @@ export interface paths {
         put?: never;
         /** Deactivate */
         post: operations["deactivate_api_v1_master__kind___id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/grid-preferences/{grid_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Grid Preferences */
+        get: operations["get_grid_preferences_api_v1_me_grid_preferences__grid_id__get"];
+        /** Put Grid Preferences */
+        put: operations["put_grid_preferences_api_v1_me_grid_preferences__grid_id__put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5809,6 +5827,15 @@ export interface components {
              * Format: uuid
              */
             identity_id: string;
+            /** Locale */
+            locale: string | null;
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "light" | "dark" | "system";
+            /** Time Zone */
+            time_zone: string | null;
         };
         /** CustodianRead */
         CustodianRead: {
@@ -6755,6 +6782,33 @@ export interface components {
             last_run: components["schemas"]["FxLastRun"] | null;
             /** Newest Rate Date */
             newest_rate_date: string | null;
+        };
+        /**
+         * GridPreferences
+         * @description A grid's saved density and views; each view is stored as given beyond id and name.
+         */
+        GridPreferences: {
+            /**
+             * Density
+             * @default comfortable
+             * @enum {string}
+             */
+            density?: "comfortable" | "compact";
+            /** Views */
+            views?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** GridPreferencesRead */
+        GridPreferencesRead: {
+            /** Grid Id */
+            grid_id: string;
+            preferences: components["schemas"]["GridPreferences"];
+            /**
+             * Stored
+             * @default true
+             */
+            stored?: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -9424,11 +9478,22 @@ export interface components {
         };
         /**
          * ProfileUpdate
-         * @description PATCH /me: the caller's own display name, trimmed; null clears it.
+         * @description PATCH /me: absent = unchanged; null clears display_name, locale and time_zone;
+         *     theme cannot be null ("system" is the reset value). At least one field is required.
          */
         ProfileUpdate: {
             /** Display Name */
-            display_name: string | null;
+            display_name?: string | null;
+            /** Locale */
+            locale?: string | null;
+            /**
+             * Theme
+             * @default system
+             * @enum {string}
+             */
+            theme?: "light" | "dark" | "system";
+            /** Time Zone */
+            time_zone?: string | null;
         };
         /** ProjectCreate */
         ProjectCreate: {
@@ -16251,6 +16316,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MasterRef"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_grid_preferences_api_v1_me_grid_preferences__grid_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                grid_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GridPreferencesRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    put_grid_preferences_api_v1_me_grid_preferences__grid_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                grid_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GridPreferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GridPreferencesRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

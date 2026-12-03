@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { bearer, invitation, stubInvitation, openInvitation, fillInvitation } from '../a11y/invitation-fixture';
 
+// E17-S06: dates follow the browser locale (no hardcoded en-GB); the fixture's expectations are en-GB.
+test.use({ locale: 'en-GB' });
+
 async function secretAbsent(page: Page) {
     expect(page.url()).not.toContain(bearer);
     expect(await page.evaluate(() => JSON.stringify(history.state) + location.href + JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain(bearer);

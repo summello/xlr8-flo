@@ -14,6 +14,7 @@ import InboxStatus from "./InboxStatus";
 import type { InboxRow, Tab } from "./inbox-model";
 import { stepLabel } from "./inbox-model";
 import Person, { personLabel } from "../ui/Person";
+import { formatDateTime as formatDate } from "../../lib/format";
 
 type Decision = components["schemas"]["DecisionRead"];
 type Instance = components["schemas"]["InstanceRead"];
@@ -333,6 +334,3 @@ function Notices({ tab, row, covering, passed, closed }: { tab: Tab; row: InboxR
   return <div className="appr-notices">{items.map((item) => <p key={item} className="appr-notice"><Info aria-hidden="true" />{item}</p>)}</div>;
 }
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}

@@ -3261,7 +3261,7 @@ epics:
           - XFN-003
         dep:
           - E04-S04
-        st: review
+        st: done
       - id: E17-S07
         t: Contextual field help and tooltips across every screen
         k: ui

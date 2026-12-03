@@ -3913,12 +3913,46 @@
             "format": "uuid",
             "title": "Identity Id",
             "type": "string"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "theme": {
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ],
+            "title": "Theme",
+            "type": "string"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
           }
         },
         "required": [
           "identity_id",
           "email",
-          "display_name"
+          "display_name",
+          "locale",
+          "time_zone",
+          "theme"
         ],
         "title": "CurrentIdentityResponse",
         "type": "object"
@@ -6712,6 +6746,54 @@
           "newest_rate_date"
         ],
         "title": "FxStatus",
+        "type": "object"
+      },
+      "GridPreferences": {
+        "additionalProperties": false,
+        "description": "A grid's saved density and views; each view is stored as given beyond id and name.",
+        "properties": {
+          "density": {
+            "default": "comfortable",
+            "enum": [
+              "comfortable",
+              "compact"
+            ],
+            "title": "Density",
+            "type": "string"
+          },
+          "views": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 50,
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "title": "GridPreferences",
+        "type": "object"
+      },
+      "GridPreferencesRead": {
+        "properties": {
+          "grid_id": {
+            "title": "Grid Id",
+            "type": "string"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/GridPreferences"
+          },
+          "stored": {
+            "default": true,
+            "title": "Stored",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "grid_id",
+          "preferences"
+        ],
+        "title": "GridPreferencesRead",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -14152,7 +14234,7 @@
       },
       "ProfileUpdate": {
         "additionalProperties": false,
-        "description": "PATCH /me: the caller's own display name, trimmed; null clears it.",
+        "description": "PATCH /me: absent = unchanged; null clears display_name, locale and time_zone;\ntheme cannot be null (\"system\" is the reset value). At least one field is required.",
         "properties": {
           "display_name": {
             "anyOf": [
@@ -14164,11 +14246,40 @@
               }
             ],
             "title": "Display Name"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "theme": {
+            "default": "system",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ],
+            "title": "Theme",
+            "type": "string"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
           }
         },
-        "required": [
-          "display_name"
-        ],
         "title": "ProfileUpdate",
         "type": "object"
       },
@@ -25304,7 +25415,7 @@
         ]
       },
       "patch": {
-        "description": "Set or clear the caller's own display name; audited in the session's organization.",
+        "description": "Set or clear the caller's own profile fields; audited in the session's organization.",
         "operationId": "update_me_api_v1_auth_me_patch",
         "parameters": [
           {
@@ -29743,6 +29854,152 @@
         "summary": "Deactivate",
         "tags": [
           "master"
+        ]
+      }
+    },
+    "/api/v1/me/grid-preferences/{grid_id}": {
+      "get": {
+        "operationId": "get_grid_preferences_api_v1_me_grid_preferences__grid_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grid_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+              "title": "Grid Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridPreferencesRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Get Grid Preferences",
+        "tags": [
+          "preferences"
+        ]
+      },
+      "put": {
+        "operationId": "put_grid_preferences_api_v1_me_grid_preferences__grid_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grid_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+              "title": "Grid Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GridPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridPreferencesRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Put Grid Preferences",
+        "tags": [
+          "preferences"
         ]
       }
     },

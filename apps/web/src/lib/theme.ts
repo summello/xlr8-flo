@@ -50,3 +50,14 @@ export function setThemePreference(
     // The applied theme remains usable when site storage is unavailable.
   }
 }
+
+/** XFN-003: the server copy follows the person; first paint still reads localStorage, so no flash. */
+export function syncThemePreference(
+  server: ThemePreference,
+  root: ThemeRoot = document.documentElement,
+  storage?: ThemeStorage,
+): void {
+  // A response without a valid theme (older server, partial mock) must never overwrite the local one.
+  if (server !== "light" && server !== "dark" && server !== "system") return;
+  if (readStoredPreference(storage) !== server) setThemePreference(server, root, storage);
+}

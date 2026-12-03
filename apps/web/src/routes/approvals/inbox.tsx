@@ -20,6 +20,7 @@ import {
 import Money from "../../components/ui/Money";
 import Person from "../../components/ui/Person";
 import "../../styles/approvals.css";
+import { formatDateTime as formatDate } from "../../lib/format";
 
 type Sort = "due" | "amount" | "decided";
 type Direction = "asc" | "desc";
@@ -284,6 +285,3 @@ export default function ApprovalInbox({ navigate }: { navigate: (href: string) =
   );
 }
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}

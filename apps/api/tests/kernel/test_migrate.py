@@ -197,6 +197,7 @@ def test_real_migration_chain_validates_with_the_metadata_gap() -> None:
         "20261202_0097",
         "20261202_0098",
         "20261203_0100",
+        "20261203_0101",
     ]
     assert revisions[5].down_revision == "20260825_0005"
 
@@ -3771,3 +3772,43 @@ def test_po_terminal_immutable_migration_roundtrips_on_a_closed_issued_order(emp
         assert snapshot()[0][0]["terms"] == "x"  # data survives; no write is possible any more
         with pytest.raises(psycopg.errors.CheckViolation), tenant_transaction(conn, scope):
             conn.execute("UPDATE purchase_order SET terms = NULL")
+
+
+def test_user_preferences_roundtrip_keeps_identity_and_drops_preferences(empty_database):
+    from flo.kernel.tenancy.context import Scope
+    from flo.kernel.tenancy.rls import tenant_transaction
+    from tests.org.test_bootstrap import admin_id, create
+
+    revisions = migrate.discover_migrations(MIGRATIONS)
+    migrate.apply_migrations(
+        [r for r in revisions if r.revision <= "20261108_0091"], empty_database
+    )
+    mig = next(r for r in revisions if r.revision == "20261203_0101")
+    with psycopg.connect(empty_database, autocommit=True) as conn:
+        tenant = create(conn)
+        actor = admin_id(conn)
+        before = conn.execute(
+            "SELECT email, display_name, row_version FROM identity WHERE id=%s", (actor,)
+        ).fetchone()
+        for _ in range(2):
+            mig.upgrade(conn)
+            assert conn.execute(
+                "SELECT locale, time_zone, theme, email, display_name, row_version "
+                "FROM identity WHERE id=%s",
+                (actor,),
+            ).fetchone() == (None, None, "system", *before)
+            with tenant_transaction(conn, Scope(tenant.org_id)):
+                conn.execute(
+                    "INSERT INTO user_grid_preference(org_id,user_id,grid_id,preferences) "
+                    "VALUES (%s,%s,'g','{}')",
+                    (tenant.org_id, actor),
+                )
+            mig.downgrade(conn)
+            assert conn.execute(
+                "SELECT count(*) FROM information_schema.columns WHERE table_name='identity' "
+                "AND column_name IN ('locale','time_zone','theme')"
+            ).fetchone() == (0,)
+            assert conn.execute("SELECT to_regclass('user_grid_preference')").fetchone() == (None,)
+            assert conn.execute(
+                "SELECT email, display_name, row_version FROM identity WHERE id=%s", (actor,)
+            ).fetchone() == before

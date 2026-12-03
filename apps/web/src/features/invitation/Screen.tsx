@@ -4,6 +4,7 @@ import { AuthLayout, FieldError, Password, Summary } from '../auth/Screens';
 import { destination, probe } from '../auth/api';
 import { accept, lookup, type Invitation, type Expired } from './api';
 import { captureToken, clearToken, onDetour, startDetour } from './token';
+import { formatDate } from '../../lib/format';
 
 type Failure = { title: string; body?: string; fields?: Record<string, string> };
 type State = 'checking' | 'form' | 'existing' | 'expired' | 'unavailable' | 'network' | 'accepted';
@@ -12,7 +13,7 @@ function tenant(invitation: Invitation) { return invitation.org_name + (invitati
 function expiry(value: string) {
     const date = new Date(value);
     const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(Math.ceil((date.getTime() - Date.now()) / 86400000), 'day');
-    return `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${relative}`;
+    return `${formatDate(value)}, ${relative}`;
 }
 function Aside({ invitation }: { invitation: Invitation }) {
     return <aside className="auth-aside invite-aside"><p className="auth-brand"><Buildings aria-hidden="true" />XLR8 FLO</p><h2>Join {tenant(invitation)} on XLR8 FLO</h2><p className="auth-aside-copy">{invitation.inviter_name} invited you to plan and track capital projects together.</p><dl className="invite-details">{[

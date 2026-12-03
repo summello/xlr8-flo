@@ -20,6 +20,7 @@ from flo.api.invitations import router as invitations_router
 from flo.api.master import router as master_router
 from flo.api.notifications import router as notifications_router
 from flo.api.org import router as org_router
+from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import suppressions_router
@@ -85,12 +86,15 @@ LISTDOCS = (
     "vendors/test_list_documents.py::"
     "test_counts_and_documents_filter_routes_conceal_foreign_tenants"
 )
+GRID_PREFS = "identity/test_preferences.py::test_grid_preferences_roundtrip_validation_and_csrf"
 CUSTOM_FIELD_ROUTES = (
     "customfields/test_definitions.py::test_custom_field_routes_conceal_foreign_tenants"
 )
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
 COVERED = {
+    ("GET", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
+    ("PUT", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
     ("POST", "/api/v1/notifications/{id}/read"): (
         "notifications/test_inbox_routes.py::"
         "test_user_b_cannot_read_or_mark_user_a_and_foreign_tenant_is_404"
@@ -848,6 +852,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
             id_routes(
                 admin_users_router,
                 auth_router,
+                preferences_router,
                 org_router,
                 master_router,
                 fiscal_router,
@@ -882,6 +887,7 @@ def test_gate_fails_on_an_uncovered_route_and_on_a_dangling_reference() -> None:
         id_routes(
             admin_users_router,
             auth_router,
+            preferences_router,
             org_router,
             master_router,
             fiscal_router,

@@ -15,6 +15,7 @@ import InboxStatus from "../../components/approvals/InboxStatus";
 import type { StatusTone } from "../../components/approvals/inbox-model";
 import Person, { personLabel } from "../../components/ui/Person";
 import "../../styles/approvals.css";
+import { formatDate as formatDay } from "../../lib/format";
 
 type Delegation = components["schemas"]["DelegationRead"];
 type Picked = components["schemas"]["PickerRow"];
@@ -286,6 +287,3 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
   );
 }
 
-function formatDay(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value));
-}

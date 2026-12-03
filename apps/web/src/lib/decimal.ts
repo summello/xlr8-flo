@@ -1,3 +1,4 @@
+import { currentLocale } from "./preferences";
 /** Exact four-place ledger arithmetic; only dimensionless chart ratios leave BigInt. */
 export function scaled(value: string): bigint {
   const match = /^(-?)(\d+)(?:\.(\d{1,4}))?$/.exec(value);
@@ -44,13 +45,13 @@ export function isPositiveDecimal(value: string): boolean {
   return /^[0-9]{1,14}(?:\.[0-9]{1,4})?$/.test(value) && /[1-9]/.test(value);
 }
 
-export const separators = (locale?: string) => {
+export const separators = (locale = currentLocale()) => {
   const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
   return { group: parts.find(p => p.type === "group")?.value ?? "", decimal: parts.find(p => p.type === "decimal")?.value ?? "." };
 };
 
 /** UX-007: a canonical quantity in the viewer's locale. Digits stay strings; a JS Number would lose them. */
-export function formatQuantity(canonical: string, locale?: string): string {
+export function formatQuantity(canonical: string, locale = currentLocale()): string {
   const [whole = "0", fraction = ""] = canonical.split(".");
   const grouped = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(BigInt(whole));
   const kept = fraction.replace(/0+$/, "");

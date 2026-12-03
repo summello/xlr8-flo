@@ -90,3 +90,54 @@ it("round trips project filters and grouping while retaining legacy views", () =
     expect(loadGridPreferences(storage, "user-1", "projects")).toEqual(DEFAULT_GRID_PREFERENCES);
   }
 });
+
+describe("one-time server migration", () => {
+  it("uploads a local document when the server holds none, then drops the local key", async () => {
+    const { vi } = await import("vitest");
+    const { apiClient } = await import("../api/client");
+    vi.stubGlobal("document", { cookie: "flo_csrf=t" });
+    const storage = memoryStorage();
+    const local: GridPreferences = { density: "compact", views: [] };
+    saveGridPreferences(storage, "u1", "projects.list", local);
+    const get = vi.spyOn(apiClient, "GET").mockResolvedValue({
+      data: { grid_id: "projects.list", preferences: DEFAULT_GRID_PREFERENCES, stored: false },
+    } as never);
+    const put = vi.spyOn(apiClient, "PUT").mockResolvedValue({ response: { ok: true } } as never);
+    const { loadServerGridPreferences } = await import("./grid-preferences");
+    expect(await loadServerGridPreferences(storage, "u1", "projects.list")).toEqual(local);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(storage.getItem(gridPreferenceKey("u1", "projects.list"))).toBeNull();
+    get.mockRestore();
+    put.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("treats explicitly saved defaults as a stored row: the server wins and nothing is uploaded", async () => {
+    const { vi } = await import("vitest");
+    const { apiClient } = await import("../api/client");
+    const storage = memoryStorage();
+    saveGridPreferences(storage, "u1", "g", { density: "compact", views: [] });
+    const get = vi.spyOn(apiClient, "GET").mockResolvedValue({
+      data: { grid_id: "g", preferences: DEFAULT_GRID_PREFERENCES, stored: true },
+    } as never);
+    const put = vi.spyOn(apiClient, "PUT");
+    const { loadServerGridPreferences } = await import("./grid-preferences");
+    expect(await loadServerGridPreferences(storage, "u1", "g")).toEqual(DEFAULT_GRID_PREFERENCES);
+    expect(put).not.toHaveBeenCalled();
+    expect(storage.getItem(gridPreferenceKey("u1", "g"))).toBeNull();
+    get.mockRestore();
+    put.mockRestore();
+  });
+
+  it("returns null, keeping the local copy, when the server is unreachable", async () => {
+    const { vi } = await import("vitest");
+    const { apiClient } = await import("../api/client");
+    const storage = memoryStorage();
+    saveGridPreferences(storage, "u1", "g", { density: "compact", views: [] });
+    const get = vi.spyOn(apiClient, "GET").mockRejectedValue(new Error("offline"));
+    const { loadServerGridPreferences } = await import("./grid-preferences");
+    expect(await loadServerGridPreferences(storage, "u1", "g")).toBeNull();
+    expect(storage.getItem(gridPreferenceKey("u1", "g"))).not.toBeNull();
+    get.mockRestore();
+  });
+});

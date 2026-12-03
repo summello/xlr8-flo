@@ -9792,6 +9792,57 @@
         },
         "gate_s": 802
       }
+    },
+    {
+      "story": "E17-S06",
+      "kind": "crud",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 4,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "planner B 4 Dec 2026 (T40): Codex reviews hit the time cap on every run (slow light check under load + gRPC host timeouts); 14-47 void launches on one commit"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "00831219-0a0a-4793-909d-11f7c31a1895",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Locale, time zone and theme now live on the identity row and are set through PATCH /me; per-user grid preferences have their own RLS table and GET/PUT routes. The web app reads the stored locale and zone through lib/format.ts everywhere it shows a date or number, syncs the theme on load, and saves grid preferences to the server with a one-time move from localStorage.",
+      "title": "User preferences: locale, timezone, theme, notification settings, grid defaults",
+      "durations": {
+        "wall_s": 157451,
+        "author_s": 3702,
+        "review_s": {
+          "opus": 719
+        },
+        "gate_s": 784
+      }
     }
   ]
 }

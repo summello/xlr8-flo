@@ -8,6 +8,7 @@ from typing import Literal, Protocol, cast
 from uuid import UUID, uuid4
 
 from psycopg import sql
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
@@ -44,7 +45,7 @@ from flo.modules.identity.resolver import (
 from flo.modules.identity.resolver import (
     AuthorizationResolver as AuthorizationResolver,
 )
-from flo.modules.identity.schemas import Profile
+from flo.modules.identity.schemas import GridPreferences, Profile
 
 type DatabaseRow = Sequence[object] | Mapping[str, object]
 
@@ -891,28 +892,39 @@ def names_by_id(
     }
 
 
+_PROFILE_COLUMNS = ("email", "display_name", "locale", "time_zone", "theme", "row_version")
+_PROFILE_SQL = "SELECT " + ",".join(_PROFILE_COLUMNS) + " FROM identity "
+
+
 def read_profile(connection: IdentityAuthorizationConnection, identity_id: UUID) -> Profile:
-    row = connection.execute(
-        "SELECT email,display_name,row_version FROM identity WHERE id=%(id)s", {"id": identity_id}
-    ).fetchone()
+    row = connection.execute(_PROFILE_SQL + "WHERE id=%(id)s", {"id": identity_id}).fetchone()
     if row is None:
         raise ProblemError(ErrorCode.NOT_FOUND)
+    email, display_name, locale, time_zone, theme, version = (
+        _value(row, i, n) for i, n in enumerate(_PROFILE_COLUMNS)
+    )
     return Profile(
-        email=cast(str, _value(row, 0, "email")),
-        display_name=cast(str | None, _value(row, 1, "display_name")),
-        version=cast(int, _value(row, 2, "row_version")),
+        email=cast(str, email),
+        display_name=cast(str | None, display_name),
+        locale=cast(str | None, locale),
+        time_zone=cast(str | None, time_zone),
+        theme=cast(Literal["light", "dark", "system"], theme),
+        version=cast(int, version),
     )
 
 
-def set_display_name(
+def update_profile(
     connection: IdentityAuthorizationConnection,
     scope: Scope,
     identity_id: UUID,
-    display_name: str | None,
+    changes: Mapping[str, str | None],
     if_match: str | None,
 ) -> Profile:
-    """Set the caller's own name (convention O). The identity is global, so the audit row is
-    written in the session's current organization."""
+    """Set the caller's own profile fields (convention O); `changes` holds only the fields
+    sent. The identity is global, so the audit row is written in the session's organization."""
+    fields = tuple(f for f in ("display_name", "locale", "time_zone", "theme") if f in changes)
+    if not fields:
+        raise ProblemError(ErrorCode.BAD_REQUEST, detail="Send at least one profile field.")
     if if_match is None:
         raise ProblemError(
             ErrorCode.BAD_REQUEST,
@@ -928,10 +940,11 @@ def set_display_name(
     with tenant_transaction(connection, scope):
         before = read_profile(connection, identity_id)
         row = connection.execute(
-            "UPDATE identity SET display_name=%(name)s,row_version=row_version+1,"
-            "updated_at=now() WHERE id=%(id)s AND row_version=%(version)s "
-            "RETURNING email,display_name,row_version",
-            {"name": display_name, "id": identity_id, "version": expected},
+            "UPDATE identity SET "
+            + "".join(f"{f}=%({f})s," for f in fields)  # fixed column names, never input
+            + "row_version=row_version+1,updated_at=now() "
+            "WHERE id=%(id)s AND row_version=%(version)s RETURNING id",
+            {**{f: changes[f] for f in fields}, "id": identity_id, "version": expected},
         ).fetchone()
         if row is None:
             raise ProblemError(
@@ -944,13 +957,54 @@ def set_display_name(
             connection,
             scope,
             actor=AuditActor(ActorKind.USER, IdentityId(identity_id)),
-            action="identity.display_name.set",
+            action=(
+                "identity.display_name.set"
+                if fields == ("display_name",)
+                else "identity.profile.set"
+            ),
             target_type="identity",
             target_id=identity_id,
             outcome=Outcome.SUCCESS,
             before=before,
             after=after,
-            before_fields=("display_name",),
-            after_fields=("display_name",),
+            before_fields=fields,
+            after_fields=fields,
         )
         return after
+
+
+def grid_preference_get(
+    connection: IdentityAuthorizationConnection, scope: Scope, user_id: UUID, grid_id: str
+) -> GridPreferences | None:
+    """The caller's saved grid preferences; None when no row is stored."""
+    with tenant_transaction(connection, scope):
+        row = connection.execute(
+            "SELECT preferences FROM user_grid_preference "
+            "WHERE org_id=%(org)s AND user_id=%(user)s AND grid_id=%(grid)s",
+            {"org": scope.org_id, "user": user_id, "grid": grid_id},
+        ).fetchone()
+    return None if row is None else GridPreferences.model_validate(_value(row, 0, "preferences"))
+
+
+def grid_preference_put(
+    connection: IdentityAuthorizationConnection,
+    scope: Scope,
+    user_id: UUID,
+    grid_id: str,
+    preferences: GridPreferences,
+) -> GridPreferences:
+    """Replace the caller's document for one grid (upsert). Not audited: per-user view state."""
+    with tenant_transaction(connection, scope):
+        connection.execute(
+            "INSERT INTO user_grid_preference(org_id,user_id,grid_id,preferences) "
+            "VALUES(%(org)s,%(user)s,%(grid)s,%(prefs)s) "
+            "ON CONFLICT (org_id,user_id,grid_id) DO UPDATE "
+            "SET preferences=EXCLUDED.preferences,updated_at=now()",
+            {
+                "org": scope.org_id,
+                "user": user_id,
+                "grid": grid_id,
+                "prefs": Jsonb(preferences.model_dump()),
+            },
+        )
+    return preferences
