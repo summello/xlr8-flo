@@ -26,8 +26,8 @@ policy:
   # When both accounts have no worker slot, the story waits; there is no overflow author.
   # A milestone sole_author override (M0 below) remains authoritative.
   # 7 Nov 2026, operator: codex-b is the overflow author, used only when no Sonnet worker slot is free.
-  # 2 Dec 2026, operator: no Codex B until the operator confirms (credits); overflow paused.
-  author_priority: [sonnet]
+  # 2 Dec 2026, operator paused codex-b (credits); 3 Dec 2026, operator reinstated it.
+  author_priority: [sonnet, codex-b]
 
 # Per-milestone overrides. A milestone may concentrate authorship on one agent when
 # the cost of getting it wrong is a rewrite rather than a patch. Reviewers are NOT
