@@ -51,6 +51,10 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-25 | Notification references | **A notification recipient sees the document number even without read access to the record**, so they can follow up with colleagues; the record itself stays behind its page guard at click time (E17-S04). Operator decision, 3 Dec 2026 (closes the COL-009 question raised as E17-S10). |
 | D-26 | Custom fields on final documents | **Custom field values are locked once a document is final** (issued-or-later PO, submitted requisition): writes return 409 `document_frozen`. Operator decision, 3 Dec 2026 (closes E16-S11; E16-S02's interim rule is final). |
 | D-27 | Supported currencies | **Only currencies the ECB publishes are supported for POs**; a currency with no ECB rate cannot be drafted (`fx_rate_unavailable`). Manual rates are a **known gap**, deferred until a customer needs one. Operator decision, 3 Dec 2026. |
+| D-28 | Stock valuation scope | **Weighted-average cost is kept per warehouse and item**; a transfer moves stock at the source warehouse's average and re-averages the destination (E14-S04). Operator decision, 3 Dec 2026. |
+| D-29 | Negative stock | **No warehouse may hold negative stock in Phase 1**; there is no policy exception (AST-007 satisfied by the absolute prevention shipped in E14-S02). Operator decision, 3 Dec 2026. |
+| D-30 | FIFO exception override | **A new permission `asset.fifo_override`, held by organization administrators only**, allows assigning stock out of FIFO order; every override records a free-text reason (planner default: at least 10 characters) and is audited (E14-S09). Operator decision, 3 Dec 2026. |
+| D-31 | Tags on final documents | **Tags stay editable on final documents** (issued PO, submitted requisition): they classify a document without changing it (TAG-004); every change is audited. Unlike custom fields (D-26). Operator decision, 3 Dec 2026. |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -687,7 +691,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E14-S06** Asset creation from PO with lineage to the originating purchase | E14 | engine | M | AST-009, AUD-007 | E14-S05, ~~E13-S05~~ |
 | ⬜ | **E14-S07** Stock-count adjustment with reason and configurable approval; manual actual posting | E14 | ledger | M | AST-010, BUD-007 | E14-S04, ~~E07-S05~~ |
 | ⬜ | **E14-S08** A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026) | E14 | security | M | AUTH-001 | — |
-| ⬜ | **E14-S09** FIFO exception override - who may override and reason format (placeholder, operator decision raised 3 Dec 2026) | E14 | security | S | AST-004 | E14-S03 |
+| ⬜ | **E14-S09** FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30) | E14 | security | S | AST-004 | E14-S03 |
 | ✅ | **E15-S01** Governed KPI registry: definition, source, calculation, time basis, currency, refresh | E15 | engine | M | RPT-001, RPT-006 | ~~E07-S06~~ |
 | 👀 | **E15-S02** Read models and materialized summaries with as-of time and refresh status | E15 | engine | L | ARCH-004, RPT-014, PERF-003 | ~~E15-S01~~ |
 | ⬜ | **E15-S03** Row- and field-level authorization enforced at query time | E15 | security | M | RPT-012, SEC-008 | E15-S02, ~~E02-S05~~ |

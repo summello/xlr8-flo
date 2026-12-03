@@ -97,6 +97,13 @@ out to the vendor. At this point, we freeze the conversion."
 - **Non-ECB currencies** — known gap, parked until a customer needs it; only official ECB currencies supported → D-27.
   No story.
 
+### 1.7 Operator answers of 3 Dec 2026 (second set)
+
+- **E14-S04** — weighted average per warehouse and item → D-28; no negative-stock exception in Phase 1 → D-29.
+- **E14-S09** — new admin-only permission `asset.fifo_override` → D-30 (reason format not specified: planner default
+  free text ≥ 10 characters, audited; trivial, reversible).
+- **E16-S07** — tags stay editable on final documents → D-31.
+
 ## 2. Technical decisions taken by the planner (2 Dec 2026)
 
 | # | Decision | Reason |
@@ -138,8 +145,4 @@ out to the vendor. At this point, we freeze the conversion."
 
 | Story | Question | Planner recommendation |
 |---|---|---|
-| E14-S04 (a) | Weighted-average cost is averaged over which stock: per warehouse + item, per unit + item, or per item across the organisation? (Decides the value of every transfer and assignment.) | Per warehouse + item: a transfer moves stock at the source warehouse's average and re-averages the destination |
-| E14-S04 (b) | Negative stock "unless an authorized policy permits it" (AST-007): should any warehouse ever allow it in Phase 1, and who may switch it on? | Not in Phase 1: keep prevention absolute (already enforced since E14-S02); revisit with a real case |
-| E16-S07 | Tags on final documents: TAG-004 says tags are "independent of status". May tags still be added or removed on an issued PO / submitted requisition (unlike custom fields, D-26)? | Yes, tags stay editable on final documents (they classify, they don't change the document), audited |
-| E14-S09 | FIFO exception override: who may override (new permission, which roles) and is the reason free text or a configured list? | New permission `asset.fifo_override` held by organization administrators only; free-text reason of at least 10 characters, audited |
 | Known gap | Manual rates for non-ECB currencies (D-27) | Parked until a customer needs it |

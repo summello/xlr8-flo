@@ -2882,7 +2882,7 @@ epics:
         dep: []
         st: todo
       - id: E14-S09
-        t: FIFO exception override - who may override and reason format (placeholder, operator decision raised 3 Dec 2026)
+        t: FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30)
         k: security
         s: S
         tags:
