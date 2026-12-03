@@ -2848,7 +2848,7 @@ epics:
         t: Asset creation from PO with lineage to the originating purchase
         k: engine
         s: M
-        tags: []
+        tags: [money]
         reqs:
           - AST-009
           - AUD-007
