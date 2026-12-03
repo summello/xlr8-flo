@@ -140,5 +140,6 @@ out to the vendor. At this point, we freeze the conversion."
 |---|---|---|
 | E14-S04 (a) | Weighted-average cost is averaged over which stock: per warehouse + item, per unit + item, or per item across the organisation? (Decides the value of every transfer and assignment.) | Per warehouse + item: a transfer moves stock at the source warehouse's average and re-averages the destination |
 | E14-S04 (b) | Negative stock "unless an authorized policy permits it" (AST-007): should any warehouse ever allow it in Phase 1, and who may switch it on? | Not in Phase 1: keep prevention absolute (already enforced since E14-S02); revisit with a real case |
+| E16-S07 | Tags on final documents: TAG-004 says tags are "independent of status". May tags still be added or removed on an issued PO / submitted requisition (unlike custom fields, D-26)? | Yes, tags stay editable on final documents (they classify, they don't change the document), audited |
 | E14-S09 | FIFO exception override: who may override (new permission, which roles) and is the reason free text or a configured list? | New permission `asset.fifo_override` held by organization administrators only; free-text reason of at least 10 characters, audited |
 | Known gap | Manual rates for non-ECB currencies (D-27) | Parked until a customer needs it |
