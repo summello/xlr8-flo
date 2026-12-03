@@ -3221,7 +3221,7 @@ epics:
           - OPS-004
         dep:
           - E17-S02
-        st: todo
+        st: in_progress
       - id: E17-S04
         t: 'Safe notification content: authorized deep links, no sensitive data in
           subjects or previews'
