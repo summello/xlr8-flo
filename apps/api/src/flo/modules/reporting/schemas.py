@@ -43,6 +43,33 @@ class KpiFx(BaseModel):
     source: str
 
 
+SummaryName = Literal["ledger_day"]
+
+
+class SummaryStatus(BaseModel):
+    """As-of time and refresh state; every figure read from a summary carries it (RPT-014)."""
+
+    summary: SummaryName
+    status: Literal["never", "current", "stale"]
+    as_of: datetime | None  # null only when status == "never"
+    refreshed_at: datetime | None
+    last_attempt_at: datetime | None
+    last_attempt: Literal["ok", "failed"] | None
+
+
+class LedgerDayCurrency(BaseModel):
+    currency: str
+    allocated: str
+    reserved: str
+    committed: str
+    actual: str
+
+
+class LedgerDayTotals(BaseModel):
+    totals: list[LedgerDayCurrency]
+    status: SummaryStatus
+
+
 class KpiValueRead(BaseModel):
     code: str
     version: int

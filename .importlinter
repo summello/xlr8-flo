@@ -46,3 +46,17 @@ forbidden_modules =
     httpx
     requests
     urllib
+
+# E15-S02: reporting summaries are never a source of truth for a balance (D-11). The modules that
+# validate, reserve, commit or transition money may not read them, directly or indirectly.
+[importlinter:contract:money-never-reads-reporting]
+name = Money modules never import reporting
+type = forbidden
+source_modules =
+    flo.modules.budget
+    flo.modules.requisitions
+    flo.modules.purchasing
+    flo.modules.sourcing
+    flo.modules.approvals
+forbidden_modules =
+    flo.modules.reporting

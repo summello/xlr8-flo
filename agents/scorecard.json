@@ -9896,6 +9896,59 @@
         },
         "gate_s": 1770
       }
+    },
+    {
+      "story": "E15-S02",
+      "kind": "engine",
+      "size": "L",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "planner B 4 Dec 2026 (T40): Codex reviews hit the time cap on every run (slow light check under load + gRPC host timeouts); 14-47 void launches on one commit"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "3288ab33-594d-44d6-9c6b-47bacebab2f8",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Organization and unit movement totals over any date range now come from a daily summary rebuilt from the ledger by the existing cron tick. Every figure carries its as-of time and says stale until refreshed; balances and availability still read live.",
+      "title": "Read models and materialized summaries with as-of time and refresh status",
+      "durations": {
+        "wall_s": 99435,
+        "author_s": 4047,
+        "review_s": {
+          "opus": 1014
+        },
+        "gate_s": 4
+      }
     }
   ]
 }

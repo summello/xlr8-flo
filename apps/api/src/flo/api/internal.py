@@ -49,6 +49,7 @@ from flo.modules.imports.jobs import handlers as import_handlers
 from flo.modules.notifications import digest as notification_digest
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
 from flo.modules.org.schemas import FxIngestReport
+from flo.modules.reporting import service as reporting
 from flo.modules.requisitions.service import expire_org
 from flo.modules.sourcing import lifecycle as rfq_lifecycle
 from flo.modules.vendors import expiry as vendor_expiry
@@ -356,10 +357,12 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
     try:
         with psycopg.connect(database_url) as due:
             rfq_lifecycle.enqueue_due(due)  # each tick: RFQs past their deadline close this minute
+            reporting.enqueue_due(due)  # only organizations whose summary is behind the ledger
         jobs = JobRunner(
             cast(RunnerConnection, connection),
             {
                 "budget-reconcile": job_handler(lambda: psycopg.connect(database_url)),
+                reporting.JOB_KIND: reporting.job_handler(lambda: psycopg.connect(database_url)),
                 "approval.reminders": reminders_job_handler(lambda: psycopg.connect(database_url)),
                 DOMAIN_CHECK_JOB: _domain_check_job(settings),
                 rfq_lifecycle.JOB_KIND: rfq_lifecycle.job_handler(

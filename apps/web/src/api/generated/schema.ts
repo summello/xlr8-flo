@@ -2615,6 +2615,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Summaries */
+        get: operations["list_summaries_api_v1_reporting_summaries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requisitions": {
         parameters: {
             query?: never;
@@ -11180,6 +11197,30 @@ export interface components {
             currency: string;
             /** Reserved */
             reserved: string;
+        };
+        /**
+         * SummaryStatus
+         * @description As-of time and refresh state; every figure read from a summary carries it (RPT-014).
+         */
+        SummaryStatus: {
+            /** As Of */
+            as_of: string | null;
+            /** Last Attempt */
+            last_attempt: ("ok" | "failed") | null;
+            /** Last Attempt At */
+            last_attempt_at: string | null;
+            /** Refreshed At */
+            refreshed_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "never" | "current" | "stale";
+            /**
+             * Summary
+             * @constant
+             */
+            summary: "ledger_day";
         };
         /** SuppressionDelete */
         SuppressionDelete: {
@@ -19996,6 +20037,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KpiValueRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_summaries_api_v1_reporting_summaries_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryStatus"][];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

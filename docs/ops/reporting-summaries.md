@@ -1,0 +1,24 @@
+# Reporting summaries
+
+## What it is
+
+A daily ledger summary: movement per project, currency, bucket and effective date, rebuilt from the
+ledger, in original currencies. It serves organization and unit totals over a date range. It is
+never the source of a balance: availability checks and life-to-date figures read `project_balance`.
+
+## Freshness
+
+Usually refreshed within 15 minutes of a change (the cron tick), and shown as stale until
+refreshed. This is not a guaranteed bound: a busy tick leaves the job for a later one. Every figure
+carries its status (`never`, `current`, `stale`) and as-of time, so a late refresh is never shown
+as current. `GET /api/v1/reporting/summaries` returns the status (`report.view` at the organization).
+
+## Monitor
+
+`business_monitor=reporting_refresh_failed` (log, with `org_id` and the error class). The previous
+rows and as-of time stay in place.
+
+## Recovery
+
+The next tick rebuilds a stale organization. To force a rebuild when nothing has changed, delete
+the organization's `ledger_day` state row (in the summary state table); the next tick refreshes it.

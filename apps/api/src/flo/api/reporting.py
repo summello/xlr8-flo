@@ -17,9 +17,15 @@ from flo.modules.budget.service import Period
 from flo.modules.identity.models import AuthorizationContext
 from flo.modules.reporting import service
 from flo.modules.reporting.kpis import REGISTRY, Audience
-from flo.modules.reporting.schemas import KpiDefinitionRead, KpiScope, KpiValueRead
+from flo.modules.reporting.schemas import (
+    KpiDefinitionRead,
+    KpiScope,
+    KpiValueRead,
+    SummaryStatus,
+)
 
 router = APIRouter(prefix="/api/v1/reporting/kpis", tags=["reporting"])
+summaries_router = APIRouter(prefix="/api/v1/reporting/summaries", tags=["reporting"])
 
 
 def values_target(
@@ -64,3 +70,11 @@ def read_kpi_value(
         else KpiScope(kind="organization", id=None)
     )
     return service.values(connection, current_scope(), [code], target, period, as_of, start, end)[0]
+
+
+@summaries_router.get("", response_model=list[SummaryStatus])
+def list_summaries(
+    context: Annotated[AuthorizationContext, Depends(require("report.view", organization_target))],
+    connection: Connection,
+) -> list[SummaryStatus]:
+    return [service.summary_status(connection, current_scope())]

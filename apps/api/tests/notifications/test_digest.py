@@ -348,7 +348,8 @@ def test_the_jobs_tick_runs_a_queued_digest(header_db, monkeypatch):
     monkeypatch.setattr(internal, "create_email_sender", lambda settings: object())
     monkeypatch.setattr(internal.OutboxDispatcher, "run", lambda self, budget: OutboxSummary())
     report = internal._run_jobs_tick(Settings())
-    assert report.jobs.done == 2 and report.jobs.dead == 0
+    # Two jobs under test plus one first ledger-summary refresh per organization (E15-S02).
+    assert report.jobs.done == 4 and report.jobs.dead == 0
     assert len(digests(header_db)) == 1
 
 
