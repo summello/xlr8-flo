@@ -47,6 +47,10 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-21 | Requisition reservation timing | **A project-linked requisition reserves its estimate at submit**, under the project funding row's lock, in the same transaction that validates it and starts its approval; approval keeps the reservation and generates the sub-project. REQ-002 is read as approval *confirming* the submit-time reservation. Withdraw, reject and cancel release it exactly once per funding round; return-for-changes keeps it; resubmit re-reserves the new total. A standalone requisition reserves only at approval (D-M2-5). Operator decision, 10 Oct 2026 (`docs/m2-decisions.md` D-M2-15). | Reserve at approval (the literal REQ-002 / `requirements.md` §7.1 order, which the first M2 draft followed) | A pending request that holds no money can be approved into an overspend that its approver never saw; reserving at submit makes the funds check a real guard (ACC-001: two concurrent submissions, exactly one succeeds) and matches the reviewed screens, which show the reservation from submission. | Approval latency long enough that held-but-unapproved reservations starve projects of budget |
 | D-22 | Currency of budgets and reports | **Project budgets are held in the organization's base currency only; purchase orders are the only documents that may carry another currency.** Any total that spans currencies (executive dashboards, KPIs, portfolio rollups) is shown as one figure in the base currency, converted at the **current day's** rate; the original-currency amount stays on the PO and its ledger entries, and conversion never mutates a stored amount or a bid (SRC-010). Operator decision, 23 Oct 2026 (M4 packet pass, E15-S01). | One value per currency on dashboards; conversion at each entry's own date; multi-currency budgets | An executive needs one comparable number, and a budget set in one currency is what makes it comparable; POs vary because vendors invoice in their own currency. Current-day rates keep the dashboard a statement of today's exposure. Closed 2 Dec 2026 (operator, E15-S01): when today's rate is not yet published, use the latest ECB rate on or before today and show its date; existing non-base project budgets are converted in the total, never migrated; refusing non-base budgets on new projects is E15-S10. | A customer needs budgets in more than one currency, or period-end reporting at historical rates **Amended 2 Dec 2026 (operator):** every PO carries its own currency **and** a base-currency conversion, recalculated and recorded when the PO is drafted, when it is submitted for approval and when it is sent to the vendor; the send-time conversion is frozen (E15-S11). |
 | D-23 | PO PDF renderer | **A pure-Python PDF library (`fpdf2`) with no system packages** renders the purchase-order PDF from its stored snapshot and template version (E13-S08). Operator decision, 30 Oct 2026 (option A). Supersedes the `WeasyPrint` named in §2 and the "HTML + Playwright PDF" row of `requirements.md` §13 for PO documents; E15-S08's report PDFs may choose separately. | WeasyPrint (Pango and fonts from `apt`) · HTML + Playwright PDF (a browser in the API image) | The PDF is hash-checked against its stored snapshot, so its bytes must not depend on host font or system-library versions; wheels only keep the slim Cloud Run image under the 0.5 GB Artifact Registry ceiling and need no `Containerfile` change. | A document needs layout a drawing API cannot express (rich HTML, CSS paged media), or report PDFs need a shared engine |
+| D-24 | Unit grants roll down | **A role granted at a business unit applies to every organisational unit beneath it**; grants never flow up or sideways. Approval pools for OU documents therefore include BU-level approvers. Operator decision, 3 Dec 2026 (E14-S08), after the impact note in `docs/m4-planner-decisions.md` §1.3. |
+| D-25 | Notification references | **A notification recipient sees the document number even without read access to the record**, so they can follow up with colleagues; the record itself stays behind its page guard at click time (E17-S04). Operator decision, 3 Dec 2026 (closes the COL-009 question raised as E17-S10). |
+| D-26 | Custom fields on final documents | **Custom field values are locked once a document is final** (issued-or-later PO, submitted requisition): writes return 409 `document_frozen`. Operator decision, 3 Dec 2026 (closes E16-S11; E16-S02's interim rule is final). |
+| D-27 | Supported currencies | **Only currencies the ECB publishes are supported for POs**; a currency with no ECB rate cannot be drafted (`fx_rate_unavailable`). Manual rates are a **known gap**, deferred until a customer needs one. Operator decision, 3 Dec 2026. |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -669,7 +673,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 7/40 done
+#### M4 — Full Phase-1 scope · 7/38 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -682,7 +686,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | 👀 | **E14-S05** Fixed-asset register with full attribute set and BU/OU linkage | E14 | crud | M | AST-008, ORG-006 | ~~E14-S01~~ |
 | ⬜ | **E14-S06** Asset creation from PO with lineage to the originating purchase | E14 | engine | M | AST-009, AUD-007 | E14-S05, ~~E13-S05~~ |
 | ⬜ | **E14-S07** Stock-count adjustment with reason and configurable approval; manual actual posting | E14 | ledger | M | AST-010, BUD-007 | E14-S04, ~~E07-S05~~ |
-| ⬜ | **E14-S08** A BU grant covers its OUs (authorization roll-down; placeholder, operator decision raised 2 Dec 2026) | E14 | security | M | AUTH-001 | — |
+| ⬜ | **E14-S08** A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026) | E14 | security | M | AUTH-001 | — |
 | ✅ | **E15-S01** Governed KPI registry: definition, source, calculation, time basis, currency, refresh | E15 | engine | M | RPT-001, RPT-006 | ~~E07-S06~~ |
 | 👀 | **E15-S02** Read models and materialized summaries with as-of time and refresh status | E15 | engine | L | ARCH-004, RPT-014, PERF-003 | ~~E15-S01~~ |
 | ⬜ | **E15-S03** Row- and field-level authorization enforced at query time | E15 | security | M | RPT-012, SEC-008 | E15-S02, ~~E02-S05~~ |
@@ -704,7 +708,6 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E16-S08** Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex | E16 | ui | M | TAG-008, TAG-009, TAG-010, A11Y-005 | E16-S07, ~~E04-S05~~ |
 | ⬜ | **E16-S09** Tag component and grid density: pill outline plus dot, max 3 inline plus overflow, keyboard reachable | E16 | ui | M | TAG-010, TAG-015, A11Y-002 | E16-S08 |
 | ⬜ | **E16-S10** Reportable groups become group-by axis, filter facet and export column automatically | E16 | engine | L | TAG-007, TAG-016, RPT-008, IMP-010 | E16-S07, E15-S07 |
-| ⬜ | **E16-S11** Custom field values on frozen documents (issued PO, submitted requisition) - editable or locked? (placeholder, operator decision raised 2 Dec 2026) | E16 | engine | S | CUS-001 | ~~E16-S02~~ |
 | ⬜ | **E17-S01** Global search over authorized records: identifiers, names, vendor, project, documents | E17 | api | L | XFN-001, SEC-008, SEC-010 | E15-S03 |
 | ✅ | **E17-S02** Notification engine: in-app and email channels, per-event preferences | E17 | engine | L | XFN-005, XFN-006, AUTH-001 | ~~E03-S06~~ |
 | 🔨 | **E17-S03** Digest batching so notifications never starve transactional email | E17 | engine | M | EML-004, OPS-004 | ~~E17-S02~~ |
@@ -714,7 +717,6 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | 👀 | **E17-S07** Contextual field help and tooltips across every screen | E17 | ui | M | XFN-008, UX-010 | ~~E04-S04~~ |
 | ⬜ | **E17-S08** Role-based onboarding tour, skippable, plus quick-start documentation | E17 | ui | M | UX-009, UX-010, SUP-005 | E17-S07 |
 | ⬜ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | E17-S07 |
-| ⬜ | **E17-S10** Notifications respect the recipient's read permission (COL-009; placeholder, operator decision raised 2 Dec 2026) | E17 | security | S | COL-009 | E17-S04 |
 
 #### M5 — Customer-ready · 0/24 done
 

@@ -87,6 +87,16 @@ out to the vendor. At this point, we freeze the conversion."
   (`purchasing/service.py` ~860); the new columns sit beside it.
 - E14-S06 (asset from PO) will take the PO's frozen base conversion; that closes the question raised for it.
 
+### 1.6 Operator answers of 3 Dec 2026
+
+- **E14-S08 go** — BU grants cover OUs; approval pools growing is intended → D-24, packet `design/E14-S08.md` (with the
+  pre-merge access report).
+- **COL-009** — recipients see the document number (they can follow up with others) → D-25; placeholder E17-S10 removed;
+  E17-S04 states recipients and references are unchanged.
+- **Custom fields on final documents** — keep locked → D-26; placeholder E16-S11 removed; E16-S02's interim lock is final.
+- **Non-ECB currencies** — known gap, parked until a customer needs it; only official ECB currencies supported → D-27.
+  No story.
+
 ## 2. Technical decisions taken by the planner (2 Dec 2026)
 
 | # | Decision | Reason |
@@ -114,6 +124,7 @@ out to the vendor. At this point, we freeze the conversion."
 | T25 | E16-S02 interim rule: custom field values locked on frozen documents (409 `document_frozen`) until E16-S11 is answered | Fail closed, consistent with PO immutability; the operator may relax it |
 | T26 | E17-S03 cap decision serialised by a transaction advisory lock and counts in-flight claims; E16-S02 projects each money value's own currency (`value_ccy`) and matches it exactly in search | No overshoot with concurrent workers; money never reinterpreted across currencies |
 | T27 | E17-S03 digest "more" link points to `/` (no notifications page exists); E17-S04 (Claude A) links imports to `/projects` and reminder digests to `/approvals` | Every link names an existing SPA route |
+| T28 | E17-S04: vendor-expiry digest links only for recipients the vendor page admits; `/reset` link excluded from the route test until the password-reset screen exists | Never send a link that answers 403; reset screen is planned separately |
 | T18 | E15-S11: issue conversion recorded before the `issue` transition; 0090 triggers let a one-time `base_*` fill through while unfrozen; rate stored unrounded (`NUMERIC`); back-fill loops tenants via `organization_code` + `tenant_transaction`, run once by the operator after deploy; `send_email=False` freezes at issue (operator to confirm) | Pre-flight findings 2 Dec |
 | T19 | E15-S11: "sent to vendor" = the `issue` command; reject/withdraw keep the submit conversion until resubmit; draft edits reuse the recorded rate; header base total = Σ rounded line base amounts; M3 POs back-filled once (issued ones at their issue-date rate, frozen) | Operator's three points mapped onto the existing lifecycle; header/line reconciliation as in `pricing.py` |
 | T20 | E17-S04's COL-009 question split into placeholder E17-S10 so §1–5 can start | Business/authorization rule kept out of the worker's path |
@@ -124,7 +135,5 @@ out to the vendor. At this point, we freeze the conversion."
 
 | Story | Question | Planner recommendation |
 |---|---|---|
-| E14-S08 | BU grant covers OUs — confirm after the impact in 1.3 (approval pools grow) | Go, with the pre-merge access report |
-| E17-S10 | COL-009: may a recipient who cannot read a record see its number in a notification? | (b) deliver without the number |
-| E16-S11 | May custom field values change on a frozen document (issued PO, submitted requisition)? | Locked (fail closed), matching the PO's immutability |
-| E15-S11 | Decided (1.5). Follow-up: a PO in a currency ECB does not publish cannot be drafted — add a manual-rate path? (new story when you answer) | Manual rate entered by a finance role, audited, used only when ECB has none |
+| — | All open business questions answered 3 Dec 2026 (§1.6) | — |
+| Known gap | Manual rates for non-ECB currencies (D-27) | Parked until a customer needs it |

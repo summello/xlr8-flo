@@ -2871,7 +2871,7 @@ epics:
           - E07-S05
         st: todo
       - id: E14-S08
-        t: A BU grant covers its OUs (authorization roll-down; placeholder, operator decision raised 2 Dec 2026)
+        t: A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026)
         k: security
         s: M
         tags:
@@ -3169,16 +3169,6 @@ epics:
           - E16-S07
           - E15-S07
         st: todo
-      - id: E16-S11
-        t: Custom field values on frozen documents (issued PO, submitted requisition) - editable or locked? (placeholder, operator decision raised 2 Dec 2026)
-        k: engine
-        s: S
-        tags: []
-        reqs:
-          - CUS-001
-        dep:
-          - E16-S02
-        st: todo
 
   - id: E17
     name: Search, notifications & preferences
@@ -3295,18 +3285,6 @@ epics:
           - XFN-008
         dep:
           - E17-S07
-        st: todo
-      - id: E17-S10
-        t: Notifications respect the recipient's read permission (COL-009; placeholder, operator decision raised 2 Dec 2026)
-        k: security
-        s: S
-        tags:
-          - auth
-          - security
-        reqs:
-          - COL-009
-        dep:
-          - E17-S04
         st: todo
 
   # ──────────────────── M5 — Customer-ready ────────────────────
