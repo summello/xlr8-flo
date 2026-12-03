@@ -55,6 +55,9 @@ def verdict_state(review: dict | None, reviewed_sha: str | None, submitted_sha: 
         return "stale"
     v = str(review.get("verdict") or "").strip().lower()
     if v in APPROVE:
+        if capped and review.get("ran_tests") is not True:
+            # the cap's draft approval: the gate never counts it, so finish would loop (E14-S05)
+            return "malformed" if attempts >= 2 else "missing"
         return "approve"
     if v in CHANGES:
         if review.get("findings"):

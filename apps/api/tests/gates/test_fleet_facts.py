@@ -160,6 +160,12 @@ def test_a_void_verdict_is_retried_once_per_commit_then_asks_the_operator() -> N
     assert F.verdict_state(None, None, "s1", attempts=5) == "missing"
     # a usable verdict is untouched by the counter
     assert F.verdict_state({"verdict": "approve"}, "s1", "s1", attempts=3) == "approve"
+    # a draft approval left at the time cap without tests is void, not an approval
+    draft = {"verdict": "approve", "ran_tests": False}
+    assert F.verdict_state(draft, "s1", "s1", attempts=1, capped=True) == "missing"
+    assert F.verdict_state(draft, "s1", "s1", attempts=2, capped=True) == "malformed"
+    tested = {**draft, "ran_tests": True}
+    assert F.verdict_state(tested, "s1", "s1", attempts=1, capped=True) == "approve"
 
 
 def test_a_delta_carries_only_when_empty_or_all_generated_client() -> None:
