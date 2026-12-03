@@ -127,6 +127,7 @@ out to the vendor. At this point, we freeze the conversion."
 | T28 | E17-S04: vendor-expiry digest links only for recipients the vendor page admits; `/reset` link excluded from the route test until the password-reset screen exists | Never send a link that answers 403; reset screen is planned separately |
 | T29 | E17-S04 imports link to `/projects` only for a `projects` import whose uploader holds `project.read`, else `/`; expiry items render without an anchor when no link | XFN-007's "authorized record": never a link the recipient cannot open |
 | T30 | E17-S04: `notify(link_allowed=<the page's own guard as a predicate>)` checks each recipient (vendor pages via `can_read_request`); imports always link home; unauthorized recipients get `/`; preheader filler literal in fixtures | One rule for every emitter: never a link the recipient cannot open |
+| T31 | E14-S03: strict FIFO via quantity-only layers carrying origin receipt and date through transfers; assignment targets = project (warehouse unit or below, D-24) / custodian / location note; returns re-create layers newest-first; no back-fill (M4 unreleased, migration guard) | AST-004/009 lineage without touching valuation (AST-005) |
 | T18 | E15-S11: issue conversion recorded before the `issue` transition; 0090 triggers let a one-time `base_*` fill through while unfrozen; rate stored unrounded (`NUMERIC`); back-fill loops tenants via `organization_code` + `tenant_transaction`, run once by the operator after deploy; `send_email=False` freezes at issue (operator to confirm) | Pre-flight findings 2 Dec |
 | T19 | E15-S11: "sent to vendor" = the `issue` command; reject/withdraw keep the submit conversion until resubmit; draft edits reuse the recorded rate; header base total = Σ rounded line base amounts; M3 POs back-filled once (issued ones at their issue-date rate, frozen) | Operator's three points mapped onto the existing lifecycle; header/line reconciliation as in `pricing.py` |
 | T20 | E17-S04's COL-009 question split into placeholder E17-S10 so §1–5 can start | Business/authorization rule kept out of the worker's path |
@@ -137,5 +138,5 @@ out to the vendor. At this point, we freeze the conversion."
 
 | Story | Question | Planner recommendation |
 |---|---|---|
-| — | All open business questions answered 3 Dec 2026 (§1.6) | — |
+| E14-S09 | FIFO exception override: who may override (new permission, which roles) and is the reason free text or a configured list? | New permission `asset.fifo_override` held by organization administrators only; free-text reason of at least 10 characters, audited |
 | Known gap | Manual rates for non-ECB currencies (D-27) | Parked until a customer needs it |

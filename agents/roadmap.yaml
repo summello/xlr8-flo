@@ -2812,7 +2812,7 @@ epics:
           - E14-S01
         st: done
       - id: E14-S03
-        t: FIFO physical assignment with audited exception override
+        t: FIFO physical assignment, returns and lineage (exception override split to E14-S09)
         k: engine
         s: M
         tags: []
@@ -2880,6 +2880,18 @@ epics:
         reqs:
           - AUTH-001
         dep: []
+        st: todo
+      - id: E14-S09
+        t: FIFO exception override - who may override and reason format (placeholder, operator decision raised 3 Dec 2026)
+        k: security
+        s: S
+        tags:
+          - auth
+          - security
+        reqs:
+          - AST-004
+        dep:
+          - E14-S03
         st: todo
 
   - id: E15
