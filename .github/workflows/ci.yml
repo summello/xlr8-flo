@@ -571,6 +571,9 @@ jobs:
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
           ignore-unfixed: true
+          # Without this the action scans every severity whenever it writes SARIF, and
+          # exit-code 1 then fails the deploy on LOW/UNKNOWN advisories the gate never meant.
+          limit-severities-for-sarif: true
           format: sarif
           output: trivy-container-image.sarif
 
