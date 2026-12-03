@@ -2820,7 +2820,7 @@ epics:
           - AST-004
         dep:
           - E14-S02
-        st: todo
+        st: in_progress
       - id: E14-S04
         t: Weighted-average valuation, negative-stock prevention
         k: ledger
