@@ -120,6 +120,8 @@ out to the vendor. At this point, we freeze the conversion."
 - **Stock-count adjustments post nothing to project budgets** (warehouse value only, E14-S04) → D-38.
 - **E14-S07 split**: stock count stays E14-S07; manual actual becomes E14-S10 → D-39.
 - **T48 approved**: a verdict carries across a commit that only re-chains a migration → D-40.
+- **E14-S06, PO change after assets exist** (raised by pre-flight, answered in session): assets keep their historical
+  cost; the line shows the variance → D-41.
 
 ## 2. Technical decisions taken by the planner (2 Dec 2026)
 

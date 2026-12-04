@@ -64,6 +64,7 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-38 | Stock-count and budgets | Stock-count adjustments change **warehouse value only**; nothing posts to project budgets. Operator decision, 4 Dec 2026. |
 | D-39 | E14-S07 split | Stock count stays E14-S07; manual actual posting becomes **E14-S10**. Operator decision, 4 Dec 2026. |
 | D-40 | Verdict carry on re-chain | A review verdict carries across a commit whose only change re-chains a migration (parent line, file rename, `test_migrate.py` list). Operator decision, 4 Dec 2026. |
+| D-41 | PO change after assets exist | An asset's cost is **fixed at creation**; a later change order altering the line's price, tax or freight does not revise it. Units created afterwards split what is left of the new line amount; the difference shows as the line's variance. Operator decision, 4 Dec 2026. |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
