@@ -10,12 +10,17 @@ from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes, require, require_granted
 from flo.kernel.tenancy.context import current_scope
 from flo.modules.assets.schemas import (
+    AssignmentCreate,
+    AssignmentPage,
+    AssignmentRead,
     DisposalCreate,
+    LineageRow,
     LocationCreate,
     LocationPatch,
     MovementPage,
     MovementRead,
     ReceiptCreate,
+    ReturnCreate,
     StockPage,
     TransferCreate,
     TransferRead,
@@ -185,3 +190,47 @@ def list_movements(
     return StockService(connection, current_scope(), context.user_id).movements(
         id, item_id=item_id, kind=kind, cursor=cursor, page_size=page_size
     )
+
+
+@router.post("/{id}/stock/assignments", status_code=201, response_model=AssignmentRead)
+def assign_stock(
+    id: UUID, body: AssignmentCreate, context: EditContext, connection: Connection
+) -> AssignmentRead:
+    return StockService(connection, current_scope(), context.user_id).assign(id, body)
+
+
+@router.post("/{id}/stock/returns", status_code=201, response_model=MovementRead)
+def return_stock(
+    id: UUID, body: ReturnCreate, context: EditContext, connection: Connection
+) -> MovementRead:
+    return StockService(connection, current_scope(), context.user_id).give_back(id, body)
+
+
+@router.get("/{id}/stock/assignments", response_model=AssignmentPage)
+def list_assignments(
+    id: UUID,
+    context: ReadContext,
+    connection: Connection,
+    item_id: UUID | None = None,
+    project_id: UUID | None = None,
+    custodian_id: UUID | None = None,
+    still_open: Annotated[bool | None, Query(alias="open")] = None,
+    cursor: str | None = None,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 50,
+) -> AssignmentPage:
+    return StockService(connection, current_scope(), context.user_id).assignments(
+        id,
+        item_id=item_id,
+        project_id=project_id,
+        custodian_id=custodian_id,
+        still_open=still_open,
+        cursor=cursor,
+        page_size=page_size,
+    )
+
+
+@router.get("/{id}/stock/movements/{movement_id}/lineage", response_model=list[LineageRow])
+def movement_lineage(
+    id: UUID, movement_id: UUID, context: ReadContext, connection: Connection
+) -> list[LineageRow]:
+    return StockService(connection, current_scope(), context.user_id).lineage(id, movement_id)

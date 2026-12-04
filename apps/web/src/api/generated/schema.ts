@@ -4214,6 +4214,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouses/{id}/stock/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assignments */
+        get: operations["list_assignments_api_v1_warehouses__id__stock_assignments_get"];
+        put?: never;
+        /** Assign Stock */
+        post: operations["assign_stock_api_v1_warehouses__id__stock_assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/warehouses/{id}/stock/disposals": {
         parameters: {
             query?: never;
@@ -4248,6 +4266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouses/{id}/stock/movements/{movement_id}/lineage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Movement Lineage */
+        get: operations["movement_lineage_api_v1_warehouses__id__stock_movements__movement_id__lineage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/warehouses/{id}/stock/receipts": {
         parameters: {
             query?: never;
@@ -4259,6 +4294,23 @@ export interface paths {
         put?: never;
         /** Receive Stock */
         post: operations["receive_stock_api_v1_warehouses__id__stock_receipts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{id}/stock/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return Stock */
+        post: operations["return_stock_api_v1_warehouses__id__stock_returns_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4740,6 +4792,96 @@ export interface components {
             instance_id: string;
             /** Status */
             status: string;
+        };
+        /** AssignmentCreate */
+        AssignmentCreate: {
+            /** Custodian Id */
+            custodian_id?: string | null;
+            /** From Location Id */
+            from_location_id?: string | null;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Location Note */
+            location_note?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** AssignmentPage */
+        AssignmentPage: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Rows */
+            rows: components["schemas"]["AssignmentRead"][];
+        };
+        /** AssignmentRead */
+        AssignmentRead: {
+            actor: components["schemas"]["ActorRead"];
+            /** Currency */
+            currency: string | null;
+            custodian: components["schemas"]["CustodianRead"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Item Description */
+            item_description: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Kind */
+            kind: string;
+            /** Location Code */
+            location_code: string | null;
+            /** Location Id */
+            location_id: string | null;
+            /** Location Note */
+            location_note: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Origins */
+            origins: components["schemas"]["OriginRead"][];
+            /** Project Id */
+            project_id: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference: string | null;
+            /** Returnable Quantity */
+            returnable_quantity: string;
+            /** Returned Quantity */
+            returned_quantity: string;
+            /** Source Id */
+            source_id: string | null;
+            /** Source Type */
+            source_type: string;
+            /** Transfer Id */
+            transfer_id: string | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Uom Code */
+            uom_code: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
         };
         /** AttachmentRead */
         AttachmentRead: {
@@ -7662,6 +7804,22 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** LineageRow */
+        LineageRow: {
+            /**
+             * Origin Receipt Id
+             * Format: uuid
+             */
+            origin_receipt_id: string;
+            /** Quantity */
+            quantity: string;
+            receipt: components["schemas"]["ReceiptRead"];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+        };
         /** LinesRead */
         LinesRead: {
             /** Currency */
@@ -8408,6 +8566,21 @@ export interface components {
              * Format: uuid
              */
             org_id: string;
+        };
+        /** OriginRead */
+        OriginRead: {
+            /**
+             * Origin Receipt Id
+             * Format: uuid
+             */
+            origin_receipt_id: string;
+            /** Quantity */
+            quantity: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
         };
         /**
          * PasswordResetCompletion
@@ -9887,6 +10060,19 @@ export interface components {
             /** Unit Cost */
             unit_cost: number | string;
         };
+        /** ReceiptRead */
+        ReceiptRead: {
+            /** Currency */
+            currency: string;
+            /** Reference */
+            reference: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Source Type */
+            source_type: string;
+            /** Unit Cost */
+            unit_cost: string;
+        };
         /** ReconcileStatus */
         ReconcileStatus: {
             /** Drift Rows */
@@ -10176,6 +10362,22 @@ export interface components {
             remaining: string;
             /** Reserved */
             reserved: string;
+        };
+        /** ReturnCreate */
+        ReturnCreate: {
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Location Id */
+            location_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference?: string | null;
         };
         /** @enum {string} */
         RevealField: "tax_id" | "bank";
@@ -25242,6 +25444,101 @@ export interface operations {
             };
         };
     };
+    list_assignments_api_v1_warehouses__id__stock_assignments_get: {
+        parameters: {
+            query?: {
+                item_id?: string | null;
+                project_id?: string | null;
+                custodian_id?: string | null;
+                open?: boolean | null;
+                cursor?: string | null;
+                page_size?: number;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentPage"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    assign_stock_api_v1_warehouses__id__stock_assignments_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     dispose_stock_api_v1_warehouses__id__stock_disposals_post: {
         parameters: {
             query?: never;
@@ -25335,6 +25632,49 @@ export interface operations {
             };
         };
     };
+    movement_lineage_api_v1_warehouses__id__stock_movements__movement_id__lineage_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+                movement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineageRow"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     receive_stock_api_v1_warehouses__id__stock_receipts_post: {
         parameters: {
             query?: never;
@@ -25349,6 +25689,52 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReceiptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    return_stock_api_v1_warehouses__id__stock_returns_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnCreate"];
             };
         };
         responses: {

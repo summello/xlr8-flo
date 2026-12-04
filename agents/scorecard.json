@@ -9949,6 +9949,63 @@
         },
         "gate_s": 4
       }
+    },
+    {
+      "story": "E14-S03",
+      "kind": "engine",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "bff300c6-90d4-4162-8f15-913161bd66bf",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23e73-157f-78f0-9eb2-35df80ea3b0f",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Strict FIFO layers with assignment, return and receipt lineage (four routes). The FIFO exception override stays with E14-S09.",
+      "title": "FIFO physical assignment, returns and lineage (exception override split to E14-S09)",
+      "durations": {
+        "wall_s": 6094,
+        "author_s": 4754,
+        "review_s": {
+          "codex-a": 597
+        },
+        "gate_s": 1
+      }
     }
   ]
 }

@@ -2820,7 +2820,7 @@ epics:
           - AST-004
         dep:
           - E14-S02
-        st: in_progress
+        st: done
       - id: E14-S04
         t: Weighted-average valuation, negative-stock prevention
         k: ledger
@@ -2832,7 +2832,7 @@ epics:
           - AST-007
         dep:
           - E14-S02
-        st: in_progress
+        st: review
       - id: E14-S05
         t: Fixed-asset register with full attribute set and BU/OU linkage
         k: crud

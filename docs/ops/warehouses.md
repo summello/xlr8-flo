@@ -33,8 +33,8 @@ with that history inside the same transaction, so it always equals the sum of th
 (AST-006).
 
 - **Kinds.** `receipt` (stock in), `transfer_out` / `transfer_in` (one transfer, two rows that share
-  a `transfer_id`) and `disposal` (stock out) have routes now. `assignment`, `return` and
-  `adjustment` are in the table already and get their routes in later releases.
+  a `transfer_id`) and `disposal` (stock out), `assignment` and `return` have routes. `adjustment` is in the table already
+  and gets its routes in a later release.
 - **No edit, no delete.** The database refuses to change or remove a movement (ARCH-003). A mistake
   is corrected by a later movement.
 - **Reason is required** on every movement. `reference` (delivery note, waybill) is optional.
@@ -53,3 +53,21 @@ with that history inside the same transaction, so it always equals the sum of th
 
 Receipts, transfers and disposals need `asset.edit` at the warehouse's unit; stock and movement
 lists need `asset.view`. Audit actions: `stock.receipt`, `stock.transfer`, `stock.disposal`.
+
+## Assignment, returns and FIFO (E14-S03)
+
+- **Strict FIFO.** An assignment, disposal or transfer always takes the oldest received units of
+  the item in that warehouse. Nobody can choose units. An audited exception override is pending
+  (E14-S09). A transfer keeps each unit's original receipt date, so the order holds across
+  warehouses.
+- **Layers carry quantity and origin only, never value.** Valuation is a separate rule.
+- **Assign** stock to a project (of the warehouse's unit or a unit beneath it), a custodian, a
+  location note, or several of these. At least one is required.
+- **Return** against the assignment, at the same warehouse, up to what is still out. Returned units
+  are the newest ones that assignment took, with their original receipt dates. An assignment is
+  never edited. A deactivated warehouse takes no returns until it is reactivated.
+- **Lineage.** `GET .../stock/movements/{movement_id}/lineage` lists the receipts whose units a
+  movement carried, with each receipt's reference, cost and source.
+
+Assign and return need `asset.edit` at the warehouse's unit; the assignment list and lineage need
+`asset.view`. Audit actions: `stock.assignment`, `stock.return`.

@@ -126,6 +126,30 @@ class TransferCreate(BaseModel):
     reference: Reference | None = None
 
 
+Note = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class AssignmentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    item_id: UUID
+    quantity: Quantity
+    project_id: UUID | None = None
+    custodian_id: UUID | None = None
+    location_note: Note | None = None
+    from_location_id: UUID | None = None
+    reason: Reason
+    reference: Reference | None = None
+
+
+class ReturnCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    assignment_id: UUID
+    quantity: Quantity
+    location_id: UUID | None = None
+    reason: Reason
+    reference: Reference | None = None
+
+
 class ActorRead(BaseModel):
     user_id: UUID
     email: str
@@ -164,6 +188,38 @@ class TransferRead(BaseModel):
 class MovementPage(BaseModel):
     rows: list[MovementRead]
     next_cursor: str | None
+
+
+class OriginRead(BaseModel):
+    origin_receipt_id: UUID
+    received_at: datetime
+    quantity: Decimal
+
+
+class AssignmentRead(MovementRead):
+    project_id: UUID | None
+    custodian: CustodianRead | None
+    location_note: str | None
+    returned_quantity: Decimal
+    returnable_quantity: Decimal
+    origins: list[OriginRead]
+
+
+class AssignmentPage(BaseModel):
+    rows: list[AssignmentRead]
+    next_cursor: str | None
+
+
+class ReceiptRead(BaseModel):
+    reference: str | None
+    unit_cost: Decimal
+    currency: str
+    source_type: str
+    source_id: UUID | None
+
+
+class LineageRow(OriginRead):
+    receipt: ReceiptRead
 
 
 class StockRow(BaseModel):

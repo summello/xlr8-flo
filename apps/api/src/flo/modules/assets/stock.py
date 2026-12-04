@@ -20,23 +20,39 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.assets.models import WarehouseRepository
 from flo.modules.assets.schemas import (
     ActorRead,
+    AssignmentCreate,
+    AssignmentPage,
+    AssignmentRead,
+    CustodianRead,
     DisposalCreate,
+    LineageRow,
     MovementPage,
     MovementRead,
+    OriginRead,
     ReceiptCreate,
+    ReceiptRead,
+    ReturnCreate,
     StockPage,
     StockRow,
     TransferCreate,
     TransferRead,
 )
-from flo.modules.identity.service import IdentityAuthorizationConnection, emails_by_id, names_by_id
+from flo.modules.identity.service import (
+    IdentityAuthorizationConnection,
+    emails_by_id,
+    names_by_id,
+    user_exists,
+)
 from flo.modules.org.service import OrgService
+from flo.modules.projects.service import ProjectService
 from flo.modules.requisitions.service import CatalogueService
 from flo.modules.vendors.schemas import conflict
 
 __all__ = ["StockService"]
 
 type Conn = psycopg.Connection[tuple[object, ...]]
+# (origin receipt, its occurred_at, quantity), one entry per origin
+type Slice = tuple[UUID, datetime, Decimal]
 
 KINDS = (
     "receipt",
@@ -184,7 +200,7 @@ class StockService:
         item_id: UUID,
         kind: str,
         signed: Decimal,
-        body: ReceiptCreate | DisposalCreate | TransferCreate,
+        body: ReceiptCreate | DisposalCreate | TransferCreate | AssignmentCreate | ReturnCreate,
         *,
         location_id: UUID | None,
         unit_cost: Decimal | None = None,
@@ -225,6 +241,68 @@ class StockService:
         except errors.NumericValueOutOfRange:  # the sum, not the request, overflows NUMERIC(18,4)
             raise _invalid("quantity", "The quantity on hand would be too large.") from None
         return movement_id
+
+    # ---- FIFO layers ---------------------------------------------------------------------
+    # Quantity and origin only, never value. Call only while holding the stock_balance lock.
+
+    def _lineage(self, movement_id: UUID, origin_id: UUID, quantity: Decimal) -> None:
+        self.repo.execute(
+            "INSERT INTO stock_movement_layer (org_id, movement_id, origin_receipt_id, quantity) "
+            "VALUES (%(org_id)s, %(m)s, %(o)s, %(q)s)",
+            {"m": movement_id, "o": origin_id, "q": quantity},
+        )
+
+    def _consume(
+        self, warehouse_id: UUID, item_id: UUID, quantity: Decimal, movement_id: UUID
+    ) -> list[Slice]:
+        """Take the oldest received units first and record which receipts they came from."""
+        # ponytail: reads every open layer of the item; page it if one item holds thousands
+        layers = self.repo.execute(
+            "SELECT id, origin_receipt_id, received_at, quantity_remaining FROM stock_layer "
+            "WHERE org_id=%(org_id)s AND warehouse_id=%(w)s AND item_id=%(i)s "
+            "AND quantity_remaining > 0 ORDER BY received_at, id FOR UPDATE",
+            {"w": warehouse_id, "i": item_id},
+        ).fetchall()
+        taken: dict[UUID, Slice] = {}
+        left = quantity
+        for layer_id, origin, received_at, remaining in cast(
+            list[tuple[UUID, UUID, datetime, Decimal]], layers
+        ):
+            if not left:
+                break
+            part = min(left, remaining)
+            left -= part
+            self.repo.execute(
+                "UPDATE stock_layer SET quantity_remaining = quantity_remaining - %(q)s "
+                "WHERE org_id=%(org_id)s AND id=%(id)s",
+                {"q": part, "id": layer_id},
+            )
+            before = taken[origin][2] if origin in taken else Decimal(0)
+            taken[origin] = (origin, received_at, before + part)
+        if left:  # _outbound already checked the balance: layers and balance have diverged
+            raise RuntimeError("stock layers do not cover the balance")
+        for origin, _, part in taken.values():
+            self._lineage(movement_id, origin, part)
+        return list(taken.values())
+
+    def _add_layers(
+        self, warehouse_id: UUID, item_id: UUID, slices: list[Slice], movement_id: UUID
+    ) -> None:
+        for origin, received_at, quantity in slices:
+            self.repo.execute(
+                "INSERT INTO stock_layer (id, org_id, warehouse_id, item_id, origin_receipt_id, "
+                "received_at, quantity_remaining) "
+                "VALUES (%(id)s, %(org_id)s, %(w)s, %(i)s, %(o)s, %(at)s, %(q)s)",
+                {
+                    "id": uuid4(),
+                    "w": warehouse_id,
+                    "i": item_id,
+                    "o": origin,
+                    "at": received_at,
+                    "q": quantity,
+                },
+            )
+            self._lineage(movement_id, origin, quantity)
 
     def _audit(self, action: str, target_id: UUID, unit_id: UUID, after: dict[str, object]) -> None:
         AuditWriter(cast(AuditConnection, self.connection), self.scope).write(
@@ -310,6 +388,13 @@ class StockService:
                 unit_cost=body.unit_cost,
                 currency=base,
             )
+            movement = self._one(movement_id)
+            self._add_layers(  # a receipt is its own origin
+                warehouse_id,
+                body.item_id,
+                [(movement_id, movement.occurred_at, body.quantity)],
+                movement_id,
+            )
             self._audit(
                 "stock.receipt",
                 movement_id,
@@ -323,7 +408,7 @@ class StockService:
                     "reason": body.reason,
                 },
             )
-            return self._one(movement_id)
+            return movement
 
     def dispose(self, warehouse_id: UUID, body: DisposalCreate) -> MovementRead:
         with self._tx():
@@ -340,6 +425,7 @@ class StockService:
                 body,
                 location_id=body.location_id,
             )
+            self._consume(warehouse_id, body.item_id, body.quantity, movement_id)
             self._audit(
                 "stock.disposal",
                 movement_id,
@@ -394,6 +480,9 @@ class StockService:
                 source_id=out_id,
                 movement_id=in_id,
             )
+            # same origins and received_at at the destination, so FIFO order survives the move
+            slices = self._consume(warehouse_id, body.item_id, body.quantity, out_id)
+            self._add_layers(to_id, body.item_id, slices, in_id)
             self._audit(
                 "stock.transfer",
                 out_id,
@@ -410,7 +499,300 @@ class StockService:
                 {"transfer_id": transfer_id, "out": self._one(out_id), "in": self._one(in_id)}
             )
 
+    def assign(self, warehouse_id: UUID, body: AssignmentCreate) -> AssignmentRead:
+        with self._tx():
+            unit_id = self._source(warehouse_id, self._lock_warehouses([warehouse_id]))
+            if body.project_id is None and body.custodian_id is None and not body.location_note:
+                message = "Say who or where the stock goes: a project, a custodian or a location."
+                raise ProblemError(
+                    ErrorCode.VALIDATION_FAILED,
+                    detail=message,
+                    errors=(ProblemFieldError(field="project_id", message=message),),
+                    checks={"problem": "target_required"},
+                )
+            uom, _ = self._item(warehouse_id, unit_id, body.item_id)
+            self._location(warehouse_id, body.from_location_id, "from_location_id")
+            self._quantity(body.quantity)
+            if body.project_id is not None:
+                self._project(body.project_id, unit_id)
+            if body.custodian_id is not None and not user_exists(
+                cast(IdentityAuthorizationConnection, self.connection),
+                self.scope,
+                body.custodian_id,
+            ):
+                raise _invalid("custodian_id", "Choose a person of this organization.")
+            self._outbound(warehouse_id, body.item_id, uom, body.quantity)
+            movement_id = self._move(
+                warehouse_id,
+                body.item_id,
+                "assignment",
+                -body.quantity,
+                body,
+                location_id=body.from_location_id,
+            )
+            slices = self._consume(warehouse_id, body.item_id, body.quantity, movement_id)
+            self.repo.execute(
+                "INSERT INTO stock_assignment "
+                "(org_id, movement_id, project_id, custodian_id, location_note) "
+                "VALUES (%(org_id)s, %(m)s, %(p)s, %(c)s, %(n)s)",
+                {
+                    "m": movement_id,
+                    "p": body.project_id,
+                    "c": body.custodian_id,
+                    "n": body.location_note,
+                },
+            )
+            self._audit(
+                "stock.assignment",
+                movement_id,
+                unit_id,
+                {
+                    "warehouse_id": str(warehouse_id),
+                    "item_id": str(body.item_id),
+                    "quantity": str(body.quantity),
+                    "project_id": body.project_id and str(body.project_id),
+                    "custodian_id": body.custodian_id and str(body.custodian_id),
+                    "location_note": body.location_note,
+                    "origins": [
+                        {"origin_receipt_id": str(origin), "quantity": str(part)}
+                        for origin, _, part in slices
+                    ],
+                    "reason": body.reason,
+                },
+            )
+            return self._assignment_reads(warehouse_id, movement_id=movement_id)[0]
+
+    def _project(self, project_id: UUID, unit_id: UUID) -> None:
+        """The project's unit is the warehouse's unit or beneath it (D-24)."""
+        refused = _invalid("project_id", "Choose a project of this warehouse's unit.")
+        try:
+            project = ProjectService(self.connection, self.scope).get(project_id)
+        except ProblemError as exc:
+            raise refused from exc
+        if unit_id not in OrgService(self.connection, self.scope).unit_chain(project.bu_id):
+            raise refused
+
+    def give_back(self, warehouse_id: UUID, body: ReturnCreate) -> MovementRead:
+        with self._tx():
+            unit_id = self._source(warehouse_id, self._lock_warehouses([warehouse_id]))
+            found = self.repo.execute(
+                "SELECT m.item_id, i.uom_code FROM stock_movement m JOIN catalogue_item i "
+                "ON i.org_id = m.org_id AND i.id = m.item_id WHERE m.org_id=%(org_id)s "
+                "AND m.id=%(id)s AND m.warehouse_id=%(w)s AND m.kind='assignment'",
+                {"id": body.assignment_id, "w": warehouse_id},
+            ).fetchone()
+            if found is None:
+                raise ProblemError(ErrorCode.NOT_FOUND)
+            item_id, uom = cast(tuple[UUID, str], found)
+            self._location(warehouse_id, body.location_id, "location_id")
+            self._quantity(body.quantity)
+            self._balance(warehouse_id, item_id)  # lock before reading what is still out
+            # what the assignment took, less what earlier returns of it brought back, per origin
+            still_out = cast(
+                list[Slice],
+                self.repo.execute(
+                    "SELECT l.origin_receipt_id, r.occurred_at, "
+                    "sum(CASE WHEN l.movement_id=%(a)s THEN l.quantity ELSE -l.quantity END) "
+                    "FROM stock_movement_layer l JOIN stock_movement r "
+                    "ON r.org_id = l.org_id AND r.id = l.origin_receipt_id "
+                    "WHERE l.org_id=%(org_id)s AND (l.movement_id=%(a)s OR l.movement_id IN "
+                    "(SELECT id FROM stock_movement WHERE org_id=%(org_id)s AND kind='return' "
+                    "AND source_id=%(a)s)) GROUP BY l.origin_receipt_id, r.occurred_at "
+                    "ORDER BY r.occurred_at DESC, l.origin_receipt_id DESC",
+                    {"a": body.assignment_id},
+                ).fetchall(),
+            )
+            returnable = sum((part for _, _, part in still_out), Decimal(0))
+            if body.quantity > returnable:
+                raise conflict(
+                    "return_exceeds_assignment",
+                    f"Only {_plain(returnable)} {uom} of that assignment are still out.",
+                )
+            slices: list[Slice] = []
+            left = body.quantity
+            for origin, received_at, part in still_out:  # newest origin first
+                take = min(left, part)
+                if take:
+                    slices.append((origin, received_at, take))
+                    left -= take
+            movement_id = self._move(
+                warehouse_id,
+                item_id,
+                "return",
+                body.quantity,
+                body,
+                location_id=body.location_id,
+                source_id=body.assignment_id,
+            )
+            self._add_layers(warehouse_id, item_id, slices, movement_id)
+            self._audit(
+                "stock.return",
+                movement_id,
+                unit_id,
+                {
+                    "warehouse_id": str(warehouse_id),
+                    "item_id": str(item_id),
+                    "assignment_id": str(body.assignment_id),
+                    "quantity": str(body.quantity),
+                    "reason": body.reason,
+                },
+            )
+            return self._one(movement_id)
+
     # ---- reads ---------------------------------------------------------------------------
+
+    def _origins(self, movement_ids: list[UUID]) -> dict[UUID, list[LineageRow]]:
+        rows = self.repo.execute(
+            "SELECT l.movement_id, l.origin_receipt_id, r.occurred_at, l.quantity, r.reference, "
+            "r.unit_cost, r.currency, r.source_type, r.source_id FROM stock_movement_layer l "
+            "JOIN stock_movement r ON r.org_id = l.org_id AND r.id = l.origin_receipt_id "
+            "WHERE l.org_id=%(org_id)s AND l.movement_id = ANY(%(ids)s) "
+            "ORDER BY r.occurred_at, l.origin_receipt_id",
+            {"ids": movement_ids},
+        ).fetchall()
+        found: dict[UUID, list[LineageRow]] = {}
+        for r in rows:
+            found.setdefault(cast(UUID, r[0]), []).append(
+                LineageRow(
+                    origin_receipt_id=cast(UUID, r[1]),
+                    received_at=cast(datetime, r[2]),
+                    quantity=cast(Decimal, r[3]),
+                    receipt=ReceiptRead(
+                        reference=cast(str | None, r[4]),
+                        unit_cost=cast(Decimal, r[5]),
+                        currency=cast(str, r[6]),
+                        source_type=cast(str, r[7]),
+                        source_id=cast(UUID | None, r[8]),
+                    ),
+                )
+            )
+        return found
+
+    def lineage(self, warehouse_id: UUID, movement_id: UUID) -> list[LineageRow]:
+        with self._tx():
+            found = self.repo.execute(
+                "SELECT 1 FROM stock_movement WHERE org_id=%(org_id)s AND id=%(id)s "
+                "AND warehouse_id=%(w)s",
+                {"id": movement_id, "w": warehouse_id},
+            ).fetchone()
+            if found is None:
+                raise ProblemError(ErrorCode.NOT_FOUND)
+            return self._origins([movement_id]).get(movement_id, [])
+
+    def _assignment_reads(
+        self,
+        warehouse_id: UUID,
+        *,
+        movement_id: UUID | None = None,
+        item_id: UUID | None = None,
+        project_id: UUID | None = None,
+        custodian_id: UUID | None = None,
+        still_open: bool | None = None,
+        after: dict[str, str] | None = None,
+        limit: int = 1,
+    ) -> list[AssignmentRead]:
+        rows = self.repo.execute(
+            "SELECT m.id, a.project_id, a.custodian_id, a.location_note, back.quantity "
+            "FROM stock_assignment a "
+            "JOIN stock_movement m ON m.org_id = a.org_id AND m.id = a.movement_id "
+            "CROSS JOIN LATERAL (SELECT coalesce(sum(r.quantity), 0) AS quantity "
+            "FROM stock_movement r WHERE r.org_id = m.org_id AND r.source_id = m.id "
+            "AND r.kind = 'return') back "
+            "WHERE a.org_id=%(org_id)s AND m.warehouse_id=%(w)s "
+            "AND (%(id)s::uuid IS NULL OR m.id=%(id)s) "
+            "AND (%(item)s::uuid IS NULL OR m.item_id=%(item)s) "
+            "AND (%(project)s::uuid IS NULL OR a.project_id=%(project)s) "
+            "AND (%(custodian)s::uuid IS NULL OR a.custodian_id=%(custodian)s) "
+            "AND (%(open)s::boolean IS NULL OR (-m.quantity > back.quantity) = %(open)s) "
+            "AND (%(after_id)s::uuid IS NULL OR (m.occurred_at, m.id) < "
+            "(%(after_at)s, %(after_id)s)) ORDER BY m.occurred_at DESC, m.id DESC "
+            "LIMIT %(limit)s",
+            {
+                "w": warehouse_id,
+                "id": movement_id,
+                "item": item_id,
+                "project": project_id,
+                "custodian": custodian_id,
+                "open": still_open,
+                "after_at": after and datetime.fromisoformat(after["at"]),
+                "after_id": after and UUID(after["id"]),
+                "limit": limit,
+            },
+        ).fetchall()
+        ids = [cast(UUID, r[0]) for r in rows]
+        if not ids:
+            return []
+        movements = {
+            m.id: m
+            for m in self._reads(
+                self.repo.execute(
+                    MOVEMENT + "WHERE m.org_id=%(org_id)s AND m.id = ANY(%(ids)s)", {"ids": ids}
+                ).fetchall()
+            )
+        }
+        origins = self._origins(ids)
+        identity = cast(IdentityAuthorizationConnection, self.connection)
+        custodians = list({cast(UUID, r[2]) for r in rows if r[2] is not None})
+        emails = emails_by_id(identity, custodians)
+        names = names_by_id(identity, custodians)
+        reads = []
+        for mid, project, custodian, note, returned in cast(
+            list[tuple[UUID, UUID | None, UUID | None, str | None, Decimal]], rows
+        ):
+            movement = movements[mid]
+            reads.append(
+                AssignmentRead(
+                    **movement.model_dump(),
+                    project_id=project,
+                    custodian=None
+                    if custodian is None
+                    else CustodianRead(
+                        user_id=custodian, email=emails[custodian], name=names[custodian]
+                    ),
+                    location_note=note,
+                    returned_quantity=returned,
+                    returnable_quantity=-movement.quantity - returned,
+                    origins=[
+                        OriginRead(
+                            origin_receipt_id=o.origin_receipt_id,
+                            received_at=o.received_at,
+                            quantity=o.quantity,
+                        )
+                        for o in origins[mid]
+                    ],
+                )
+            )
+        return reads
+
+    def assignments(
+        self,
+        warehouse_id: UUID,
+        *,
+        item_id: UUID | None = None,
+        project_id: UUID | None = None,
+        custodian_id: UUID | None = None,
+        still_open: bool | None = None,
+        cursor: str | None = None,
+        page_size: int = 50,
+    ) -> AssignmentPage:
+        after = _decode(cursor, ("at", "id"))
+        with self._tx():
+            rows = self._assignment_reads(
+                warehouse_id,
+                item_id=item_id,
+                project_id=project_id,
+                custodian_id=custodian_id,
+                still_open=still_open,
+                after=after,
+                limit=page_size + 1,
+            )
+        page = rows[:page_size]
+        return AssignmentPage(
+            rows=page,
+            next_cursor=_cursor({"at": page[-1].occurred_at.isoformat(), "id": str(page[-1].id)})
+            if len(rows) > page_size
+            else None,
+        )
 
     def stock(
         self, warehouse_id: UUID, *, q: str = "", cursor: str | None = None, page_size: int = 50

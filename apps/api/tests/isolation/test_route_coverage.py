@@ -92,6 +92,7 @@ CUSTOM_FIELD_ROUTES = (
 )
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
+FIFO_ROUTES = "assets/test_stock_fifo.py::test_fifo_routes_conceal_foreign_tenants"
 COVERED = {
     ("GET", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
     ("PUT", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
@@ -111,6 +112,10 @@ COVERED = {
     ("POST", "/api/v1/warehouses/{id}/stock/disposals"): STOCK_ROUTES,
     ("GET", "/api/v1/warehouses/{id}/stock"): STOCK_ROUTES,
     ("GET", "/api/v1/warehouses/{id}/stock/movements"): STOCK_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/assignments"): FIFO_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/returns"): FIFO_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/assignments"): FIFO_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/movements/{movement_id}/lineage"): FIFO_ROUTES,
     ("GET", "/api/v1/purchase-orders"): PO_ROUTES,
     ("GET", "/api/v1/purchase-orders/awarded-lines"): PO_ROUTES,
     ("POST", "/api/v1/purchase-orders"): PO_ROUTES,
