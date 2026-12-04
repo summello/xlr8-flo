@@ -104,6 +104,23 @@ out to the vendor. At this point, we freeze the conversion."
   free text ≥ 10 characters, audited; trivial, reversible).
 - **E16-S07** — tags stay editable on final documents → D-31.
 
+### 1.8 Operator answers of 4 Dec 2026 ("proceed with recommendations")
+
+- **E14-S06** — asset cost = the PO line's full landed amount (price + tax + freight) at the PO's frozen issue rate
+  (`line_total_base`), split equally per unit, cumulative rounding → D-32. Creating assets from a PO needs both
+  `asset.create` and `purchase_order.view` at the PO's unit → D-33.
+- **Reporting** — org-wide summary freshness status (no amounts) is shown to every report reader → D-34. Organisation
+  totals stay for organisation-level grants; E15-S06 adds a separately labelled "Your projects" scope → D-35.
+- **Manual actual (BUD-007)** → D-36: new permission `budget.actual.post` (budget-finance-user, organization-administrator);
+  an attachment is always required; approval through the existing approvals engine when the org enables it, otherwise
+  posts at once; may not exceed the project's available budget (lock, then check) unless it consumes a named commitment.
+- **Stock-count approval (AST-010)** → D-37: org setting on/off plus a base-currency value threshold; adjustments with
+  |value| at or above it need approval; approver holds new `stock.adjust.approve` at the warehouse's unit; the requester
+  never approves their own.
+- **Stock-count adjustments post nothing to project budgets** (warehouse value only, E14-S04) → D-38.
+- **E14-S07 split**: stock count stays E14-S07; manual actual becomes E14-S10 → D-39.
+- **T48 approved**: a verdict carries across a commit that only re-chains a migration → D-40.
+
 ## 2. Technical decisions taken by the planner (2 Dec 2026)
 
 | # | Decision | Reason |
@@ -164,7 +181,4 @@ out to the vendor. At this point, we freeze the conversion."
 
 | Story | Question | Planner recommendation |
 |---|---|---|
-| E14-S07 | **Q5 (manual actual, BUD-007 / D-14 row 14):** who may post a manual actual, is evidence (an attachment) always required or only when configured, does it need approval, and may it exceed the project's available budget or must it consume an existing commitment? **Q6 (stock-count approval, AST-010):** what makes approval 'configured' — an org on/off setting, a value threshold, per warehouse — and who approves? **Q7:** does a stock-count adjustment post anything to a project budget? | Q5: new permission `budget.actual.post` (budget-finance-user, org admin); attachment always required; approval through the existing approvals engine when the org enables it; may not exceed available (lock-then-check, like reservations) unless it consumes a named commitment. Q6: org setting off/on plus a base-currency value threshold; approver needs a new `stock.adjust.approve` at the warehouse unit; requester never approves own. Q7: no — stock is valued in the warehouse (E14-S04), not funded by a project. Also recommend splitting E14-S07 into stock count (S07) and manual actual (new story) |
-| E15-S03 (before E15-S05/S06) | **Q3:** may a reader without an org-level grant see the org-wide summary *freshness status* (no amounts)? **Q4:** do org totals stay restricted to org-level grants, with a separately labelled "Your projects" scope in E15-S06? | Q3: yes (freshness only). Q4: yes |
-| E14-S06 | **Q1:** cost basis of an asset created from a PO line. **Q2:** may an asset user without PO view create assets from a PO? | Q1: full landed line (price + tax + freight) at the PO's frozen issue rate (`line_total_base`), split equally by quantity. Q2: no — require both permissions |
 | Known gap | Manual rates for non-ECB currencies (D-27) | Parked until a customer needs it |

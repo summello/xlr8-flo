@@ -55,6 +55,15 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-29 | Negative stock | **No warehouse may hold negative stock in Phase 1**; there is no policy exception (AST-007 satisfied by the absolute prevention shipped in E14-S02). Operator decision, 3 Dec 2026. |
 | D-30 | FIFO exception override | **A new permission `asset.fifo_override`, held by organization administrators only**, allows assigning stock out of FIFO order; every override records a free-text reason (planner default: at least 10 characters) and is audited (E14-S09). Operator decision, 3 Dec 2026. |
 | D-31 | Tags on final documents | **Tags stay editable on final documents** (issued PO, submitted requisition): they classify a document without changing it (TAG-004); every change is audited. Unlike custom fields (D-26). Operator decision, 3 Dec 2026. |
+| D-32 | Asset cost from a PO line | An asset created from a PO line costs the line's **full landed amount** (price + tax + freight) at the PO's frozen issue rate (`line_total_base`), split equally per unit with cumulative rounding so the units sum to the line exactly. Operator decision, 4 Dec 2026. |
+| D-33 | Who creates assets from a PO | Needs **both** `asset.create` and `purchase_order.view` at the PO's unit. Operator decision, 4 Dec 2026. |
+| D-34 | Report freshness status | The organisation-wide summary freshness status (current/stale, as-of; no amounts) is shown to **every report reader**. Operator decision, 4 Dec 2026. |
+| D-35 | Organisation totals | Organisation totals need an **organisation-level grant**; other readers get a separately labelled "Your projects" scope (E15-S06). Operator decision, 4 Dec 2026. |
+| D-36 | Manual actual | New permission `budget.actual.post` (budget-finance-user, organization-administrator); **attachment always required**; approval via the approvals engine when the org enables it, else posts at once; may not exceed available budget (lock, then check) unless it consumes a named commitment. Operator decision, 4 Dec 2026. |
+| D-37 | Stock-count approval | Org setting on/off plus a base-currency value threshold; adjustments whose absolute value ≥ threshold need approval by a holder of new `stock.adjust.approve` at the warehouse's unit; never the requester. Operator decision, 4 Dec 2026. |
+| D-38 | Stock-count and budgets | Stock-count adjustments change **warehouse value only**; nothing posts to project budgets. Operator decision, 4 Dec 2026. |
+| D-39 | E14-S07 split | Stock count stays E14-S07; manual actual posting becomes **E14-S10**. Operator decision, 4 Dec 2026. |
+| D-40 | Verdict carry on re-chain | A review verdict carries across a commit whose only change re-chains a migration (parent line, file rename, `test_migrate.py` list). Operator decision, 4 Dec 2026. |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -677,7 +686,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 14/39 done
+#### M4 — Full Phase-1 scope · 14/40 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -689,7 +698,8 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E14-S04** Weighted-average valuation, negative-stock prevention | E14 | ledger | M | AST-005, AST-007 | ~~E14-S02~~ |
 | ✅ | **E14-S05** Fixed-asset register with full attribute set and BU/OU linkage | E14 | crud | M | AST-008, ORG-006 | ~~E14-S01~~ |
 | ⬜ | **E14-S06** Asset creation from PO with lineage to the originating purchase | E14 | engine | M | AST-009, AUD-007 | ~~E14-S05~~, ~~E13-S05~~ |
-| ⬜ | **E14-S07** Stock-count adjustment with reason and configurable approval; manual actual posting | E14 | ledger | M | AST-010, BUD-007 | ~~E14-S04~~, ~~E07-S05~~ |
+| ⬜ | **E14-S07** Stock-count adjustment with reason and configurable approval (D-37, D-38) | E14 | ledger | M | AST-010, AST-003 | ~~E14-S04~~ |
+| ⬜ | **E14-S10** Manual actual posting with evidence, configurable approval and budget check (D-36) | E14 | ledger | M | BUD-007, FIN-006 | ~~E07-S05~~ |
 | 🔨 | **E14-S08** A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026) | E14 | security | M | AUTH-001 | — |
 | 🔨 | **E14-S09** FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30) | E14 | security | S | AST-004 | ~~E14-S03~~ |
 | ✅ | **E15-S01** Governed KPI registry: definition, source, calculation, time basis, currency, refresh | E15 | engine | M | RPT-001, RPT-006 | ~~E07-S06~~ |

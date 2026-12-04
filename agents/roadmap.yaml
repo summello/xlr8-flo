@@ -2857,17 +2857,28 @@ epics:
           - E13-S05
         st: todo
       - id: E14-S07
-        t: Stock-count adjustment with reason and configurable approval; manual actual
-          posting
+        t: Stock-count adjustment with reason and configurable approval (D-37, D-38)
         k: ledger
         s: M
         tags:
           - money
         reqs:
           - AST-010
-          - BUD-007
+          - AST-003
         dep:
           - E14-S04
+        st: todo
+      - id: E14-S10
+        t: Manual actual posting with evidence, configurable approval and budget check (D-36)
+        k: ledger
+        s: M
+        tags:
+          - money
+          - auth
+        reqs:
+          - BUD-007
+          - FIN-006
+        dep:
           - E07-S05
         st: todo
       - id: E14-S08
