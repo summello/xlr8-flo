@@ -1,11 +1,15 @@
-"""No value may be read or written from outside customfields until E16-S03 (field permissions)."""
+"""Raw value access (get_values, set_values, find_documents) stays inside customfields.
+
+Consumers use read_values / write_values / export_values, which enforce field permissions.
+"""
 
 import ast
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[2] / "src" / "flo"
 NAMES = {"set_values", "get_values", "find_documents"}
-ALLOWED: set[str] = set()  # E16-S03 adds the first entry
+# A system write path (E16-S04 propagation, permits=None) adds its file here with the reason.
+ALLOWED: set[str] = set()
 
 
 def offenders(sources: dict[str, str]) -> list[str]:
@@ -15,7 +19,8 @@ def offenders(sources: dict[str, str]) -> list[str]:
             continue
         tree = ast.parse(text)
         imports_module = False
-        uses = set()
+        imported = set()
+        attributes = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 names = [alias.name for alias in node.names]
@@ -23,13 +28,14 @@ def offenders(sources: dict[str, str]) -> list[str]:
                 names = [f"{node.module}.{alias.name}" for alias in node.names]
             else:
                 if isinstance(node, ast.Attribute):
-                    uses.add(node.attr)
+                    attributes.add(node.attr)
                 continue
             for name in names:
                 if "customfields" in name:
                     imports_module = True
-                    uses.add(name.rsplit(".", 1)[-1])
-        if imports_module and uses & (NAMES | {"values", "*"}):
+                    imported.add(name.rsplit(".", 1)[-1])
+        # `values` and `*` count as imports only: `some_dict.values()` is not a value access.
+        if imports_module and (imported & (NAMES | {"values", "*"}) or attributes & NAMES):
             found.append(path)
     return sorted(found)
 
@@ -48,5 +54,7 @@ def test_the_guard_catches_every_import_shape():
         "modules/x/service.py": "import flo.modules.customfields.values",
         "api/ok.py": "from flo.modules.customfields.service import CustomFieldService",
         "api/other.py": "x.get_values()",
+        "api/d.py": "from flo.modules.customfields.service import "
+        "read_values, write_values, export_values\nx = {}.values()",
     }
     assert offenders(planted) == ["api/a.py", "api/b.py", "api/c.py", "modules/x/service.py"]

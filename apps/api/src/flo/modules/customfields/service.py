@@ -23,6 +23,7 @@ from flo.modules.customfields.schemas import (
     FieldDefinitionPatch,
     FieldDefinitionRead,
     FieldFilter,
+    FieldPermits,
 )
 from flo.modules.customfields.search import (
     check_searchable,
@@ -37,7 +38,15 @@ from flo.modules.customfields.validation import (
     check_value,
     validate_value,
 )
-from flo.modules.customfields.values import get_values, set_values
+from flo.modules.customfields.values import (
+    can_edit,
+    can_read,
+    export_values,
+    get_values,
+    read_values,
+    set_values,
+    write_values,
+)
 from flo.modules.identity.service import is_permission_code
 from flo.modules.org.service import OrgService, today, validate_master_dates
 from flo.modules.vendors.schemas import conflict, expected_version, stale
@@ -47,12 +56,18 @@ __all__ = [
     "CustomFieldService",
     "DocumentKey",
     "FieldFilter",
+    "FieldPermits",
+    "can_edit",
+    "can_read",
     "definitions_for",
+    "export_values",
     "find_documents",
     "get_definition",
     "get_values",
+    "read_values",
     "set_values",
     "validate_value",
+    "write_values",
 ]
 
 

@@ -6955,6 +6955,11 @@ export interface components {
              * @default false
              */
             searchable?: boolean;
+            /**
+             * Sensitive
+             * @default false
+             */
+            sensitive?: boolean;
             /** Unit Id */
             unit_id?: string | null;
             /** Validation */
@@ -6988,6 +6993,8 @@ export interface components {
             required?: boolean;
             /** Searchable */
             searchable?: boolean;
+            /** Sensitive */
+            sensitive?: boolean;
             /** Unit Id */
             unit_id?: string | null;
             /** Validation */
@@ -7046,6 +7053,8 @@ export interface components {
             retired_by: string | null;
             /** Searchable */
             searchable: boolean;
+            /** Sensitive */
+            sensitive: boolean;
             /** Unit Id */
             unit_id: string | null;
             /** Validation */

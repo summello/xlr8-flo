@@ -10320,6 +10320,72 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E16-S03",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security",
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "46316777-d57b-47b4-bce1-7ca2a4ca7dbb",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a240e4-888c-7490-ae6d-e4e24e45b1cb",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Custom field values now have field-level read/edit authorization (read_values, write_values, export_values) and a sensitive flag that keeps a field out of every export; sensitive or read-restricted fields cannot be searchable. No value reaches a log, audit row or problem detail.",
+      "title": "Field-level authorization, export and log exclusion for sensitive fields",
+      "durations": {
+        "wall_s": 4307,
+        "author_s": 2935,
+        "review_s": {
+          "codex-a": 633,
+          "opus": 634
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

@@ -1,5 +1,6 @@
 """Wire and read shapes for custom field definitions and value search."""
 
+from collections.abc import Callable
 from datetime import date, datetime
 from typing import Annotated, Final, Literal, NamedTuple
 from uuid import UUID
@@ -40,6 +41,8 @@ type HelpText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
 ]
 type Order = Annotated[int, Field(ge=0, le=10000)]
+# whether the caller holds this permission code on the document's authorization target
+type FieldPermits = Callable[[str], bool]
 
 
 class FieldDefinitionCreate(BaseModel):
@@ -60,6 +63,7 @@ class FieldDefinitionCreate(BaseModel):
     edit_permission: str | None = None
     searchable: bool = False
     reportable: bool = False
+    sensitive: bool = False
 
 
 class FieldDefinitionPatch(BaseModel):
@@ -79,6 +83,7 @@ class FieldDefinitionPatch(BaseModel):
     edit_permission: str | None = None
     searchable: bool = None  # type: ignore[assignment]
     reportable: bool = None  # type: ignore[assignment]
+    sensitive: bool = None  # type: ignore[assignment]
 
 
 class FieldDefinitionRead(BaseModel):
@@ -99,6 +104,7 @@ class FieldDefinitionRead(BaseModel):
     edit_permission: str | None
     searchable: bool
     reportable: bool
+    sensitive: bool
     created_at: datetime
     created_by: UUID
     retired_at: datetime | None

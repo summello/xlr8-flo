@@ -29,6 +29,7 @@ FIELDS = (
     "edit_permission",
     "searchable",
     "reportable",
+    "sensitive",
     "created_at",
     "created_by",
     "retired_at",
@@ -38,7 +39,7 @@ FIELDS = (
 )
 COLUMNS = ", ".join(FIELDS)
 # Columns a PATCH may change, in the order of the UPDATE below.
-EDITABLE = FIELDS[4:17]
+EDITABLE = FIELDS[4:18]
 
 
 class DefinitionRepository(ScopedRepo[object]):

@@ -2,11 +2,13 @@
 
 Lock order (m2-conventions R): the caller's document row, then the value row, then the touched
 definition rows by id. Values never reach the audit log, a log line or a problem detail
-(CUS-008 is E16-S03's). No route may call this until E16-S03 enforces field permissions.
+(CUS-008, AUD-006). Consumers use read_values / write_values / export_values, which apply the
+field permissions on top of the document's own, already checked by the caller.
 """
 
 from collections.abc import Mapping
 from datetime import date
+from functools import cache
 from typing import cast
 from uuid import UUID
 
@@ -19,7 +21,12 @@ from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.models import DefinitionRepository, ValueRepository
-from flo.modules.customfields.schemas import DOCUMENT_TYPES, DocumentKey, FieldDefinitionRead
+from flo.modules.customfields.schemas import (
+    DOCUMENT_TYPES,
+    DocumentKey,
+    FieldDefinitionRead,
+    FieldPermits,
+)
 from flo.modules.customfields.search import UNSTORABLE, is_projected, projected
 from flo.modules.customfields.validation import validate_value
 from flo.modules.org.service import OrgService
@@ -41,6 +48,27 @@ def _refused(key: str, problem: str, rule: str) -> ProblemError:
         detail=message,
         errors=(ProblemFieldError(field=f"custom_fields.{key}", message=message),),
         checks={"problem": problem},
+    )
+
+
+def can_read(definition: FieldDefinitionRead, permits: FieldPermits) -> bool:
+    return definition.read_permission is None or permits(definition.read_permission)
+
+
+def can_edit(definition: FieldDefinitionRead, permits: FieldPermits) -> bool:
+    """Edit requires read: a field the caller cannot see is never overwritten blindly."""
+    return can_read(definition, permits) and (
+        definition.edit_permission is None or permits(definition.edit_permission)
+    )
+
+
+def _forbidden(key: str) -> ProblemError:
+    message = f"{key}: you may not change this field."
+    return ProblemError(
+        ErrorCode.FORBIDDEN,
+        detail=message,
+        errors=(ProblemFieldError(field=f"custom_fields.{key}", message=message),),
+        checks={"problem": "field_forbidden"},
     )
 
 
@@ -109,10 +137,12 @@ def set_values(
     values: Mapping[str, JsonValue],
     creating: bool,
     frozen: bool,
+    permits: FieldPermits | None,
 ) -> dict[str, JsonValue]:
     """Merge `values` into the document's stored map and return the whole stored map.
 
     `None` clears a key. `frozen=True` (the caller's document is final) refuses any write.
+    `permits=None` is a system write with no field-level check. The returned map is unfiltered.
     """
     # service.py re-exports this module, so definitions_for is imported here (cycle).
     from flo.modules.customfields.service import definitions_for
@@ -133,6 +163,12 @@ def set_values(
                 document_type, [k for k in values if not UNSTORABLE.search(k)], creating
             )
         }
+        if permits is not None:  # before field_closed, which would reveal a stored value
+            held = cache(permits)
+            for name in sorted(values):
+                found = locked.get(name)  # retired definitions included
+                if found is not None and not can_edit(found, held):
+                    raise _forbidden(name)
         # Read after the lock; a definition created since is not locked, so not yet open.
         opened = {
             d.key: d
@@ -211,7 +247,89 @@ def get_values(
     document_type: str,
     key: DocumentKey,
 ) -> dict[str, JsonValue]:
-    """The stored map, `{}` when the document has none. Internal until E16-S03."""
+    """The whole stored map, `{}` when the document has none. No field permissions: internal."""
     _check_target(document_type, key)
     with tenant_transaction(cast(RlsSession, connection), scope):
         return ValueRepository(connection, scope).read(document_type, *key)
+
+
+def _visible(
+    connection: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    document_type: str,
+    stored: Mapping[str, JsonValue],
+    permits: FieldPermits,
+    *,
+    exporting: bool,
+) -> dict[str, JsonValue]:
+    """`stored` without the keys the caller may not have; a key with no definition is dropped."""
+    held = cache(permits)  # a resolver check is a query: once per distinct code
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        rows = DefinitionRepository(connection, scope).rows(
+            "AND document_type = %(document_type)s AND key = ANY(%(keys)s)",
+            {"document_type": document_type, "keys": list(stored)},
+        )
+        allowed = {
+            d.key
+            for d in map(FieldDefinitionRead.model_validate, rows)
+            if can_read(d, held) and not (exporting and d.sensitive)
+        }
+    return {k: v for k, v in stored.items() if k in allowed}
+
+
+def read_values(
+    connection: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    document_type: str,
+    key: DocumentKey,
+    permits: FieldPermits,
+) -> dict[str, JsonValue]:
+    """The stored map restricted to keys the caller can read."""
+    stored = get_values(connection, scope, document_type, key)
+    return _visible(connection, scope, document_type, stored, permits, exporting=False)
+
+
+def export_values(
+    connection: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    document_type: str,
+    key: DocumentKey,
+    permits: FieldPermits,
+) -> dict[str, JsonValue]:
+    """read_values minus every sensitive key: the only value source for an export (IMP-010)."""
+    stored = get_values(connection, scope, document_type, key)
+    return _visible(connection, scope, document_type, stored, permits, exporting=True)
+
+
+def write_values(
+    connection: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    actor: AuditActor,
+    document_type: str,
+    key: DocumentKey,
+    *,
+    permits: FieldPermits,
+    unit_id: UUID | None,
+    on: date,
+    document_currency: str | None,
+    values: Mapping[str, JsonValue],
+    creating: bool,
+    frozen: bool,
+) -> dict[str, JsonValue]:
+    """set_values under the caller's field permissions, returned as read_values would."""
+    held = cache(permits)
+    stored = set_values(
+        connection,
+        scope,
+        actor,
+        document_type,
+        key,
+        permits=held,
+        unit_id=unit_id,
+        on=on,
+        document_currency=document_currency,
+        values=values,
+        creating=creating,
+        frozen=frozen,
+    )
+    return _visible(connection, scope, document_type, stored, held, exporting=False)

@@ -84,6 +84,13 @@ def check_searchable(row: Mapping[str, object]) -> None:
     """422 when the merged definition is searchable but may not be."""
     if not row["searchable"]:
         return
+    if row["sensitive"] or row["read_permission"] is not None:  # a filter would be a value oracle
+        raise bad(
+            "searchable",
+            "A sensitive or permission-restricted field cannot be searchable. Turn searchable off "
+            "in the same change.",
+            "searchable_restricted",
+        )
     rule = cast(Mapping[str, object], row["validation"])
     if row["field_type"] == "text" and cast(int, rule.get("max_length", 200)) > TEXT_LIMIT:
         raise bad(

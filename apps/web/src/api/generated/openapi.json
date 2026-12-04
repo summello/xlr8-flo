@@ -7169,6 +7169,11 @@
             "title": "Searchable",
             "type": "boolean"
           },
+          "sensitive": {
+            "default": false,
+            "title": "Sensitive",
+            "type": "boolean"
+          },
           "unit_id": {
             "anyOf": [
               {
@@ -7264,6 +7269,10 @@
           },
           "searchable": {
             "title": "Searchable",
+            "type": "boolean"
+          },
+          "sensitive": {
+            "title": "Sensitive",
             "type": "boolean"
           },
           "unit_id": {
@@ -7408,6 +7417,10 @@
             "title": "Searchable",
             "type": "boolean"
           },
+          "sensitive": {
+            "title": "Sensitive",
+            "type": "boolean"
+          },
           "unit_id": {
             "anyOf": [
               {
@@ -7454,6 +7467,7 @@
           "edit_permission",
           "searchable",
           "reportable",
+          "sensitive",
           "created_at",
           "created_by",
           "retired_at",

@@ -28,6 +28,10 @@ def test_up_down_up_keeps_every_other_table_and_the_append_only_function(cf_db):
         ROOT / "migrations/20261108_0093_custom_field_definitions.py", "cf_again"
     )
     later = load_migration(ROOT / "migrations/20261202_0098_custom_field_search.py", "cf_later")
+    newest = load_migration(
+        ROOT / "migrations/20261203_0114_custom_field_sensitive.py", "cf_newest"
+    )
+    newest.downgrade(connection)
     later.downgrade(connection)  # 0098 depends on the table
     before = counts(connection)
     before.pop("custom_field_definition")
@@ -38,7 +42,8 @@ def test_up_down_up_keeps_every_other_table_and_the_append_only_function(cf_db):
     with pytest.raises(psycopg.Error), tenant_transaction(connection, Scope(cf_db.org_a)):
         connection.execute("DELETE FROM audit_log")  # still append-only after the downgrade
     migration.upgrade(connection)
-    later.upgrade(connection)  # the fixture downgrades it again
+    later.upgrade(connection)  # the fixture downgrades both again
+    newest.upgrade(connection)
     with tenant_transaction(connection, Scope(cf_db.org_a)):
         assert connection.execute("SELECT count(*) FROM custom_field_definition").fetchone() == (0,)
 

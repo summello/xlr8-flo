@@ -16,8 +16,8 @@ carry more places than the currency allows. A reference field cannot have a defa
 
 **Every definition** has a label, required help text (XFN-008), a required flag, a default,
 validation rules, a scope (organization-wide or one unit and the units beneath it), effective
-dates, a display order, and read and edit permission codes (stored now, enforced by a later
-story), plus the searchable and reportable flags.
+dates, a display order, and read and edit permission codes (enforced on values, see below), plus the
+searchable, reportable and sensitive flags.
 
 **Retire, never delete (CUS-010).** There is no delete route and the database refuses a delete.
 A retired field is hidden from new entry but stays readable, and its key can never be reused.
@@ -37,3 +37,13 @@ answers 409.
 - Retiring a field keeps its values and search rows. Turning searchable off removes only the rows.
 - `values_count` on a definition is the number of records holding a value.
 - The search rows are derived: they can be rebuilt from `custom_field_value`.
+
+## Sensitive and restricted fields
+
+- `read_permission` and `edit_permission` must also be held on the document, on top of its own.
+- Editing requires reading. A refused change answers 403 and writes nothing.
+- A field you cannot read is omitted: no key and no mask.
+- A `sensitive` field is never exported, whoever exports.
+- A sensitive or read-restricted field cannot be searchable; turn searchable off in the same change.
+- Defaults apply on create whoever creates; a required field the creator cannot edit needs a default.
+- No custom field value is ever logged or audited; the audit row lists changed keys only.

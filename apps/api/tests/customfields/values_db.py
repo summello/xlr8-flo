@@ -89,6 +89,7 @@ class Db:
             "document_currency": "USD",
             "creating": False,
             "frozen": False,
+            "permits": None,
         } | changes
         return set_values(
             connection or self.connection,
