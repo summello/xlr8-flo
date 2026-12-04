@@ -124,6 +124,8 @@ out to the vendor. At this point, we freeze the conversion."
   cost; the line shows the variance → D-41.
 - **Manual actual reversal** (Q9, answered in session): same permission, reason required, no approval; a consumed
   commitment is restored with it → D-42, story E14-S11.
+- **BU figures** (Q10, from E15-S04): a BU counts its own projects; OUs are separate rows → D-43.
+- **Deleting a project with a balance** (Q11, from E15-S04): refused while the balance is non-zero → D-44, story E15-S12.
 
 ## 2. Technical decisions taken by the planner (2 Dec 2026)
 

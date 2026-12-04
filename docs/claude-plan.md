@@ -66,6 +66,8 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-40 | Verdict carry on re-chain | A review verdict carries across a commit whose only change re-chains a migration (parent line, file rename, `test_migrate.py` list). Operator decision, 4 Dec 2026. |
 | D-41 | PO change after assets exist | An asset's cost is **fixed at creation**; a later change order altering the line's price, tax or freight does not revise it. Units created afterwards split what is left of the new line amount; the difference shows as the line's variance. Operator decision, 4 Dec 2026. |
 | D-42 | Manual actual reversal | A posted manual actual is reversed by a holder of `budget.actual.post`, reason required, **no approval** (a reversal never consumes budget); a consumed commitment is restored in the same transaction so the ledger returns exactly to its prior state. Story E14-S11. Operator decision, 4 Dec 2026. |
+| D-43 | BU figures and OUs | A BU's figures count its **own** projects only; its OUs are separate rows (drill-down, budget summary, KPI unit values). Operator decision, 4 Dec 2026. |
+| D-44 | Deleting a project with a balance | A project **cannot be deleted while its balance is non-zero**; release or transfer the budget first. Story E15-S12. Operator decision, 4 Dec 2026. |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -688,7 +690,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 18/41 done
+#### M4 — Full Phase-1 scope · 18/43 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -699,8 +701,8 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E14-S03** FIFO physical assignment, returns and lineage (exception override split to E14-S09) | E14 | engine | M | AST-004 | ~~E14-S02~~ |
 | ✅ | **E14-S04** Weighted-average valuation, negative-stock prevention | E14 | ledger | M | AST-005, AST-007 | ~~E14-S02~~ |
 | ✅ | **E14-S05** Fixed-asset register with full attribute set and BU/OU linkage | E14 | crud | M | AST-008, ORG-006 | ~~E14-S01~~ |
-| 🔨 | **E14-S06** Asset creation from PO with lineage to the originating purchase | E14 | engine | M | AST-009, AUD-007 | ~~E14-S05~~, ~~E13-S05~~ |
-| 🔨 | **E14-S07** Stock-count adjustment with reason and configurable approval (D-37, D-38) | E14 | ledger | M | AST-010, AST-003 | ~~E14-S04~~ |
+| 👀 | **E14-S06** Asset creation from PO with lineage to the originating purchase | E14 | engine | M | AST-009, AUD-007 | ~~E14-S05~~, ~~E13-S05~~ |
+| 👀 | **E14-S07** Stock-count adjustment with reason and configurable approval (D-37, D-38) | E14 | ledger | M | AST-010, AST-003 | ~~E14-S04~~ |
 | ⬜ | **E14-S10** Manual actual posting with evidence, configurable approval and budget check (D-36) | E14 | ledger | M | BUD-007, FIN-006 | ~~E07-S05~~ |
 | ⬜ | **E14-S11** Reverse a posted manual actual, restoring a consumed commitment (D-42) | E14 | ledger | S | FIN-004, BUD-007 | E14-S10 |
 | ✅ | **E14-S08** A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026) | E14 | security | M | AUTH-001 | — |
@@ -716,10 +718,12 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E15-S09** Async long reports and bulk exports with progress and notification | E15 | engine | M | RPT-011, IMP-012, PERF-004 | E15-S08, ~~E03-S06~~ |
 | ✅ | **E15-S10** Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026) | E15 | crud | S | RPT-006 | ~~E15-S01~~ |
 | ✅ | **E15-S11** PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026) | E15 | engine | M | RPT-006 | ~~E15-S01~~ |
+| ⬜ | **E15-S12** Refuse deleting a project whose balance is non-zero (D-44) | E16 | crud | S | PROJ-010, RPT-002 | ~~E15-S03~~ |
+| ⬜ | **E15-S13** Project children, tree and balance roll-up count only sub-projects the caller can see | E16 | api | S | SEC-008, RPT-012 | ~~E15-S03~~ |
 | ✅ | **E16-S01** Field definitions: types, scope, effective dates, order, permissions, retirement | E16 | engine | L | CUS-001, CUS-002, CUS-003, CUS-010 | ~~E05-S03~~ |
 | ✅ | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |
 | ✅ | **E16-S03** Field-level authorization, export and log exclusion for sensitive fields | E16 | security | M | CUS-008, AUD-006, IMP-010 | ~~E16-S02~~, ~~E02-S05~~ |
-| 🔨 | **E16-S04** Propagation of project custom fields into downstream transactions | E16 | engine | M | CUS-004 | ~~E16-S02~~ |
+| 👀 | **E16-S04** Propagation of project custom fields into downstream transactions | E16 | engine | M | CUS-004 | ~~E16-S02~~ |
 | ⬜ | **E16-S05** Rule engine: deterministic, versioned, auditable, cycle-protected | E16 | engine | L | CUS-005, CUS-006, CUS-007 | E16-S04 |
 | ⬜ | **E16-S06** Custom fields in forms, grids, filters, imports and exports | E16 | ui | M | CUS-002, IMP-003, XFN-002 | E16-S05, ~~E04-S04~~ |
 | ⬜ | **E16-S07** Label groups and tags: scoped definitions, single/multi, required, retire-not-delete | E16 | engine | L | TAG-004, TAG-005, TAG-006, TAG-011, TAG-012, TAG-013, TAG-014 | ~~E16-S01~~ |

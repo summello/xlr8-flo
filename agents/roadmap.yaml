@@ -2855,7 +2855,7 @@ epics:
         dep:
           - E14-S05
           - E13-S05
-        st: in_progress
+        st: review
       - id: E14-S07
         t: Stock-count adjustment with reason and configurable approval (D-37, D-38)
         k: ledger
@@ -2867,7 +2867,7 @@ epics:
           - AST-003
         dep:
           - E14-S04
-        st: in_progress
+        st: review
       - id: E14-S10
         t: Manual actual posting with evidence, configurable approval and budget check (D-36)
         k: ledger
@@ -2965,7 +2965,7 @@ epics:
         t: 'Drill-down: organization to BU/OU to project to document to transaction'
         k: api
         s: M
-        tags: []
+        tags: [auth]
         reqs:
           - RPT-002
           - PROJ-010
@@ -3066,6 +3066,31 @@ epics:
     name: Custom fields & rules
     milestone: M4
     stories:
+      - id: E15-S12
+        t: Refuse deleting a project whose balance is non-zero (D-44)
+        k: crud
+        s: S
+        tags:
+          - money
+        reqs:
+          - PROJ-010
+          - RPT-002
+        dep:
+          - E15-S03
+        st: todo
+      - id: E15-S13
+        t: Project children, tree and balance roll-up count only sub-projects the caller can see
+        k: api
+        s: S
+        tags:
+          - security
+          - auth
+        reqs:
+          - SEC-008
+          - RPT-012
+        dep:
+          - E15-S03
+        st: todo
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'
@@ -3117,7 +3142,7 @@ epics:
           - CUS-004
         dep:
           - E16-S02
-        st: in_progress
+        st: review
       - id: E16-S05
         t: 'Rule engine: deterministic, versioned, auditable, cycle-protected'
         k: engine
