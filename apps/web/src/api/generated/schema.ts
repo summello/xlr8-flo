@@ -4370,6 +4370,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouses/{id}/stock/valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock Valuation */
+        get: operations["stock_valuation_api_v1_warehouses__id__stock_valuation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflows": {
         parameters: {
             query?: never;
@@ -5044,6 +5061,10 @@ export interface components {
             unit_cost: string | null;
             /** Uom Code */
             uom_code: string;
+            /** Value */
+            value: string | null;
+            /** Value Currency */
+            value_currency: string | null;
             /**
              * Warehouse Id
              * Format: uuid
@@ -8392,6 +8413,10 @@ export interface components {
             unit_cost: string | null;
             /** Uom Code */
             uom_code: string;
+            /** Value */
+            value: string | null;
+            /** Value Currency */
+            value_currency: string | null;
             /**
              * Warehouse Id
              * Format: uuid
@@ -11509,8 +11534,12 @@ export interface components {
         };
         /** StockRow */
         StockRow: {
+            /** Average Cost */
+            average_cost: string | null;
             /** Category Code */
             category_code: string | null;
+            /** Currency */
+            currency: string;
             /** Description */
             description: string;
             /**
@@ -11522,6 +11551,8 @@ export interface components {
             quantity: string;
             /** Uom Code */
             uom_code: string;
+            /** Value */
+            value: string;
         };
         /** SubmissionCheck */
         SubmissionCheck: {
@@ -12342,6 +12373,15 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** WarehouseValuation */
+        WarehouseValuation: {
+            /** Currency */
+            currency: string | null;
+            /** Items */
+            items: number;
+            /** Total Value */
+            total_value: string;
         };
         /** WeightedRead */
         WeightedRead: {
@@ -26141,6 +26181,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransferRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    stock_valuation_api_v1_warehouses__id__stock_valuation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseValuation"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

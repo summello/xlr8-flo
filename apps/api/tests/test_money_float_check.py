@@ -90,3 +90,17 @@ def test_customfields_is_a_money_module_and_float_plant_fails(tmp_path: Path) ->
     target.parent.mkdir()
     target.write_text("x: float = 0\n")
     assert checker.main([str(target)]) == 1
+
+
+def test_assets_is_a_money_module_and_float_plant_fails(tmp_path: Path) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("money_checker", CHECKER)
+    assert spec is not None and spec.loader is not None
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    modules = {path.name: path for path in checker.default_money_modules()}
+    target = tmp_path / "assets" / "stock.py"
+    target.parent.mkdir()
+    target.write_text((modules["assets"] / "stock.py").read_text() + "\namount = float(1)\n")
+    assert checker.main([str(target)]) == 1

@@ -71,3 +71,21 @@ lists need `asset.view`. Audit actions: `stock.receipt`, `stock.transfer`, `stoc
 
 Assign and return need `asset.edit` at the warehouse's unit; the assignment list and lineage need
 `asset.view`. Audit actions: `stock.assignment`, `stock.return`.
+
+## Valuation (E14-S04)
+
+Stock is valued at **weighted average purchase cost**, separately for each warehouse and item
+(AST-005, D-28), always in the organization's base currency.
+
+- **Receipts** add quantity times unit cost, rounded half up to the currency's minor unit.
+- **Stock leaving** (disposal, transfer out, assignment) takes the same share of the value as of the quantity,
+  rounded the same way. The last units take whatever value is left, so empty stock is worth zero.
+- **Returns** bring units back at the value they left with, in proportion to the quantity; the
+  final return of an assignment takes exactly what is left of its value, and no return can bring
+  back more value than is still out. FIFO decides which units move; the average decides their value.
+- **Transfers** carry the source's value across; the destination's average is recalculated.
+- Every movement records its signed value; a balance's value is always the sum of its movements.
+  The average cost shown in the stock list is calculated when read (4 decimal places), never stored.
+- `GET /api/v1/warehouses/{id}/stock/valuation` gives a warehouse's total value and the number of
+  items it holds (`asset.view`).
+- **Negative stock** is not permitted; no policy allows it in this release (AST-007, D-29).

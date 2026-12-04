@@ -10057,6 +10057,71 @@
         },
         "gate_s": 1
       }
+    },
+    {
+      "story": "E14-S04",
+      "kind": "ledger",
+      "size": "M",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d6d6c6ba-9fec-4bb7-b228-60ff2b6d08aa",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23ee2-c5e4-7cb2-8c76-2882c0740557",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Every stock movement and balance now carries a weighted-average value per warehouse and item, including assignments and returns after the E14-S03 merge; transfers move value at the source average and returns come back at the value they left with. Added a warehouse valuation read and value fields on stock and movement reads.",
+      "title": "Weighted-average valuation, negative-stock prevention",
+      "durations": {
+        "wall_s": 16353,
+        "author_s": 5421,
+        "review_s": {
+          "codex-a": 484,
+          "opus": 2143
+        },
+        "gate_s": 1318
+      }
     }
   ]
 }

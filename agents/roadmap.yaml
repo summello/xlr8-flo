@@ -2832,7 +2832,7 @@ epics:
           - AST-007
         dep:
           - E14-S02
-        st: review
+        st: done
       - id: E14-S05
         t: Fixed-asset register with full attribute set and BU/OU linkage
         k: crud

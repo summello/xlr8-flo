@@ -1664,6 +1664,29 @@
             "title": "Uom Code",
             "type": "string"
           },
+          "value": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "value_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Currency"
+          },
           "warehouse_id": {
             "format": "uuid",
             "title": "Warehouse Id",
@@ -1689,6 +1712,8 @@
           "transfer_id",
           "actor",
           "occurred_at",
+          "value",
+          "value_currency",
           "project_id",
           "custodian",
           "location_note",
@@ -11201,6 +11226,29 @@
             "title": "Uom Code",
             "type": "string"
           },
+          "value": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "value_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Currency"
+          },
           "warehouse_id": {
             "format": "uuid",
             "title": "Warehouse Id",
@@ -11225,7 +11273,9 @@
           "reference",
           "transfer_id",
           "actor",
-          "occurred_at"
+          "occurred_at",
+          "value",
+          "value_currency"
         ],
         "title": "MovementRead",
         "type": "object"
@@ -20408,6 +20458,18 @@
       },
       "StockRow": {
         "properties": {
+          "average_cost": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Cost"
+          },
           "category_code": {
             "anyOf": [
               {
@@ -20418,6 +20480,10 @@
               }
             ],
             "title": "Category Code"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
           },
           "description": {
             "title": "Description",
@@ -20436,6 +20502,11 @@
           "uom_code": {
             "title": "Uom Code",
             "type": "string"
+          },
+          "value": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Value",
+            "type": "string"
           }
         },
         "required": [
@@ -20443,7 +20514,10 @@
           "description",
           "uom_code",
           "category_code",
-          "quantity"
+          "quantity",
+          "value",
+          "currency",
+          "average_cost"
         ],
         "title": "StockRow",
         "type": "object"
@@ -22804,6 +22878,37 @@
           "updated_at"
         ],
         "title": "WarehouseRead",
+        "type": "object"
+      },
+      "WarehouseValuation": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "total_value": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "total_value",
+          "items"
+        ],
+        "title": "WarehouseValuation",
         "type": "object"
       },
       "WeightedRead": {
@@ -49575,6 +49680,75 @@
           }
         },
         "summary": "Transfer Stock",
+        "tags": [
+          "warehouses"
+        ]
+      }
+    },
+    "/api/v1/warehouses/{id}/stock/valuation": {
+      "get": {
+        "operationId": "stock_valuation_api_v1_warehouses__id__stock_valuation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseValuation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Stock Valuation",
         "tags": [
           "warehouses"
         ]

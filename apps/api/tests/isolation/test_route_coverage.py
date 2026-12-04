@@ -116,6 +116,7 @@ COVERED = {
     ("POST", "/api/v1/warehouses/{id}/stock/disposals"): STOCK_ROUTES,
     ("GET", "/api/v1/warehouses/{id}/stock"): STOCK_ROUTES,
     ("GET", "/api/v1/warehouses/{id}/stock/movements"): STOCK_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/valuation"): STOCK_ROUTES,
     ("POST", "/api/v1/warehouses/{id}/stock/assignments"): FIFO_ROUTES,
     ("POST", "/api/v1/warehouses/{id}/stock/returns"): FIFO_ROUTES,
     ("GET", "/api/v1/warehouses/{id}/stock/assignments"): FIFO_ROUTES,

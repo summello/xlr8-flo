@@ -4,7 +4,7 @@ import base64
 import json
 from contextlib import AbstractContextManager
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import cast
 from uuid import UUID, uuid4
 
@@ -14,7 +14,7 @@ from psycopg import errors
 from flo.kernel.audit import ActorKind, AuditActor, Outcome
 from flo.kernel.audit.writer import AuditConnection, AuditWriter
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
-from flo.kernel.money import currency_exponent
+from flo.kernel.money import currency_exponent, quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.assets.models import WarehouseRepository
@@ -36,6 +36,7 @@ from flo.modules.assets.schemas import (
     StockRow,
     TransferCreate,
     TransferRead,
+    WarehouseValuation,
 )
 from flo.modules.identity.service import (
     IdentityAuthorizationConnection,
@@ -66,7 +67,8 @@ KINDS = (
 MOVEMENT = (
     "SELECT m.id, m.warehouse_id, m.item_id, i.description, i.uom_code, m.location_id, l.code, "
     "m.kind, m.quantity, m.unit_cost, m.currency, m.reason, m.source_type, m.source_id, "
-    "m.reference, m.transfer_id, m.actor_id, m.occurred_at FROM stock_movement m "
+    "m.reference, m.transfer_id, m.actor_id, m.occurred_at, m.value, m.value_currency "
+    "FROM stock_movement m "
     "JOIN catalogue_item i ON i.org_id = m.org_id AND i.id = m.item_id "
     "LEFT JOIN warehouse_location l ON l.org_id = m.org_id AND l.id = m.location_id "
 )
@@ -83,6 +85,39 @@ def _invalid(field: str, message: str) -> ProblemError:
 
 def _plain(value: Decimal) -> str:
     return format(value.normalize(), "f")
+
+
+def _outbound_value(value: Decimal, on_hand: Decimal, quantity: Decimal, base: str) -> Decimal:
+    """Weighted average (D-28). The last units take what is left, so empty stock holds no value."""
+    if quantity == on_hand:
+        return value
+    with localcontext(prec=50):  # V x q can exceed the default 28 digits
+        return quantize(value * quantity / on_hand, base)
+
+
+def _return_value(
+    assigned: Decimal,
+    assigned_quantity: Decimal,
+    returned: Decimal,
+    quantity: Decimal,
+    still_out: Decimal,
+    base: str,
+) -> Decimal:
+    """Units come back at the value they left with (T32); the final return takes the remainder."""
+    unreturned = assigned - returned
+    if quantity == still_out:
+        return unreturned
+    with localcontext(prec=50):
+        share = quantize(assigned * quantity / assigned_quantity, base)
+    return min(share, unreturned)  # shares rounded up must never leave the last return negative
+
+
+def _average(value: Decimal, quantity: Decimal) -> Decimal | None:
+    """For display only; never stored."""
+    if not quantity:
+        return None
+    with localcontext(prec=50):
+        return (value / quantity).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
 
 def _cursor(data: dict[str, str]) -> str:
@@ -173,8 +208,14 @@ class StockService:
         if exponent < -4:
             raise _invalid("quantity", "Use at most 4 decimal places.")
 
-    def _balance(self, warehouse_id: UUID, item_id: UUID) -> Decimal:
-        """Upsert then lock the balance row (lock before validate); returns on hand."""
+    def _base(self, detail: str) -> str:
+        base = OrgService(self.connection, self.scope).base_currency()
+        if base is None:
+            raise conflict("base_currency_unset", detail)
+        return base
+
+    def _balance(self, warehouse_id: UUID, item_id: UUID) -> tuple[Decimal, Decimal]:
+        """Upsert then lock the balance row (lock before validate); (on hand, its value)."""
         params = {"w": warehouse_id, "i": item_id}
         self.repo.execute(
             "INSERT INTO stock_balance (org_id, warehouse_id, item_id, quantity) "
@@ -182,17 +223,22 @@ class StockService:
             params,
         )
         row = self.repo.execute(
-            "SELECT quantity FROM stock_balance WHERE org_id=%(org_id)s "
+            "SELECT quantity, value FROM stock_balance WHERE org_id=%(org_id)s "
             "AND warehouse_id=%(w)s AND item_id=%(i)s FOR UPDATE",
             params,
         ).fetchone()
         assert row is not None
-        return cast(Decimal, row[0])
+        return cast(Decimal, row[0]), cast(Decimal, row[1])
 
-    def _outbound(self, warehouse_id: UUID, item_id: UUID, uom: str, quantity: Decimal) -> None:
-        on_hand = self._balance(warehouse_id, item_id)  # the lock comes first
+    def _outbound(
+        self, warehouse_id: UUID, item_id: UUID, uom: str, quantity: Decimal
+    ) -> tuple[Decimal, str]:
+        """Refuse more than on hand; (value leaving at the average, currency). Unsigned."""
+        on_hand, value = self._balance(warehouse_id, item_id)  # the lock comes first
         if on_hand < quantity:
             raise conflict("insufficient_stock", f"Only {_plain(on_hand)} {uom} on hand.")
+        base = self._base("Set the organization's base currency before moving stock.")
+        return _outbound_value(value, on_hand, quantity, base), base
 
     def _move(
         self,
@@ -202,6 +248,8 @@ class StockService:
         signed: Decimal,
         body: ReceiptCreate | DisposalCreate | TransferCreate | AssignmentCreate | ReturnCreate,
         *,
+        value: Decimal,
+        value_currency: str,
         location_id: UUID | None,
         unit_cost: Decimal | None = None,
         currency: str | None = None,
@@ -210,36 +258,43 @@ class StockService:
         movement_id: UUID | None = None,
     ) -> UUID:
         movement_id = movement_id or uuid4()
-        self.repo.execute(
-            "INSERT INTO stock_movement (id, org_id, warehouse_id, item_id, location_id, kind, "
-            "quantity, unit_cost, currency, reason, source_type, source_id, reference, "
-            "transfer_id, actor_id) VALUES (%(id)s, %(org_id)s, %(w)s, %(i)s, %(loc)s, %(kind)s, "
-            "%(q)s, %(cost)s, %(cur)s, %(reason)s, %(st)s, %(sid)s, %(ref)s, %(t)s, %(actor)s)",
-            {
-                "id": movement_id,
-                "w": warehouse_id,
-                "i": item_id,
-                "loc": location_id,
-                "kind": kind,
-                "q": signed,
-                "cost": unit_cost,
-                "cur": currency,
-                "reason": body.reason,
-                "st": "manual" if source_id is None else "movement",
-                "sid": source_id,
-                "ref": body.reference,
-                "t": transfer_id,
-                "actor": self.actor_id,
-            },
-        )
+        params: dict[str, object] = {
+            "id": movement_id,
+            "w": warehouse_id,
+            "i": item_id,
+            "loc": location_id,
+            "kind": kind,
+            "q": signed,
+            "cost": unit_cost,
+            "cur": currency,
+            "v": value,
+            "vcur": value_currency,
+            "reason": body.reason,
+            "st": "manual" if source_id is None else "movement",
+            "sid": source_id,
+            "ref": body.reference,
+            "t": transfer_id,
+            "actor": self.actor_id,
+        }
         try:
             self.repo.execute(
-                "UPDATE stock_balance SET quantity = quantity + %(q)s, updated_at=now() "
-                "WHERE org_id=%(org_id)s AND warehouse_id=%(w)s AND item_id=%(i)s",
-                {"q": signed, "w": warehouse_id, "i": item_id},
+                "INSERT INTO stock_movement (id, org_id, warehouse_id, item_id, location_id, "
+                "kind, quantity, unit_cost, currency, value, value_currency, reason, "
+                "source_type, source_id, reference, transfer_id, actor_id) VALUES (%(id)s, "
+                "%(org_id)s, %(w)s, %(i)s, %(loc)s, %(kind)s, %(q)s, %(cost)s, %(cur)s, %(v)s, "
+                "%(vcur)s, %(reason)s, %(st)s, %(sid)s, %(ref)s, %(t)s, %(actor)s)",
+                params,
             )
-        except errors.NumericValueOutOfRange:  # the sum, not the request, overflows NUMERIC(18,4)
-            raise _invalid("quantity", "The quantity on hand would be too large.") from None
+            self.repo.execute(
+                "UPDATE stock_balance SET quantity = quantity + %(q)s, value = value + %(v)s, "
+                "currency = %(vcur)s, updated_at=now() "
+                "WHERE org_id=%(org_id)s AND warehouse_id=%(w)s AND item_id=%(i)s",
+                params,
+            )
+        except errors.NumericValueOutOfRange:  # a sum or a value overflows NUMERIC(18,4)
+            raise _invalid(
+                "quantity", "The quantity or value on hand would be too large."
+            ) from None
         return movement_id
 
     # ---- FIFO layers ---------------------------------------------------------------------
@@ -345,6 +400,8 @@ class StockService:
                     name=names[cast(UUID, r[16])],
                 ),
                 occurred_at=cast(datetime, r[17]),
+                value=cast(Decimal | None, r[18]),
+                value_currency=cast(str | None, r[19]),
             )
             for r in rows
         ]
@@ -363,11 +420,7 @@ class StockService:
             self._item(warehouse_id, unit_id, body.item_id)
             self._location(warehouse_id, body.location_id, "location_id")
             self._quantity(body.quantity)
-            base = OrgService(self.connection, self.scope).base_currency()
-            if base is None:
-                raise conflict(
-                    "base_currency_unset", "Set the organization's base currency before receiving."
-                )
+            base = self._base("Set the organization's base currency before receiving.")
             if body.currency is not None and body.currency != base:
                 raise _invalid(
                     "currency",
@@ -377,6 +430,11 @@ class StockService:
                 raise _invalid(
                     "unit_cost", f"Use at most {currency_exponent(base)} decimal places."
                 )
+            with localcontext(prec=50):
+                cost = body.quantity * body.unit_cost
+                if cost >= 10**14:  # NUMERIC(18,4)
+                    raise _invalid("quantity", "The value of this receipt is too large.")
+                value = quantize(cost, base)
             self._balance(warehouse_id, body.item_id)
             movement_id = self._move(
                 warehouse_id,
@@ -387,6 +445,8 @@ class StockService:
                 location_id=body.location_id,
                 unit_cost=body.unit_cost,
                 currency=base,
+                value=value,
+                value_currency=base,
             )
             movement = self._one(movement_id)
             self._add_layers(  # a receipt is its own origin
@@ -405,6 +465,7 @@ class StockService:
                     "quantity": str(body.quantity),
                     "unit_cost": str(body.unit_cost),
                     "currency": base,
+                    "value": str(value),
                     "reason": body.reason,
                 },
             )
@@ -416,7 +477,7 @@ class StockService:
             uom, _ = self._item(warehouse_id, unit_id, body.item_id)
             self._location(warehouse_id, body.location_id, "location_id")
             self._quantity(body.quantity)
-            self._outbound(warehouse_id, body.item_id, uom, body.quantity)
+            value, base = self._outbound(warehouse_id, body.item_id, uom, body.quantity)
             movement_id = self._move(
                 warehouse_id,
                 body.item_id,
@@ -424,6 +485,8 @@ class StockService:
                 -body.quantity,
                 body,
                 location_id=body.location_id,
+                value=-value,
+                value_currency=base,
             )
             self._consume(warehouse_id, body.item_id, body.quantity, movement_id)
             self._audit(
@@ -434,6 +497,8 @@ class StockService:
                     "warehouse_id": str(warehouse_id),
                     "item_id": str(body.item_id),
                     "quantity": str(body.quantity),
+                    "value": str(value),
+                    "currency": base,
                     "reason": body.reason,
                 },
             )
@@ -454,7 +519,7 @@ class StockService:
             self._quantity(body.quantity)
             for w in sorted((warehouse_id, to_id)):  # ascending id: no deadlock
                 if w == warehouse_id:
-                    self._outbound(w, body.item_id, uom, body.quantity)
+                    value, base = self._outbound(w, body.item_id, uom, body.quantity)
                 else:
                     self._balance(w, body.item_id)
             transfer_id, out_id, in_id = uuid4(), uuid4(), uuid4()
@@ -464,6 +529,8 @@ class StockService:
                 "transfer_out",
                 -body.quantity,
                 body,
+                value=-value,
+                value_currency=base,
                 location_id=body.from_location_id,
                 transfer_id=transfer_id,
                 source_id=in_id,
@@ -475,6 +542,8 @@ class StockService:
                 "transfer_in",
                 body.quantity,
                 body,
+                value=value,  # D-28: arrives at the source's average
+                value_currency=base,
                 location_id=body.to_location_id,
                 transfer_id=transfer_id,
                 source_id=out_id,
@@ -492,6 +561,8 @@ class StockService:
                     "to_warehouse_id": str(to_id),
                     "item_id": str(body.item_id),
                     "quantity": str(body.quantity),
+                    "value": str(value),
+                    "currency": base,
                     "reason": body.reason,
                 },
             )
@@ -521,7 +592,7 @@ class StockService:
                 body.custodian_id,
             ):
                 raise _invalid("custodian_id", "Choose a person of this organization.")
-            self._outbound(warehouse_id, body.item_id, uom, body.quantity)
+            value, base = self._outbound(warehouse_id, body.item_id, uom, body.quantity)
             movement_id = self._move(
                 warehouse_id,
                 body.item_id,
@@ -529,6 +600,8 @@ class StockService:
                 -body.quantity,
                 body,
                 location_id=body.from_location_id,
+                value=-value,
+                value_currency=base,
             )
             slices = self._consume(warehouse_id, body.item_id, body.quantity, movement_id)
             self.repo.execute(
@@ -553,6 +626,8 @@ class StockService:
                     "project_id": body.project_id and str(body.project_id),
                     "custodian_id": body.custodian_id and str(body.custodian_id),
                     "location_note": body.location_note,
+                    "value": str(value),
+                    "currency": base,
                     "origins": [
                         {"origin_receipt_id": str(origin), "quantity": str(part)}
                         for origin, _, part in slices
@@ -608,6 +683,19 @@ class StockService:
                     "return_exceeds_assignment",
                     f"Only {_plain(returnable)} {uom} of that assignment are still out.",
                 )
+            base = self._base("Set the organization's base currency before moving stock.")
+            totals = self.repo.execute(
+                "SELECT -a.value, -a.quantity, (SELECT coalesce(sum(r.value), 0) "
+                "FROM stock_movement r WHERE r.org_id = a.org_id AND r.source_id = a.id "
+                "AND r.kind = 'return') FROM stock_movement a "
+                "WHERE a.org_id=%(org_id)s AND a.id=%(a)s",
+                {"a": body.assignment_id},
+            ).fetchone()
+            assert totals is not None
+            assigned, assigned_quantity, returned = cast(tuple[Decimal, Decimal, Decimal], totals)
+            value = _return_value(
+                assigned, assigned_quantity, returned, body.quantity, returnable, base
+            )
             slices: list[Slice] = []
             left = body.quantity
             for origin, received_at, part in still_out:  # newest origin first
@@ -623,6 +711,8 @@ class StockService:
                 body,
                 location_id=body.location_id,
                 source_id=body.assignment_id,
+                value=value,
+                value_currency=base,
             )
             self._add_layers(warehouse_id, item_id, slices, movement_id)
             self._audit(
@@ -634,6 +724,8 @@ class StockService:
                     "item_id": str(item_id),
                     "assignment_id": str(body.assignment_id),
                     "quantity": str(body.quantity),
+                    "value": str(value),
+                    "currency": base,
                     "reason": body.reason,
                 },
             )
@@ -816,7 +908,8 @@ class StockService:
             total = self.repo.execute("SELECT count(*) " + base, params).fetchone()
             assert total is not None
             rows = self.repo.execute(
-                "SELECT i.id, i.description, i.uom_code, i.category_code, b.quantity "
+                "SELECT i.id, i.description, i.uom_code, i.category_code, b.quantity, "
+                "b.value, b.currency "
                 + base
                 + " AND (%(after_id)s::uuid IS NULL OR (i.description, i.id) > "
                 "(%(after_description)s, %(after_id)s)) "
@@ -830,6 +923,9 @@ class StockService:
                 uom_code=cast(str, r[2]),
                 category_code=cast(str | None, r[3]),
                 quantity=cast(Decimal, r[4]),
+                value=cast(Decimal, r[5]),
+                currency=cast(str, r[6]),
+                average_cost=_average(cast(Decimal, r[5]), cast(Decimal, r[4])),
             )
             for r in rows[:page_size]
         ]
@@ -841,6 +937,21 @@ class StockService:
             if more
             else None,
         )
+
+    def valuation(self, warehouse_id: UUID) -> WarehouseValuation:
+        """The warehouse's total stock value and how many items it holds."""
+        with self._tx():
+            row = self.repo.execute(
+                "SELECT coalesce(sum(value), 0::numeric(18,4)), count(*) FROM stock_balance "
+                "WHERE org_id=%(org_id)s AND warehouse_id=%(w)s AND quantity > 0",
+                {"w": warehouse_id},
+            ).fetchone()
+            assert row is not None
+            return WarehouseValuation(
+                currency=OrgService(self.connection, self.scope).base_currency(),
+                total_value=cast(Decimal, row[0]),
+                items=cast(int, row[1]),
+            )
 
     def movements(
         self,

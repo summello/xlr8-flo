@@ -175,6 +175,8 @@ class MovementRead(BaseModel):
     transfer_id: UUID | None
     actor: ActorRead
     occurred_at: datetime
+    value: Decimal | None  # signed like quantity
+    value_currency: str | None
 
 
 class TransferRead(BaseModel):
@@ -228,6 +230,15 @@ class StockRow(BaseModel):
     uom_code: str
     category_code: str | None
     quantity: Decimal
+    value: Decimal
+    currency: str
+    average_cost: Decimal | None
+
+
+class WarehouseValuation(BaseModel):
+    currency: str | None  # None until the organization sets a base currency (then nothing is held)
+    total_value: Decimal
+    items: int
 
 
 class StockPage(BaseModel):

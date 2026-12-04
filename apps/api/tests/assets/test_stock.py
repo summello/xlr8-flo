@@ -379,10 +379,12 @@ def test_roles_follow_the_authorization_convention(header_db):
             regrant(db, ["asset.view"], bu(plant.id))  # auditor: reads only
             assert (await call(browser, "GET", w1.id)).status_code == 200
             assert (await call(browser, "GET", w1.id, "/movements")).status_code == 200
+            assert (await call(browser, "GET", w1.id, "/valuation")).status_code == 200
             for suffix, body in post_bodies.items():
                 assert (await call(browser, "POST", w1.id, suffix, body)).status_code == 403
             regrant(db, ALL, bu(elsewhere.id))  # no grant covering the unit
             assert (await call(browser, "GET", w1.id)).status_code == 404
+            assert (await call(browser, "GET", w1.id, "/valuation")).status_code == 404
             for suffix, body in post_bodies.items():
                 assert (await call(browser, "POST", w1.id, suffix, body)).status_code == 404
 
@@ -403,6 +405,7 @@ def test_stock_routes_conceal_foreign_tenants(header_db):
             body = {"item_id": str(bolt), "quantity": "1", "reason": "x"}
             assert (await call(browser, "GET", made.id)).status_code == 404
             assert (await call(browser, "GET", made.id, "/movements")).status_code == 404
+            assert (await call(browser, "GET", made.id, "/valuation")).status_code == 404
             assert (
                 await call(browser, "POST", made.id, "/receipts", body | {"unit_cost": "1"})
             ).status_code == 404
@@ -481,13 +484,18 @@ def test_decimal_range_and_cursor_boundaries(header_db):
     big = {
         "item_id": str(bolt),
         "quantity": "99999999999999.9999",
-        "unit_cost": "99999999999999.99",
+        "unit_cost": "0.01",
         "reason": "In",
     }
 
     async def scenario():
         async with client(app) as browser:
             await login(browser)
+            # quantity x cost must fit NUMERIC(18,4) too (E14-S04)
+            dear = await call(
+                browser, "POST", w1.id, "/receipts", big | {"unit_cost": "99999999999999.99"}
+            )
+            assert dear.status_code == 422 and dear.json()["errors"][0]["field"] == "quantity"
             got = await call(browser, "POST", w1.id, "/receipts", big)
             assert got.status_code == 201, got.text
             assert got.json()["quantity"] == "99999999999999.9999"

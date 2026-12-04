@@ -28,6 +28,7 @@ from flo.modules.assets.schemas import (
     WarehousePage,
     WarehousePatch,
     WarehouseRead,
+    WarehouseValuation,
 )
 from flo.modules.assets.service import StockService, WarehouseService
 from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
@@ -175,6 +176,11 @@ def list_stock(
     return StockService(connection, current_scope(), context.user_id).stock(
         id, q=q, cursor=cursor, page_size=page_size
     )
+
+
+@router.get("/{id}/stock/valuation", response_model=WarehouseValuation)
+def stock_valuation(id: UUID, context: ReadContext, connection: Connection) -> WarehouseValuation:
+    return StockService(connection, current_scope(), context.user_id).valuation(id)
 
 
 @router.get("/{id}/stock/movements", response_model=MovementPage)
