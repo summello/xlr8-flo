@@ -2892,7 +2892,7 @@ epics:
           - AST-004
         dep:
           - E14-S03
-        st: todo
+        st: in_progress
 
   - id: E15
     name: Reporting
