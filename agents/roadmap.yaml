@@ -3117,7 +3117,7 @@ epics:
           - CUS-004
         dep:
           - E16-S02
-        st: todo
+        st: in_progress
       - id: E16-S05
         t: 'Rule engine: deterministic, versioned, auditable, cycle-protected'
         k: engine
