@@ -700,7 +700,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E14-S04** Weighted-average valuation, negative-stock prevention | E14 | ledger | M | AST-005, AST-007 | ~~E14-S02~~ |
 | ✅ | **E14-S05** Fixed-asset register with full attribute set and BU/OU linkage | E14 | crud | M | AST-008, ORG-006 | ~~E14-S01~~ |
 | 🔨 | **E14-S06** Asset creation from PO with lineage to the originating purchase | E14 | engine | M | AST-009, AUD-007 | ~~E14-S05~~, ~~E13-S05~~ |
-| ⬜ | **E14-S07** Stock-count adjustment with reason and configurable approval (D-37, D-38) | E14 | ledger | M | AST-010, AST-003 | ~~E14-S04~~ |
+| 🔨 | **E14-S07** Stock-count adjustment with reason and configurable approval (D-37, D-38) | E14 | ledger | M | AST-010, AST-003 | ~~E14-S04~~ |
 | ⬜ | **E14-S10** Manual actual posting with evidence, configurable approval and budget check (D-36) | E14 | ledger | M | BUD-007, FIN-006 | ~~E07-S05~~ |
 | ⬜ | **E14-S11** Reverse a posted manual actual, restoring a consumed commitment (D-42) | E14 | ledger | S | FIN-004, BUD-007 | E14-S10 |
 | 👀 | **E14-S08** A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026) | E14 | security | M | AUTH-001 | — |

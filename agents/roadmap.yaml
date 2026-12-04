@@ -2867,7 +2867,7 @@ epics:
           - AST-003
         dep:
           - E14-S04
-        st: todo
+        st: in_progress
       - id: E14-S10
         t: Manual actual posting with evidence, configurable approval and budget check (D-36)
         k: ledger
