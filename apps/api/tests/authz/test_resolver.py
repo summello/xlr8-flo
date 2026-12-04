@@ -465,7 +465,8 @@ def test_holders_equals_check_for_every_user_and_target(eligibility_tree):
     users = users | {"admin": actor}
     with tenant_transaction(conn, scope):
         resolver = AuthorizationResolver(conn, scope)
-        assert users["bu"] not in resolver.holders("requisition.approve", targets["a1"])
+        assert users["bu"] in resolver.holders("requisition.approve", targets["a1"])
+        assert users["bu"] not in resolver.holders("requisition.approve", targets["b"])
         for permission in ("requisition.approve", "project.approve", "budget.approve"):
             for target in targets.values():
                 expected = {

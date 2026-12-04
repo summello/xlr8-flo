@@ -366,7 +366,7 @@ def test_bid_exists_blocks_a_second_original_and_replace_corrects_it(lifecycle_d
     )
     assert Decimal(new.freight) == 0 and new.requirements == []
     assert new.lead_time_days is None and new.warranty is None and new.delivery_terms is None
-    assert "98765.4321" not in new.model_dump_json() and "55.5" not in new.model_dump_json()
+    assert "98765.4321" not in new.model_dump_json() and '"55.5' not in new.model_dump_json()
     assert audit_after(db, rfq, "bid.replace") == [
         {
             "bid_id": str(new.id),

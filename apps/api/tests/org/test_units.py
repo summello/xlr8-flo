@@ -195,7 +195,7 @@ def test_no_covering_grant_conceals_records(
     assert request(db, method, path.format(id=unit.id), payload, viewer).status_code == 404
 
 
-def test_parent_grant_does_not_cascade_but_org_grant_does(
+def test_parent_unit_grant_covers_child_but_not_the_reverse(
     org_database: AuthorizationDatabase,
 ) -> None:
     db = org_database
@@ -207,9 +207,13 @@ def test_parent_grant_does_not_cascade_but_org_grant_does(
         identity.grant_permission(role.id, "org.unit.read")
         identity.grant_role(viewer, role.id, AuthorizationTarget(ScopeType.BU, parent.id))
     assert request(db, "GET", f"/units/{parent.id}", viewer=viewer).status_code == 200
-    assert request(db, "GET", f"/units/{child.id}", viewer=viewer).status_code == 404
-    grant_permissions(db, viewer, "org.unit.read")
     assert request(db, "GET", f"/units/{child.id}", viewer=viewer).status_code == 200
+    below = insert_identity(db, "child-reader")
+    with service_for(db, Scope(db.org_a), "child-grant") as identity:
+        identity.grant_role(below, role.id, AuthorizationTarget(ScopeType.BU, child.id))
+    assert request(db, "GET", f"/units/{parent.id}", viewer=below).status_code == 404
+    grant_permissions(db, below, "org.unit.read")
+    assert request(db, "GET", f"/units/{parent.id}", viewer=below).status_code == 200
 
 
 def test_cross_tenant_parent_fk_rejects_violation(org_database: AuthorizationDatabase) -> None:
@@ -324,6 +328,7 @@ def test_ou_setting_grant_covers_unit_and_projects_only(
     db = org_database
     unit = create(db, "OU", kind="ou")
     child = create(db, "CHILD", unit.id)
+    sibling = create(db, "SIBLING", kind="ou")
     viewer = insert_identity(db, "ou-manager")
     project, subproject = uuid4(), uuid4()
     with service_for(db, Scope(db.org_a), "ou-grant") as identity:
@@ -354,6 +359,16 @@ def test_ou_setting_grant_covers_unit_and_projects_only(
             "PUT",
             "/settings/funding_mode",
             {"unit_id": str(child.id), "value": "roll_up"},
+            viewer,
+        ).status_code
+        == 200
+    )
+    assert (
+        request(
+            db,
+            "PUT",
+            "/settings/funding_mode",
+            {"unit_id": str(sibling.id), "value": "roll_up"},
             viewer,
         ).status_code
         == 404

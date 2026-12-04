@@ -566,13 +566,16 @@ def preview_route(
 
 def _business_unit(repo: WorkflowRepository, target: AuthorizationTarget) -> UUID | None:
     row = repo.execute(
-        "WITH RECURSIVE ancestors AS (SELECT scope_type,scope_id,parent_scope_type,parent_scope_id "
-        "FROM authorization_scope WHERE org_id=%(org_id)s AND "
+        "WITH RECURSIVE ancestors AS (SELECT scope_type,scope_id,parent_scope_type,parent_scope_id,"
+        "0 AS depth FROM authorization_scope WHERE org_id=%(org_id)s AND "
         "scope_type='project' AND scope_id=%(id)s "
         "UNION ALL SELECT "
-        "s.scope_type,s.scope_id,s.parent_scope_type,s.parent_scope_id FROM authorization_scope s "
-        "JOIN ancestors a ON s.scope_type=a.parent_scope_type AND s.scope_id=a.parent_scope_id "
-        "WHERE s.org_id=%(org_id)s) SELECT scope_id FROM ancestors WHERE scope_type='bu' LIMIT 1",
+        "s.scope_type,s.scope_id,s.parent_scope_type,s.parent_scope_id,a.depth+1 "
+        "FROM authorization_scope s JOIN ancestors a ON s.scope_type=a.parent_scope_type "
+        "AND s.scope_id=a.parent_scope_id "
+        "WHERE s.org_id=%(org_id)s) SELECT scope_id FROM ancestors WHERE scope_type='bu' "
+        # The nearest unit is the project's own: units above it are ancestors too.
+        "ORDER BY depth LIMIT 1",
         {"id": target.scope_id},
     ).fetchone()
     return cast(UUID, row[0]) if row else None

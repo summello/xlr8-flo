@@ -262,7 +262,7 @@ def test_list_without_any_grant_is_empty_and_runs_no_query(header_db, monkeypatc
     run(scenario)
 
 
-def test_list_grants_are_exact_and_filters_apply(header_db):
+def test_list_grants_roll_down_and_filters_apply(header_db):
     db = header_db
     a = unit(db, "BUA")
     child = unit(db, "OUA", parent=a.id, kind="ou")
@@ -283,7 +283,7 @@ def test_list_grants_are_exact_and_filters_apply(header_db):
             assert await codes(browser, "?q=wc") == ["WC"]
             assert await codes(browser, "?active=false") == []
             regrant(db, ["asset.view"], bu(a.id))
-            assert await codes(browser) == ["WA"]  # not A's child OU, not B
+            assert await codes(browser) == ["WA", "WC"]  # A's child OU, never B
             assert await codes(browser, f"?unit_id={b.id}") == []
 
     run(scenario)

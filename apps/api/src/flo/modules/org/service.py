@@ -274,7 +274,10 @@ class OrgService:
                     checks={"problem": "duplicate_code"},
                 )
             register_business_unit_scope(
-                cast(IdentityAuthorizationConnection, self.connection), self.scope, unit_id
+                cast(IdentityAuthorizationConnection, self.connection),
+                self.scope,
+                unit_id,
+                body.parent_id,
             )
             row = self._unit(unit_id)
             self._audit("org_unit.create", unit_id, None, row)

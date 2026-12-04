@@ -366,7 +366,8 @@ def test_list_grants_filters_search_and_bounded_queries(header_db, monkeypatch):
                 assert await numbers(browser, query) == [("BUA", "AST00001")], query
             assert await numbers(browser, f"?project_id={uuid4()}") == []
             regrant(db, ["asset.view"], bu(a.id))
-            assert await numbers(browser) == [("BUA", "AST00001")]  # not the child OU, not B
+            # A and its child OU, never B (equal asset numbers: order is by id)
+            assert sorted(await numbers(browser)) == [("BUA", "AST00001"), ("OUA", "AST00001")]
             assert await numbers(browser, f"?unit_id={b.id}") == []
 
     run(scenario)

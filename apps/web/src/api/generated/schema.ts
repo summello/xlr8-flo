@@ -8694,7 +8694,7 @@ export interface components {
             name: string;
             /**
              * Parent Id
-             * @description Parent for settings precedence; authorization does not inherit from it.
+             * @description Parent unit: settings precedence, and a role granted on the parent also applies here.
              */
             parent_id?: string | null;
         };

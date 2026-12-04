@@ -171,8 +171,8 @@ class AuthorizationResolver(ScopedRepo[AuthorizationDecision]):
     def granted_scopes(self, user_id: IdentityId, permission: str) -> GrantedScopes:
         """Scopes where the user holds the permission, as the effective-access check sees them.
 
-        A unit grant covers every project beneath it whatever `roll_down` says; a project grant
-        covers a sub-project only across edges that roll down. Units never roll down to units.
+        A unit grant covers every unit and project beneath it whatever `roll_down` says; a project
+        grant covers a sub-project only across edges that roll down.
         """
 
         # ponytail: a unit grant expands to every project id beneath it in Python; if an org passes

@@ -29,6 +29,7 @@ from flo.modules.approvals.conditions import (
     field_catalog,
     register_attribute_provider,
     register_document_type,
+    registered_document_types,
 )
 
 # Frozen document-module entry points and the decision route's service boundary.
@@ -208,6 +209,8 @@ __all__ = [
     "field_catalog",
     "register_attribute_provider",
     "register_document_type",
+    "registered_document_types",
+    "approve_permission",
 ]
 
 

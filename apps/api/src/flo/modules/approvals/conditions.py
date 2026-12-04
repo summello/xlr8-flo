@@ -92,6 +92,10 @@ def approve_permission(document_type: str) -> str:
     return adapter.approve_permission
 
 
+def registered_document_types() -> list[str]:
+    return sorted(_adapters)
+
+
 def register_attribute_provider(provider: AttributeProvider) -> None:
     _providers[provider.prefix] = provider
 

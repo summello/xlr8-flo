@@ -32,9 +32,14 @@ def org_database(authorization_database: AuthorizationDatabase) -> Iterator[Auth
             service.create_role("seed", "Seed")
     migration = load_migration(ROOT / "migrations/20260826_0013_org_units.py", "org_migration")
     migration.upgrade(db.connection)
+    rolldown = load_migration(
+        ROOT / "migrations/20261203_0113_unit_grant_rolldown.py", "unit_rolldown_migration"
+    )
+    rolldown.upgrade(db.connection)
     try:
         yield db
     finally:
+        rolldown.downgrade(db.connection)
         migration.downgrade(db.connection)
 
 

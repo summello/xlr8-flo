@@ -12085,7 +12085,7 @@
                 "type": "null"
               }
             ],
-            "description": "Parent for settings precedence; authorization does not inherit from it.",
+            "description": "Parent unit: settings precedence, and a role granted on the parent also applies here.",
             "title": "Parent Id"
           }
         },

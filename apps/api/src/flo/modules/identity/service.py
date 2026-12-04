@@ -185,8 +185,10 @@ class RoleRepository(ScopedRepo[Role]):
     ) -> bool:
         if scope_type is ScopeType.ORG:
             raise ValueError("organization scope is derived from the session")
-        if scope_type is ScopeType.BU and (
-            parent_scope_type is not ScopeType.ORG or parent_scope_id != self.scope.org_id
+        if (
+            scope_type is ScopeType.BU
+            and parent_scope_type is not ScopeType.BU
+            and (parent_scope_type is not ScopeType.ORG or parent_scope_id != self.scope.org_id)
         ):
             raise ValueError("a BU scope must be directly contained by the session organization")
         if scope_type is ScopeType.PROJECT and parent_scope_type is ScopeType.ORG:
@@ -214,6 +216,25 @@ class RoleRepository(ScopedRepo[Role]):
             )
         if not parent_exists:
             raise LookupError("parent authorization scope was not found")
+        if scope_type is ScopeType.BU:
+            # Containment is set once, at creation: re-parenting could put a unit under its child.
+            moved = self._connection.execute(
+                """
+                SELECT 1 FROM authorization_scope
+                 WHERE org_id = %(org_id)s AND scope_type = 'bu' AND scope_id = %(scope_id)s
+                   AND (parent_scope_type, parent_scope_id)
+                       IS DISTINCT FROM (%(parent_scope_type)s::text, %(parent_scope_id)s::uuid)
+                """,
+                self.scoped_params(
+                    {
+                        "scope_id": scope_id,
+                        "parent_scope_type": parent_scope_type.value,
+                        "parent_scope_id": parent_scope_id,
+                    }
+                ),
+            ).fetchone()
+            if moved is not None:
+                raise ValueError("a unit's parent is set once, at creation")
 
         result = self._connection.execute(
             """
@@ -706,12 +727,16 @@ def is_permission_code(code: str) -> bool:
 
 
 def register_business_unit_scope(
-    connection: IdentityAuthorizationConnection, scope: Scope, unit_id: UUID
+    connection: IdentityAuthorizationConnection,
+    scope: Scope,
+    unit_id: UUID,
+    parent_unit_id: UUID | None,
 ) -> None:
-    """Register either unit kind directly under its org in the caller's transaction."""
-    RoleRepository(connection, scope).register_scope(
-        ScopeType.BU, unit_id, ScopeType.ORG, scope.org_id, roll_down=True
+    """Register either unit kind under its parent unit, or under the org for a top unit."""
+    parent = (
+        (ScopeType.ORG, scope.org_id) if parent_unit_id is None else (ScopeType.BU, parent_unit_id)
     )
+    RoleRepository(connection, scope).register_scope(ScopeType.BU, unit_id, *parent, roll_down=True)
 
 
 def register_project_scope(

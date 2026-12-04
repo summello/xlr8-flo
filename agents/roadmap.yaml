@@ -2903,7 +2903,7 @@ epics:
         reqs:
           - AUTH-001
         dep: []
-        st: review
+        st: done
       - id: E14-S09
         t: FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30)
         k: security
