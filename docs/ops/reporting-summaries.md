@@ -22,3 +22,11 @@ rows and as-of time stay in place.
 
 The next tick rebuilds a stale organization. To force a rebuild when nothing has changed, delete
 the organization's `ledger_day` state row (in the summary state table); the next tick refreshes it.
+
+## Who sees what
+
+- Figures cover only the projects the reader may see (`report.view`; `ledger.read` for the budget
+  summary), filtered in the query when read. No refresh is needed after a grant change.
+- Organisation figures need an organisation-level grant.
+- Summary status and as-of time are organisation-wide freshness metadata.
+- Vendor tax/banking data and custom-field values never appear in reports.

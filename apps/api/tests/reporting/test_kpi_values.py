@@ -4,6 +4,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
+from uuid import uuid4
 
 import httpx
 import psycopg
@@ -11,6 +12,7 @@ import pytest
 from psycopg.conninfo import make_conninfo
 
 from flo.api.reporting import router
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
@@ -47,6 +49,7 @@ CODES = (
     "budget.utilization",
 )
 ORG = KpiScope(kind="organization", id=None)
+ALL = GrantedScopes(uuid4(), True, frozenset(), frozenset())
 
 
 @pytest.fixture
@@ -108,7 +111,10 @@ def rates(db, day, **quotes):
 
 def evaluate(db, target=ORG, codes=CODES, **kwargs):
     return {
-        v.code: v for v in service.values(db.connection, Scope(db.org_a), codes, target, **kwargs)
+        v.code: v
+        for v in service.values(
+            db.connection, Scope(db.org_a), codes, target, granted=ALL, **kwargs
+        )
     }
 
 
@@ -312,7 +318,10 @@ def test_fifty_reads_during_concurrent_postings_never_tear(kpi_db):
         with psycopg.connect(dsn) as conn:
             torn = 0
             for _ in range(50):
-                r = {v.code: v for v in service.values(conn, Scope(db.org_a), CODES, ORG)}
+                r = {
+                    v.code: v
+                    for v in service.values(conn, Scope(db.org_a), CODES, ORG, granted=ALL)
+                }
                 a, res, com, act, avail = (
                     Decimal(r[f"budget.{b}"].value)
                     for b in ("allocated", "reserved", "committed", "actual", "available")

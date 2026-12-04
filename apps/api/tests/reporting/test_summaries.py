@@ -19,6 +19,7 @@ from psycopg import sql as pg_sql
 from flo.api import internal
 from flo.api.health import app
 from flo.api.origin_auth import get_origin_settings, require_origin_secret
+from flo.kernel.authz import GrantedScopes, granted_params
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.logging import correlation_context
@@ -59,6 +60,7 @@ from tests.requisitions.test_lines import lines_db as lines_db
 from tests.requisitions.test_sub_funding import cancel
 
 DAY = date(2026, 5, 10)
+ALL = GrantedScopes(uuid4(), True, frozenset(), frozenset())
 
 
 @pytest.fixture
@@ -136,7 +138,9 @@ def refresh(db, org=None, conn=None, **kwargs):
 
 
 def totals(db, unit_id=None, start=None, end=None, org=None, conn=None):
-    return service.ledger_day_totals(conn or db[0], Scope(org or db[1]), unit_id, start, end)
+    return service.ledger_day_totals(
+        conn or db[0], Scope(org or db[1]), unit_id, start, end, granted=ALL
+    )
 
 
 def amounts(result):
@@ -144,7 +148,7 @@ def amounts(result):
 
 
 def live(db, unit_id=None):
-    return amounts(budget_summary(db[0], Scope(db[1]), unit_id))
+    return amounts(budget_summary(db[0], Scope(db[1]), unit_id, granted=ALL))
 
 
 def status(db, org=None):
@@ -257,7 +261,7 @@ def test_golden_totals_equal_the_live_rollup(lifecycle_db):
     assert amounts(totals(db, bu_a.id))["USD"][0] == "1300.1000"
     assert set(amounts(totals(db, bu_a.id))) == {"USD"}
     assert set(amounts(totals(db, bu_b.id))) == {"EUR"}
-    abandoned = budget_summary(db[0], Scope(db[1])).abandoned
+    abandoned = budget_summary(db[0], Scope(db[1]), granted=ALL).abandoned
     assert [a.allocated for a in abandoned] == ["60.0000"]  # present, and not in the totals
     assert sql(db, "SELECT count(*) > 0 FROM reporting_ledger_day WHERE abandoned") == [(True,)]
     assert entries_match(db)
@@ -660,7 +664,7 @@ def test_summaries_route_roles_and_foreign_tenant(db):
 
 def test_totals_sum_the_summary_not_the_ledger(db):
     # ledger_entry appears only in the status count the same statement must carry (RPT-014).
-    params = {"org_id": db[1], "unit": None, "start": None, "end": None}
+    params = {"org_id": db[1], "unit": None, "start": None, "end": None, **granted_params(ALL)}
     plan = "\n".join(r[0] for r in sql(db, "EXPLAIN " + summaries._TOTALS, params))
     assert "reporting_ledger_day" in plan and "ledger_entry" not in plan
 

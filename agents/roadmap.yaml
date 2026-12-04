@@ -2915,7 +2915,7 @@ epics:
           - AST-004
         dep:
           - E14-S03
-        st: in_progress
+        st: review
 
   - id: E15
     name: Reporting
@@ -2960,7 +2960,7 @@ epics:
         dep:
           - E15-S02
           - E02-S05
-        st: in_progress
+        st: done
       - id: E15-S04
         t: 'Drill-down: organization to BU/OU to project to document to transaction'
         k: api

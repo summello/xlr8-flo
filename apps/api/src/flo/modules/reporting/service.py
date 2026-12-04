@@ -8,6 +8,7 @@ from uuid import UUID
 
 import psycopg
 
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.money import quantize
 from flo.kernel.tenancy.context import Scope
@@ -38,9 +39,13 @@ def _derive(code: str, b: dict[str, Decimal]) -> str | None:
 
 
 def _organization_buckets(
-    conn: psycopg.Connection[tuple[object, ...]], scope: Scope, unit_id: UUID | None, today: date
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    unit_id: UUID | None,
+    today: date,
+    granted: GrantedScopes,
 ) -> tuple[dict[str, Decimal], str | None, list[KpiFx]]:
-    totals = budget_summary(conn, scope, unit_id).totals
+    totals = budget_summary(conn, scope, unit_id, granted=granted).totals
     base = OrgService(conn, scope).base_currency()
     if base is None and totals:
         raise ProblemError(
@@ -80,8 +85,10 @@ def values(
     as_of: date | None = None,
     start: date | None = None,
     end: date | None = None,
+    *,
+    granted: GrantedScopes,
 ) -> list[KpiValueRead]:
-    """Evaluate many KPIs from one source read."""
+    """Evaluate many KPIs from one source read, over the granted rows only (RPT-012)."""
     unknown = [c for c in codes if c not in REGISTRY]
     if unknown:
         raise ProblemError(ErrorCode.NOT_FOUND)
@@ -102,6 +109,8 @@ def values(
         read_range: KpiRange | None = None
         if target.kind == "project":
             assert target.id is not None
+            if not (granted.org_wide or target.id in granted.project_ids):
+                raise ProblemError(ErrorCode.NOT_FOUND)
             balance = cast(
                 BalanceQueryRead, balance_query(conn, scope, target.id, period, as_of, start, end)
             )
@@ -112,7 +121,7 @@ def values(
                 read_range = KpiRange.model_validate(balance.range.model_dump(by_alias=True))
         else:
             sums, currency, fx = _organization_buckets(
-                conn, scope, target.id if target.kind == "unit" else None, today
+                conn, scope, target.id if target.kind == "unit" else None, today, granted
             )
             read_as_of = today
         ready = {c: _derive(c, sums) for c in codes}

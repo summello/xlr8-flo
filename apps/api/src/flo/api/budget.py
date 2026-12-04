@@ -10,7 +10,7 @@ from pydantic import AfterValidator
 from flo.api.admin_users import deleted_visible, organization_target
 from flo.api.org import Connection
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
-from flo.kernel.authz import permits, require
+from flo.kernel.authz import GrantedScopes, permits, require, require_granted
 from flo.kernel.tenancy.context import current_scope
 from flo.modules.budget.models import LedgerBucket, LedgerType
 from flo.modules.budget.reconcile import (
@@ -268,9 +268,10 @@ def summary_target(connection: Connection, unit_id: UUID | None = None) -> Targe
 def read_budget_summary(
     context: Annotated[AuthorizationContext, Depends(require("ledger.read", summary_target))],
     connection: Connection,
+    granted: Annotated[GrantedScopes, Depends(require_granted("ledger.read"))],
     unit_id: UUID | None = None,
 ) -> BudgetSummary:
-    return budget_summary(connection, current_scope(), unit_id)
+    return budget_summary(connection, current_scope(), unit_id, granted=granted)
 
 
 def change_request_target(

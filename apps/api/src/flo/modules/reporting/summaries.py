@@ -14,6 +14,7 @@ from uuid import UUID
 
 import psycopg
 
+from flo.kernel.authz import GrantedScopes, granted_params, granted_rows
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.jobs import Job, JobQueue
 from flo.kernel.jobs.queue import JobConnection
@@ -48,6 +49,7 @@ _TOTALS = (
     "AND (%(unit)s::uuid IS NULL OR unit_id = %(unit)s) "
     "AND (%(start)s::date IS NULL OR effective_date >= %(start)s) "
     "AND (%(end)s::date IS NULL OR effective_date <= %(end)s) "
+    f"AND {granted_rows('project_id')} "
     "GROUP BY currency"
 )
 
@@ -90,7 +92,13 @@ def summary_status(conn: Conn, scope: Scope) -> SummaryStatus:
 
 
 def ledger_day_totals(
-    conn: Conn, scope: Scope, unit_id: UUID | None, start: date | None, end: date | None
+    conn: Conn,
+    scope: Scope,
+    unit_id: UUID | None,
+    start: date | None,
+    end: date | None,
+    *,
+    granted: GrantedScopes,
 ) -> LedgerDayTotals:
     """Movement per currency in [start, end] (inclusive, open when null), with its as-of status."""
     with tenant_transaction(cast(RlsSession, conn), scope):
@@ -102,7 +110,7 @@ def ledger_day_totals(
             .execute(
                 f"SELECT {_STATUS_COLUMNS}, t.currency, t.allocated, t.reserved, t.committed, "
                 f"t.actual {_STATUS_FROM} LEFT JOIN ({_TOTALS}) t ON true ORDER BY t.currency",
-                {"unit": unit_id, "start": start, "end": end},
+                {"unit": unit_id, "start": start, "end": end, **granted_params(granted)},
             )
             .fetchall()
         )

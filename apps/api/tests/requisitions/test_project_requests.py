@@ -10,6 +10,7 @@ from uuid import uuid4
 import pytest
 
 from flo.api.health import app
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
@@ -118,7 +119,8 @@ def test_approval_creates_the_project_with_the_sponsors(lifecycle_db):
 
 
 def summary(db):
-    return budget_summary(db[0], Scope(db[1]))
+    everything = GrantedScopes(db[3], True, frozenset(), frozenset())
+    return budget_summary(db[0], Scope(db[1]), granted=everything)
 
 
 def test_cancel_after_approval_abandons_keeps_allocation_and_reports_apart(lifecycle_db):

@@ -1,8 +1,10 @@
 """Currency-separated, unit-scoped dashboard summary through the real stack."""
 
 import asyncio
+from uuid import uuid4
 
 from flo.api.health import app
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.budget.service import budget_summary
@@ -10,6 +12,8 @@ from tests.isolation.test_real_sessions import client, login
 from tests.kernel.test_migrate import empty_database as empty_database
 from tests.org.test_bootstrap import bootstrap_db as bootstrap_db
 from tests.projects.test_schedule import schedule_db as schedule_db
+
+ALL = GrantedScopes(uuid4(), True, frozenset(), frozenset())
 
 
 def test_foreign_summary_unit(schedule_db):
@@ -36,7 +40,7 @@ def test_summary_scoped_currency_totals(schedule_db):
             "WHERE project_id=%s",
             (root.id,),
         )
-    result = budget_summary(conn, Scope(org), root.bu_id)
+    result = budget_summary(conn, Scope(org), root.bu_id, granted=ALL)
     assert len(result.totals) == 1
     assert result.totals[0].model_dump() == {
         "currency": "USD",
@@ -90,12 +94,12 @@ def test_summary_groups_currencies_and_excludes_other_units(schedule_db):
                 conn.execute(
                     "UPDATE project_balance SET allocated=%s WHERE project_id=%s", (amount, row.id)
                 )
-    selected = budget_summary(conn, Scope(org), root.bu_id)
+    selected = budget_summary(conn, Scope(org), root.bu_id, granted=ALL)
     assert [(r.currency, r.allocated) for r in selected.totals] == [
         ("EUR", "20.2000"),
         ("USD", "10.1000"),
     ]
-    all_units = budget_summary(conn, Scope(org))
+    all_units = budget_summary(conn, Scope(org), granted=ALL)
     assert [(r.currency, r.allocated) for r in all_units.totals] == [
         ("EUR", "20.2000"),
         ("USD", "40.4000"),

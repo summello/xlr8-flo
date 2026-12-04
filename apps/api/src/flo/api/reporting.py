@@ -10,7 +10,7 @@ from flo.api.admin_users import organization_target
 from flo.api.budget import project_target, summary_target
 from flo.api.org import Connection
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
-from flo.kernel.authz import require
+from flo.kernel.authz import GrantedScopes, require, require_granted
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import current_scope
 from flo.modules.budget.service import Period
@@ -55,6 +55,7 @@ def read_kpi_value(
     code: str,
     context: Annotated[AuthorizationContext, Depends(require("report.view", values_target))],
     connection: Connection,
+    granted: Annotated[GrantedScopes, Depends(require_granted("report.view"))],
     unit_id: UUID | None = None,
     project_id: UUID | None = None,
     period: Period = "life",
@@ -69,7 +70,9 @@ def read_kpi_value(
         if unit_id
         else KpiScope(kind="organization", id=None)
     )
-    return service.values(connection, current_scope(), [code], target, period, as_of, start, end)[0]
+    return service.values(
+        connection, current_scope(), [code], target, period, as_of, start, end, granted=granted
+    )[0]
 
 
 @summaries_router.get("", response_model=list[SummaryStatus])

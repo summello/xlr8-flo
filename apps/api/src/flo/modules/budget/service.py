@@ -11,6 +11,7 @@ import psycopg
 from pydantic import BaseModel, JsonValue
 
 from flo.kernel import setting_guards
+from flo.kernel.authz import GrantedScopes, granted_params, granted_rows
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
@@ -393,9 +394,13 @@ def ledger_watermark(conn: psycopg.Connection[tuple[object, ...]], scope: Scope)
 
 
 def budget_summary(
-    conn: psycopg.Connection[tuple[object, ...]], scope: Scope, unit_id: UUID | None = None
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    unit_id: UUID | None = None,
+    *,
+    granted: GrantedScopes,
 ) -> BudgetSummary:
-    """One statement over the authorization unit, keeping currencies separate."""
+    """One statement over the unit's granted projects, keeping currencies separate."""
     with tenant_transaction(cast(RlsSession, conn), scope):
         if unit_id is not None:
             OrgService(conn, scope).get_unit(unit_id)
@@ -411,8 +416,9 @@ def budget_summary(
                 "ON b.project_id=p.id AND b.org_id=p.org_id "
                 "WHERE p.org_id=%(org_id)s "
                 "AND (%(unit)s::uuid IS NULL OR root.bu_id=%(unit)s) "
+                f"AND {granted_rows('p.id')} "
                 "GROUP BY p.currency, 2 ORDER BY p.currency",
-                {"unit": unit_id},
+                {"unit": unit_id, **granted_params(granted)},
             )
             .fetchall()
         )

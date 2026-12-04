@@ -10122,6 +10122,72 @@
         },
         "gate_s": 1318
       }
+    },
+    {
+      "story": "E15-S03",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security",
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "b109eb45-c477-4589-9d6a-7f81545b8535",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23f73-1f31-7a40-b882-db1fa097088d",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Budget summary and ledger day totals now filter rows by the caller's live grant inside the aggregating SQL; project KPI reads check it too. No route, shape, migration or UI change.",
+      "title": "Row- and field-level authorization enforced at query time",
+      "durations": {
+        "wall_s": 7956,
+        "author_s": 4864,
+        "review_s": {
+          "codex-a": 546,
+          "opus": 1250
+        },
+        "gate_s": 721
+      }
     }
   ]
 }
