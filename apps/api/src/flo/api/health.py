@@ -30,6 +30,7 @@ from flo.api.collaboration import router as collaboration_router
 from flo.api.customfields import router as customfields_router
 from flo.api.document_types import register_document_types
 from flo.api.fiscal import router as fiscal_router
+from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.fx import router as fx_router
 from flo.api.imports import router as imports_router
 from flo.api.internal import router as internal_router
@@ -125,6 +126,7 @@ app.include_router(fiscal_router)
 app.include_router(fx_router)
 app.include_router(projects_router)
 app.include_router(assets_router)
+app.include_router(fixed_assets_router)
 register_document_types()
 app.include_router(collaboration_router)
 app.include_router(notifications_router)

@@ -10006,6 +10006,57 @@
         },
         "gate_s": 1
       }
+    },
+    {
+      "story": "E14-S05",
+      "kind": "crud",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "planner B 4 Dec 2026 (T40): Codex reviews hit the time cap on every run (slow light check under load + gRPC host timeouts); 14-47 void launches on one commit"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "de077b2d-219e-4988-8c8e-496589d95cff",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added fixed_asset table (migration 20261202_0093), AssetService, /api/v1/assets create/list/get/patch, asset_status master kind and ops doc, mirroring the warehouse module.",
+      "title": "Fixed-asset register with full attribute set and BU/OU linkage",
+      "durations": {
+        "wall_s": 154800,
+        "author_s": 21889,
+        "review_s": {
+          "opus": 418
+        },
+        "gate_s": 1
+      }
     }
   ]
 }

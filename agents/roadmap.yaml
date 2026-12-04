@@ -2843,7 +2843,7 @@ epics:
           - ORG-006
         dep:
           - E14-S01
-        st: review
+        st: done
       - id: E14-S06
         t: Asset creation from PO with lineage to the originating purchase
         k: engine

@@ -15,6 +15,7 @@ from flo.api.budget import router as budget_router
 from flo.api.collaboration import router as collaboration_router
 from flo.api.customfields import router as customfields_router
 from flo.api.fiscal import router as fiscal_router
+from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.imports import router as imports_router
 from flo.api.invitations import router as invitations_router
 from flo.api.master import router as master_router
@@ -91,6 +92,7 @@ CUSTOM_FIELD_ROUTES = (
     "customfields/test_definitions.py::test_custom_field_routes_conceal_foreign_tenants"
 )
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
+ASSET_ROUTES = "assets/test_fixed_assets.py::test_asset_routes_conceal_foreign_tenants"
 STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
 FIFO_ROUTES = "assets/test_stock_fifo.py::test_fifo_routes_conceal_foreign_tenants"
 COVERED = {
@@ -103,6 +105,8 @@ COVERED = {
     ("PUT", "/api/v1/me/notification-preferences/{event}"): (
         "notifications/test_preferences.py::test_preferences_are_per_user_and_never_cross_tenant"
     ),
+    ("GET", "/api/v1/assets/{id}"): ASSET_ROUTES,
+    ("PATCH", "/api/v1/assets/{id}"): ASSET_ROUTES,
     ("GET", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
     ("PATCH", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
     ("POST", "/api/v1/warehouses/{id}/locations"): WAREHOUSE_ROUTES,
@@ -884,6 +888,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 customfields_router,
                 notifications_router,
                 assets_router,
+                fixed_assets_router,
             ),
             COVERED,
         )
@@ -918,6 +923,7 @@ def test_gate_fails_on_an_uncovered_route_and_on_a_dangling_reference() -> None:
             collaboration_router,
             customfields_router,
             assets_router,
+            fixed_assets_router,
         )
         | widget
     )

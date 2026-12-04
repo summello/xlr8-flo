@@ -1,7 +1,7 @@
 """Warehouse request and response contracts."""
 
 import re
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
@@ -233,4 +233,73 @@ class StockRow(BaseModel):
 class StockPage(BaseModel):
     total: int
     rows: list[StockRow]
+    next_cursor: str | None
+
+
+# ---- fixed-asset register (E14-S05) ---------------------------------------------------------
+
+Cost = Annotated[Decimal, Field(ge=0, max_digits=18, decimal_places=4, allow_inf_nan=False)]
+Serial = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+CurrencyCode = Annotated[str, StringConstraints(min_length=3, max_length=3, to_upper=True)]
+
+
+class AssetFields(BaseModel):
+    """Writable attributes; `asset_number`, `po_id` and `po_line_no` are refused (extra=forbid)."""
+
+    model_config = ConfigDict(extra="forbid")
+    category_code: str | None = None
+    status_code: str | None = None
+    project_id: UUID | None = None
+    purchase_cost: Cost | None = None
+    currency: CurrencyCode | None = None
+    acquisition_date: date | None = None
+    location_id: UUID | None = None
+    custodian_id: UUID | None = None
+    serial_number: Serial | None = None
+
+
+class AssetCreate(AssetFields):
+    unit_id: UUID
+    description: Description
+
+
+class AssetPatch(AssetFields):
+    """Absent = unchanged, explicit null clears; `unit_id` is refused (extra=forbid)."""
+
+    description: Description | None = None
+
+
+class AssetLocationRead(BaseModel):
+    id: UUID
+    code: str
+    warehouse_id: UUID
+    warehouse_code: str
+
+
+class AssetRead(BaseModel):
+    id: UUID
+    unit_id: UUID
+    unit_code: str
+    asset_number: str
+    description: str
+    category_code: str | None
+    status_code: str | None
+    project_id: UUID | None
+    po_id: UUID | None
+    po_line_no: int | None
+    purchase_cost: Decimal | None
+    currency: str | None
+    acquisition_date: date | None
+    location: AssetLocationRead | None
+    custodian: CustodianRead | None
+    serial_number: str | None
+    row_version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssetPage(BaseModel):
+    total: int
+    rows: list[AssetRead]
     next_cursor: str | None
