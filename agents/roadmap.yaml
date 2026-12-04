@@ -2915,7 +2915,7 @@ epics:
           - AST-004
         dep:
           - E14-S03
-        st: review
+        st: done
 
   - id: E15
     name: Reporting

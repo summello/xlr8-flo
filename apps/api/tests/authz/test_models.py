@@ -40,6 +40,7 @@ EXPECTED_PERMISSIONS = {
     "admin.access.read",
     "asset.create",
     "asset.edit",
+    "asset.fifo_override",
     "asset.view",
     "audit.read",
     "budget.approve",

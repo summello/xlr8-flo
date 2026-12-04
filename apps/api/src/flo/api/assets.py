@@ -3,11 +3,12 @@
 from typing import Annotated, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
 from flo.api.org import Connection
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
-from flo.kernel.authz import GrantedScopes, require, require_granted
+from flo.kernel.authz import GrantedScopes, permits, require, require_granted
+from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import current_scope
 from flo.modules.assets.schemas import (
     AssignmentCreate,
@@ -200,8 +201,17 @@ def list_movements(
 
 @router.post("/{id}/stock/assignments", status_code=201, response_model=AssignmentRead)
 def assign_stock(
-    id: UUID, body: AssignmentCreate, context: EditContext, connection: Connection
+    id: UUID,
+    body: AssignmentCreate,
+    context: EditContext,
+    connection: Connection,
+    request: Request,
 ) -> AssignmentRead:
+    # only a body naming origins needs the override permission, so `require` cannot express it
+    if body.origins is not None and not permits(
+        request, "asset.fifo_override", cast(TargetProtocol, context.target)
+    ):
+        raise ProblemError(ErrorCode.FORBIDDEN)
     return StockService(connection, current_scope(), context.user_id).assign(id, body)
 
 
@@ -221,6 +231,7 @@ def list_assignments(
     project_id: UUID | None = None,
     custodian_id: UUID | None = None,
     still_open: Annotated[bool | None, Query(alias="open")] = None,
+    override: bool | None = None,
     cursor: str | None = None,
     page_size: Annotated[int, Query(ge=1, le=50)] = 50,
 ) -> AssignmentPage:
@@ -230,6 +241,7 @@ def list_assignments(
         project_id=project_id,
         custodian_id=custodian_id,
         still_open=still_open,
+        override=override,
         cursor=cursor,
         page_size=page_size,
     )

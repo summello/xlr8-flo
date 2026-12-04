@@ -4990,6 +4990,10 @@ export interface components {
             item_id: string;
             /** Location Note */
             location_note?: string | null;
+            /** Origins */
+            origins?: components["schemas"]["OriginQuantity"][] | null;
+            /** Override Reason */
+            override_reason?: string | null;
             /** Project Id */
             project_id?: string | null;
             /** Quantity */
@@ -5012,6 +5016,8 @@ export interface components {
             /** Currency */
             currency: string | null;
             custodian: components["schemas"]["CustodianRead"] | null;
+            /** Fifo Override */
+            fifo_override: boolean;
             /**
              * Id
              * Format: uuid
@@ -5039,6 +5045,8 @@ export interface components {
             occurred_at: string;
             /** Origins */
             origins: components["schemas"]["OriginRead"][];
+            /** Override Reason */
+            override_reason: string | null;
             /** Project Id */
             project_id: string | null;
             /** Quantity */
@@ -8758,6 +8766,16 @@ export interface components {
              * Format: uuid
              */
             org_id: string;
+        };
+        /** OriginQuantity */
+        OriginQuantity: {
+            /**
+             * Origin Receipt Id
+             * Format: uuid
+             */
+            origin_receipt_id: string;
+            /** Quantity */
+            quantity: number | string;
         };
         /** OriginRead */
         OriginRead: {
@@ -25841,6 +25859,7 @@ export interface operations {
                 project_id?: string | null;
                 custodian_id?: string | null;
                 open?: boolean | null;
+                override?: boolean | null;
                 cursor?: string | null;
                 page_size?: number;
             };

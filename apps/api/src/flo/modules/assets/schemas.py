@@ -129,6 +129,17 @@ class TransferCreate(BaseModel):
 Note = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
+OverrideReason = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=10, max_length=500)
+]
+
+
+class OriginQuantity(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    origin_receipt_id: UUID
+    quantity: Quantity
+
+
 class AssignmentCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     item_id: UUID
@@ -139,6 +150,9 @@ class AssignmentCreate(BaseModel):
     from_location_id: UUID | None = None
     reason: Reason
     reference: Reference | None = None
+    # present = a FIFO exception: needs asset.fifo_override and a reason (AST-004)
+    origins: Annotated[list[OriginQuantity], Field(min_length=1, max_length=100)] | None = None
+    override_reason: OverrideReason | None = None
 
 
 class ReturnCreate(BaseModel):
@@ -205,6 +219,8 @@ class AssignmentRead(MovementRead):
     returned_quantity: Decimal
     returnable_quantity: Decimal
     origins: list[OriginRead]
+    fifo_override: bool
+    override_reason: str | None
 
 
 class AssignmentPage(BaseModel):

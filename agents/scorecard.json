@@ -10188,6 +10188,72 @@
         },
         "gate_s": 721
       }
+    },
+    {
+      "story": "E14-S09",
+      "kind": "security",
+      "size": "S",
+      "tags": [
+        "auth",
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d529010e-cd13-45a5-8517-46e268760d8c",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a23f87-a36a-7472-9ce1-597c89247f63",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Organization administrators can assign stock from named receipts instead of FIFO, with a required reason stored on the assignment and audited beside what FIFO would have taken. No other role can be given the permission.",
+      "title": "FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30)",
+      "durations": {
+        "wall_s": 20568,
+        "author_s": 13756,
+        "review_s": {
+          "codex-a": 326,
+          "opus": 460
+        },
+        "gate_s": 898
+      }
     }
   ]
 }

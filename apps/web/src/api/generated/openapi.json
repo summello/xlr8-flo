@@ -1406,6 +1406,35 @@
             ],
             "title": "Location Note"
           },
+          "origins": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OriginQuantity"
+                },
+                "maxItems": 100,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origins"
+          },
+          "override_reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Reason"
+          },
           "project_id": {
             "anyOf": [
               {
@@ -1514,6 +1543,10 @@
               }
             ]
           },
+          "fifo_override": {
+            "title": "Fifo Override",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1577,6 +1610,17 @@
             },
             "title": "Origins",
             "type": "array"
+          },
+          "override_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Reason"
           },
           "project_id": {
             "anyOf": [
@@ -1719,7 +1763,9 @@
           "location_note",
           "returned_quantity",
           "returnable_quantity",
-          "origins"
+          "origins",
+          "fifo_override",
+          "override_reason"
         ],
         "title": "AssignmentRead",
         "type": "object"
@@ -12253,6 +12299,36 @@
           "org_id"
         ],
         "title": "OrganizationSelectionRequest",
+        "type": "object"
+      },
+      "OriginQuantity": {
+        "additionalProperties": false,
+        "properties": {
+          "origin_receipt_id": {
+            "format": "uuid",
+            "title": "Origin Receipt Id",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 100000000000000.0,
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,18}|(?=[\\d.]{1,19}0*$)\\d*\\.\\d*0*$)",
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "required": [
+          "origin_receipt_id",
+          "quantity"
+        ],
+        "title": "OriginQuantity",
         "type": "object"
       },
       "OriginRead": {
@@ -48994,6 +49070,22 @@
                 }
               ],
               "title": "Open"
+            }
+          },
+          {
+            "in": "query",
+            "name": "override",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Override"
             }
           },
           {

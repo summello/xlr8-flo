@@ -54,6 +54,8 @@ __all__ = ["StockService"]
 type Conn = psycopg.Connection[tuple[object, ...]]
 # (origin receipt, its occurred_at, quantity), one entry per origin
 type Slice = tuple[UUID, datetime, Decimal]
+# (layer id, origin receipt, its occurred_at, quantity remaining)
+type Layer = tuple[UUID, UUID, datetime, Decimal]
 
 KINDS = (
     "receipt",
@@ -85,6 +87,10 @@ def _invalid(field: str, message: str) -> ProblemError:
 
 def _plain(value: Decimal) -> str:
     return format(value.normalize(), "f")
+
+
+def _origin_list(slices: list[Slice]) -> list[dict[str, str]]:
+    return [{"origin_receipt_id": str(o), "quantity": str(part)} for o, _, part in slices]
 
 
 def _outbound_value(value: Decimal, on_hand: Decimal, quantity: Decimal, base: str) -> Decimal:
@@ -307,38 +313,68 @@ class StockService:
             {"m": movement_id, "o": origin_id, "q": quantity},
         )
 
-    def _consume(
-        self, warehouse_id: UUID, item_id: UUID, quantity: Decimal, movement_id: UUID
-    ) -> list[Slice]:
-        """Take the oldest received units first and record which receipts they came from."""
+    def _open_layers(self, warehouse_id: UUID, item_id: UUID) -> list[Layer]:
+        """The item's open layers here, oldest first, locked."""
         # ponytail: reads every open layer of the item; page it if one item holds thousands
-        layers = self.repo.execute(
-            "SELECT id, origin_receipt_id, received_at, quantity_remaining FROM stock_layer "
-            "WHERE org_id=%(org_id)s AND warehouse_id=%(w)s AND item_id=%(i)s "
-            "AND quantity_remaining > 0 ORDER BY received_at, id FOR UPDATE",
-            {"w": warehouse_id, "i": item_id},
-        ).fetchall()
-        taken: dict[UUID, Slice] = {}
+        return cast(
+            list[Layer],
+            self.repo.execute(
+                "SELECT id, origin_receipt_id, received_at, quantity_remaining FROM stock_layer "
+                "WHERE org_id=%(org_id)s AND warehouse_id=%(w)s AND item_id=%(i)s "
+                "AND quantity_remaining > 0 ORDER BY received_at, id FOR UPDATE",
+                {"w": warehouse_id, "i": item_id},
+            ).fetchall(),
+        )
+
+    @staticmethod
+    def _plan(
+        layers: list[Layer], quantity: Decimal, wanted: dict[UUID, Decimal] | None = None
+    ) -> list[tuple[UUID, Slice]]:
+        """Which layers give how much: oldest first, or only the `wanted` quantity per origin."""
+        want = None if wanted is None else dict(wanted)
+        picks: list[tuple[UUID, Slice]] = []
         left = quantity
-        for layer_id, origin, received_at, remaining in cast(
-            list[tuple[UUID, UUID, datetime, Decimal]], layers
-        ):
-            if not left:
-                break
+        for layer_id, origin, received_at, remaining in layers:
             part = min(left, remaining)
+            if want is not None:
+                part = min(part, want.get(origin, Decimal(0)))
+            if not part:
+                continue
+            if want is not None:
+                want[origin] -= part
             left -= part
+            picks.append((layer_id, (origin, received_at, part)))
+        if left:  # the balance and the named origins were already checked: layers have diverged
+            raise RuntimeError("stock layers do not cover the balance")
+        return picks
+
+    @staticmethod
+    def _by_origin(picks: list[tuple[UUID, Slice]]) -> list[Slice]:
+        taken: dict[UUID, Slice] = {}
+        for _, (origin, received_at, part) in picks:
+            before = taken[origin][2] if origin in taken else Decimal(0)
+            taken[origin] = (origin, received_at, before + part)
+        return list(taken.values())
+
+    def _consume(
+        self,
+        layers: list[Layer],
+        quantity: Decimal,
+        movement_id: UUID,
+        wanted: dict[UUID, Decimal] | None = None,
+    ) -> list[Slice]:
+        """Take units out of `layers` and record which receipts they came from."""
+        picks = self._plan(layers, quantity, wanted)
+        for layer_id, (_, _, part) in picks:
             self.repo.execute(
                 "UPDATE stock_layer SET quantity_remaining = quantity_remaining - %(q)s "
                 "WHERE org_id=%(org_id)s AND id=%(id)s",
                 {"q": part, "id": layer_id},
             )
-            before = taken[origin][2] if origin in taken else Decimal(0)
-            taken[origin] = (origin, received_at, before + part)
-        if left:  # _outbound already checked the balance: layers and balance have diverged
-            raise RuntimeError("stock layers do not cover the balance")
-        for origin, _, part in taken.values():
+        slices = self._by_origin(picks)
+        for origin, _, part in slices:
             self._lineage(movement_id, origin, part)
-        return list(taken.values())
+        return slices
 
     def _add_layers(
         self, warehouse_id: UUID, item_id: UUID, slices: list[Slice], movement_id: UUID
@@ -488,7 +524,7 @@ class StockService:
                 value=-value,
                 value_currency=base,
             )
-            self._consume(warehouse_id, body.item_id, body.quantity, movement_id)
+            self._consume(self._open_layers(warehouse_id, body.item_id), body.quantity, movement_id)
             self._audit(
                 "stock.disposal",
                 movement_id,
@@ -550,7 +586,9 @@ class StockService:
                 movement_id=in_id,
             )
             # same origins and received_at at the destination, so FIFO order survives the move
-            slices = self._consume(warehouse_id, body.item_id, body.quantity, out_id)
+            slices = self._consume(
+                self._open_layers(warehouse_id, body.item_id), body.quantity, out_id
+            )
             self._add_layers(to_id, body.item_id, slices, in_id)
             self._audit(
                 "stock.transfer",
@@ -584,6 +622,7 @@ class StockService:
             uom, _ = self._item(warehouse_id, unit_id, body.item_id)
             self._location(warehouse_id, body.from_location_id, "from_location_id")
             self._quantity(body.quantity)
+            wanted = self._override(body)
             if body.project_id is not None:
                 self._project(body.project_id, unit_id)
             if body.custodian_id is not None and not user_exists(
@@ -603,39 +642,72 @@ class StockService:
                 value=-value,
                 value_currency=base,
             )
-            slices = self._consume(warehouse_id, body.item_id, body.quantity, movement_id)
+            layers = self._open_layers(warehouse_id, body.item_id)  # under the balance lock
+            for origin, quantity in (wanted or {}).items():
+                here = sum((r for _, o, _, r in layers if o == origin), Decimal(0))
+                if here < quantity:
+                    raise conflict(
+                        "origin_unavailable",
+                        f"Only {_plain(here)} {uom} of receipt {origin} are in this warehouse.",
+                    )
+            fifo = self._by_origin(self._plan(layers, body.quantity))
+            slices = self._consume(layers, body.quantity, movement_id, wanted)
             self.repo.execute(
                 "INSERT INTO stock_assignment "
-                "(org_id, movement_id, project_id, custodian_id, location_note) "
-                "VALUES (%(org_id)s, %(m)s, %(p)s, %(c)s, %(n)s)",
+                "(org_id, movement_id, project_id, custodian_id, location_note, override_reason) "
+                "VALUES (%(org_id)s, %(m)s, %(p)s, %(c)s, %(n)s, %(why)s)",
                 {
+                    "why": body.override_reason,
                     "m": movement_id,
                     "p": body.project_id,
                     "c": body.custodian_id,
                     "n": body.location_note,
                 },
             )
-            self._audit(
-                "stock.assignment",
-                movement_id,
-                unit_id,
-                {
-                    "warehouse_id": str(warehouse_id),
-                    "item_id": str(body.item_id),
-                    "quantity": str(body.quantity),
-                    "project_id": body.project_id and str(body.project_id),
-                    "custodian_id": body.custodian_id and str(body.custodian_id),
-                    "location_note": body.location_note,
-                    "value": str(value),
-                    "currency": base,
-                    "origins": [
-                        {"origin_receipt_id": str(origin), "quantity": str(part)}
-                        for origin, _, part in slices
-                    ],
-                    "reason": body.reason,
-                },
-            )
+            after: dict[str, object] = {
+                "warehouse_id": str(warehouse_id),
+                "item_id": str(body.item_id),
+                "quantity": str(body.quantity),
+                "project_id": body.project_id and str(body.project_id),
+                "custodian_id": body.custodian_id and str(body.custodian_id),
+                "location_note": body.location_note,
+                "value": str(value),
+                "currency": base,
+                "origins": _origin_list(slices),
+                "reason": body.reason,
+            }
+            if wanted is not None:
+                after |= {
+                    "fifo_origins": _origin_list(fifo),
+                    "override_reason": body.override_reason,
+                }
+            action = "stock.assignment" if wanted is None else "stock.assignment.fifo_override"
+            self._audit(action, movement_id, unit_id, after)
             return self._assignment_reads(warehouse_id, movement_id=movement_id)[0]
+
+    def _override(self, body: AssignmentCreate) -> dict[UUID, Decimal] | None:
+        """The quantity named per origin, or None for strict FIFO. Shape only; stock comes later."""
+        if body.origins is None:
+            if body.override_reason is not None:
+                raise _invalid("override_reason", "Give an override reason only with origins.")
+            return None
+        if body.override_reason is None:
+            raise _invalid("override_reason", "Say why these units are taken out of FIFO order.")
+        wanted: dict[UUID, Decimal] = {}
+        for origin in body.origins:
+            self._quantity(origin.quantity)
+            if origin.origin_receipt_id in wanted:
+                raise _invalid("origins", "Name each receipt once.")
+            wanted[origin.origin_receipt_id] = origin.quantity
+        if sum(wanted.values(), Decimal(0)) != body.quantity:
+            message = "The receipt quantities must add up to the quantity assigned."
+            raise ProblemError(
+                ErrorCode.VALIDATION_FAILED,
+                detail=message,
+                errors=(ProblemFieldError(field="origins", message=message),),
+                checks={"problem": "origins_mismatch"},
+            )
+        return wanted
 
     def _project(self, project_id: UUID, unit_id: UUID) -> None:
         """The project's unit is the warehouse's unit or beneath it (D-24)."""
@@ -780,11 +852,13 @@ class StockService:
         project_id: UUID | None = None,
         custodian_id: UUID | None = None,
         still_open: bool | None = None,
+        override: bool | None = None,
         after: dict[str, str] | None = None,
         limit: int = 1,
     ) -> list[AssignmentRead]:
         rows = self.repo.execute(
-            "SELECT m.id, a.project_id, a.custodian_id, a.location_note, back.quantity "
+            "SELECT m.id, a.project_id, a.custodian_id, a.location_note, back.quantity, "
+            "a.override_reason "
             "FROM stock_assignment a "
             "JOIN stock_movement m ON m.org_id = a.org_id AND m.id = a.movement_id "
             "CROSS JOIN LATERAL (SELECT coalesce(sum(r.quantity), 0) AS quantity "
@@ -796,6 +870,8 @@ class StockService:
             "AND (%(project)s::uuid IS NULL OR a.project_id=%(project)s) "
             "AND (%(custodian)s::uuid IS NULL OR a.custodian_id=%(custodian)s) "
             "AND (%(open)s::boolean IS NULL OR (-m.quantity > back.quantity) = %(open)s) "
+            "AND (%(override)s::boolean IS NULL "
+            "OR (a.override_reason IS NOT NULL) = %(override)s) "
             "AND (%(after_id)s::uuid IS NULL OR (m.occurred_at, m.id) < "
             "(%(after_at)s, %(after_id)s)) ORDER BY m.occurred_at DESC, m.id DESC "
             "LIMIT %(limit)s",
@@ -806,6 +882,7 @@ class StockService:
                 "project": project_id,
                 "custodian": custodian_id,
                 "open": still_open,
+                "override": override,
                 "after_at": after and datetime.fromisoformat(after["at"]),
                 "after_id": after and UUID(after["id"]),
                 "limit": limit,
@@ -828,8 +905,8 @@ class StockService:
         emails = emails_by_id(identity, custodians)
         names = names_by_id(identity, custodians)
         reads = []
-        for mid, project, custodian, note, returned in cast(
-            list[tuple[UUID, UUID | None, UUID | None, str | None, Decimal]], rows
+        for mid, project, custodian, note, returned, why in cast(
+            list[tuple[UUID, UUID | None, UUID | None, str | None, Decimal, str | None]], rows
         ):
             movement = movements[mid]
             reads.append(
@@ -844,6 +921,8 @@ class StockService:
                     location_note=note,
                     returned_quantity=returned,
                     returnable_quantity=-movement.quantity - returned,
+                    fifo_override=why is not None,
+                    override_reason=why,
                     origins=[
                         OriginRead(
                             origin_receipt_id=o.origin_receipt_id,
@@ -864,6 +943,7 @@ class StockService:
         project_id: UUID | None = None,
         custodian_id: UUID | None = None,
         still_open: bool | None = None,
+        override: bool | None = None,
         cursor: str | None = None,
         page_size: int = 50,
     ) -> AssignmentPage:
@@ -875,6 +955,7 @@ class StockService:
                 project_id=project_id,
                 custodian_id=custodian_id,
                 still_open=still_open,
+                override=override,
                 after=after,
                 limit=page_size + 1,
             )

@@ -56,10 +56,9 @@ lists need `asset.view`. Audit actions: `stock.receipt`, `stock.transfer`, `stoc
 
 ## Assignment, returns and FIFO (E14-S03)
 
-- **Strict FIFO.** An assignment, disposal or transfer always takes the oldest received units of
-  the item in that warehouse. Nobody can choose units. An audited exception override is pending
-  (E14-S09). A transfer keeps each unit's original receipt date, so the order holds across
-  warehouses.
+- **Strict FIFO.** An assignment, disposal or transfer takes the oldest received units of the item
+  in that warehouse, except for the assignment override below. A transfer keeps each unit's
+  original receipt date, so the order holds across warehouses.
 - **Layers carry quantity and origin only, never value.** Valuation is a separate rule.
 - **Assign** stock to a project (of the warehouse's unit or a unit beneath it), a custodian, a
   location note, or several of these. At least one is required.
@@ -89,3 +88,18 @@ Stock is valued at **weighted average purchase cost**, separately for each wareh
 - `GET /api/v1/warehouses/{id}/stock/valuation` gives a warehouse's total value and the number of
   items it holds (`asset.view`).
 - **Negative stock** is not permitted; no policy allows it in this release (AST-007, D-29).
+
+## FIFO exception override (E14-S09)
+
+An assignment may name the receipts it takes from (`origins`, each with a quantity) instead of
+following FIFO.
+
+- **Who.** Organization administrators only (`asset.fifo_override`, checked at the warehouse's
+  unit, on top of `asset.edit`). The permission cannot be granted to any other role
+  (`permission_reserved`).
+- **Rules.** `override_reason` is required, 10 to 500 characters. Each receipt is named once, the
+  quantities add up to the assigned quantity, and each must still be in this warehouse for this
+  item (`origin_unavailable`). Disposals and transfers cannot be overridden.
+- **What is recorded.** The reason is stored on the assignment and can never be changed. The audit
+  action is `stock.assignment.fifo_override`, with the receipts taken, the receipts strict FIFO
+  would have taken, and the reason. `GET .../stock/assignments?override=true` lists overrides.

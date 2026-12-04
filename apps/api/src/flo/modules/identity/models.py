@@ -126,6 +126,7 @@ PERMISSION_CODES: tuple[PermissionCode, ...] = tuple(
         "approval.delegate",
         "asset.create",
         "asset.edit",
+        "asset.fifo_override",
         "asset.view",
         "audit.read",
         "budget.approve",

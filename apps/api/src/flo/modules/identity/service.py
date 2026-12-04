@@ -50,6 +50,10 @@ from flo.modules.identity.schemas import GridPreferences, Profile
 type DatabaseRow = Sequence[object] | Mapping[str, object]
 
 
+# D-30: no other role may ever hold these
+_ADMINISTRATOR_ONLY = frozenset({"asset.fifo_override"})
+
+
 class QueryResult(Protocol):
     """Result surface shared by psycopg and focused test doubles."""
 
@@ -162,6 +166,13 @@ class RoleRepository(ScopedRepo[Role]):
             self.scoped_params({"role_id": role_id, "permission": permission}),
         )
         return result.rowcount == 1
+
+    def role_code_of(self, role_id: UUID) -> str | None:
+        row = self._connection.execute(
+            "SELECT code FROM role WHERE org_id = %(org_id)s AND id = %(role_id)s",
+            self.scoped_params({"role_id": role_id}),
+        ).fetchone()
+        return None if row is None else cast(str, _value(row, 0, "code"))
 
     def register_scope(
         self,
@@ -479,6 +490,14 @@ class IdentityAuthorizationService:
 
         checked_permission = permission_code(permission)
         with tenant_transaction(self._connection, self._scope):
+            if checked_permission in _ADMINISTRATOR_ONLY and self._repository().role_code_of(
+                role_id
+            ) not in (None, role_code("organization-administrator")):
+                raise ProblemError(
+                    ErrorCode.CONFLICT,
+                    detail="Only organization administrators may hold this permission.",
+                    checks={"problem": "permission_reserved"},
+                )
             attached = self._repository().attach_permission(role_id, checked_permission)
             if attached:
                 audit_event(
