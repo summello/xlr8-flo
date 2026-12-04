@@ -106,7 +106,7 @@ case "$A" in codex|codex-a)
   # calls: the packet's budget plus 10-15 (re-review 20, gated 45, ungated 40; 22 Oct: 35 stopped
   # three ungated Codex reviews before they reached the tests)
   CALLS=55
-  [ -n "$ARGS" ] && CALLS=30
+  [ -n "$ARGS" ] && CALLS=45   # 4 Dec 2026: 30 stopped the E14-S04 re-review at 33 calls
   # At most FLO_CODEX_PARALLEL (default 2, operator 15 Oct) Codex reviews at once, and only on
   # independent stories — the planner's call. Unbounded parallel shared the five-hour window and
   # both died at the cap on 13 Oct.
