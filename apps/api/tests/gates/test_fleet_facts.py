@@ -175,6 +175,62 @@ def test_a_delta_carries_only_when_empty_or_all_generated_client() -> None:
     assert not F.carryable(["apps/web/src/api/generatedx.ts"])
 
 
+RECHAIN = """diff --git a/migrations/20261203_0104_x.py b/migrations/20261203_0110_x.py
+similarity index 98%
+rename from migrations/20261203_0104_x.py
+rename to migrations/20261203_0110_x.py
+--- a/migrations/20261203_0104_x.py
++++ b/migrations/20261203_0110_x.py
+@@ -4,3 +4,3 @@
+-revision = "20261203_0104"
+-down_revision = "20261203_0103"
++revision = "20261203_0110"
++down_revision = "20261203_0108"
+diff --git a/apps/api/tests/kernel/test_migrate.py b/apps/api/tests/kernel/test_migrate.py
+--- a/apps/api/tests/kernel/test_migrate.py
++++ b/apps/api/tests/kernel/test_migrate.py
+@@ -200,3 +200,5 @@
+         "20261203_0103",
+-        "20261203_0104",
++        "20261203_0107",
++        "20261203_0108",
++        "20261203_0110",
+diff --git a/apps/api/tests/authz/test_x.py b/apps/api/tests/authz/test_x.py
+--- a/apps/api/tests/authz/test_x.py
++++ b/apps/api/tests/authz/test_x.py
+@@ -35 +35 @@
+-MIGRATION = "20261203_0104"
++MIGRATION = "20261203_0110"
+diff --git a/apps/api/src/flo/modules/other/service.py b/apps/api/src/flo/modules/other/service.py
+--- a/apps/api/src/flo/modules/other/service.py
++++ b/apps/api/src/flo/modules/other/service.py
+@@ -1 +1 @@
+-old = 1
++new = 2
+"""
+STORY = {
+    "migrations/20261203_0110_x.py",
+    "apps/api/tests/kernel/test_migrate.py",
+    "apps/api/tests/authz/test_x.py",
+}
+
+
+def test_a_migration_rechain_carries_and_nothing_else_does() -> None:
+    # D-40: rename, revision lines, ids in tests; the milestone's own file is not judged
+    assert F.rechain_only(RECHAIN, STORY)
+    # plant: a code line in a story file
+    code = RECHAIN.replace('+MIGRATION = "20261203_0110"', "+MIGRATION = other()")
+    assert not F.rechain_only(code, STORY)
+    # plant: the milestone's changed file counted as the story's
+    assert not F.rechain_only(RECHAIN, STORY | {"apps/api/src/flo/modules/other/service.py"})
+    # plant: a pure addition in a story file
+    same = '+MIGRATION = "20261203_0110"'
+    extra = RECHAIN.replace(same, same + "\n+DROP = True")
+    assert not F.rechain_only(extra, STORY)
+    # nothing judged is not a carry by this rule (carryable() covers the empty delta)
+    assert not F.rechain_only(RECHAIN, set())
+
+
 def test_red_jobs_read_the_job_prefix_not_the_step_text() -> None:
     marker = (
         "story/E1 sha run 1 failure\n"

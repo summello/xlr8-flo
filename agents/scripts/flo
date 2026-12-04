@@ -2652,7 +2652,8 @@ def _verdict(sc, sid, reviewer, review, seen, sub):
 
 def _carry(sc, wt, pkt, sid, reviewer, reviewed, sub):
     """E23-S16: move a usable verdict's baseline from `reviewed` to `sub` when the story's own commits
-    between them touch nothing but the generated API client (a milestone merge adds none). Returns
+    between them touch nothing but the generated API client (a milestone merge adds none), or only
+    re-chain a migration (D-40, `flo_facts.rechain_only`). Returns
     `sub` once carried, else None. The verdict file, its run record and review_runs are untouched:
     a carry is evidence, not a review."""
     # --cc (no --no-merges): a clean milestone merge lists nothing, a resolved one lists what it changed
@@ -2663,7 +2664,11 @@ def _carry(sc, wt, pkt, sid, reviewer, reviewed, sub):
     import flo_facts as F
     paths = sorted({p for p in r.stdout.split("\n") if p})
     if not F.carryable(paths):
-        return None
+        # D-40: a migration re-chain (rename, revision lines, ids in tests) carries too
+        story = {p for p in paths if not p.startswith(F.GENERATED)}
+        d = subprocess.run(["git", "diff", "-M", reviewed, sub], cwd=wt, capture_output=True, text=True)
+        if d.returncode or not F.rechain_only(d.stdout, story):
+            return None
     at = datetime.now().astimezone().isoformat(timespec="seconds")
     entry = {"reviewer": reviewer, "carried_from": reviewed, "carried_to": sub, "paths": paths, "at": at}
     (sc / f"{sid}.{reviewer}.carried.json").write_text(json.dumps(entry, indent=2) + "\n")

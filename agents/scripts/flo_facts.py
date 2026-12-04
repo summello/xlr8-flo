@@ -94,6 +94,38 @@ def carryable(paths: list[str]) -> bool:
     return all(p.startswith(GENERATED) for p in paths)
 
 
+REV = re.compile(r"\d{8}_\d{4}")
+MIGRATION_LIST = "apps/api/tests/kernel/test_migrate.py"
+
+
+def rechain_only(diff: str, story_paths: set[str]) -> bool:
+    """D-40 (operator, 4 Dec 2026): a verdict also survives a delta that only re-chains a migration.
+
+    `diff` is `git diff -M` from the reviewed commit to the submitted one; only the files in
+    `story_paths` (what the story's own commits changed since the review) are judged, so the
+    milestone's files that a merge brought in are ignored. Within those files every removed line
+    must come back as an added line once each revision id (`20261203_0107`) is masked: a renamed
+    migration, its `revision`/`down_revision`, and the id or file name in a test or ops note.
+    Bare `"<revision>",` lines in `test_migrate.py`'s list are skipped on both sides (other lanes'
+    migrations arrive there; the chain itself is that test's own assertion).
+    Anything else, including a pure addition or deletion, is a real change."""
+    judged, removed, added, file = False, [], [], None
+    for line in diff.split("\n"):
+        if line.startswith("diff --git "):
+            file = line.rsplit(" b/", 1)[-1]
+            continue
+        if file not in story_paths or line.startswith(("--- ", "+++ ")):
+            continue
+        if not line.startswith(("-", "+")):
+            continue
+        judged = True
+        text = REV.sub("REV", line[1:])
+        if file == MIGRATION_LIST and text.strip() == '"REV",':
+            continue  # list order and membership are test_migrate.py's own assertion
+        (removed if line[0] == "-" else added).append(text)
+    return judged and sorted(removed) == sorted(added)
+
+
 def carries(review: dict, reviewed_sha: str) -> bool:
     """Only an approval is carried over a non-story delta. A carried `changes` verdict would read as
     fresh and start another round for findings the author just fixed (a regenerated client loop)."""
