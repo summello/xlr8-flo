@@ -16,6 +16,7 @@ from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.customfields.service import DocumentKey, propagate
 from flo.modules.org.service import (
     MasterCodeUnusable,
     NumberingService,
@@ -382,15 +383,18 @@ class RequisitionService:
                     "Choose an effective ship-to address of this unit or an ancestor.",
                 )
 
+    def _actor(self) -> AuditActor:
+        if self.actor_id == SYSTEM_ACTOR_ID:
+            return AuditActor(ActorKind.JOB, None)
+        return AuditActor(ActorKind.USER, self.actor_id)
+
     def _audit(
         self, action: str, id: UUID, before: dict[str, object] | None, after: dict[str, object]
     ) -> None:
         audit_event(
             cast(AuditConnection, self.connection),
             self.scope,
-            actor=AuditActor(ActorKind.USER, self.actor_id)
-            if self.actor_id != SYSTEM_ACTOR_ID
-            else AuditActor(ActorKind.JOB, None),
+            actor=self._actor(),
             action=action,
             target_type="requisition",
             target_id=id,
@@ -452,6 +456,18 @@ class RequisitionService:
                 raise self._duplicate_number()
             if sponsors:
                 self._set_sponsors(cast(UUID, values["id"]), sponsors)
+            if body.project_id is not None:  # CUS-004: copied once, here
+                propagate(
+                    self.connection,
+                    self.scope,
+                    self._actor(),
+                    "requisition",
+                    DocumentKey(cast(UUID, values["id"])),
+                    project_id=body.project_id,
+                    unit_id=cast(UUID, values["bu_id"]),
+                    on=today(),
+                    document_currency=cast(str, values["currency"]),
+                )
             result = self._get(cast(UUID, values["id"]))
             result.sponsor_ids = sponsors or []
             self._audit("requisition.create", result.id, None, result.model_dump())

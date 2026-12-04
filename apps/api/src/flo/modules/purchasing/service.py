@@ -30,6 +30,7 @@ from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
 from flo.modules.approvals.schemas import OutcomeContext
 from flo.modules.approvals.service import require_workflow_for, start, withdraw
 from flo.modules.budget.service import CONSUMED_BY_ACTUAL, get_balance
+from flo.modules.customfields.service import DocumentKey, propagate
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.schemas import OrgAddressRead
 from flo.modules.org.service import NumberingService, OrgService, today
@@ -964,6 +965,18 @@ class PurchaseOrderService:
                         "budget": budget,
                         "budget_project": project,
                     },
+                )
+            if requisition.project_id is not None:  # CUS-004: its project, not the sub-project
+                propagate(
+                    self.connection,
+                    self.scope,
+                    AuditActor(ActorKind.USER, actor),
+                    "purchase_order",
+                    DocumentKey(id),
+                    project_id=requisition.project_id,
+                    unit_id=header.unit_id,
+                    on=today(),
+                    document_currency=currency,
                 )
             record_base_conversion(self.connection, self.scope, id, "draft", actor)
             self._audit(

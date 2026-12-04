@@ -6938,6 +6938,8 @@ export interface components {
             /** Key */
             key: string;
             label: components["schemas"]["Label"];
+            /** Propagate From */
+            propagate_from?: string | null;
             /** Read Permission */
             read_permission?: string | null;
             /**
@@ -6985,6 +6987,8 @@ export interface components {
             effective_to?: string | null;
             help_text?: components["schemas"]["HelpText"];
             label?: components["schemas"]["Label"];
+            /** Propagate From */
+            propagate_from?: string | null;
             /** Read Permission */
             read_permission?: string | null;
             /** Reportable */
@@ -7041,6 +7045,8 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+            /** Propagate From */
+            propagate_from: string | null;
             /** Read Permission */
             read_permission: string | null;
             /** Reportable */

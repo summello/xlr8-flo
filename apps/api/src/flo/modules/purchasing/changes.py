@@ -32,6 +32,7 @@ from flo.modules.budget.service import (
     release_commitment,
     reservation_remaining,
 )
+from flo.modules.customfields.service import DocumentKey, copy_values
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import today
 from flo.modules.purchasing.fx import record_base_conversion
@@ -836,6 +837,19 @@ class ChangeService:
                 + ", ".join(f"%({c})s" for c in LINE.split(", "))
                 + ")",
                 {"po": new_id} | {c: k[c] for c in LINE.split(", ")},
+            )
+        # CUS-007: the header map and each kept line's map are carried to the new row verbatim
+        carried = [("purchase_order", 0)] + [
+            ("purchase_order_line", cast(int, k["line_no"])) for k in proposal.lines
+        ]
+        for document_type, line_no in carried:
+            copy_values(
+                self.connection,
+                self.scope,
+                AuditActor(ActorKind.USER, actor),
+                document_type,
+                DocumentKey(old_id, line_no),
+                DocumentKey(new_id, line_no),
             )
         transition(self.connection, self.scope, old_id, "supersede", actor, cast(int, h["version"]))
         record_base_conversion(self.connection, self.scope, new_id, "issue", actor)  # E15-S11

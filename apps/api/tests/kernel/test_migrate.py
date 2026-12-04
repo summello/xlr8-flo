@@ -206,6 +206,7 @@ def test_real_migration_chain_validates_with_the_metadata_gap() -> None:
         "20261203_0112",
         "20261203_0113",
         "20261203_0114",
+        "20261203_0115",
     ]
     assert revisions[5].down_revision == "20260825_0005"
 
@@ -847,6 +848,10 @@ def test_requisition_migration_roundtrip_preserves_existing_data_and_plants_guar
             for table in ("organization", "identity")
         }
         revisions[-1].upgrade(conn)
+        # RequisitionService.create reads custom field definitions (E16-S04).
+        for r in migrate.discover_migrations(MIGRATIONS):
+            if r.revision in ("20261108_0093", "20261202_0098", "20261203_0114", "20261203_0115"):
+                r.upgrade(conn)
         req = RequisitionService(conn, scope, actor, settings(conn)).create(
             RequisitionCreate(title="Seed", project_id=project.id)
         )

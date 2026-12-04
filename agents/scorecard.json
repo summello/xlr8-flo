@@ -10386,6 +10386,63 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E16-S04",
+      "kind": "engine",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "bddc9e34-bfc2-486f-829e-1176a0a31e46",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24250-1dae-7bd2-b11b-05cf654f5b1b",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Requisition and PO fields can take their value from a project field: copied once at creation, refused values skipped and audited by key, restricted sources never flow. PO change orders carry the old revision's header and line values.",
+      "title": "Propagation of project custom fields into downstream transactions",
+      "durations": {
+        "wall_s": 23543,
+        "author_s": 4213,
+        "review_s": {
+          "codex-a": 651
+        },
+        "gate_s": 887
+      }
     }
   ]
 }

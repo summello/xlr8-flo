@@ -16,8 +16,10 @@ from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.models import EDITABLE, DefinitionRepository
+from flo.modules.customfields.propagation import check_propagation, copy_values, propagate
 from flo.modules.customfields.schemas import (
     DOCUMENT_TYPES,
+    PROPAGATION_TARGETS,
     DocumentKey,
     FieldDefinitionCreate,
     FieldDefinitionPatch,
@@ -53,17 +55,20 @@ from flo.modules.vendors.schemas import conflict, expected_version, stale
 
 __all__ = [
     "DOCUMENT_TYPES",
+    "PROPAGATION_TARGETS",
     "CustomFieldService",
     "DocumentKey",
     "FieldFilter",
     "FieldPermits",
     "can_edit",
     "can_read",
+    "copy_values",
     "definitions_for",
     "export_values",
     "find_documents",
     "get_definition",
     "get_values",
+    "propagate",
     "read_values",
     "set_values",
     "validate_value",
@@ -151,6 +156,7 @@ class CustomFieldService:
         row["validation"] = rule
         _default(field_type, rule, cast(JsonValue, row["default_value"]))
         check_searchable(row)
+        check_propagation(self.connection, self.scope, row, before)
 
     def create(self, body: FieldDefinitionCreate) -> FieldDefinitionRead:
         row: dict[str, object] = body.model_dump() | {

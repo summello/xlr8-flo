@@ -31,13 +31,18 @@ def cf_db(org_database: AuthorizationDatabase) -> Iterator[AuthorizationDatabase
     sensitive = load_migration(
         ROOT / "migrations/20261203_0114_custom_field_sensitive.py", "cf_sensitive"
     )
+    propagation = load_migration(
+        ROOT / "migrations/20261203_0115_custom_field_propagation.py", "cf_propagation"
+    )
     master.upgrade(org_database.connection)
     migration.upgrade(org_database.connection)
     values.upgrade(org_database.connection)
     sensitive.upgrade(org_database.connection)
+    propagation.upgrade(org_database.connection)
     try:
         yield org_database
     finally:
+        propagation.downgrade(org_database.connection)
         sensitive.downgrade(org_database.connection)
         values.downgrade(org_database.connection)
         migration.downgrade(org_database.connection)

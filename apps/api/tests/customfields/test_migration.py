@@ -31,6 +31,10 @@ def test_up_down_up_keeps_every_other_table_and_the_append_only_function(cf_db):
     newest = load_migration(
         ROOT / "migrations/20261203_0114_custom_field_sensitive.py", "cf_newest"
     )
+    propagation = load_migration(
+        ROOT / "migrations/20261203_0115_custom_field_propagation.py", "cf_latest"
+    )
+    propagation.downgrade(connection)
     newest.downgrade(connection)
     later.downgrade(connection)  # 0098 depends on the table
     before = counts(connection)
@@ -44,6 +48,7 @@ def test_up_down_up_keeps_every_other_table_and_the_append_only_function(cf_db):
     migration.upgrade(connection)
     later.upgrade(connection)  # the fixture downgrades both again
     newest.upgrade(connection)
+    propagation.upgrade(connection)
     with tenant_transaction(connection, Scope(cf_db.org_a)):
         assert connection.execute("SELECT count(*) FROM custom_field_definition").fetchone() == (0,)
 

@@ -16,6 +16,8 @@ DOCUMENT_TYPES: Final = (
     "purchase_order",
     "purchase_order_line",
 )
+# the downstream documents with exactly one project (CUS-004)
+PROPAGATION_TARGETS: Final = ("requisition", "purchase_order")
 type DocumentType = Literal[
     "project",
     "requisition",
@@ -64,6 +66,7 @@ class FieldDefinitionCreate(BaseModel):
     searchable: bool = False
     reportable: bool = False
     sensitive: bool = False
+    propagate_from: UUID | None = None
 
 
 class FieldDefinitionPatch(BaseModel):
@@ -84,6 +87,7 @@ class FieldDefinitionPatch(BaseModel):
     searchable: bool = None  # type: ignore[assignment]
     reportable: bool = None  # type: ignore[assignment]
     sensitive: bool = None  # type: ignore[assignment]
+    propagate_from: UUID | None = None
 
 
 class FieldDefinitionRead(BaseModel):
@@ -105,6 +109,7 @@ class FieldDefinitionRead(BaseModel):
     searchable: bool
     reportable: bool
     sensitive: bool
+    propagate_from: UUID | None
     created_at: datetime
     created_by: UUID
     retired_at: datetime | None

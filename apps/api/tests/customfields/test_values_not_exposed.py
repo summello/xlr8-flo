@@ -1,6 +1,7 @@
 """Raw value access (get_values, set_values, find_documents) stays inside customfields.
 
-Consumers use read_values / write_values / export_values, which enforce field permissions.
+Consumers use read_values / write_values / export_values, which enforce field permissions, or
+the system paths propagate / copy_values.
 """
 
 import ast
@@ -8,7 +9,6 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[2] / "src" / "flo"
 NAMES = {"set_values", "get_values", "find_documents"}
-# A system write path (E16-S04 propagation, permits=None) adds its file here with the reason.
 ALLOWED: set[str] = set()
 
 
@@ -56,5 +56,6 @@ def test_the_guard_catches_every_import_shape():
         "api/other.py": "x.get_values()",
         "api/d.py": "from flo.modules.customfields.service import "
         "read_values, write_values, export_values\nx = {}.values()",
+        "api/e.py": "from flo.modules.customfields.service import propagate\nx = {}.values()",
     }
     assert offenders(planted) == ["api/a.py", "api/b.py", "api/c.py", "modules/x/service.py"]

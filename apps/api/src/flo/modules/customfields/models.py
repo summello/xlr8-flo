@@ -30,16 +30,17 @@ FIELDS = (
     "searchable",
     "reportable",
     "sensitive",
+    "propagate_from",
     "created_at",
     "created_by",
     "retired_at",
     "retired_by",
     "version",
-    "values_count",  # last: EDITABLE slices by position, and PATCH must never write it
+    "values_count",
 )
 COLUMNS = ", ".join(FIELDS)
 # Columns a PATCH may change, in the order of the UPDATE below.
-EDITABLE = FIELDS[4:18]
+EDITABLE = FIELDS[4 : FIELDS.index("created_at")]
 
 
 class DefinitionRepository(ScopedRepo[object]):

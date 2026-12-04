@@ -7143,6 +7143,18 @@
           "label": {
             "$ref": "#/components/schemas/Label"
           },
+          "propagate_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Propagate From"
+          },
           "read_permission": {
             "anyOf": [
               {
@@ -7247,6 +7259,18 @@
           },
           "label": {
             "$ref": "#/components/schemas/Label"
+          },
+          "propagate_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Propagate From"
           },
           "read_permission": {
             "anyOf": [
@@ -7370,6 +7394,18 @@
             "title": "Label",
             "type": "string"
           },
+          "propagate_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Propagate From"
+          },
           "read_permission": {
             "anyOf": [
               {
@@ -7468,6 +7504,7 @@
           "searchable",
           "reportable",
           "sensitive",
+          "propagate_from",
           "created_at",
           "created_by",
           "retired_at",

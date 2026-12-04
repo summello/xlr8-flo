@@ -47,3 +47,13 @@ answers 409.
 - A sensitive or read-restricted field cannot be searchable; turn searchable off in the same change.
 - Defaults apply on create whoever creates; a required field the creator cannot edit needs a default.
 - No custom field value is ever logged or audited; the audit row lists changed keys only.
+
+## Propagation from projects
+
+- Set `propagate_from` on a requisition or purchase order field to a `project` field of the same type.
+- The project's value is copied once, when the document is created. Later changes do not flow, and a
+  rule change affects only documents created afterwards. A PO uses its requisition's project.
+- A value the target refuses (unknown option, too long, other currency) is skipped, never converted.
+  The `custom_field.propagated` audit row lists applied and skipped keys, never values.
+- Sensitive or read-restricted project fields never propagate.
+- A PO change order carries the old revision's header and line values to the new revision.

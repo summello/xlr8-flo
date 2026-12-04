@@ -6,7 +6,7 @@ definition rows by id. Values never reach the audit log, a log line or a problem
 field permissions on top of the document's own, already checked by the caller.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import date
 from functools import cache
 from typing import cast
@@ -124,6 +124,41 @@ def _checked(
     return value
 
 
+def _apply(
+    repo: ValueRepository,
+    definitions: DefinitionRepository,
+    document_type: str,
+    key: DocumentKey,
+    touched: Sequence[FieldDefinitionRead],
+    previous: Mapping[str, JsonValue],
+    merged: Mapping[str, JsonValue],
+) -> None:
+    """Move the counters and search rows of the `touched` (locked, id order) definitions."""
+    # ponytail: values_count is one row per field, so writes of one field serialise on its
+    # definition row until commit; move to per-org counter rows summed on read if a field
+    # sees ~50 writes/s.
+    for definition in touched:
+        delta = (definition.key in merged) - (definition.key in previous)
+        if delta:
+            definitions.add_values_count(definition.id, delta)
+    for definition in touched:
+        if not is_projected(definition.field_type, definition.searchable):
+            continue
+        repo.delete_projection(definition.id, *key)
+        if definition.key in merged:
+            repo.insert_projections(
+                [
+                    {
+                        "field_id": definition.id,
+                        "document_type": document_type,
+                        "document_id": key.document_id,
+                        "line_no": key.line_no,
+                        **projected(definition.field_type, merged[definition.key])._asdict(),
+                    }
+                ]
+            )
+
+
 def set_values(
     connection: psycopg.Connection[tuple[object, ...]],
     scope: Scope,
@@ -205,29 +240,7 @@ def set_values(
         )
         repo.update(document_type, *key, merged)
         touched = [d for name, d in locked.items() if name in changed]  # in id order
-        # ponytail: values_count is one row per field, so writes of one field serialise on its
-        # definition row until commit; move to per-org counter rows summed on read if a field
-        # sees ~50 writes/s.
-        for definition in touched:
-            delta = (definition.key in merged) - (definition.key in previous)
-            if delta:
-                definitions.add_values_count(definition.id, delta)
-        for definition in touched:
-            if not is_projected(definition.field_type, definition.searchable):
-                continue
-            repo.delete_projection(definition.id, *key)
-            if definition.key in merged:
-                repo.insert_projections(
-                    [
-                        {
-                            "field_id": definition.id,
-                            "document_type": document_type,
-                            "document_id": key.document_id,
-                            "line_no": key.line_no,
-                            **projected(definition.field_type, merged[definition.key])._asdict(),
-                        }
-                    ]
-                )
+        _apply(repo, definitions, document_type, key, touched, previous, merged)
         audit_event(
             cast(AuditConnection, connection),
             scope,
