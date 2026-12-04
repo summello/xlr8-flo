@@ -185,4 +185,5 @@ out to the vendor. At this point, we freeze the conversion."
 
 | Story | Question | Planner recommendation |
 |---|---|---|
+| E14-S10 follow-up | **Q9:** reversing a posted manual actual — who may, does it need approval, and does a consumed commitment come back? | Same permission `budget.actual.post`, reason required, no approval (a reversal never consumes budget); reverse the actual and its commitment release together so the ledger returns exactly to its prior state; a new follow-up story |
 | Known gap | Manual rates for non-ECB currencies (D-27) | Parked until a customer needs it |
