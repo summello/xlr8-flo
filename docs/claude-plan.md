@@ -65,6 +65,7 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-39 | E14-S07 split | Stock count stays E14-S07; manual actual posting becomes **E14-S10**. Operator decision, 4 Dec 2026. |
 | D-40 | Verdict carry on re-chain | A review verdict carries across a commit whose only change re-chains a migration (parent line, file rename, `test_migrate.py` list). Operator decision, 4 Dec 2026. |
 | D-41 | PO change after assets exist | An asset's cost is **fixed at creation**; a later change order altering the line's price, tax or freight does not revise it. Units created afterwards split what is left of the new line amount; the difference shows as the line's variance. Operator decision, 4 Dec 2026. |
+| D-42 | Manual actual reversal | A posted manual actual is reversed by a holder of `budget.actual.post`, reason required, **no approval** (a reversal never consumes budget); a consumed commitment is restored in the same transaction so the ledger returns exactly to its prior state. Story E14-S11. Operator decision, 4 Dec 2026. |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -687,7 +688,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 14/40 done
+#### M4 — Full Phase-1 scope · 14/41 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -701,7 +702,8 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E14-S06** Asset creation from PO with lineage to the originating purchase | E14 | engine | M | AST-009, AUD-007 | ~~E14-S05~~, ~~E13-S05~~ |
 | ⬜ | **E14-S07** Stock-count adjustment with reason and configurable approval (D-37, D-38) | E14 | ledger | M | AST-010, AST-003 | ~~E14-S04~~ |
 | ⬜ | **E14-S10** Manual actual posting with evidence, configurable approval and budget check (D-36) | E14 | ledger | M | BUD-007, FIN-006 | ~~E07-S05~~ |
-| 🔨 | **E14-S08** A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026) | E14 | security | M | AUTH-001 | — |
+| ⬜ | **E14-S11** Reverse a posted manual actual, restoring a consumed commitment (D-42) | E14 | ledger | S | FIN-004, BUD-007 | E14-S10 |
+| 👀 | **E14-S08** A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026) | E14 | security | M | AUTH-001 | — |
 | 🔨 | **E14-S09** FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30) | E14 | security | S | AST-004 | ~~E14-S03~~ |
 | ✅ | **E15-S01** Governed KPI registry: definition, source, calculation, time basis, currency, refresh | E15 | engine | M | RPT-001, RPT-006 | ~~E07-S06~~ |
 | ✅ | **E15-S02** Read models and materialized summaries with as-of time and refresh status | E15 | engine | L | ARCH-004, RPT-014, PERF-003 | ~~E15-S01~~ |

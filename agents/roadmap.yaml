@@ -2881,6 +2881,18 @@ epics:
         dep:
           - E07-S05
         st: todo
+      - id: E14-S11
+        t: Reverse a posted manual actual, restoring a consumed commitment (D-42)
+        k: ledger
+        s: S
+        tags:
+          - money
+        reqs:
+          - FIN-004
+          - BUD-007
+        dep:
+          - E14-S10
+        st: todo
       - id: E14-S08
         t: A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026)
         k: security
@@ -2891,7 +2903,7 @@ epics:
         reqs:
           - AUTH-001
         dep: []
-        st: in_progress
+        st: review
       - id: E14-S09
         t: FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30)
         k: security

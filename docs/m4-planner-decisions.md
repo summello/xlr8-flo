@@ -122,6 +122,8 @@ out to the vendor. At this point, we freeze the conversion."
 - **T48 approved**: a verdict carries across a commit that only re-chains a migration → D-40.
 - **E14-S06, PO change after assets exist** (raised by pre-flight, answered in session): assets keep their historical
   cost; the line shows the variance → D-41.
+- **Manual actual reversal** (Q9, answered in session): same permission, reason required, no approval; a consumed
+  commitment is restored with it → D-42, story E14-S11.
 
 ## 2. Technical decisions taken by the planner (2 Dec 2026)
 
@@ -185,5 +187,4 @@ out to the vendor. At this point, we freeze the conversion."
 
 | Story | Question | Planner recommendation |
 |---|---|---|
-| E14-S10 follow-up | **Q9:** reversing a posted manual actual — who may, does it need approval, and does a consumed commitment come back? | Same permission `budget.actual.post`, reason required, no approval (a reversal never consumes budget); reverse the actual and its commitment release together so the ledger returns exactly to its prior state; a new follow-up story |
 | Known gap | Manual rates for non-ECB currencies (D-27) | Parked until a customer needs it |
