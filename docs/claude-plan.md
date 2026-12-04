@@ -694,7 +694,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | 🔨 | **E14-S09** FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30) | E14 | security | S | AST-004 | ~~E14-S03~~ |
 | ✅ | **E15-S01** Governed KPI registry: definition, source, calculation, time basis, currency, refresh | E15 | engine | M | RPT-001, RPT-006 | ~~E07-S06~~ |
 | ✅ | **E15-S02** Read models and materialized summaries with as-of time and refresh status | E15 | engine | L | ARCH-004, RPT-014, PERF-003 | ~~E15-S01~~ |
-| ⬜ | **E15-S03** Row- and field-level authorization enforced at query time | E15 | security | M | RPT-012, SEC-008 | ~~E15-S02~~, ~~E02-S05~~ |
+| 🔨 | **E15-S03** Row- and field-level authorization enforced at query time | E15 | security | M | RPT-012, SEC-008 | ~~E15-S02~~, ~~E02-S05~~ |
 | ⬜ | **E15-S04** Drill-down: organization to BU/OU to project to document to transaction | E15 | api | M | RPT-002, PROJ-010 | E15-S03 |
 | ⬜ | **E15-S05** Time analysis across year, fiscal period, quarter, month, week and range | E15 | api | M | RPT-004, BUD-009 | E15-S04, ~~E05-S04~~ |
 | ⬜ | **E15-S06** Executive dashboard, operational dashboards, configurable home dashboard | E15 | ui | L | PROJ-010, RPT-005, XFN-004, RPT-013 | E15-S05, ~~E04-S03~~ |
