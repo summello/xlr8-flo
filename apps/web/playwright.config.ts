@@ -32,13 +32,13 @@ export default defineConfig({
     { name: "main", grepInvert: /frame budget/ },
     { name: "perf", grep: /frame budget/, dependencies: ["main"] },
   ],
+  // Local runs serve the built bundle too (6 Dec 2026): six dark-theme axe specs failed only on the
+  // Vite dev server, on a clean milestone tip, and passed on build + preview and in CI. The gate
+  // tests what ships. Never reuse a server: a leftover preview serves a stale build.
   webServer: {
-    command: process.env.CI
-      ? `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`
-      : `npm run dev -- --host 127.0.0.1 --port ${port}`,
-    // Build + preview took 268 s on the loaded local host; keep the local dev default.
-    timeout: process.env.CI ? 300_000 : 60_000,
-    reuseExistingServer: !process.env.CI,
+    command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
+    timeout: 300_000,
+    reuseExistingServer: false,
     url,
   },
 });
