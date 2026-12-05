@@ -5373,11 +5373,12 @@
                     "rfq",
                     "award",
                     "po",
-                    "po_change"
+                    "po_change",
+                    "manual_actual"
                   ],
                   "type": "string"
                 },
-                "maxItems": 9,
+                "maxItems": 10,
                 "minItems": 1,
                 "type": "array"
               },
@@ -11057,6 +11058,121 @@
           "rows"
         ],
         "title": "LookupRows",
+        "type": "object"
+      },
+      "ManualActualRead": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "commitment_entry_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commitment Entry Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "effective_date": {
+            "format": "date",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "evidence_attachment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Attachment Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ledger_entry_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Entry Id"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "requested_by": {
+            "format": "uuid",
+            "title": "Requested By",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending_approval",
+              "posted",
+              "rejected",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "amount",
+          "currency",
+          "effective_date",
+          "reason",
+          "commitment_entry_id",
+          "evidence_attachment_id",
+          "status",
+          "ledger_entry_id",
+          "requested_by",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "ManualActualRead",
         "type": "object"
       },
       "MappingPut": {
@@ -23647,7 +23763,8 @@
               "rfq",
               "award",
               "po",
-              "po_change"
+              "po_change",
+              "manual_actual"
             ],
             "title": "Document Type",
             "type": "string"
@@ -23777,7 +23894,8 @@
               "rfq",
               "award",
               "po",
-              "po_change"
+              "po_change",
+              "manual_actual"
             ],
             "title": "Document Type",
             "type": "string"
@@ -25969,7 +26087,8 @@
                     "rfq",
                     "award",
                     "po",
-                    "po_change"
+                    "po_change",
+                    "manual_actual"
                   ],
                   "type": "string"
                 },
@@ -25997,7 +26116,8 @@
                       "rfq",
                       "award",
                       "po",
-                      "po_change"
+                      "po_change",
+                      "manual_actual"
                     ],
                     "type": "string"
                   },
@@ -26152,7 +26272,8 @@
                 "rfq",
                 "award",
                 "po",
-                "po_change"
+                "po_change",
+                "manual_actual"
               ],
               "title": "Document Type",
               "type": "string"
@@ -26578,7 +26699,8 @@
                     "rfq",
                     "award",
                     "po",
-                    "po_change"
+                    "po_change",
+                    "manual_actual"
                   ],
                   "type": "string"
                 },
@@ -28859,6 +28981,75 @@
           }
         },
         "summary": "Read Change Request",
+        "tags": [
+          "budget"
+        ]
+      }
+    },
+    "/api/v1/budget/manual-actuals/{id}": {
+      "get": {
+        "operationId": "read_manual_actual_api_v1_budget_manual_actuals__id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualActualRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Read Manual Actual",
         "tags": [
           "budget"
         ]
@@ -36562,6 +36753,109 @@
           }
         },
         "summary": "Reconcile Balance",
+        "tags": [
+          "budget"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/budget/actuals": {
+      "post": {
+        "operationId": "post_manual_actual_api_v1_projects__project_id__budget_actuals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "payload": {
+                    "description": "ManualActualCreate as JSON.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "payload"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualActualRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Post Manual Actual",
         "tags": [
           "budget"
         ]
@@ -51077,7 +51371,8 @@
                     "rfq",
                     "award",
                     "po",
-                    "po_change"
+                    "po_change",
+                    "manual_actual"
                   ],
                   "type": "string"
                 },
@@ -51255,7 +51550,8 @@
                 "rfq",
                 "award",
                 "po",
-                "po_change"
+                "po_change",
+                "manual_actual"
               ],
               "title": "Document Type",
               "type": "string"

@@ -43,6 +43,9 @@ CODES_ROUTES = (
     "requisitions/test_expired_codes.py::"
     "test_codes_routes_conceal_foreign_tenants_and_need_the_permission"
 )
+ACTUAL_ROUTES = (
+    "budget/test_manual_actuals.py::test_manual_actual_routes_conceal_foreign_tenants"
+)
 SOURCING_ROUTES = "sourcing/test_rfq.py::test_rfq_routes_conceal_foreign_tenants"
 CONTENT_ROUTES = "sourcing/test_rfq_content.py::test_rfq_content_routes_conceal_foreign_tenants"
 SCREENS_ROUTES = "sourcing/test_rfq_screens.py::test_screens_routes_conceal_foreign_tenants"
@@ -758,6 +761,8 @@ COVERED = {
     ("DELETE", "/api/v1/projects/{id}"): (
         "requisitions/test_soft_delete.py::test_foreign_tenant_delete_routes_are_404"
     ),
+    ("POST", "/api/v1/projects/{project_id}/budget/actuals"): ACTUAL_ROUTES,
+    ("GET", "/api/v1/budget/manual-actuals/{id}"): ACTUAL_ROUTES,
     ("DELETE", "/api/v1/budget/change-requests/{id}"): (
         "budget/test_change_requests.py::test_change_request_foreign_tenant"
     ),

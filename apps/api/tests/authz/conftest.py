@@ -61,6 +61,7 @@ def drop_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None:
     connection.execute("DROP TABLE IF EXISTS user_role")
     connection.execute("DROP TABLE IF EXISTS authorization_scope")
     connection.execute("DROP TABLE IF EXISTS migration_0108_grant")
+    connection.execute("DROP TABLE IF EXISTS migration_0116_grant")
     connection.execute("DROP TABLE IF EXISTS role_permission")
     connection.execute("DROP TABLE IF EXISTS role")
     connection.execute("DROP TABLE IF EXISTS permission")
@@ -119,6 +120,9 @@ def authorization_database() -> Iterator[AuthorizationDatabase]:
     ).upgrade(connection)
     load_migration(
         ROOT / "migrations/20261203_0111_asset_permissions.py", "authz_asset_permissions"
+    ).upgrade(connection)
+    load_migration(
+        ROOT / "migrations/20261203_0117_manual_actual_permissions.py", "authz_actual_permission"
     ).upgrade(connection)
     mfa_migration.upgrade(connection)
     access_migration.upgrade(connection)

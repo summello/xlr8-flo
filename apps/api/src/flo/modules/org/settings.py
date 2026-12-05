@@ -7,6 +7,7 @@ from pydantic import JsonValue
 SETTING_DEFAULTS: dict[str, JsonValue] = {
     "allow_negative_budget": False,
     "budget.evidence_required": False,
+    "budget.actual_approval_required": False,
     "funding_mode": "roll_down",
     "approval.max_depth": 10,
     "approval.separation_of_duty": True,
@@ -23,7 +24,12 @@ SETTING_DEFAULTS: dict[str, JsonValue] = {
 
 # A value validator never sees the scope, so the service refuses these keys with a unit.
 ORG_ONLY_SETTINGS = frozenset(
-    {"sourcing.default_criteria", "po.letterhead_address", "po.standard_terms"}
+    {
+        "budget.actual_approval_required",
+        "sourcing.default_criteria",
+        "po.letterhead_address",
+        "po.standard_terms",
+    }
 )
 
 
@@ -71,6 +77,7 @@ SETTING_VALIDATORS: dict[str, Callable[[JsonValue], bool]] = {
     ),
     "allow_negative_budget": _is_bool,
     "budget.evidence_required": _is_bool,
+    "budget.actual_approval_required": _is_bool,
     "vendor.allow_local_disable": _is_bool,
     "sourcing.default_criteria": valid_default_criteria,
     "sourcing.require_non_lowest_justification": _is_bool,

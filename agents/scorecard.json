@@ -10573,6 +10573,72 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E14-S10",
+      "kind": "ledger",
+      "size": "M",
+      "tags": [
+        "money",
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "3b59540e-1aad-4541-bec7-a96c995d5e67",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S10",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a243dd-8a49-75f1-8043-bfd9ca6d540a",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Authorized users can post a manual actual with one sealed evidence file, directly or through approval; it is checked against available budget under the balance lock, or converts a named commitment.",
+      "title": "Manual actual posting with evidence, configurable approval and budget check (D-36)",
+      "durations": {
+        "wall_s": 26697,
+        "author_s": 18731,
+        "review_s": {
+          "codex-a": 166,
+          "opus": 635
+        },
+        "gate_s": 1320
+      }
     }
   ]
 }

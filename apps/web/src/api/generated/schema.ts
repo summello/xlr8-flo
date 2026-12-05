@@ -905,6 +905,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budget/manual-actuals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Manual Actual */
+        get: operations["read_manual_actual_api_v1_budget_manual_actuals__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/budget/reconciliation/drift": {
         parameters: {
             query?: never;
@@ -2137,6 +2154,23 @@ export interface paths {
         get: operations["reconcile_balance_api_v1_projects__project_id__balance_reconcile_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/budget/actuals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Manual Actual */
+        post: operations["post_manual_actual_api_v1_projects__project_id__budget_actuals_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6438,7 +6472,7 @@ export interface components {
              */
             delegate_id: string;
             /** Document Types */
-            document_types?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change")[] | null;
+            document_types?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual")[] | null;
             /**
              * Ends At
              * Format: date-time
@@ -8437,6 +8471,53 @@ export interface components {
         LookupRows: {
             /** Rows */
             rows: components["schemas"]["LookupOption"][];
+        };
+        /** ManualActualRead */
+        ManualActualRead: {
+            /** Amount */
+            amount: string;
+            /** Commitment Entry Id */
+            commitment_entry_id: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Evidence Attachment Id */
+            evidence_attachment_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ledger Entry Id */
+            ledger_entry_id: number | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Requested By
+             * Format: uuid
+             */
+            requested_by: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_approval" | "posted" | "rejected" | "withdrawn";
         };
         /** MappingPut */
         MappingPut: {
@@ -12736,7 +12817,7 @@ export interface components {
              * Document Type
              * @enum {string}
              */
-            document_type: "project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change";
+            document_type: "project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual";
             /** Name */
             name: string;
             /** Scope Id */
@@ -12786,7 +12867,7 @@ export interface components {
              * Document Type
              * @enum {string}
              */
-            document_type: "project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change";
+            document_type: "project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual";
             /** Draft Version */
             draft_version?: number | null;
             /** Edited At */
@@ -13902,8 +13983,8 @@ export interface operations {
     eligible_delegates_route_api_v1_approvals_delegations_eligible_delegates_get: {
         parameters: {
             query?: {
-                document_type?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change") | null;
-                document_types?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change")[] | null;
+                document_type?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual") | null;
+                document_types?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual")[] | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -13987,7 +14068,7 @@ export interface operations {
     eligible_picker_api_v1_approvals_eligible_approvers_get: {
         parameters: {
             query: {
-                document_type: "project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change";
+                document_type: "project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual";
                 scope_type: "org" | "bu";
                 scope_id: string;
                 q?: string | null;
@@ -14205,7 +14286,7 @@ export interface operations {
         parameters: {
             query?: {
                 view?: "pending" | "overdue" | "completed" | "delegated";
-                type?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change") | null;
+                type?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual") | null;
                 q?: string;
                 sort?: ("due" | "amount" | "decided") | null;
                 direction?: ("asc" | "desc") | null;
@@ -15469,6 +15550,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_manual_actual_api_v1_budget_manual_actuals__id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualActualRead"];
+                };
             };
             /** @description Client error expressed as RFC 9457 problem details. */
             "4XX": {
@@ -19459,6 +19582,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReconciliationRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    post_manual_actual_api_v1_projects__project_id__budget_actuals_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    /** @description ManualActualCreate as JSON. */
+                    payload: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualActualRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */
@@ -26850,7 +27025,7 @@ export interface operations {
     list_workflows_api_v1_workflows_get: {
         parameters: {
             query?: {
-                document_type?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change") | null;
+                document_type?: ("project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual") | null;
                 cursor?: string | null;
                 search?: string;
             };
@@ -26938,7 +27113,7 @@ export interface operations {
     workflow_catalog_api_v1_workflows_catalog_get: {
         parameters: {
             query: {
-                document_type: "project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change";
+                document_type: "project" | "requisition" | "project_request" | "budget_change" | "vendor" | "rfq" | "award" | "po" | "po_change" | "manual_actual";
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;

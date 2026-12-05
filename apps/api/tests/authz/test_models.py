@@ -33,6 +33,7 @@ EXPECTED_ROLES = {
 }
 
 EXPECTED_PERMISSIONS = {
+    "budget.actual.post",
     "approval.admin",
     "approval.delegate",
     "workflow.read",

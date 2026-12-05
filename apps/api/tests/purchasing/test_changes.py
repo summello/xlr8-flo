@@ -621,9 +621,9 @@ def test_change_routes_authorize_per_role_and_need_if_match(lifecycle_db):
     asyncio.run(scenario())
 
 
-def test_a_delegation_can_cover_all_nine_document_types():
+def test_a_delegation_can_cover_every_document_type():
     types = list(typing.get_args(DocumentType))
-    assert len(types) == 9 and "po_change" in types
+    assert len(types) == 10 and {"po_change", "manual_actual"} <= set(types)
     now = datetime.now(UTC)
     body = DelegationCreate(
         delegate_id=uuid4(), starts_at=now, ends_at=now + timedelta(days=1),

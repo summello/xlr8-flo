@@ -34,6 +34,7 @@ const TYPE_OPTIONS: readonly [string, string][] = [
   ["award", "Award"],
   ["po", "Purchase order"],
   ["po_change", "Purchase order change"],
+  ["manual_actual", "Manual actual"],
 ];
 const TYPE_LABELS = Object.fromEntries(TYPE_OPTIONS);
 

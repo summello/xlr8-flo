@@ -167,6 +167,7 @@ PERMISSION_CODES: tuple[PermissionCode, ...] = tuple(
         "view.archive",
         "workflow.read",
         "workflow.manage",
+        "budget.actual.post",
         "budget.adjust",
         "budget.allocate",
         "fiscal.close",
@@ -351,6 +352,7 @@ BASELINE_ROLE_PERMISSIONS: dict[RoleCode, frozenset[PermissionCode]] = {
         permission_code(value)
         for value in (
             "vendor.request",
+            "budget.actual.post",
             "budget.approve",
             "budget.create",
             "budget.edit",

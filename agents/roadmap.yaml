@@ -2880,7 +2880,7 @@ epics:
           - FIN-006
         dep:
           - E07-S05
-        st: review
+        st: done
       - id: E14-S11
         t: Reverse a posted manual actual, restoring a consumed commitment (D-42)
         k: ledger

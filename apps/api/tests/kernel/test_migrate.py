@@ -208,6 +208,8 @@ def test_real_migration_chain_validates_with_the_metadata_gap() -> None:
         "20261203_0114",
         "20261203_0115",
         "20261203_0116",
+        "20261203_0117",
+        "20261203_0118",
     ]
     assert revisions[5].down_revision == "20260825_0005"
 
@@ -3823,6 +3825,9 @@ def test_user_preferences_roundtrip_keeps_identity_and_drops_preferences(empty_d
                 "AND column_name IN ('locale','time_zone','theme')"
             ).fetchone() == (0,)
             assert conn.execute("SELECT to_regclass('user_grid_preference')").fetchone() == (None,)
-            assert conn.execute(
-                "SELECT email, display_name, row_version FROM identity WHERE id=%s", (actor,)
-            ).fetchone() == before
+            assert (
+                conn.execute(
+                    "SELECT email, display_name, row_version FROM identity WHERE id=%s", (actor,)
+                ).fetchone()
+                == before
+            )

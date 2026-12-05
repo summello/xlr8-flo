@@ -16,6 +16,11 @@ from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget import funding_policy
+from flo.modules.budget.actuals import ManualActualAdapter as ManualActualAdapter
+from flo.modules.budget.actuals import create_manual_actual as create_manual_actual
+from flo.modules.budget.actuals import get_manual_actual as get_manual_actual
+from flo.modules.budget.actuals import manual_actual_target as manual_actual_target
+from flo.modules.budget.actuals import sealed as sealed
 from flo.modules.budget.aggregate import aggregate_balance as aggregate_balance
 from flo.modules.budget.aggregate import live as live
 from flo.modules.budget.change_requests import delete_request as delete_request
@@ -65,6 +70,11 @@ from flo.modules.org.service import OrgService
 from flo.modules.projects.service import ProjectService
 
 __all__ = [
+    "ManualActualAdapter",
+    "create_manual_actual",
+    "get_manual_actual",
+    "manual_actual_target",
+    "sealed",
     "delete_request",
     "get_request",
     "request_by_key",

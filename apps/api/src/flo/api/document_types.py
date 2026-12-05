@@ -12,6 +12,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import register_document_type
 from flo.modules.budget.approval import BudgetChangeAdapter
+from flo.modules.budget.service import ManualActualAdapter, manual_actual_target, sealed
 from flo.modules.collaboration.service import DocumentAccess, register_document_access
 from flo.modules.identity.service import (
     AuthorizationConnection,
@@ -85,6 +86,7 @@ def po_write(
 def register_document_types() -> None:
     register_document_type(ProjectAdapter())
     register_document_type(BudgetChangeAdapter())
+    register_document_type(ManualActualAdapter())
     register_document_type(RequisitionAdapter())
     register_document_type(ProjectRequestAdapter())
     register_document_type(AwardAdapter())
@@ -105,6 +107,15 @@ def register_document_types() -> None:
             po_access,
             write_authorize=po_write,
             share_authorize=po_write,
+        )
+    )
+    register_document_access(
+        DocumentAccess(
+            "manual_actual",
+            "ledger.read",
+            "budget.actual.post",
+            manual_actual_target,
+            write_guard=sealed,
         )
     )
     register_vendor_access()
