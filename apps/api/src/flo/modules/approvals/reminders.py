@@ -27,7 +27,7 @@ from flo.modules.identity.service import (
     IdentityAuthorizationConnection,
     emails_by_id,
 )
-from flo.modules.notifications.service import channels_for
+from flo.modules.notifications.service import channels_for, email_link, subject_for
 
 Connection = psycopg.Connection[tuple[object, ...]]
 DIGEST_WINDOW = timedelta(hours=24)
@@ -124,7 +124,10 @@ def run_org(conn: Connection, scope: Scope, *, now: datetime | None = None) -> R
             outbox.add_email(
                 to=recipient,
                 template="approval-digest-v1",
+                subject=subject_for("approval.reminder"),
                 context={
+                    # the inbox lists exactly the caller's live tasks, each with its own link
+                    "link": email_link("/approvals"),
                     "items": [
                         {
                             "document_type": t,
@@ -133,7 +136,7 @@ def run_org(conn: Connection, scope: Scope, *, now: datetime | None = None) -> R
                             "overdue": d < now,
                         }
                         for t, n, d in sorted(items, key=lambda x: (x[2], x[1]))
-                    ]
+                    ],
                 },
                 idempotency_key=key,
                 priority="digest",

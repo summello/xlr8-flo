@@ -185,8 +185,11 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
         idempotency_key: str,
         attachments: Sequence[EmailAttachment] = (),
         priority: Literal["transactional", "digest"] = "transactional",
+        subject: str | None = None,
     ) -> OutboxRecord:
         payload: JsonObject = {"to": to, "template": template, "context": dict(context)}
+        if subject is not None:
+            payload["subject"] = subject
         if attachments:
             payload["attachments"] = [
                 {
@@ -362,12 +365,16 @@ class IdentityOutboxStore:
         idempotency_key: str,
         created_at: datetime,
         expires_at: datetime,
+        subject: str | None = None,
     ) -> OutboxRecord:
         correlation_id = current_correlation_id()
         if not correlation_id:
             raise CorrelationMissing("outbox writes require a correlation id")
         if not idempotency_key:
             raise ValueError("outbox idempotency key must be non-empty")
+        payload: JsonObject = {"to": to, "template": template, "context": dict(context)}
+        if subject is not None:
+            payload["subject"] = subject
         self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
         self._connection.execute(
             "SELECT set_config('app.identity_id', %(identity_id)s::text, true)",
@@ -389,7 +396,7 @@ class IdentityOutboxStore:
                 {
                     "id": uuid4(),
                     "identity_id": self._identity_id,
-                    "payload": Jsonb({"to": to, "template": template, "context": dict(context)}),
+                    "payload": Jsonb(payload),
                     "idempotency_key": idempotency_key,
                     "correlation_id": correlation_id,
                     "created_at": created_at,

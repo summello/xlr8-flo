@@ -66,6 +66,7 @@ def notify_requester_issued(conn: Conn, scope: Scope, po_id: UUID) -> None:
         event="purchase_order.issued",
         recipients=[cast(UUID, row[1])],
         link=f"/purchase-orders/{po_id}",
+        link_allowed=lambda user: transmission.may_view(conn, scope, po_id, user),
         reference=cast(str, row[0]),
         context={},
         idempotency_key=f"po:{po_id}:issued",

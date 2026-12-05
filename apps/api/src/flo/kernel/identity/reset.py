@@ -126,6 +126,7 @@ class PasswordResetService:
             outbox.add_email(
                 to=destination,
                 template=PASSWORD_RESET_TEMPLATE,
+                subject="XLR8 FLO: Password Reset",  # kernel cannot import the catalogue
                 context={
                     "reset_url": f"{PASSWORD_RESET_ORIGIN}/reset?{query}",
                     "expires_minutes": int(self._ttl.total_seconds() / 60),

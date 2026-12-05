@@ -69,7 +69,7 @@ def publish(setup, graph):
             title="Request",
             amount=None,
             requester_id=db[3],
-            href="/requisitions/1",
+            href=f"/requisitions/{i}",
             note=None,
         )
         for i in ids

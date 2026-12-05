@@ -147,7 +147,7 @@ def test_5000_rows_validate_commit_slices_progress_and_single_notification(probe
                     "SELECT event,reference,link,recipient_id FROM notification "
                     "WHERE idempotency_key=%s",
                     (f"import:{id}:finished",),
-                ).fetchall() == [("import.finished", None, f"/imports/{id}", actor)]
+                ).fetchall() == [("import.finished", None, "/", actor)]
                 # Plant target: dropping the transition guard tries to enqueue a duplicate.
                 ImportService(conn, Scope(org)).notify(UUID(id), "committed", "committed")
                 assert conn.execute(
@@ -161,7 +161,7 @@ def test_5000_rows_validate_commit_slices_progress_and_single_notification(probe
                 ).fetchall()
                 assert len(rows) == 1
                 assert rows[0][0]["to"] == identity_email(conn, actor)
-                assert rows[0][0]["context"]["items"][0]["link"] == f"/imports/{id}"
+                assert rows[0][0]["context"]["items"][0]["link"] == "https://xlr8flo.summello.com/"
                 assert "private-row-value" not in json.dumps(rows)
             assert len(handler.applied) == len(set(handler.applied)) == 5000
 
@@ -312,7 +312,7 @@ def test_permanent_failure_and_retry_exhaustion_notify_once_without_row_data(pro
         assert conn.execute(
             "SELECT event,reference,link,recipient_id FROM notification WHERE idempotency_key=%s",
             (f"import:{id}:failed",),
-        ).fetchall() == [("import.failed", None, f"/imports/{id}", actor)]
+        ).fetchall() == [("import.failed", None, "/", actor)]
         ImportService(conn, Scope(org)).notify(UUID(id), "failed", "failed")
         conn.execute("UPDATE job SET state='queued',run_after=now() WHERE kind='import.commit'")
     assert tick(probe).done == 1

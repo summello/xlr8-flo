@@ -50,6 +50,7 @@ class SmtpEmailSender(EmailSender):
         context: Mapping[str, object],
         idempotency_key: str,
         attachments: Sequence[EmailAttachment] = (),
+        subject: str | None = None,
     ) -> str:
         if not to or "\r" in to or "\n" in to:
             raise PermanentEmailError("email recipient is invalid")
@@ -57,6 +58,8 @@ class SmtpEmailSender(EmailSender):
             raise PermanentEmailError("email template is invalid")
         if not idempotency_key or "\r" in idempotency_key or "\n" in idempotency_key:
             raise PermanentEmailError("email idempotency key is invalid")
+        if subject is not None and ("\r" in subject or "\n" in subject):
+            raise PermanentEmailError("email subject is invalid")
         try:
             rendered_context = json.dumps(dict(context), sort_keys=True, indent=2)
         except (TypeError, ValueError):
@@ -67,7 +70,7 @@ class SmtpEmailSender(EmailSender):
         message = EmailMessage()
         message["From"] = self._from_address
         message["To"] = to
-        message["Subject"] = template
+        message["Subject"] = subject or template
         message["Message-ID"] = f"<{provider_message_id}@xlr8flo.local>"
         message["Resend-Idempotency-Key"] = idempotency_key
         message.set_content(rendered_context)

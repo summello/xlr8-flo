@@ -43,6 +43,7 @@ from flo.modules.approvals.schemas import (
     WorkflowGraph,
     WorkflowVersionRead,
 )
+from flo.modules.collaboration.service import CollaborationService
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
@@ -431,26 +432,46 @@ def _save(repo: WorkflowRepository, instance: Mapping[str, object]) -> None:
     )
 
 
+# Approval types whose page loads exactly the workflow document id: (access key, read permission).
+_RECORD_PAGES = {
+    "requisition": ("requisition", "requisition.view"),
+    "project": ("project", "project.read"),
+    "po": ("purchase_order", "purchase_order.view"),
+}
+
+
+def _may_open(repo: WorkflowRepository, access: tuple[str, str], id: UUID, user: UUID) -> bool:
+    key, permission = access
+    try:
+        target = CollaborationService(repo.connection, repo.scope).document_target(key, id)
+    except ProblemError:  # the record is gone
+        return False
+    resolver = AuthorizationResolver(cast(AuthorizationConnection, repo.connection), repo.scope)
+    return resolver.check(IdentityId(user), permission, target).allowed
+
+
 def notify_outcome(repo: WorkflowRepository, instance: Mapping[str, object]) -> None:
     """Tell the requester the outcome; shared by decisions and the zero-step path."""
     if instance["status"] not in {"approved", "rejected", "returned"}:
         return
     adapter = adapter_for(str(instance["document_type"]))
-    summary = adapter.summaries(repo.connection, repo.scope, [cast(UUID, instance["document_id"])])[
-        cast(UUID, instance["document_id"])
-    ]
+    document_id = cast(UUID, instance["document_id"])
+    summary = adapter.summaries(repo.connection, repo.scope, [document_id])[document_id]
+    access = _RECORD_PAGES.get(str(instance["document_type"]))
     notify(
         repo.connection,
         repo.scope,
         event="approval.outcome",
         recipients=[cast(UUID, instance["requester_id"])],
-        link=summary.href,
+        link="/" if access is None else summary.href,
+        link_allowed=None
+        if access is None
+        else lambda user: _may_open(repo, access, document_id, user),
         reference=summary.number,
         context={
             "document_type": instance["document_type"],
             "number": summary.number,
             "outcome": instance["status"],
-            "link": summary.href,
         },
         idempotency_key=f"approval:{instance['id']}:{instance['status']}",
     )

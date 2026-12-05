@@ -215,13 +215,12 @@ class ImportService:
             self.scope,
             event=f"import.{event}",
             recipients=[batch.uploader_id],
-            link=f"/imports/{id}",
+            link="/",  # no import result page yet; home is open to every uploader
             reference=None,
             context={
                 "template": batch.template,
                 "counts": counts,
                 "batch_id": str(id),
-                "link": f"https://xlr8flo.summello.com/imports/{id}",
             },
             idempotency_key=f"import:{id}:{event}",
         )

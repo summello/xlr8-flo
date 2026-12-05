@@ -25,12 +25,19 @@ from flo.kernel.email import (
     po_domain_gate,
 )
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
+from flo.kernel.identity import IdentityId
 from flo.kernel.jobs import JobQueue
 from flo.kernel.jobs.queue import JobConnection
 from flo.kernel.outbox.store import OutboxStore
 from flo.kernel.ports.email import EmailAttachment
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.identity.service import (
+    AuthorizationConnection,
+    AuthorizationResolver,
+    AuthorizationTarget,
+    ScopeType,
+)
 from flo.modules.notifications.service import notify
 from flo.modules.purchasing.models import READ_STATE, TRANSMISSION_FROM
 from flo.modules.purchasing.pdf import VendorCopyRead, filename, frozen, pdf_for, vendor_copy_read
@@ -45,6 +52,15 @@ from flo.modules.purchasing.vendor_copy import email_summary
 from flo.modules.vendors.service import VendorService
 
 type Conn = psycopg.Connection[tuple[object, ...]]
+
+
+def may_view(conn: Conn, scope: Scope, po_id: UUID, user: UUID) -> bool:
+    """What the PO page's guard answers: `purchase_order.view` at the order's unit."""
+    unit = PurchaseOrderService(conn, scope).unit_of(po_id)
+    resolver = AuthorizationResolver(cast(AuthorizationConnection, conn), scope)
+    target = AuthorizationTarget(ScopeType.BU, unit, "org_unit", unit)
+    return resolver.check(IdentityId(user), "purchase_order.view", cast(Any, target)).allowed
+
 
 TEMPLATE = "po-issued-v1"
 # keep the `po-` prefix: E13-S10's domain gate recognises a PO email by it
@@ -420,6 +436,7 @@ def apply_email_event(
                 event="purchase_order.transmission_failed",
                 recipients=[cast(UUID, sender_id)],
                 link=f"/purchase-orders/{po_id}",
+                link_allowed=lambda user: may_view(conn, scope, cast(UUID, po_id), user),
                 reference=None if number is None else cast(str, number[0]),
                 context={},
                 idempotency_key=f"transmission:{transmission_id}:{result}",

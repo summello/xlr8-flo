@@ -444,7 +444,9 @@ class CapturingSender:
         template: str,
         context: Mapping[str, object],
         idempotency_key: str,
+        subject: str | None = None,
     ) -> str:
+        assert subject == "XLR8 FLO: Password Reset"
         assert to == "person@example.test"
         assert template == PASSWORD_RESET_TEMPLATE
         assert idempotency_key.startswith("password-reset:")

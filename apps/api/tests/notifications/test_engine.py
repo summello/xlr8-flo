@@ -12,9 +12,10 @@ from tests.notifications.conftest import (
 )
 
 KEY = "approval:one:approved"
+LINK = "/requisitions/00000000-0000-0000-0000-000000000001"
 
 
-def send(db, recipients, *, event="approval.outcome", key=KEY, link="/requisitions/1"):
+def send(db, recipients, *, event="approval.outcome", key=KEY, link=LINK):
     with tx(db) as scope:
         return service.notify(
             db[0],
@@ -23,7 +24,7 @@ def send(db, recipients, *, event="approval.outcome", key=KEY, link="/requisitio
             recipients=recipients,
             link=link,
             reference="REQ-00001",
-            context={"number": "REQ-00001"},
+            context={"number": "REQ-00001"} if event == "approval.outcome" else {},
             idempotency_key=key,
         )
 
@@ -118,7 +119,7 @@ def test_rollback_of_the_callers_transaction_leaves_no_row_and_no_email(header_d
             scope,
             event="approval.outcome",
             recipients=[user],
-            link="/x",
+            link="/projects",
             reference=None,
             context={},
             idempotency_key=KEY,
