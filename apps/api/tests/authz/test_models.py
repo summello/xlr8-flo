@@ -129,7 +129,6 @@ def test_every_command_palette_permission_exists_in_the_server_catalog() -> None
     assert declared == {
         "organization.admin",
         "project.create",
-        "record.read",
         "view.archive",
     }
     assert declared <= {str(permission) for permission in PERMISSION_CODES}

@@ -17,7 +17,6 @@ import {
 
 export type Phase = "foundation" | "plan" | "demand" | "commit";
 export type Permission =
-  | "record.read"
   | "project.create"
   | "view.archive"
   | "organization.admin";
@@ -182,7 +181,6 @@ export const COMMANDS: readonly Command[] = [
 
 export const DEFAULT_PERMISSIONS: ReadonlySet<Permission> = new Set([
   "project.create",
-  "record.read",
   "view.archive",
 ]);
 
