@@ -2880,7 +2880,7 @@ epics:
           - FIN-006
         dep:
           - E07-S05
-        st: in_progress
+        st: review
       - id: E14-S11
         t: Reverse a posted manual actual, restoring a consumed commitment (D-42)
         k: ledger
@@ -2971,7 +2971,7 @@ epics:
           - PROJ-010
         dep:
           - E15-S03
-        st: todo
+        st: in_progress
       - id: E15-S05
         t: Time analysis across year, fiscal period, quarter, month, week and range
         k: api
