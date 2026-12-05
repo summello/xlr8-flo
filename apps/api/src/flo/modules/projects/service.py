@@ -12,7 +12,7 @@ import psycopg
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
-from flo.kernel.authz import GrantedScopes
+from flo.kernel.authz import GrantedScopes, granted_params, granted_rows
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, conflict
 from flo.kernel.money import currency_exponent, quantize
@@ -478,10 +478,32 @@ class ProjectService:
         # ponytail: dependents (sub-projects, requisitions) are left as they are, hidden from the
         # tree; cascade them in the Bin story if a draft parent with live children must be refused.
         """
-        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+        from flo.modules.budget.service import get_balance, lock_balance
+
+        conn = self.connection
+        with tenant_transaction(cast(RlsSession, conn), self.scope):
+            # Balance before project: the posting lock order (D-44). No row means never funded.
+            try:
+                lock_balance(conn, self.scope, project_id)
+            except ProblemError as error:
+                if error.code != ErrorCode.NOT_FOUND:
+                    raise
             before = self._get(project_id, lock=True)
             if before["status"] != "draft":
                 raise conflict("not_draft", "Only a draft can be deleted.")
+            # Re-read under the project lock: a first posting may have created the row while
+            # this waited for it. Unlocked, so the lock order is never reversed.
+            try:
+                balance = get_balance(conn, self.scope, project_id)
+            except ProblemError as error:
+                if error.code != ErrorCode.NOT_FOUND:
+                    raise
+            else:
+                if any((balance.allocated, balance.reserved, balance.committed, balance.actual)):
+                    raise conflict(
+                        "balance_not_zero",
+                        "This project still holds budget. Release or transfer it before deleting.",
+                    )
             self.repo.execute(
                 "UPDATE project SET status='deleted',version=version+1 "
                 "WHERE org_id=%(org_id)s AND id=%(id)s",
@@ -523,8 +545,28 @@ class ProjectService:
                 "planned_end", "Planned end precedes start. Choose an end on or after start."
             )
 
+    def _resolve_currency(self, body: ProjectCreate) -> tuple[ProjectCreate, str]:
+        """D-22: a new project holds the organization's base currency, and only that."""
+        base = OrgService(self.connection, self.scope).base_currency()
+        if base is None:
+            raise ProblemError(
+                ErrorCode.CONFLICT,
+                detail="The organization has no base currency. Ask an organization "
+                "administrator to set it before creating a project.",
+                checks={"problem": "base_currency_unset"},
+            )
+        if body.currency is not None and body.currency != base:
+            raise invalid(
+                "currency",
+                f"Projects hold budgets in the organization's base currency, {base}. "
+                "Purchase orders may use other currencies.",
+                "currency_not_base",
+            )
+        return body.model_copy(update={"currency": base}), base
+
     def create(self, body: ProjectCreate) -> ProjectRead:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            body, currency = self._resolve_currency(body)
             OrgService(self.connection, self.scope).get_unit(body.bu_id)
             if body.parent_id is not None:
                 parent = self.depth_of(body.parent_id)
@@ -549,7 +591,7 @@ class ProjectService:
                     raise invalid(
                         field, f"Code {exc.code} is {exc.reason}. Choose a usable code.", exc.reason
                     ) from exc
-            if body.currency not in {currency.code for currency in list_currencies()}:
+            if currency not in {item.code for item in list_currencies()}:
                 raise invalid(
                     "currency", "Unknown ISO 4217 currency. Choose a valid currency code."
                 )
@@ -561,8 +603,8 @@ class ProjectService:
             for sponsor in body.sponsor_ids:
                 self._user("sponsor_ids", sponsor)
             if body.parent_id is not None:
-                self.check_main_currency(body.parent_id, body.currency)
-            self._check_budget(body.budget, body.currency, body.parent_id)
+                self.check_main_currency(body.parent_id, currency)
+            self._check_budget(body.budget, currency, body.parent_id)
             self._dates(body.planned_start, body.planned_end)
             created = self._insert_project(body, codes=codes, owner=owner, on_date=on_date)
             if body.sponsor_ids:
@@ -683,6 +725,12 @@ class ProjectService:
         reason: str,
     ) -> ProjectRead:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            if body.parent_id is None:
+                body, _ = self._resolve_currency(body)
+            else:
+                # A generated sub-project draws from its main project, so it keeps that currency:
+                # a main project that predates D-22 must still take approvals.
+                self.check_main_currency(body.parent_id, cast(str, body.currency))
             return self._insert_project(
                 body,
                 codes={
@@ -724,7 +772,12 @@ class ProjectService:
             return cast(int, row[0])
 
     def children(
-        self, project_id: UUID, cursor: str | None = None, page_size: int = 50
+        self,
+        project_id: UUID,
+        cursor: str | None = None,
+        page_size: int = 50,
+        *,
+        granted: GrantedScopes,
     ) -> ChildrenPage:
         if not 1 <= page_size <= 50:
             raise invalid("page_size", "Choose a page size between 1 and 50.")
@@ -740,8 +793,9 @@ class ProjectService:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             self._get(project_id)
             rows = self.repo.execute(
-                """SELECT id, parent_id, root_id, number, name, status, depth FROM project
+                f"""SELECT id, parent_id, root_id, number, name, status, depth FROM project
                 WHERE org_id = %(org_id)s AND parent_id = %(parent)s AND status <> 'deleted'
+                AND {granted_rows("id")}
                 AND (number, id) > (%(number)s, %(cursor_id)s)
                 ORDER BY number, id LIMIT %(limit)s""",
                 {
@@ -749,6 +803,7 @@ class ProjectService:
                     "number": number,
                     "cursor_id": cursor_id,
                     "limit": page_size + 1,
+                    **granted_params(granted),
                 },
             ).fetchall()
             from flo.modules.projects.hierarchy import FIELDS as REF_FIELDS
@@ -767,18 +822,35 @@ class ProjectService:
                 ).decode()
             return ChildrenPage(rows=records, next_cursor=next_cursor)
 
-    def tree(self, project_id: UUID, max_depth: int = 5, balances: bool = False) -> TreeRead:
+    def tree(
+        self,
+        project_id: UUID,
+        max_depth: int = 5,
+        balances: bool = False,
+        *,
+        granted: GrantedScopes,
+        ledger_granted: GrantedScopes | None,
+    ) -> TreeRead:
+        if balances and ledger_granted is None:
+            raise ValueError("balances need ledger_granted")
+        ledger: dict[str, object] = {"ledger_all": False, "ledger_projects": []}
+        if ledger_granted is not None:
+            ledger = {
+                key.replace("granted", "ledger"): value
+                for key, value in granted_params(ledger_granted).items()
+            }
+        in_ledger = granted_rows("w.id").replace("%(granted_", "%(ledger_")
         if not 1 <= max_depth <= 5:
             raise invalid("max_depth", "Choose a depth between 1 and 5.")
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             rows = self.repo.execute(
-                """WITH RECURSIVE walk AS (
+                f"""WITH RECURSIVE walk AS (
                 SELECT id, parent_id, number, name, status, depth, 1 AS depth_guard
                 FROM project WHERE org_id = %(org_id)s AND id = %(id)s AND status <> 'deleted'
                 UNION
                 SELECT p.id, p.parent_id, p.number, p.name, p.status, p.depth, depth_guard + 1
                 FROM walk JOIN project p ON p.parent_id = walk.id AND p.org_id = %(org_id)s
-                AND p.status <> 'deleted'
+                AND p.status <> 'deleted' AND {granted_rows("p.id")}
                 WHERE depth_guard < 6 AND depth_guard < %(max_depth)s
                 ) , bounded AS (SELECT DISTINCT ON (depth, id) * FROM walk
                 ORDER BY depth, id LIMIT 501)
@@ -789,11 +861,17 @@ class ProjectService:
                 CASE WHEN b.allocated <> 0 THEN
                 round((b.allocated-b.available)*100/b.allocated,1)::text END,
                 COALESCE(b.reserved,0)::text, COALESCE(b.committed,0)::text,
-                COALESCE(b.actual,0)::text
+                COALESCE(b.actual,0)::text, {in_ledger}
                 FROM bounded w JOIN project p ON p.id=w.id AND p.org_id=%(org_id)s
                 LEFT JOIN project_balance b ON b.project_id=w.id AND b.org_id=%(org_id)s
                 AND %(balances)s ORDER BY w.depth,w.id""",
-                {"id": project_id, "max_depth": max_depth, "balances": balances},
+                {
+                    "id": project_id,
+                    "max_depth": max_depth,
+                    "balances": balances,
+                    **granted_params(granted),
+                    **ledger,
+                },
             ).fetchall()
             if not rows:
                 raise ProblemError(ErrorCode.NOT_FOUND)
@@ -808,7 +886,7 @@ class ProjectService:
                         )
                     )
                 )
-                if balances:
+                if balances and row[14]:
                     from flo.modules.projects.schemas import TreeBalance
 
                     node.balance = TreeBalance(

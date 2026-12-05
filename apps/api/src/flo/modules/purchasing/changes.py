@@ -32,14 +32,21 @@ from flo.modules.budget.service import (
     release_commitment,
     reservation_remaining,
 )
+from flo.modules.customfields.service import DocumentKey, copy_values
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import today
+from flo.modules.purchasing.fx import record_base_conversion
 from flo.modules.purchasing.issue import enqueue_transmission
 from flo.modules.purchasing.lifecycle import parse_if_match, transition
 from flo.modules.purchasing.pdf import freeze
 from flo.modules.purchasing.pricing import Figures, landed, spread
 from flo.modules.purchasing.schemas import PoChangeCreate, PoChangePatch, PoChangeRead
-from flo.modules.purchasing.service import PurchaseOrderService, _fmt, _invalid
+from flo.modules.purchasing.service import (
+    PurchaseOrderService,
+    _fmt,
+    _invalid,
+    check_line_floors,
+)
 from flo.modules.purchasing.transmission import po_email_allowed
 from flo.modules.requisitions.schemas import LineSourcing
 from flo.modules.requisitions.service import (
@@ -646,6 +653,12 @@ class ChangeService:
         proposal = self.propose(ch.po_id, ch.draft)
         if not proposal.diff:
             raise _invalid("diff", "This change order changes nothing.", "no_changes")
+        kept = {x["line_no"]: x["quantity"] for x in proposal.lines}
+        chain = self.po._chain(ch.po_id)
+        for x in proposal.old:
+            quantity = kept.get(x["line_no"], Decimal(0))  # a removed line falls to nothing
+            if quantity < x["quantity"]:
+                check_line_floors(self.connection, self.scope, chain, x["line_no"], quantity)
         requisition_id, award_id = cast(UUID, h["requisition_id"]), cast(UUID, h["award_id"])
         was = {x["rfq_line_id"]: x for x in proposal.old}
         now = {x["rfq_line_id"]: x for x in proposal.lines}
@@ -836,7 +849,21 @@ class ChangeService:
                 + ")",
                 {"po": new_id} | {c: k[c] for c in LINE.split(", ")},
             )
+        # CUS-007: the header map and each kept line's map are carried to the new row verbatim
+        carried = [("purchase_order", 0)] + [
+            ("purchase_order_line", cast(int, k["line_no"])) for k in proposal.lines
+        ]
+        for document_type, line_no in carried:
+            copy_values(
+                self.connection,
+                self.scope,
+                AuditActor(ActorKind.USER, actor),
+                document_type,
+                DocumentKey(old_id, line_no),
+                DocumentKey(new_id, line_no),
+            )
         transition(self.connection, self.scope, old_id, "supersede", actor, cast(int, h["version"]))
+        record_base_conversion(self.connection, self.scope, new_id, "issue", actor)  # E15-S11
         transition(self.connection, self.scope, new_id, "issue", actor, 1)
         self.repo.execute(
             "UPDATE purchase_order SET issued_at = now(), issued_by = %(actor)s "

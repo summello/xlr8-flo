@@ -111,6 +111,35 @@ class PoLineRead(BaseModel):
     budget_amount_project: str
     value: str  # the landed line, as `line_total`
     value_converted: str
+    line_total_base: str | None = None  # E15-S11: in the organization's base currency; None before
+
+
+class PoBaseRead(BaseModel):
+    """The PO's base-currency conversion (E15-S11); `frozen_at` is set once the order is issued."""
+
+    currency: str
+    rate: str
+    rate_date: date
+    rate_source: str
+    stage: Literal["draft", "submit", "issue"]
+    total: str
+    frozen_at: datetime | None
+
+
+class PoBaseConversionRead(BaseModel):
+    """One recorded conversion; the list is the append-only history, oldest first."""
+
+    id: UUID
+    stage: Literal["draft", "submit", "issue"]
+    currency: str
+    base_currency: str
+    rate: str
+    rate_date: date
+    rate_source: str
+    total: str
+    base_total: str
+    actor_id: UUID | None
+    recorded_at: datetime
 
 
 class PoRead(BaseModel):
@@ -150,6 +179,7 @@ class PoRead(BaseModel):
     # the unit's budget treatment while the PO is live; None once issued (amounts were frozen)
     tax_consumes_budget: bool | None = None
     freight_consumes_budget: bool | None = None
+    base: PoBaseRead | None = None  # E15-S11: None for an order from before it, until back-filled
     # the GET route fills these in for the caller; every other route returns the defaults
     vendor_status: str | None = None  # the vendor's status now; None without `vendor.view`
     actions: list[str] = []  # lifecycle and command names the caller may run on this PO now
@@ -458,3 +488,21 @@ class PoAttachmentRead(BaseModel):
     uploaded_at: datetime
     document_id: UUID  # the revision the file sits on
     vendor_facing: bool  # intent only: nothing is sent before E19-S04
+
+
+class PoAssetSource(BaseModel):
+    """One PO line as the source of fixed assets (E14-S06): another module's read."""
+
+    po_id: UUID
+    unit_id: UUID
+    status: PoStatus
+    revision: int
+    revision_ids: list[UUID]
+    first_issued_at: datetime | None
+    line_no: int
+    quantity: Decimal
+    description: str
+    project_id: UUID
+    line_total_base: Decimal | None
+    base_currency: str | None
+    base_frozen_at: datetime | None

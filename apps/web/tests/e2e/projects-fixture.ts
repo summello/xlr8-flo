@@ -76,6 +76,7 @@ export async function stubProjects(page: Page, settings: { total?: number; rows?
       state.row = { ...state.row, status: body?.to as typeof state.row.status, version: state.row.version + 1 };
       return send(state.row);
     }
+    if (path.endsWith("/org/base-currency")) return send({ currency: "USD" });
     if (path.endsWith("/balance")) return send({ project_id: projectId, currency: "USD", allocated: "1234.5000", reserved: "100.0000", committed: "200.0000", actual: "300.0000", available: "634.5000", consumption_pct: "48.60", variance: "0.0000", reconciles: true, as_of: "2026-10-01T00:00:00Z", range: { from: null, to: null } });
     for (const kind of ["phases", "milestones", "risks"] as const) {
       if (!path.includes(`/${kind}`)) continue;

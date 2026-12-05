@@ -207,7 +207,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
                 <td data-label="Not Quoted"><input type="checkbox" aria-label={`Line ${l.line_no} not quoted`} checked={!line.quoted} onChange={e => setLines(set(lines, i, { quoted: !e.target.checked }))} /></td>
                 <td data-label="Unit Price">{line.quoted ? <input className="numeric" aria-label={`Unit price, line ${l.line_no} (${currency})`} inputMode="decimal" value={line.price} onChange={e => setLines(set(lines, i, { price: e.target.value }))} aria-invalid={!!bad || undefined} aria-describedby={bad ? `bid-line-error-${i}` : undefined} /> : "—"}</td>
                 <td data-label="Tax">{line.quoted ? <input className="numeric" aria-label={`Tax, line ${l.line_no} (${currency})`} inputMode="decimal" value={line.tax} onChange={e => setLines(set(lines, i, { tax: e.target.value }))} aria-invalid={!!bad || undefined} aria-describedby={bad ? `bid-line-error-${i}` : undefined} /> : "—"}</td>
-                <td data-label="Line Total" className="numeric">{saved?.line_total ? `${formatMoney(saved.line_total, currency, navigator.language)} ${currency}` : "—"}</td>
+                <td data-label="Line Total" className="numeric">{saved?.line_total ? `${formatMoney(saved.line_total, currency)} ${currency}` : "—"}</td>
               </tr>; })}</tbody>
           </table>
           {showTotals && <Totals totals={showTotals} currency={currency} />}
@@ -248,7 +248,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
 function Totals({ totals, currency }: { totals: NonNullable<Bid["totals"]>; currency: string }) {
   return <table className="vendor-table bid-totals"><caption className="visually-hidden">Totals, in {currency}</caption>
     <tbody>{([["Lines", totals.lines], ["Tax", totals.tax], ["Freight", totals.freight], ["Total", totals.total]] as const).map(([name, value]) =>
-      <tr key={name}><th scope="row">{name}</th><td className="numeric">{formatMoney(value, currency, navigator.language)} {currency}</td></tr>)}</tbody></table>;
+      <tr key={name}><th scope="row">{name}</th><td className="numeric">{formatMoney(value, currency)} {currency}</td></tr>)}</tbody></table>;
 }
 
 function FullBid({ bid, rfq }: { bid: Bid; rfq: Rfq }) {
@@ -258,7 +258,7 @@ function FullBid({ bid, rfq }: { bid: Bid; rfq: Rfq }) {
       <dt>Currency</dt><dd>{bid.currency}</dd>
       <dt>Version Answered</dt><dd>Version {bid.rfq_version}</dd>
       <dt>Evidence</dt><dd>{bid.evidence_attachment_id ? <a href={`/api/v1/attachments/${bid.evidence_attachment_id}/content`} target="_blank" rel="noreferrer">Open the vendor's email or file</a> : none}</dd>
-      <dt>Freight ({bid.currency})</dt><dd className="numeric">{formatMoney(bid.freight, bid.currency, navigator.language)}</dd>
+      <dt>Freight ({bid.currency})</dt><dd className="numeric">{formatMoney(bid.freight, bid.currency)}</dd>
       <dt>Lead Time</dt><dd>{bid.lead_time_days === null || bid.lead_time_days === undefined ? none : `${bid.lead_time_days} days`}</dd>
       <dt>Valid Until</dt><dd>{bid.valid_until ? formatDate(bid.valid_until) : none}</dd>
       <dt>Delivery Terms</dt><dd>{bid.delivery_terms || none}</dd>
@@ -269,7 +269,7 @@ function FullBid({ bid, rfq }: { bid: Bid; rfq: Rfq }) {
       <thead><tr><th scope="col">Line</th><th scope="col">Unit Price ({bid.currency})</th><th scope="col">Tax ({bid.currency})</th><th scope="col">Line Total ({bid.currency})</th></tr></thead>
       <tbody>{bid.lines.map(l => { const r = rfq.lines.find(x => x.id === l.rfq_line_id); return <tr key={l.rfq_line_id}>
         <th scope="row">{r?.line_no} · {r?.description}</th>
-        {l.quoted ? <><td className="numeric">{formatQuantity(l.unit_price ?? "0")}</td><td className="numeric">{formatQuantity(l.tax)}</td><td className="numeric">{formatMoney(l.line_total ?? "0", bid.currency, navigator.language)}</td></> : <td colSpan={3}>Not Quoted</td>}</tr>; })}</tbody></table>
+        {l.quoted ? <><td className="numeric">{formatQuantity(l.unit_price ?? "0")}</td><td className="numeric">{formatQuantity(l.tax)}</td><td className="numeric">{formatMoney(l.line_total ?? "0", bid.currency)}</td></> : <td colSpan={3}>Not Quoted</td>}</tr>; })}</tbody></table>
     {bid.totals && <Totals totals={bid.totals} currency={bid.currency} />}
     {bid.requirements.length > 0 && <table className="vendor-table"><caption className="visually-hidden">Compliance answers</caption>
       <thead><tr><th scope="col">Requirement</th><th scope="col">Answer</th><th scope="col">Note</th></tr></thead>

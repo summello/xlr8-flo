@@ -30,7 +30,10 @@ import {
   type GridQuery,
 } from "../../lib/grid-params";
 import {
+  GRID_SAVE_DELAY_MS,
   loadGridPreferences,
+  loadServerGridPreferences,
+  putServerGridPreferences,
   saveGridPreferences,
   type GridDensity,
   type GridViewDefinition,
@@ -44,6 +47,7 @@ import { GRID_FEATURES, type GridColumnDef } from "./config";
 import GridEmpty from "./states/Empty";
 import GridError from "./states/Error";
 import GridSkeleton from "./states/Skeleton";
+import { formatNumber } from "../../lib/format";
 
 const MAX_LOADED_ROWS = GRID_PAGE_SIZE * 4;
 
@@ -332,9 +336,31 @@ export default function DataGrid<TData extends RowData>({
     return () => window.removeEventListener("popstate", onPopState);
   }, [sortableColumnIds]);
 
+  // Server first; the local copy is the fallback while it is unreachable (migrated once, then removed).
+  const [serverSynced, setServerSynced] = useState(false);
   useEffect(() => {
-    saveGridPreferences(localStorage, userId, gridId, { density, views });
-  }, [density, gridId, userId, views]);
+    let active = true;
+    void loadServerGridPreferences(localStorage, userId, gridId).then((loaded) => {
+      if (!active) return;
+      if (loaded) {
+        setDensity(loaded.density);
+        setViews(loaded.views);
+      }
+      setServerSynced(loaded !== null);
+    });
+    return () => { active = false; };
+  }, [gridId, userId]);
+  const savedFirst = useRef(true);
+  useEffect(() => {
+    if (!serverSynced) {
+      saveGridPreferences(localStorage, userId, gridId, { density, views });
+      return;
+    }
+    if (savedFirst.current) { savedFirst.current = false; return; }
+    // ponytail: last write wins across tabs; add a version column if two tabs ever need merging
+    const timer = window.setTimeout(() => void putServerGridPreferences(gridId, { density, views }), GRID_SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [density, gridId, serverSynced, userId, views]);
 
   useLayoutEffect(() => {
     const token = density === "comfortable" ? "--row-h" : "--row-h-compact";
@@ -651,7 +677,7 @@ export default function DataGrid<TData extends RowData>({
         <span>
           {gridWindow === null
             ? "Loading records"
-            : `${gridWindow.total.toLocaleString()} ${recordLabel} · ${rows.length} loaded`}
+            : `${formatNumber(gridWindow.total)} ${recordLabel} · ${rows.length} loaded`}
         </span>
         {loading === "partial" ? <span role="status">Loading more records…</span> : undefined}
         {gridWindow === null || gridWindow.nextCursor === null || loading !== null ? undefined : (

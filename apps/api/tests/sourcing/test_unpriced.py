@@ -15,7 +15,6 @@ from flo.kernel.money import quantize_down
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.approvals.schemas import OutcomeContext
-from flo.modules.requisitions import sourcing as req_sourcing
 from flo.modules.requisitions.lines import LineService
 from flo.modules.requisitions.schemas import LineSourcing
 from flo.modules.requisitions.service import source_lines
@@ -216,16 +215,10 @@ def test_an_rfq_nobody_priced_cannot_be_awarded(lifecycle_db):
 
 
 def test_approval_cancels_the_unpriced_slice_releases_its_share_and_completes_the_requisition(
-    lifecycle_db, monkeypatch
+    lifecycle_db,
 ):
     db, _ = lifecycle_db
     rfq, r1, r2, l1, l2, [a, _b] = two_requisitions(db)
-    notified = []
-    monkeypatch.setattr(
-        req_sourcing,
-        "notify_requester_lines_cancelled",
-        lambda conn, scope, requisition_id, ids: notified.append((requisition_id, list(ids))),
-    )
     base = ledger(db)
     prepare(db, rfq, pick_one(db, rfq, a, "10"))
     award = submit(db, rfq)
@@ -246,7 +239,19 @@ def test_approval_cancels_the_unpriced_slice_releases_its_share_and_completes_th
         sum(e[2] for e in entries if e[0] == "transfer" and e[2] > 0 and e[1] == r2.project_id)
         == 400
     )
-    assert notified == [(r2.id, [l2])]  # once per requisition with cancelled lines
+    # once per requisition with cancelled lines: the requester of R2, keyed by award and requisition
+    assert sql(
+        db,
+        "SELECT event, reference, link, idempotency_key FROM notification "
+        "WHERE event = 'requisition.lines_cancelled'",
+    ) == [
+        (
+            "requisition.lines_cancelled",
+            r2.number,
+            f"/requisitions/{r2.id}",
+            f"award:{award.id}:lines-cancelled:{r2.id}",
+        )
+    ]
     audits = sql(
         db,
         "SELECT after FROM audit_log WHERE action='requisition.cancel_unpriced.update' "

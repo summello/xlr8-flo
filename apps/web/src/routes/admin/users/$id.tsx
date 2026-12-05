@@ -7,6 +7,8 @@ import { GRID_FEATURES } from "../../../components/grid/config";
 import StatusPill from "../../../components/status/StatusPill";
 import Person, { personLabel } from "../../../components/ui/Person";
 import Surface from "../../../components/ui/Surface";
+import { formatDateTime as formatDate } from "../../../lib/format";
+import { formatNumber } from "../../../lib/format";
 
 function record(value: unknown, label: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -130,13 +132,6 @@ async function responseCause(response: Response): Promise<string> {
   }
 }
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
 type GrantListProps = {
   grants: readonly Grant[];
   heading: string;
@@ -150,7 +145,7 @@ function GrantList({ grants, heading, onRevoke, pending = false }: GrantListProp
     <Surface as="section" aria-labelledby={headingId} className="access-grants" shadow="sm">
       <div className="access-section-heading">
         <h2 id={headingId}>{heading}</h2>
-        <span>{grants.length.toLocaleString()}</span>
+        <span>{formatNumber(grants.length)}</span>
       </div>
       {grants.length === 0 ? (
         <p className="access-section-empty">

@@ -241,11 +241,12 @@ def project_children(
     id: UUID,
     context: ReadContext,
     connection: Connection,
+    granted: Annotated[GrantedScopes, Depends(require_granted("project.read"))],
     cursor: str | None = None,
     page_size: Annotated[int, Query(ge=1, le=50)] = 50,
 ) -> ChildrenPage:
     return ProjectService(connection, current_scope(), context.user_id).children(
-        id, cursor, page_size
+        id, cursor, page_size, granted=granted
     )
 
 
@@ -255,13 +256,15 @@ def project_tree(
     context: ReadContext,
     connection: Connection,
     request: Request,
+    granted: Annotated[GrantedScopes, Depends(require_granted("project.read"))],
+    ledger_granted: Annotated[GrantedScopes, Depends(require_granted("ledger.read"))],
     include: Literal["balances"] | None = None,
     max_depth: Annotated[int, Query(ge=1, le=5)] = 5,
 ) -> TreeRead:
     if include == "balances":
         require("ledger.read", project_target)(request, project_target(id, connection))
     return ProjectService(connection, current_scope(), context.user_id).tree(
-        id, max_depth, include == "balances"
+        id, max_depth, include == "balances", granted=granted, ledger_granted=ledger_granted
     )
 
 

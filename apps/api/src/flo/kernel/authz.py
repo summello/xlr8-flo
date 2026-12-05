@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
@@ -50,6 +51,26 @@ class GrantedScopes:
 
     def __bool__(self) -> bool:
         return self.org_wide or bool(self.bu_ids or self.project_ids)
+
+
+_COLUMN = re.compile(r"[a-z_]+(\.[a-z_]+)?")
+
+
+def granted_rows(project_column: str) -> str:
+    """SQL predicate: the row's project is inside the caller's live grant (RPT-012).
+
+    Goes in the WHERE of the statement that aggregates, with granted_params() in its parameters.
+    `project_column` is a code constant, never input.
+    """
+    if not _COLUMN.fullmatch(project_column):
+        raise ValueError("project_column must be a column reference")
+    return f"(%(granted_all)s OR {project_column} = ANY(%(granted_projects)s::uuid[]))"
+
+
+def granted_params(granted: GrantedScopes) -> dict[str, object]:
+    # ponytail: the project list is passed as an array; see granted_scopes' ponytail
+    # (~5k projects under one unit).
+    return {"granted_all": granted.org_wide, "granted_projects": sorted(granted.project_ids)}
 
 
 class PermissionResolver(Protocol):

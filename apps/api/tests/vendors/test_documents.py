@@ -386,7 +386,15 @@ def test_expiry_job_notifies_once_per_threshold_through_the_outbox(header_db):
     add(db, vendor.id, "INS", ON + timedelta(days=31))
     assert expiry.run_org(db[0], scope, on=ON) == 1  # TAX only, INS is 31 days out
     [first] = digests(db)
+    assert sql(db, "SELECT priority FROM outbox WHERE payload->>'template'=%s", (TEMPLATE,)) == [
+        (1,)
+    ]
     assert first["to"] == "admin@example.test"
+    assert first["subject"] == "XLR8 FLO: Vendor Document Expiry"
+    # the admin holds vendor.view, so the vendor page would admit them
+    assert [i["link"] for i in first["context"]["items"]] == [
+        f"https://xlr8flo.summello.com/vendors/{vendor.id}"
+    ]
     assert [(i["type_code"], i["threshold"]) for i in first["context"]["items"]] == [
         ("TAX", "expiring")
     ]
@@ -464,7 +472,8 @@ def test_jobs_tick_runs_registered_expiry_handler(header_db, monkeypatch):
     monkeypatch.setattr(internal, "create_email_sender", lambda settings: object())
     monkeypatch.setattr(internal.OutboxDispatcher, "run", lambda self, budget: OutboxSummary())
     report = internal._run_jobs_tick(Settings())
-    assert report.jobs.done == 2 and report.jobs.dead == 0
+    # Two jobs under test plus one first ledger-summary refresh per organization (E15-S02).
+    assert report.jobs.done == 4 and report.jobs.dead == 0
     assert len(digests(db)) == 1
 
 
@@ -575,3 +584,27 @@ def test_second_same_day_run_sends_no_second_digest_and_defers_new_documents(hea
     # the deferred document goes out in the next day's digest
     assert expiry.run_org(db[0], scope, on=ON + timedelta(days=1)) == 1
     assert [i["type_code"] for i in digests(db)[1]["context"]["items"]] == ["INS"]
+
+
+def test_expiry_digest_skips_a_recipient_who_turned_email_off_and_still_reaches_others(header_db):
+    from flo.modules.notifications.service import set_preference
+    from tests.notifications.conftest import member
+
+    db = header_db
+    types(db, TAX=True)
+    manager(db)
+    other = member(db, "second-manager@example.test")
+    role = sql(db, "SELECT id FROM role WHERE code='vendor-manager'")[0][0]
+    IdentityAuthorizationService(db[0], Scope(db[1]), db[3]).grant_role(
+        other, role, AuthorizationTarget.organization(db[1])
+    )
+    with tenant_transaction(db[0], Scope(db[1])):
+        set_preference(
+            db[0], Scope(db[1]), db[3], "vendor_document.expiry", in_app=False, email=False
+        )
+    vendor = new_vendor(db)
+    add(db, vendor.id, "TAX", ON)
+    assert expiry.run_org(db[0], Scope(db[1]), on=ON) == 1
+    assert [d["to"] for d in digests(db)] == ["second-manager@example.test"]
+    stamped = "SELECT count(*) FROM vendor_document WHERE notified_expiring_at IS NOT NULL"
+    assert sql(db, stamped)[0][0] == 1

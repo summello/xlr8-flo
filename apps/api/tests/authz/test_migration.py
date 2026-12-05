@@ -99,3 +99,17 @@ def test_approval_permission_migration_grants_delegate_and_admin_by_role(authori
             "SELECT code FROM permission WHERE code LIKE 'approval.%'"
         ).fetchall()
     } == {"approval.delegate", "approval.admin"}
+
+
+def test_manual_actual_permission_migration_round_trips(authorization_database):
+    from .conftest import ROOT, load_migration
+
+    migration = load_migration(
+        ROOT / "migrations/20261203_0117_manual_actual_permissions.py", "authz_actual_roundtrip"
+    )
+    conn = authorization_database.connection
+    query = "SELECT code FROM permission WHERE code='budget.actual.post'"
+    migration.downgrade(conn)
+    assert conn.execute(query).fetchall() == []
+    migration.upgrade(conn)
+    assert conn.execute(query).fetchall() == [("budget.actual.post",)]

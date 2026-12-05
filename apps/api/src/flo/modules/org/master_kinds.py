@@ -53,6 +53,7 @@ RULES: dict[str, dict[str, Callable[[object], bool]]] = {
     "vendor_score_category": {},
     "vendor_identifier_type": {"unique": is_bool},
     "rfq_requirement_template": {"requirements": text_list},
+    "asset_status": {},
 }
 RESERVED_CONTACT_TYPES = ("billing", "service_delivery")  # built in to vendors
 # Seeded per org by vendors.performance on first use; they cannot be deactivated (VEN-007).

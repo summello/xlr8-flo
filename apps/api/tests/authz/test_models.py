@@ -33,6 +33,7 @@ EXPECTED_ROLES = {
 }
 
 EXPECTED_PERMISSIONS = {
+    "budget.actual.post",
     "approval.admin",
     "approval.delegate",
     "workflow.read",
@@ -40,6 +41,7 @@ EXPECTED_PERMISSIONS = {
     "admin.access.read",
     "asset.create",
     "asset.edit",
+    "asset.fifo_override",
     "asset.view",
     "audit.read",
     "budget.approve",
@@ -60,6 +62,7 @@ EXPECTED_PERMISSIONS = {
     "purchase_order.view",
     "record.read",
     "report.view",
+    "stock.adjust.approve",
     "requisition.approve",
     "requisition.submit",
     "requisition.withdraw",
@@ -126,7 +129,6 @@ def test_every_command_palette_permission_exists_in_the_server_catalog() -> None
     assert declared == {
         "organization.admin",
         "project.create",
-        "record.read",
         "view.archive",
     }
     assert declared <= {str(permission) for permission in PERMISSION_CODES}

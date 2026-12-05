@@ -6,6 +6,7 @@ import Money from "../../components/ui/Money";
 import { failure, label } from "../../components/projects/api";
 import "../../styles/projects.css";
 import "../../styles/dashboard.css";
+import { formatDateTime } from "../../lib/format";
 export default function BudgetOverview({ navigate }: { navigate: (href: string) => void }) {
   const unitId = new URLSearchParams(window.location.search).get("unit_id") ?? undefined;
   const [summary, setSummary] = useState<components["schemas"]["BudgetSummary"] | null>(null);
@@ -15,7 +16,7 @@ export default function BudgetOverview({ navigate }: { navigate: (href: string) 
   const load = useCallback(async () => {
     const problems: string[] = [];
     await Promise.allSettled([
-      apiClient.GET("/api/v1/budget/summary", { params: { query: { unit_id: unitId } } }).then(r => { if (r.data) { setSummary(r.data); setAsOf(new Date().toLocaleString()); } else problems.push(failure(r.error, "Loading budget summary")); }),
+      apiClient.GET("/api/v1/budget/summary", { params: { query: { unit_id: unitId } } }).then(r => { if (r.data) { setSummary(r.data); setAsOf(formatDateTime(new Date())); } else problems.push(failure(r.error, "Loading budget summary")); }),
       apiClient.GET("/api/v1/org/units").then(r => r.data ? setUnits(r.data) : problems.push(failure(r.error, "Loading units"))),
     ].map(promise => promise.catch(() => { problems.push(failure(undefined, "Loading budget")); })));
     setErrors(problems);

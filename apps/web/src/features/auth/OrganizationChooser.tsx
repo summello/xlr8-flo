@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { organizationName, writeHeaders, type Organizations } from './api';
+import { formatDate } from '../../lib/format';
 
 export default function OrganizationChooser({ back, navigate }: { back: string; navigate: (path: string) => void }) {
     const [organizations, setOrganizations] = useState<Organizations | null>(null);
@@ -40,5 +41,5 @@ export default function OrganizationChooser({ back, navigate }: { back: string; 
             else setError('Sign out did not complete. Try again.');
         } catch { setError('Check your connection and try again.'); }
     }
-    return <div className="auth-form">{error && <p className="auth-summary" role="alert" tabIndex={-1} ref={summary}>{error}</p>}{!organizations && !error && <p role="status">Loading organizations</p>}<div className="org-list" role="group" aria-label="Your organizations">{organizations?.items.map((item, index) => <button className="org-btn" key={item.org_id} disabled={busy} onClick={() => void select(item.org_id)}><span><strong>{organizationName(item)}</strong><small>Tenant {index + 1} of {organizations.items.length}</small></span>{item.last_used_at && <small>Last used {new Date(item.last_used_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small>}</button>)}</div><p>Each organization is a separate tenant with its own data. Nothing is shared between them.</p>{error && <button onClick={() => void load()}>Try again</button>}<button className="auth-link" disabled={busy} onClick={() => void logout()}>Sign out</button></div>;
+    return <div className="auth-form">{error && <p className="auth-summary" role="alert" tabIndex={-1} ref={summary}>{error}</p>}{!organizations && !error && <p role="status">Loading organizations</p>}<div className="org-list" role="group" aria-label="Your organizations">{organizations?.items.map((item, index) => <button className="org-btn" key={item.org_id} disabled={busy} onClick={() => void select(item.org_id)}><span><strong>{organizationName(item)}</strong><small>Tenant {index + 1} of {organizations.items.length}</small></span>{item.last_used_at && <small>Last used {formatDate(item.last_used_at)}</small>}</button>)}</div><p>Each organization is a separate tenant with its own data. Nothing is shared between them.</p>{error && <button onClick={() => void load()}>Try again</button>}<button className="auth-link" disabled={busy} onClick={() => void logout()}>Sign out</button></div>;
 }

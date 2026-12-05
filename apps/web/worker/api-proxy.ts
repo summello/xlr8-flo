@@ -96,6 +96,7 @@ async function runScheduledWork(environment: WorkerEnvironment, scheduledTime: n
   const hour = time.getUTCHours();
   if (time.getUTCMinutes() === 30) {
     const path = hour === 16 || hour === 18 ? "/internal/jobs/fx-ingest"
+      : hour === 1 ? "/internal/jobs/notification-digest"
       : hour === 2 ? "/internal/jobs/budget-reconcile"
       : hour === 3 ? "/internal/jobs/requisition-expiry"
       : hour === 4 ? "/internal/jobs/vendor-document-expiry"

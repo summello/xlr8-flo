@@ -18,7 +18,6 @@ const fields = [
   ["name", "Project name", "Give the project a clear name.", true],
   ["department_code", "Department", "Search active department codes.", true],
   ["ledger_account_code", "Ledger account", "Search active ledger account codes.", true],
-  ["currency", "Currency", "Choose the project's ISO currency code. This cannot change later.", true],
   ["description", "Description", "Describe the purpose and scope.", false],
   ["planned_start", "Planned start", "Optional planned start date.", false],
   ["planned_end", "Planned end", "Optional planned end date.", false],
@@ -27,7 +26,7 @@ type Key = typeof fields[number][0];
 const fieldLabels: Record<string, string> = { budget: "Budget", parent_id: "Main project", sponsor_ids: "Sponsors" };
 
 export default function ProjectForm({ onCreated }: { onCreated: (id: string) => void }) {
-  const [values, setValues] = useState<Record<Key, string>>({ bu_id: "", name: "", department_code: "", ledger_account_code: "", currency: "", description: "", planned_start: "", planned_end: "" });
+  const [values, setValues] = useState<Record<Key, string>>({ bu_id: "", name: "", department_code: "", ledger_account_code: "", description: "", planned_start: "", planned_end: "" });
   const [options, setOptions] = useState<Partial<Record<Key, ComboboxOption[]>>>({});
   const [errors, setErrors] = useState<SummaryError[]>([]);
   const [units, setUnits] = useState<ComboboxOption[] | null>(null);
@@ -40,7 +39,17 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
   const [parentOption, setParentOption] = useState<PickerOption[]>([]);
   const [sponsors, setSponsors] = useState<PickerOption[]>([]);
   const [mainFunds, setMainFunds] = useState<{ id: string; available: string; currency: string } | { id: string; unknown: true } | null>(null);
+  // D-22: projects hold the organization's base currency; undefined = loading or failed, null = unset.
+  const [base, setBase] = useState<string | null | undefined>(undefined);
+  const [baseError, setBaseError] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void apiClient.GET("/api/v1/org/base-currency", { signal: controller.signal })
+      .then(({ data }) => { if (controller.signal.aborted) return; setBaseError(!data); if (data) setBase(data.currency); })
+      .catch(() => { if (!controller.signal.aborted) setBaseError(true); });
+    return () => controller.abort();
+  }, [retry]);
   useEffect(() => {
     if (!errors.length) return;
     const target = summary.current?.querySelector<HTMLElement>("[role=alert]");
@@ -52,16 +61,14 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
     void Promise.all([
       apiClient.GET("/api/v1/master/{kind}", { signal, params: { path: { kind: "department" }, query: { q: values.department_code, page_size: 50, active: true } } }),
       apiClient.GET("/api/v1/master/{kind}", { signal, params: { path: { kind: "ledger_account" }, query: { q: values.ledger_account_code, page_size: 50, active: true } } }),
-      apiClient.GET("/api/v1/master/currency", { signal }),
-    ]).then(([departments, ledger, currencies]) => {
+    ]).then(([departments, ledger]) => {
       if (signal.aborted) return;
       setLoadError(null);
       setOptions(current => ({ ...current,
         department_code: departments.data?.rows.map(r => ({ value: r.code, label: r.name })),
         ledger_account_code: ledger.data?.rows.map(r => ({ value: r.code, label: r.name })),
-        currency: currencies.data?.map(c => ({ value: c.code, label: c.code })),
       }));
-      if ([departments, ledger, currencies].some(r => !r.data)) setLoadError("Some suggestions could not load. Your entries are preserved; retry or enter a known code.");
+      if ([departments, ledger].some(r => !r.data)) setLoadError("Some suggestions could not load. Your entries are preserved; retry or enter a known code.");
     }).catch(() => { if (!signal.aborted) setLoadError("Suggestions could not load. Your entries are preserved; check your connection and retry."); });
     return () => controller.abort();
   }, [values.department_code, values.ledger_account_code, retry]);
@@ -100,17 +107,21 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
       .catch(() => { if (!controller.signal.aborted) setMainFunds({ id: parentId, unknown: true }); });
     return () => controller.abort();
   }, [parentId]);
+  const unsetBase: SummaryError = { fieldId: "project-budget_amount", label: "Budget", message: "The organization has no base currency. Ask an organization administrator to set it before creating a project." };
+  const shown = errors.length || base !== null ? errors : [unsetBase];
   const funds = mainFunds?.id === parentId ? mainFunds : null;
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const missing = fields.filter(([key, , , required]) => required && !values[key].trim());
     if (missing.length) { setErrors(missing.map(([key, label]) => ({ fieldId: `project-${key}`, label, message: "Complete this required field." }))); return; }
+    if (base === null) { setErrors([unsetBase]); return; }
+    if (budget.trim() && !base) { setErrors([{ fieldId: "project-budget_amount", label: "Budget", message: "The base currency has not loaded. Retry suggestions, then enter the budget again." }]); return; }
     const body: Create = {
       bu_id: values.bu_id, name: values.name, department_code: values.department_code,
-      ledger_account_code: values.ledger_account_code, currency: values.currency,
+      ledger_account_code: values.ledger_account_code,
       description: values.description || null, planned_start: values.planned_start || null, planned_end: values.planned_end || null,
       parent_id: parentId || null, sponsor_ids: sponsors.map(o => o.value),
-      budget: budget.trim() ? { amount: budget.trim(), currency: values.currency } : null,
+      budget: budget.trim() ? { amount: budget.trim(), currency: base! } : null,
     };
     setBusy(true);
     try {
@@ -124,20 +135,20 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
   };
   return <form className="form-kit project-form material-surface" onSubmit={e => void submit(e)} noValidate>
     <p>Define the project before submitting it for approval. You become its owner.</p>
-    <div ref={summary}><ErrorSummary errors={errors} /></div>
-    {(loadError || unitsError) && <div role="alert">{loadError && <p>{loadError}</p>}{unitsError && <p>Business units could not load. Your entries are preserved; retry.</p>}<button type="button" onClick={() => setRetry(n => n + 1)}>Retry suggestions</button></div>}
+    <div ref={summary}><ErrorSummary errors={shown} /></div>
+    {(loadError || unitsError || baseError) && <div role="alert">{loadError && <p>{loadError}</p>}{baseError && <p>The base currency could not load. Your entries are preserved; retry.</p>}{unitsError && <p>Business units could not load. Your entries are preserved; retry.</p>}<button type="button" onClick={() => setRetry(n => n + 1)}>Retry suggestions</button></div>}
     {fields.map(([key, label, help, required]) => <Field key={key} id={`project-${key}`} label={label} help={key === "bu_id" && units?.length === 0 ? <>{help} <span role="status">You have no business unit where you can create a project. Ask an administrator for a role on one.</span></> : help} required={required} error={errors.find(e => e.fieldId === `project-${key}`)?.message}>
       {key === "bu_id"
         ? <Select disabled={units?.length === 0} value={values.bu_id} onChange={e => setValues(v => ({ ...v, bu_id: e.target.value }))}>
           <option value="">{units === null ? (unitsError ? "Business units could not be loaded" : "Loading business units…") : "Choose a business unit"}</option>
           {units?.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
         </Select>
-        : ["department_code", "ledger_account_code", "currency"].includes(key)
+        : ["department_code", "ledger_account_code"].includes(key)
         ? <Combobox autoComplete="off" inputMode="text" options={options[key] ?? []} value={values[key]} onChange={e => setValues(v => ({ ...v, [key]: e.target.value }))} />
         : <Input autoComplete="off" inputMode="text" type={key.startsWith("planned_") ? "date" : "text"} value={values[key]} onChange={e => setValues(v => ({ ...v, [key]: e.target.value }))} />}
     </Field>)}
-    <Field id="project-budget_amount" label="Budget" help="The budget this project asks for, in the project currency. It is allocated when the project is approved. Required to submit, optional for a draft." error={errors.find(e => e.fieldId === "project-budget_amount")?.message}>
-      <MoneyInput autoComplete="off" currency={values.currency || "—"} value={budget} onChange={e => setBudget(e.target.value)} />
+    <Field id="project-budget_amount" label="Budget" help="The budget this project asks for, in the organization's base currency. It is allocated when the project is approved. Required to submit, optional for a draft." error={errors.find(e => e.fieldId === "project-budget_amount")?.message}>
+      <MoneyInput autoComplete="off" currency={base ?? "—"} disabled={base === null} value={budget} onChange={e => setBudget(e.target.value)} />
     </Field>
     <Field id="project-parent_id" label="Main project" help="Optional. Choose a main project to draw this project's budget from; leave empty for a main project of its own." error={errors.find(e => e.fieldId === "project-parent_id")?.message}>
       <Picker blocked={noUnit} load={loadMains} selected={parentOption} max={1} noun="main projects" onChange={next => { setParentOption(next); setParentId(next[0]?.value ?? ""); }} />

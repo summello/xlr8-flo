@@ -1,6 +1,5 @@
 import {
   Archive,
-  Bank,
   Buildings,
   ChartBar,
   CheckSquare,
@@ -18,7 +17,6 @@ import {
 
 export type Phase = "foundation" | "plan" | "demand" | "commit";
 export type Permission =
-  | "record.read"
   | "project.create"
   | "view.archive"
   | "organization.admin";
@@ -139,17 +137,6 @@ const NAVIGATION_COMMANDS: readonly Command[] = NAVIGATION_PHASES.flatMap((phase
 
 export const COMMANDS: readonly Command[] = [
   {
-    group: "Records",
-    href: "/projects/north-plant-renewal",
-    icon: Bank,
-    id: "record-north-plant-renewal",
-    keywords: ["capital", "project", "plant"],
-    label: "North plant renewal",
-    phase: "plan",
-    recent: true,
-    requiredPermissions: ["record.read"],
-  },
-  {
     group: "Actions",
     href: "/projects/new",
     icon: FilePlus,
@@ -194,7 +181,6 @@ export const COMMANDS: readonly Command[] = [
 
 export const DEFAULT_PERMISSIONS: ReadonlySet<Permission> = new Set([
   "project.create",
-  "record.read",
   "view.archive",
 ]);
 

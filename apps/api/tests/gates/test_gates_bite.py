@@ -220,6 +220,11 @@ def copy_import_linter_project(tmp_path: Path) -> Path:
         project / "flo" / "modules",
         project / "flo" / "modules" / "a",
         project / "flo" / "modules" / "b",
+        *(
+            project / "flo" / "modules" / name
+            for name in ("budget", "requisitions", "purchasing", "sourcing", "approvals")
+        ),
+        project / "flo" / "modules" / "reporting",
         project / "flo" / "kernel",
         project / "flo" / "kernel" / "db",
         project / "flo" / "kernel" / "identity",

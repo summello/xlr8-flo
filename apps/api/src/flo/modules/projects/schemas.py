@@ -43,7 +43,8 @@ class ProjectCreate(ExternalReference):
     description: str | None = None
     department_code: str
     ledger_account_code: str
-    currency: str
+    # D-22: optional; the organization's base currency is the only one a new project may hold.
+    currency: str | None = None
     planned_start: date | None = None
     planned_end: date | None = None
     owner_id: UUID | None = None

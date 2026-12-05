@@ -74,6 +74,7 @@ def enrich(repo: WorkflowRepository, row: WorkflowRead) -> WorkflowRead:
         "award": "Awards",
         "po": "Purchase Orders",
         "po_change": "Purchase Order Changes",
+        "manual_actual": "Manual Actuals",
     }[row.document_type]
     row.applies_to = f"{label} · {name[0] if name else 'Organization'}"
     return row

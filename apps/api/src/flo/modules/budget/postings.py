@@ -115,6 +115,8 @@ def _consume(
     idempotency_key: str,
     entry_type: LedgerType,
     converts_entry_id: int | None,
+    reason: str | None = None,
+    allow_negative: bool | None = None,
 ) -> LedgerEntry:
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = LedgerRepository(conn, scope)
@@ -138,6 +140,8 @@ def _consume(
                 idempotency_key=idempotency_key,
                 entry_type=entry_type,
                 converts_entry_id=converts_entry_id,
+                reason=reason,
+                allow_negative=allow_negative,
             )
 
         # post_entry compares the immutable payload, including the conversion link.
@@ -260,6 +264,8 @@ def record_actual(
     ledger_account_code: str = "",
     idempotency_key: str,
     from_commitment_entry_id: int | None = None,
+    reason: str | None = None,
+    allow_negative: bool | None = None,
 ) -> LedgerEntry:
     return _consume(
         conn,
@@ -276,6 +282,8 @@ def record_actual(
         idempotency_key=idempotency_key,
         entry_type=LedgerType.ACTUAL,
         converts_entry_id=from_commitment_entry_id,
+        reason=reason,
+        allow_negative=allow_negative,
     )
 
 

@@ -55,6 +55,7 @@ def settings(conn):
 
 
 def create(conn, code="FIRST", email="admin@example.test", **kwargs):
+    kwargs.setdefault("base_currency", "USD")  # D-22: a new project needs a base currency
     # Disposable test credential, never an operator secret.
     return asyncio.run(
         bootstrap(

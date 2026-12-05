@@ -23,9 +23,10 @@ class OrgRepository(ScopedRepo[object]):
         # Serialize structure and override mutations, including absent setting rows.
         self.execute("SELECT id FROM organization WHERE org_id = %(org_id)s FOR UPDATE")
 
-    def base_currency(self) -> str | None:
+    def base_currency(self, *, lock: bool = True) -> str | None:
         row = self.execute(
-            "SELECT base_currency FROM organization WHERE org_id = %(org_id)s FOR UPDATE"
+            "SELECT base_currency FROM organization WHERE org_id = %(org_id)s"
+            + (" FOR UPDATE" if lock else "")
         ).fetchone()
         if row is None:
             raise ProblemError(ErrorCode.NOT_FOUND)

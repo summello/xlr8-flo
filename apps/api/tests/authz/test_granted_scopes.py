@@ -57,13 +57,13 @@ def granted(database, scope, user):
         return resolver_for(database, scope).granted_scopes(user, PERMISSION)
 
 
-def test_unit_grant_is_exactly_the_unit_and_every_project_beneath_it_whatever_roll_down_says(
+def test_unit_grant_covers_the_unit_and_every_project_beneath_it_whatever_roll_down_says(
     authorization_database,
 ):
     db = authorization_database
     scope, ids, users = tree(db, {"unit": "a", "none": None})
     got = granted(db, scope, users["unit"])
-    assert got.bu_ids == {ids["a"]}  # units never roll down to units: sibling B is absent
+    assert got.bu_ids == {ids["a"]}  # never sideways: sibling B is absent
     assert got.project_ids == {
         ids[n] for n in ("p", "p1", "p2", "p3")
     }  # incl. across the non-rolling edge

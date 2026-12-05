@@ -39,8 +39,9 @@ from tests.org.test_bootstrap import bootstrap_db as bootstrap_db
 @pytest.fixture
 def header_db(bootstrap_db, monkeypatch):
     conn = bootstrap_db
-    a = create(conn)
-    b = create(conn, "SECOND", "second@example.test")
+    # No base at bootstrap: set below through the service, whose audit row is in the golden file.
+    a = create(conn, base_currency=None)
+    b = create(conn, "SECOND", "second@example.test", base_currency=None)
     monkeypatch.setenv("DATABASE_URL", connection_url(conn))
     monkeypatch.setenv("MFA_ENCRYPTION_KEY", "A" * 43)
     monkeypatch.setenv("FLO_IDENTITY_ARGON2_TIME_COST", "1")

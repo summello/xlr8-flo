@@ -7,13 +7,14 @@ import Signal from "../../components/ui/Signal";
 import { dnsSignal, REASONS, type SendingDomain, type Suppression, type SuppressionPage } from "../../components/admin/email/api";
 import RemoveSuppressionDialog from "../../components/admin/email/RemoveSuppressionDialog";
 import "../../components/admin/email/sending-domain.css";
+import { formatDateTime } from "../../lib/format";
 
 const DENIED = "You need the organization settings permission to see this page.";
 const POLL_MS = 5000, POLL_MAX = 24;
 
 class Denied extends Error {}
 
-const formatStamp = (iso: string | null) => iso ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : "Never";
+const formatStamp = (iso: string | null) => iso ? formatDateTime(iso) : "Never";
 
 function DomainCard({ denied }: { denied: (d: boolean) => void }) {
   const [status, setStatus] = useState<string | null>(null), [busy, setBusy] = useState(false);

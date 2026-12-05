@@ -87,5 +87,7 @@ def test_a_po_cancelled_before_issue_keeps_its_old_freedom_but_not_its_status(li
         (po.id,),
     )
     sql(db, "DELETE FROM po_line WHERE po_id=%s RETURNING 1", (po.id,))
-    sql(db, "DELETE FROM purchase_order WHERE id=%s RETURNING 1", (po.id,))
-    assert sql(db, "SELECT count(*) FROM purchase_order") == [(0,)]
+    # E15-S11: the append-only conversion history keeps the row; it is not an issued-PO refusal
+    with pytest.raises(psycopg.errors.ForeignKeyViolation, match="po_base_conversion"):
+        sql(db, "DELETE FROM purchase_order WHERE id=%s RETURNING 1", (po.id,))
+    assert sql(db, "SELECT count(*) FROM purchase_order") == [(1,)]

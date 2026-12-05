@@ -20,6 +20,7 @@ import {
 import Money from "../../components/ui/Money";
 import Person from "../../components/ui/Person";
 import "../../styles/approvals.css";
+import { formatDateTime as formatDate } from "../../lib/format";
 
 type Sort = "due" | "amount" | "decided";
 type Direction = "asc" | "desc";
@@ -33,6 +34,7 @@ const TYPE_OPTIONS: readonly [string, string][] = [
   ["award", "Award"],
   ["po", "Purchase order"],
   ["po_change", "Purchase order change"],
+  ["manual_actual", "Manual actual"],
 ];
 const TYPE_LABELS = Object.fromEntries(TYPE_OPTIONS);
 
@@ -284,6 +286,3 @@ export default function ApprovalInbox({ navigate }: { navigate: (href: string) =
   );
 }
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}

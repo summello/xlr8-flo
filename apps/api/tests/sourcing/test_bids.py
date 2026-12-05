@@ -290,8 +290,8 @@ def test_a_submitted_bid_and_its_children_are_immutable_in_the_database(lifecycl
 @pytest.mark.parametrize(
     "statement",
     [
-        "TRUNCATE bid, bid_line, bid_requirement, award_line, po_line",
-        "TRUNCATE bid_line, award_line, po_line",  # referencing tables go along
+        "TRUNCATE bid, bid_line, bid_requirement, award_line, po_line, fixed_asset",
+        "TRUNCATE bid_line, award_line, po_line, fixed_asset",  # referencing tables go along
         "TRUNCATE bid_requirement",
     ],
 )
@@ -366,7 +366,7 @@ def test_bid_exists_blocks_a_second_original_and_replace_corrects_it(lifecycle_d
     )
     assert Decimal(new.freight) == 0 and new.requirements == []
     assert new.lead_time_days is None and new.warranty is None and new.delivery_terms is None
-    assert "98765.4321" not in new.model_dump_json() and "55.5" not in new.model_dump_json()
+    assert "98765.4321" not in new.model_dump_json() and '"55.5' not in new.model_dump_json()
     assert audit_after(db, rfq, "bid.replace") == [
         {
             "bid_id": str(new.id),

@@ -80,6 +80,7 @@ class ResendEmailSender(EmailSender):
         context: Mapping[str, object],
         idempotency_key: str,
         attachments: Sequence[EmailAttachment] = (),
+        subject: str | None = None,
     ) -> str:
         _require_header_safe("recipient", to)
         _require_header_safe("idempotency key", idempotency_key)
@@ -90,6 +91,9 @@ class ResendEmailSender(EmailSender):
             "to": [to],
             "template": {"id": template, "variables": dict(context)},
         }
+        if subject is not None:  # overrides the dashboard template's default subject
+            _require_header_safe("subject", subject)
+            request_body["subject"] = subject
         if is_po_template(template):  # the webhook retries an early event only for these (E13-S32)
             request_body["tags"] = [{"name": "kind", "value": "po"}]
         if attachments:

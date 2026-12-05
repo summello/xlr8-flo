@@ -29,19 +29,8 @@ export function mutationHeaders(key: string, version?: number): Record<string, s
   return { ...writeHeaders(), "Idempotency-Key": key, ...(version === undefined ? {} : { "If-Match": String(version) }) };
 }
 
-/** UX-007: dates in the viewer's locale; the ISO value stays canonical in state and on the wire. */
-export function formatDate(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00`) : new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
-}
-export function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
-}
-export function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(date);
-}
+/** UX-007: dates follow the stored locale and zone (lib/format.ts); the ISO value stays canonical. */
+export { formatDate, formatDateTime, formatTime } from "../../lib/format";
 
 /** UX-005: what happened, what was kept, how to recover, plus the reference id. */
 export function failure(error: { detail?: string | null; correlation_id?: string | null } | undefined, action: string): string {

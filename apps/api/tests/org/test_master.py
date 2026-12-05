@@ -71,6 +71,7 @@ GOOD = {
     "vendor_score_category": {},
     "vendor_identifier_type": {"unique": True},
     "rfq_requirement_template": {"requirements": ["Insurance"]},
+    "asset_status": {},
 }
 
 

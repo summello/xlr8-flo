@@ -1,0 +1,71 @@
+# Custom fields (operator notes)
+
+Custom fields let an organization add its own typed data to documents without a code change
+(CUS-001). This release delivers the **definitions** only: there is no administration screen yet
+(a registered gap) and no screen or route reads or writes values. Definitions are managed through
+`/api/v1/custom-fields`.
+
+**Who may manage them.** Only the organization administrator (`master.manage`). Anyone holding
+`master.read` can list and read definitions; a reader scoped to a unit sees organization-wide
+definitions and those of their own units.
+
+**The nine types.** text, number, money, date, datetime, boolean, single_select, multi_select
+and reference (to a vendor, a project or a master-data kind). Number and money bounds are decimal
+strings. A money default must name its currency. Amounts are refused, never rounded, when they
+carry more places than the currency allows. A reference field cannot have a default.
+
+**Every definition** has a label, required help text (XFN-008), a required flag, a default,
+validation rules, a scope (organization-wide or one unit and the units beneath it), effective
+dates, a display order, and read and edit permission codes (enforced on values, see below), plus the
+searchable, reportable and sensitive flags.
+
+**Retire, never delete (CUS-010).** There is no delete route and the database refuses a delete.
+A retired field is hidden from new entry but stays readable, and its key can never be reused.
+A retirement cannot be undone.
+
+**Immutable.** `key`, `document_type` and `field_type` cannot change. A select option can be
+relabelled or retired, never removed, so historical values keep their meaning.
+
+**Concurrent edits.** Changes carry `If-Match` with the definition version; a stale version
+answers 409.
+
+## Searchable fields
+
+- Marking a field searchable builds search rows for it, back-filled at once. No schema change.
+- Text search ignores case and width, with prefix and "contains" (3 characters or more).
+- Text longer than 600 characters cannot be searchable; searchable money needs a fixed currency.
+- Retiring a field keeps its values and search rows. Turning searchable off removes only the rows.
+- `values_count` on a definition is the number of records holding a value.
+- The search rows are derived: they can be rebuilt from `custom_field_value`.
+
+## Sensitive and restricted fields
+
+- `read_permission` and `edit_permission` must also be held on the document, on top of its own.
+- Editing requires reading. A refused change answers 403 and writes nothing.
+- A field you cannot read is omitted: no key and no mask.
+- A `sensitive` field is never exported, whoever exports.
+- A sensitive or read-restricted field cannot be searchable; turn searchable off in the same change.
+- Defaults apply on create whoever creates; a required field the creator cannot edit needs a default.
+- No custom field value is ever logged or audited; the audit row lists changed keys only.
+
+## Propagation from projects
+
+- Set `propagate_from` on a requisition or purchase order field to a `project` field of the same type.
+- The project's value is copied once, when the document is created. Later changes do not flow, and a
+  rule change affects only documents created afterwards. A PO uses its requisition's project.
+- A value the target refuses (unknown option, too long, other currency) is skipped, never converted.
+  The `custom_field.propagated` audit row lists applied and skipped keys, never values.
+- Sensitive or read-restricted project fields never propagate.
+- A PO change order carries the old revision's header and line values to the new revision.
+
+## Label groups and tags
+
+- A group (`/api/v1/label-groups`) owns its tags; it names the document types it applies to and is required on.
+- Single or multi select is fixed at creation. Document types can be added, never removed.
+- Names can be edited; documents store tag ids, so a rename changes only how a tag is shown.
+- Groups and tags are retired, never deleted. A retired tag stays on every document that holds it.
+- A group is organization-wide, or scoped to one unit and the units beneath it.
+- `read_permission`, `edit_permission` and `sensitive` behave as for custom fields.
+- A sensitive or read-restricted group cannot be a reporting dimension.
+- Tags stay editable on final documents, but a required group cannot be emptied there.
+- No screen or route puts tags on a document yet.

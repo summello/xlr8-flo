@@ -55,12 +55,34 @@ def verdict_state(review: dict | None, reviewed_sha: str | None, submitted_sha: 
         return "stale"
     v = str(review.get("verdict") or "").strip().lower()
     if v in APPROVE:
+        if capped and review.get("ran_tests") is not True:
+            # the cap's draft approval: the gate never counts it, so finish would loop (E14-S05)
+            return "malformed" if attempts >= 2 else "missing"
         return "approve"
     if v in CHANGES:
         if review.get("findings"):
             return "changes"
         return "malformed" if attempts >= 2 else "missing"
     return "malformed"
+
+
+def evidence_commit(review: dict, carried: list[dict]) -> str | None:
+    """The commit a verdict's evidence block vouches for, following `flo facts` carries (E23-S16).
+    None when the verdict has no evidence block."""
+    block = review.get("evidence")
+    seen = block.get("commit") if isinstance(block, dict) else None
+    for c in carried:
+        if seen and c.get("reviewer") == review.get("reviewer") and c.get("carried_from") == seen:
+            seen = c.get("carried_to")
+    return seen
+
+
+def leftover(review: dict, launched: str, carried: list[dict]) -> bool:
+    """A verdict file whose evidence names an earlier commit than the reviewer's last launch: that run
+    wrote nothing (it died at startup or at the cap), so the file is not its verdict. Read as an
+    approval it sends the fleet to finish, and the gate refuses on every tick (E14-S05, 3 Dec)."""
+    ev = evidence_commit(review, carried)
+    return ev is not None and ev != launched
 
 
 GENERATED = "apps/web/src/api/generated/"
@@ -70,6 +92,38 @@ def carryable(paths: list[str]) -> bool:
     """A verdict survives a delta that is empty or only the regenerated API client (E23-S16).
     Any other path (app, test, migration, workflow, tooling) makes it stale."""
     return all(p.startswith(GENERATED) for p in paths)
+
+
+REV = re.compile(r"\d{8}_\d{4}")
+MIGRATION_LIST = "apps/api/tests/kernel/test_migrate.py"
+
+
+def rechain_only(diff: str, story_paths: set[str]) -> bool:
+    """D-40 (operator, 4 Dec 2026): a verdict also survives a delta that only re-chains a migration.
+
+    `diff` is `git diff -M` from the reviewed commit to the submitted one; only the files in
+    `story_paths` (what the story's own commits changed since the review) are judged, so the
+    milestone's files that a merge brought in are ignored. Within those files every removed line
+    must come back as an added line once each revision id (`20261203_0107`) is masked: a renamed
+    migration, its `revision`/`down_revision`, and the id or file name in a test or ops note.
+    Bare `"<revision>",` lines in `test_migrate.py`'s list are skipped on both sides (other lanes'
+    migrations arrive there; the chain itself is that test's own assertion).
+    Anything else, including a pure addition or deletion, is a real change."""
+    judged, removed, added, file = False, [], [], None
+    for line in diff.split("\n"):
+        if line.startswith("diff --git "):
+            file = line.rsplit(" b/", 1)[-1]
+            continue
+        if file not in story_paths or line.startswith(("--- ", "+++ ")):
+            continue
+        if not line.startswith(("-", "+")):
+            continue
+        judged = True
+        text = REV.sub("REV", line[1:])
+        if file == MIGRATION_LIST and text.strip() == '"REV",':
+            continue  # list order and membership are test_migrate.py's own assertion
+        (removed if line[0] == "-" else added).append(text)
+    return judged and sorted(removed) == sorted(added)
 
 
 def carries(review: dict, reviewed_sha: str) -> bool:
@@ -94,6 +148,13 @@ def ci_red(marker: str | None, submitted_sha: str | None) -> bool:
     old marker until the new run completes, and reading it as red resumes the author to fix a run
     that the milestone merge in that re-submit may already have fixed."""
     return bool(marker and submitted_sha and submitted_sha in marker.split("\n", 1)[0])
+
+
+def line_stopped(milestones: list[dict], red: set[str], head: str) -> list[str]:
+    """Milestones whose red CI stops this runner's line: only the one whose branch the runner has
+    checked out (AGENTS.md 2.4, red on the milestone branch stops merges into it). A red `main`
+    (MT, or a failed production deploy after a milestone PR) stopped every M4 start on 2 Dec."""
+    return [m["id"] for m in milestones if m["id"] in red and m["branch"] == head]
 
 
 def open_blockers(reviews: list[dict]) -> list[dict]:

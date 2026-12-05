@@ -7,6 +7,7 @@ from uuid import UUID
 
 import psycopg
 
+from flo.kernel.authz import GrantedScopes, granted_params, granted_rows
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget.funding_policy import mode_for
@@ -39,6 +40,8 @@ def aggregate_balance(
     as_of: date | None = None,
     start: date | None = None,
     end: date | None = None,
+    *,
+    granted: GrantedScopes,
 ) -> AggregateRead:
     with tenant_transaction(cast(RlsSession, conn), scope):
         project = ProjectService(conn, scope).get(project_id)
@@ -68,10 +71,11 @@ def aggregate_balance(
                 "WITH RECURSIVE tree AS (SELECT id,currency FROM project "
                 f"WHERE org_id=%(org_id)s AND id=%(id)s AND {live('project')} UNION ALL "
                 "SELECT p.id,p.currency FROM project p JOIN tree t ON p.parent_id=t.id "
-                f"WHERE p.org_id=%(org_id)s AND {live('p')}) SELECT t.currency, "
+                f"WHERE p.org_id=%(org_id)s AND {live('p')} AND p.status <> 'deleted' "
+                f"AND {granted_rows('p.id')}) SELECT t.currency, "
                 f"{sums}, (SELECT count(*) FROM tree) FROM tree t {join} "
                 "GROUP BY t.currency ORDER BY t.currency",
-                {"id": project_id, "lower": lower, "upper": upper},
+                {"id": project_id, "lower": lower, "upper": upper, **granted_params(granted)},
             )
             .fetchall()
         )

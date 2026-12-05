@@ -267,7 +267,7 @@ test('plant: an unknown-email-specific alert fails the uniform DOM assertion', a
 });
 
 test('keyboard-only enrollment reaches recovery acknowledgement and home', async ({ page }) => {
-  await stub(page, 'enroll'); await page.goto('/sign-in/mfa/enroll');
+  await stub(page, 'enroll'); await page.goto('/sign-in/mfa/enroll'); await expect(page.getByLabel('Confirm your password')).toBeVisible();
   await page.keyboard.press('Tab'); await expect(page.getByLabel('Confirm your password')).toBeFocused();
   await page.keyboard.type('correct-password'); await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Show', exact: true })).toBeFocused();

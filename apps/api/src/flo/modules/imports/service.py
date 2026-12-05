@@ -16,11 +16,9 @@ from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.errors import ErrorCode, ProblemError
-from flo.kernel.outbox.store import OutboxConnection, OutboxStore
 from flo.kernel.ports.storage import Storage
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.identity.service import IdentityAuthorizationConnection, identity_email
 from flo.modules.imports.handlers import HANDLERS
 from flo.modules.imports.multipart import MAX_FILE_SIZE, Upload
 from flo.modules.imports.parsers import invalid, parse_value
@@ -34,6 +32,7 @@ from flo.modules.imports.schemas import (
 )
 from flo.modules.imports.templates import REGISTRY, get_template
 from flo.modules.imports.xlsx_reader import MAX_ROWS, read_xlsx, write_xlsx
+from flo.modules.notifications.service import notify
 
 # Permit text cells up to the documented upload cap rather than csv's 128 KiB default.
 csv.field_size_limit(MAX_FILE_SIZE)
@@ -205,25 +204,23 @@ class ImportService:
         if previous == status:
             return
         batch = self.repo.get(id)
-        address = identity_email(
-            cast(IdentityAuthorizationConnection, self.connection), batch.uploader_id
-        )
-        if address is None:
-            raise RuntimeError("uploader identity unavailable")
         event = "finished" if status == "committed" else "failed"
         counts = {
             name: batch.counts.get(name, 0)
             for name in ("create", "update", "skip", "warning", "error")
         }
         counts["committed"] = batch.result.committed if batch.result else 0
-        OutboxStore(cast(OutboxConnection, self.connection), self.scope).add_email(
-            to=address,
-            template=f"import-{event}-v1",
+        notify(
+            self.connection,
+            self.scope,
+            event=f"import.{event}",
+            recipients=[batch.uploader_id],
+            link="/",  # no import result page yet; home is open to every uploader
+            reference=None,
             context={
                 "template": batch.template,
                 "counts": counts,
                 "batch_id": str(id),
-                "link": f"https://xlr8flo.summello.com/imports/{id}",
             },
             idempotency_key=f"import:{id}:{event}",
         )
