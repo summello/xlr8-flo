@@ -3090,7 +3090,7 @@ epics:
           - RPT-012
         dep:
           - E15-S03
-        st: todo
+        st: in_progress
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'
