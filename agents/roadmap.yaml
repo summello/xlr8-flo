@@ -3186,7 +3186,7 @@ epics:
           - TAG-014
         dep:
           - E16-S01
-        st: todo
+        st: in_progress
       - id: E16-S08
         t: "Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex"
         k: ui
