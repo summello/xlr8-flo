@@ -178,9 +178,22 @@ def read_ledger(
     end: Annotated[date | None, Query(alias="to")] = None,
     cursor: str | None = None,
     page_size: Annotated[int, Query(ge=1, le=50)] = 50,
+    source_type: Literal["requisition", "purchase_order", "manual", "transfer", "import", "system"]
+    | None = None,
+    source_id: UUID | None = None,
 ) -> LedgerPage:
     return ledger_query(
-        connection, current_scope(), project_id, bucket, entry_type, start, end, cursor, page_size
+        connection,
+        current_scope(),
+        project_id,
+        bucket,
+        entry_type,
+        start,
+        end,
+        cursor,
+        page_size,
+        source_type=source_type,
+        source_id=source_id,
     )
 
 

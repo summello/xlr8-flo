@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from flo.modules.budget import service as budget
-from flo.modules.reporting import schemas, service, summaries
+from flo.modules.reporting import drill, schemas, service, summaries
 
 
 def every(model: str, kind: str, fields: str) -> dict[str, str]:
@@ -16,6 +16,8 @@ def every(model: str, kind: str, fields: str) -> dict[str, str]:
 # rows: passed the row filter. definition: configuration. request: the caller's own input.
 # reference: published rates. status: organization freshness metadata. A new field is classified
 # here; one needing a guard other than the row filter names that guard in the same change.
+# record: a document's identity, guarded by that document's own view permission
+# (requisition.view, purchase_order.view), as its own read route is (E15-S04 D4).
 CLASSES = {
     **every("KpiValueRead", "rows", "value fx"),
     **every("KpiValueRead", "definition", "code version currency"),
@@ -41,6 +43,19 @@ CLASSES = {
     **every("BudgetSummary", "rows", "totals abandoned"),
     **every("SummaryCurrency", "rows", "currency allocated reserved committed actual available"),
     **every("AbandonedCurrency", "rows", "currency allocated reserved committed actual"),
+    **every("DrillUnit", "rows", "id parent_id code name kind active totals"),
+    **every("DrillProject", "rows", "id number name status totals"),
+    **every("DrillOrganization", "rows", "totals rows next_cursor"),
+    **every("DrillUnitNode", "rows", "unit units rows next_cursor"),
+    **every("DrillProjectNode", "rows", "project own rows next_cursor"),
+    **every("DrillDocument", "rows", "source_type currency allocated reserved committed actual"),
+    **every("DrillDocument", "record", "document_id number"),
+    **every("DrillDocumentPage", "rows", "rows next_cursor"),
+    **every("DrillDocumentPage", "request", "project_id"),
+    **every("DrillOrganization", "status", "refresh refreshed_at"),
+    **every("DrillUnitNode", "status", "refresh refreshed_at"),
+    **every("DrillProjectNode", "status", "refresh refreshed_at"),
+    **every("DrillDocumentPage", "status", "refresh refreshed_at"),
 }
 
 
@@ -68,7 +83,19 @@ def test_reporting_reads_no_field_guarded_source():
 
 
 def test_no_unfiltered_reporting_read():
-    for read in (budget.budget_summary, summaries.ledger_day_totals, service.values):
-        granted = inspect.signature(read).parameters["granted"]
-        assert granted.kind is inspect.Parameter.KEYWORD_ONLY, read.__name__
-        assert granted.default is inspect.Parameter.empty, read.__name__
+    reads = [
+        (read, "granted")
+        for read in (
+            budget.budget_summary,
+            summaries.ledger_day_totals,
+            service.values,
+            drill.organization,
+            drill.unit,
+            drill.project,
+            drill.documents,
+        )
+    ] + [(drill.documents, "requisitions"), (drill.documents, "purchase_orders")]
+    for read, name in reads:
+        granted = inspect.signature(read).parameters[name]
+        assert granted.kind is inspect.Parameter.KEYWORD_ONLY, (read.__name__, name)
+        assert granted.default is inspect.Parameter.empty, (read.__name__, name)

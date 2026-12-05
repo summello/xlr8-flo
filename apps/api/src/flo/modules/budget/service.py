@@ -17,6 +17,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget import funding_policy
 from flo.modules.budget.aggregate import aggregate_balance as aggregate_balance
+from flo.modules.budget.aggregate import live as live
 from flo.modules.budget.change_requests import delete_request as delete_request
 from flo.modules.budget.change_requests import get_request as get_request
 from flo.modules.budget.change_requests import request_by_key as request_by_key
@@ -87,6 +88,7 @@ __all__ = [
     "entry_by_idempotency_key",
     "get_balance",
     "ledger_query",
+    "live",
     "lock_balance",
     "post_entry",
     "post_legs",

@@ -2651,6 +2651,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/drill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Drill Organization */
+        get: operations["drill_organization_api_v1_reporting_drill_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/drill/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Drill Project */
+        get: operations["drill_project_api_v1_reporting_drill_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/drill/projects/{project_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Drill Documents */
+        get: operations["drill_documents_api_v1_reporting_drill_projects__project_id__documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/drill/units/{unit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Drill Unit */
+        get: operations["drill_unit_api_v1_reporting_drill_units__unit_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reporting/kpis/": {
         parameters: {
             query?: never;
@@ -6659,6 +6727,148 @@ export interface components {
              * Format: uuid
              */
             run_id: string;
+        };
+        /** DrillDocument */
+        DrillDocument: {
+            /** Actual */
+            actual: string;
+            /** Allocated */
+            allocated: string;
+            /** Committed */
+            committed: string;
+            /** Currency */
+            currency: string;
+            /** Document Id */
+            document_id: string | null;
+            /** Number */
+            number: string | null;
+            /** Reserved */
+            reserved: string;
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "requisition" | "purchase_order" | "manual" | "transfer" | "import" | "system";
+        };
+        /** DrillDocumentPage */
+        DrillDocumentPage: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Refresh
+             * @constant
+             */
+            refresh: "live";
+            /**
+             * Refreshed At
+             * Format: date-time
+             */
+            refreshed_at: string;
+            /** Rows */
+            rows: components["schemas"]["DrillDocument"][];
+        };
+        /** DrillOrganization */
+        DrillOrganization: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Refresh
+             * @constant
+             */
+            refresh: "live";
+            /**
+             * Refreshed At
+             * Format: date-time
+             */
+            refreshed_at: string;
+            /** Rows */
+            rows: components["schemas"]["DrillUnit"][];
+            /** Totals */
+            totals: components["schemas"]["SummaryCurrency"][];
+        };
+        /** DrillProject */
+        DrillProject: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Totals */
+            totals: components["schemas"]["SummaryCurrency"][];
+        };
+        /** DrillProjectNode */
+        DrillProjectNode: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Own */
+            own: components["schemas"]["SummaryCurrency"][];
+            project: components["schemas"]["DrillProject"];
+            /**
+             * Refresh
+             * @constant
+             */
+            refresh: "live";
+            /**
+             * Refreshed At
+             * Format: date-time
+             */
+            refreshed_at: string;
+            /** Rows */
+            rows: components["schemas"]["DrillProject"][];
+        };
+        /** DrillUnit */
+        DrillUnit: {
+            /** Active */
+            active: boolean;
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bu" | "ou";
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Totals */
+            totals: components["schemas"]["SummaryCurrency"][];
+        };
+        /** DrillUnitNode */
+        DrillUnitNode: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Refresh
+             * @constant
+             */
+            refresh: "live";
+            /**
+             * Refreshed At
+             * Format: date-time
+             */
+            refreshed_at: string;
+            /** Rows */
+            rows: components["schemas"]["DrillProject"][];
+            unit: components["schemas"]["DrillUnit"];
+            /** Units */
+            units: components["schemas"]["DrillUnit"][];
         };
         /** DuplicateCheck */
         DuplicateCheck: {
@@ -19374,6 +19584,8 @@ export interface operations {
                 to?: string | null;
                 cursor?: string | null;
                 page_size?: number;
+                source_type?: ("requisition" | "purchase_order" | "manual" | "transfer" | "import" | "system") | null;
+                source_id?: string | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -20749,6 +20961,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    drill_organization_api_v1_reporting_drill_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                page_size?: number;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillOrganization"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    drill_project_api_v1_reporting_drill_projects__project_id__get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                page_size?: number;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillProjectNode"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    drill_documents_api_v1_reporting_drill_projects__project_id__documents_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                page_size?: number;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillDocumentPage"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    drill_unit_api_v1_reporting_drill_units__unit_id__get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                page_size?: number;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillUnitNode"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

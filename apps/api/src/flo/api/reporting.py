@@ -18,6 +18,10 @@ from flo.modules.identity.models import AuthorizationContext
 from flo.modules.reporting import service
 from flo.modules.reporting.kpis import REGISTRY, Audience
 from flo.modules.reporting.schemas import (
+    DrillDocumentPage,
+    DrillOrganization,
+    DrillProjectNode,
+    DrillUnitNode,
     KpiDefinitionRead,
     KpiScope,
     KpiValueRead,
@@ -26,6 +30,10 @@ from flo.modules.reporting.schemas import (
 
 router = APIRouter(prefix="/api/v1/reporting/kpis", tags=["reporting"])
 summaries_router = APIRouter(prefix="/api/v1/reporting/summaries", tags=["reporting"])
+drill_router = APIRouter(prefix="/api/v1/reporting/drill", tags=["reporting"])
+
+PageSize = Annotated[int, Query(ge=1, le=50)]
+Granted = Annotated[GrantedScopes, Depends(require_granted("report.view"))]
 
 
 def values_target(
@@ -81,3 +89,67 @@ def list_summaries(
     connection: Connection,
 ) -> list[SummaryStatus]:
     return [service.summary_status(connection, current_scope())]
+
+
+def drill_unit_target(unit_id: UUID, connection: Connection) -> TargetProtocol:
+    return summary_target(connection, unit_id)
+
+
+@drill_router.get("", response_model=DrillOrganization)
+def drill_organization(
+    context: Annotated[AuthorizationContext, Depends(require("report.view", organization_target))],
+    connection: Connection,
+    granted: Granted,
+    cursor: str | None = None,
+    page_size: PageSize = 50,
+) -> DrillOrganization:
+    return service.organization(connection, current_scope(), cursor, page_size, granted=granted)
+
+
+@drill_router.get("/units/{unit_id}", response_model=DrillUnitNode)
+def drill_unit(
+    unit_id: UUID,
+    context: Annotated[AuthorizationContext, Depends(require("report.view", drill_unit_target))],
+    connection: Connection,
+    granted: Granted,
+    cursor: str | None = None,
+    page_size: PageSize = 50,
+) -> DrillUnitNode:
+    return service.unit(connection, current_scope(), unit_id, cursor, page_size, granted=granted)
+
+
+@drill_router.get("/projects/{project_id}", response_model=DrillProjectNode)
+def drill_project(
+    project_id: UUID,
+    context: Annotated[AuthorizationContext, Depends(require("report.view", project_target))],
+    connection: Connection,
+    granted: Granted,
+    cursor: str | None = None,
+    page_size: PageSize = 50,
+) -> DrillProjectNode:
+    return service.project(
+        connection, current_scope(), project_id, cursor, page_size, granted=granted
+    )
+
+
+@drill_router.get("/projects/{project_id}/documents", response_model=DrillDocumentPage)
+def drill_documents(
+    project_id: UUID,
+    context: Annotated[AuthorizationContext, Depends(require("report.view", project_target))],
+    connection: Connection,
+    granted: Granted,
+    requisitions: Annotated[GrantedScopes, Depends(require_granted("requisition.view"))],
+    purchase_orders: Annotated[GrantedScopes, Depends(require_granted("purchase_order.view"))],
+    cursor: str | None = None,
+    page_size: PageSize = 50,
+) -> DrillDocumentPage:
+    return service.documents(
+        connection,
+        current_scope(),
+        project_id,
+        cursor,
+        page_size,
+        granted=granted,
+        requisitions=requisitions,
+        purchase_orders=purchase_orders,
+    )

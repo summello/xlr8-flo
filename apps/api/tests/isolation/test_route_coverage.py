@@ -25,6 +25,7 @@ from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import suppressions_router
+from flo.api.reporting import drill_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.sourcing import router as sourcing_router
 from flo.api.vendor_questionnaires import router as vendor_questionnaires_router
@@ -554,6 +555,18 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/reporting/drill"): (
+        "reporting/test_drill.py::test_a_forged_grant_never_crosses_the_tenant"
+    ),
+    ("GET", "/api/v1/reporting/drill/units/{unit_id}"): (
+        "reporting/test_drill.py::test_foreign_tenant_routes_are_404"
+    ),
+    ("GET", "/api/v1/reporting/drill/projects/{project_id}"): (
+        "reporting/test_drill.py::test_foreign_tenant_routes_are_404"
+    ),
+    ("GET", "/api/v1/reporting/drill/projects/{project_id}/documents"): (
+        "reporting/test_drill.py::test_foreign_tenant_routes_are_404"
+    ),
     ("GET", "/api/v1/reporting/summaries"): (
         "reporting/test_summaries.py::test_summaries_route_roles_and_foreign_tenant"
     ),
@@ -893,6 +906,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 notifications_router,
                 assets_router,
                 fixed_assets_router,
+                drill_router,
             ),
             COVERED,
         )

@@ -10508,6 +10508,71 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E15-S04",
+      "kind": "api",
+      "size": "M",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "268ac772-7179-4829-8491-0688d26fed69",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a243bf-533c-74d1-a6c9-77018a4cac6d",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Four live drill-down reads (organization, unit, project, documents) over the visible project tree, plus source filters on the project ledger. All 14 packet plants fail their tests.",
+      "title": "Drill-down: organization to BU/OU to project to document to transaction",
+      "durations": {
+        "wall_s": 5291,
+        "author_s": 3025,
+        "review_s": {
+          "codex-a": 172,
+          "opus": 1235
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

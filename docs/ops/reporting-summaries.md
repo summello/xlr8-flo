@@ -30,3 +30,12 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - Organisation figures need an organisation-level grant.
 - Summary status and as-of time are organisation-wide freshness metadata.
 - Vendor tax/banking data and custom-field values never appear in reports.
+
+## Drill-down
+
+- `GET /api/v1/reporting/drill`: organization, units (BU or OU), projects, documents.
+- A unit's figures are its own projects only; child units are listed beside them, not added in.
+- The organization level needs an organization-level `report.view` grant.
+- Figures are live; they are not read from the summary.
+- A document the caller may not view is summed with its source type, without id or number.
+- Transactions are the project ledger filtered by source (`source_type`, `source_id`); needs `ledger.read`.

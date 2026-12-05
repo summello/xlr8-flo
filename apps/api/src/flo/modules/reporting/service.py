@@ -16,6 +16,10 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget.schemas import BalanceQueryRead
 from flo.modules.budget.service import Period, balance_query, budget_summary, consumption_ratio
 from flo.modules.org.service import OrgService, rate_on_or_before
+from flo.modules.reporting.drill import documents as documents
+from flo.modules.reporting.drill import organization as organization
+from flo.modules.reporting.drill import project as project
+from flo.modules.reporting.drill import unit as unit
 from flo.modules.reporting.kpis import REGISTRY
 from flo.modules.reporting.schemas import KpiFx, KpiRange, KpiScope, KpiValueRead
 from flo.modules.reporting.summaries import JOB_KIND as JOB_KIND
