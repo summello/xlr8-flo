@@ -3248,7 +3248,7 @@ epics:
           - SEC-010
         dep:
           - E15-S03
-        st: todo
+        st: in_progress
       - id: E17-S02
         t: 'Notification engine: in-app and email channels, per-event preferences'
         k: engine
