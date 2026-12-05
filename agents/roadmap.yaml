@@ -3285,7 +3285,7 @@ epics:
           - AUD-006
         dep:
           - E17-S02
-        st: todo
+        st: in_progress
       - id: E17-S05
         t: Mentions and subscriptions without exposing unauthorized records
         k: engine
