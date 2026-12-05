@@ -692,7 +692,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 26/44 done
+#### M4 — Full Phase-1 scope · 27/44 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -732,7 +732,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E16-S08** Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex | E16 | ui | M | TAG-008, TAG-009, TAG-010, A11Y-005 | ~~E16-S07~~, ~~E04-S05~~ |
 | ⬜ | **E16-S09** Tag component and grid density: pill outline plus dot, max 3 inline plus overflow, keyboard reachable | E16 | ui | M | TAG-010, TAG-015, A11Y-002 | E16-S08 |
 | ⬜ | **E16-S10** Reportable groups become group-by axis, filter facet and export column automatically | E16 | engine | L | TAG-007, TAG-016, RPT-008, IMP-010 | ~~E16-S07~~, E15-S07 |
-| 👀 | **E17-S01** Global search over authorized records: identifiers, names, vendor, project, documents | E17 | api | L | XFN-001, SEC-008, SEC-010 | ~~E15-S03~~ |
+| ✅ | **E17-S01** Global search over authorized records: identifiers, names, vendor, project, documents | E17 | api | L | XFN-001, SEC-008, SEC-010 | ~~E15-S03~~ |
 | ✅ | **E17-S02** Notification engine: in-app and email channels, per-event preferences | E17 | engine | L | XFN-005, XFN-006, AUTH-001 | ~~E03-S06~~ |
 | ✅ | **E17-S03** Digest batching so notifications never starve transactional email | E17 | engine | M | EML-004, OPS-004 | ~~E17-S02~~ |
 | 🔨 | **E17-S04** Safe notification content: authorized deep links, no sensitive data in subjects or previews | E17 | security | M | XFN-007, COL-009, AUD-006 | ~~E17-S02~~ |
@@ -741,7 +741,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | 👀 | **E17-S07** Contextual field help and tooltips across every screen | E17 | ui | M | XFN-008, UX-010 | ~~E04-S04~~ |
 | ⬜ | **E17-S08** Role-based onboarding tour, skippable, plus quick-start documentation | E17 | ui | M | UX-009, UX-010, SUP-005 | E17-S07 |
 | ⬜ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | E17-S07 |
-| ⬜ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | E17-S01 |
+| ⬜ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
 #### M5 — Customer-ready · 0/24 done
 

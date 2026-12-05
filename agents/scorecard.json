@@ -10900,6 +10900,72 @@
         },
         "gate_s": 4
       }
+    },
+    {
+      "story": "E17-S01",
+      "kind": "api",
+      "size": "L",
+      "tags": [
+        "security",
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "6403a18c-0eac-4823-973f-1cfc934394c8",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a244df-95c9-73c0-a89a-6534e3aad538",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added GET /api/v1/search, which fans out to the five existing authorized list services and returns identity-only hits, throttled at 60 per minute per identity and organization.",
+      "title": "Global search over authorized records: identifiers, names, vendor, project, documents",
+      "durations": {
+        "wall_s": 8697,
+        "author_s": 3017,
+        "review_s": {
+          "codex-a": 240,
+          "opus": 3212
+        },
+        "gate_s": 356
+      }
     }
   ]
 }

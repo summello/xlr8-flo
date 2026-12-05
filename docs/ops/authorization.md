@@ -42,3 +42,12 @@ Migration `20261203_0110` re-parents every unit's authorization scope under its 
 writes no audit rows (structural change; this note is the record). To roll back, run the down
 migration: every unit scope returns to the organisation and parent-unit grants stop covering child
 units. Both directions are derived from `org_unit`, so nothing is lost.
+
+## Global search
+
+`GET /api/v1/search` matches numbers and names: projects, requisitions (incl. project requests),
+RFQs, purchase orders (number, vendor name, line project number) and vendors. Each result follows
+that record's own list route, view permission and scope; vendors need an organization-level
+`vendor.view`. Tax identifiers, bank details and custom-field values are never searched.
+One identity gets 60 searches a minute per organization (per API instance), then 429 with
+`Retry-After`; the log line is `search.throttled key=<digest> count=<n>`, never the query.
