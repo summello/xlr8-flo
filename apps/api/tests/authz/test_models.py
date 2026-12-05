@@ -62,6 +62,7 @@ EXPECTED_PERMISSIONS = {
     "purchase_order.view",
     "record.read",
     "report.view",
+    "stock.adjust.approve",
     "requisition.approve",
     "requisition.submit",
     "requisition.withdraw",

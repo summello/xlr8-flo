@@ -14,6 +14,12 @@ from flo.modules.assets.schemas import (
     AssignmentCreate,
     AssignmentPage,
     AssignmentRead,
+    CountApprove,
+    CountCreate,
+    CountPage,
+    CountRead,
+    CountReject,
+    CountStatus,
     DisposalCreate,
     LineageRow,
     LocationCreate,
@@ -54,6 +60,9 @@ def warehouse_target(id: UUID, connection: Connection) -> TargetProtocol:
 CreateContext = Annotated[AuthorizationContext, Depends(require("asset.create", create_target))]
 ReadContext = Annotated[AuthorizationContext, Depends(require("asset.view", warehouse_target))]
 EditContext = Annotated[AuthorizationContext, Depends(require("asset.edit", warehouse_target))]
+ApproveContext = Annotated[
+    AuthorizationContext, Depends(require("stock.adjust.approve", warehouse_target))
+]
 ListScopes = Annotated[GrantedScopes, Depends(require_granted("asset.view"))]
 IfMatch = Annotated[str | None, Header(alias="If-Match")]
 
@@ -252,3 +261,49 @@ def movement_lineage(
     id: UUID, movement_id: UUID, context: ReadContext, connection: Connection
 ) -> list[LineageRow]:
     return StockService(connection, current_scope(), context.user_id).lineage(id, movement_id)
+
+
+@router.post("/{id}/stock/counts", status_code=201, response_model=CountRead)
+def count_stock(
+    id: UUID, body: CountCreate, context: EditContext, connection: Connection
+) -> CountRead:
+    return StockService(connection, current_scope(), context.user_id).count(id, body)
+
+
+@router.post("/{id}/stock/counts/{count_id}/approve", response_model=CountRead)
+def approve_stock_count(
+    id: UUID, count_id: UUID, body: CountApprove, context: ApproveContext, connection: Connection
+) -> CountRead:
+    return StockService(connection, current_scope(), context.user_id).approve_count(
+        id, count_id, body
+    )
+
+
+@router.post("/{id}/stock/counts/{count_id}/reject", response_model=CountRead)
+def reject_stock_count(
+    id: UUID, count_id: UUID, body: CountReject, context: ApproveContext, connection: Connection
+) -> CountRead:
+    return StockService(connection, current_scope(), context.user_id).reject_count(
+        id, count_id, body
+    )
+
+
+@router.get("/{id}/stock/counts", response_model=CountPage)
+def list_stock_counts(
+    id: UUID,
+    context: ReadContext,
+    connection: Connection,
+    status: CountStatus | None = None,
+    cursor: str | None = None,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 50,
+) -> CountPage:
+    return StockService(connection, current_scope(), context.user_id).counts(
+        id, status=status, cursor=cursor, page_size=page_size
+    )
+
+
+@router.get("/{id}/stock/counts/{count_id}", response_model=CountRead)
+def get_stock_count(
+    id: UUID, count_id: UUID, context: ReadContext, connection: Connection
+) -> CountRead:
+    return StockService(connection, current_scope(), context.user_id).get_count(id, count_id)

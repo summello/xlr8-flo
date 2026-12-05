@@ -10770,6 +10770,71 @@
         },
         "gate_s": 1
       }
+    },
+    {
+      "story": "E14-S07",
+      "kind": "ledger",
+      "size": "M",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 4
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 4,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "98afa316-9871-45a1-9337-ec85d07a41e7",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S07",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2444c-57e3-7102-9504-e1fba1ad8c3f",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Stock counts post an adjustment movement at once or wait for a second person with stock.adjust.approve above the org threshold; value follows weighted average, nothing touches budgets.",
+      "title": "Stock-count adjustment with reason and configurable approval (D-37, D-38)",
+      "durations": {
+        "wall_s": 74920,
+        "author_s": 24307,
+        "review_s": {
+          "codex-a": 178,
+          "opus": 455
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

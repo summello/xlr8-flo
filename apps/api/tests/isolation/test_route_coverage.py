@@ -100,6 +100,7 @@ ASSET_ROUTES = "assets/test_fixed_assets.py::test_asset_routes_conceal_foreign_t
 FROM_PO_ROUTES = "assets/test_assets_from_po.py::test_from_po_routes_conceal_foreign_tenants"
 STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
 FIFO_ROUTES = "assets/test_stock_fifo.py::test_fifo_routes_conceal_foreign_tenants"
+COUNT_ROUTES = "assets/test_stock_counts.py::test_count_routes_conceal_foreign_tenants"
 COVERED = {
     ("GET", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
     ("PUT", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
@@ -122,6 +123,11 @@ COVERED = {
     ("POST", "/api/v1/warehouses/{id}/stock/transfers"): STOCK_ROUTES,
     ("POST", "/api/v1/warehouses/{id}/stock/disposals"): STOCK_ROUTES,
     ("GET", "/api/v1/warehouses/{id}/stock"): STOCK_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/counts"): COUNT_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/counts/{count_id}/approve"): COUNT_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/counts/{count_id}/reject"): COUNT_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/counts"): COUNT_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/counts/{count_id}"): COUNT_ROUTES,
     ("GET", "/api/v1/warehouses/{id}/stock/movements"): STOCK_ROUTES,
     ("GET", "/api/v1/warehouses/{id}/stock/valuation"): STOCK_ROUTES,
     ("POST", "/api/v1/warehouses/{id}/stock/assignments"): FIFO_ROUTES,

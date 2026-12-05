@@ -33,8 +33,8 @@ with that history inside the same transaction, so it always equals the sum of th
 (AST-006).
 
 - **Kinds.** `receipt` (stock in), `transfer_out` / `transfer_in` (one transfer, two rows that share
-  a `transfer_id`) and `disposal` (stock out), `assignment` and `return` have routes. `adjustment` is in the table already
-  and gets its routes in a later release.
+  a `transfer_id`) and `disposal` (stock out), `assignment` and `return` have routes. `adjustment` is written by stock counts
+  (see Stock counts).
 - **No edit, no delete.** The database refuses to change or remove a movement (ARCH-003). A mistake
   is corrected by a later movement.
 - **Reason is required** on every movement. `reference` (delivery note, waybill) is optional.
@@ -103,3 +103,29 @@ following FIFO.
 - **What is recorded.** The reason is stored on the assignment and can never be changed. The audit
   action is `stock.assignment.fifo_override`, with the receipts taken, the receipts strict FIFO
   would have taken, and the reason. `GET .../stock/assignments?override=true` lists overrides.
+
+## Stock counts (E14-S07)
+
+A **count** records what is physically on the shelf. The difference from the stock on hand becomes an
+`adjustment` movement, with a required reason (AST-010) and an optional reference. A count that
+matches is refused (`count_matches`).
+
+- **Threshold.** The organization setting `stock.adjustment_approval_threshold` is empty by default:
+  every count posts at once. Set it to an amount in the base currency (a string such as `"500.00"`)
+  and a count whose value, up or down, is that amount or more waits for approval. `"0"` makes every
+  count wait. The threshold in force is stored on the count; changing the setting later changes no
+  existing count.
+- **Who.** Entering a count needs `asset.edit` at the warehouse's unit. Approving or rejecting needs
+  `stock.adjust.approve` there, which only organization administrators hold unless a custom role
+  grants it. Nobody decides their own count (`self_approval`). A rejection needs a note.
+- **Approval applies the same difference** to the stock as it is then, valued then. A loss larger
+  than what is now on hand is refused (`insufficient_stock`) and the count stays pending; reject it
+  and count again. A pending count cannot be withdrawn.
+- **Values.** Missing stock leaves like a disposal: at the average, oldest units first. Found stock
+  comes in at the current average, so the average does not move, and counts as the newest units.
+  Where nothing is held, the counter states `unit_cost` (`unit_cost_required`); for an approval on an
+  empty shelf the cost kept on the count is used.
+- Counts never post to a project budget (D-38).
+
+Lists: `GET .../stock/counts?status=` and `GET .../stock/counts/{count_id}` (`asset.view`). Audit
+actions: `stock.count.posted`, `.requested`, `.approved`, `.rejected`.

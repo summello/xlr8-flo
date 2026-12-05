@@ -1,5 +1,6 @@
 """Built-in defaults; the nearest override replaces the entire value."""
 
+import re
 from collections.abc import Callable
 
 from pydantic import JsonValue
@@ -19,6 +20,7 @@ SETTING_DEFAULTS: dict[str, JsonValue] = {
     "freight.consumes_budget": True,
     "po.letterhead_address": None,
     "po.standard_terms": None,
+    "stock.adjustment_approval_threshold": None,  # D-37: None = no approval
 }
 
 
@@ -29,6 +31,7 @@ ORG_ONLY_SETTINGS = frozenset(
         "sourcing.default_criteria",
         "po.letterhead_address",
         "po.standard_terms",
+        "stock.adjustment_approval_threshold",
     }
 )
 
@@ -68,6 +71,13 @@ def _text(limit: int, lines: int | None = None) -> Callable[[JsonValue], bool]:
     return valid
 
 
+def _amount(value: JsonValue) -> bool:
+    """`None`, or a plain decimal string >= 0 that fits NUMERIC(18,4)."""
+    if value is None:
+        return True
+    return isinstance(value, str) and bool(re.fullmatch(r"[0-9]{1,14}(\.[0-9]{1,4})?", value))
+
+
 # Money policy reads these values, so a truthy string such as "false" must never be storable.
 SETTING_VALIDATORS: dict[str, Callable[[JsonValue], bool]] = {
     "approval.max_depth": lambda value: type(value) is int and 1 <= value <= 50,
@@ -85,5 +95,6 @@ SETTING_VALIDATORS: dict[str, Callable[[JsonValue], bool]] = {
     "freight.consumes_budget": _is_bool,
     "po.letterhead_address": _text(600, 8),
     "po.standard_terms": _text(4000),
+    "stock.adjustment_approval_threshold": _amount,
     "funding_mode": lambda value: value in ("roll_down", "roll_up"),
 }

@@ -23,6 +23,11 @@ from flo.modules.assets.schemas import (
     AssignmentCreate,
     AssignmentPage,
     AssignmentRead,
+    CountApprove,
+    CountCreate,
+    CountPage,
+    CountRead,
+    CountReject,
     CustodianRead,
     DisposalCreate,
     LineageRow,
@@ -76,6 +81,10 @@ MOVEMENT = (
 )
 
 
+# CountRead's fields are exactly the columns it reads
+COUNT = f"SELECT {', '.join(CountRead.model_fields)} FROM stock_count "
+
+
 def _invalid(field: str, message: str) -> ProblemError:
     return ProblemError(
         ErrorCode.VALIDATION_FAILED,
@@ -119,7 +128,7 @@ def _return_value(
 
 
 def _average(value: Decimal, quantity: Decimal) -> Decimal | None:
-    """For display only; never stored."""
+    """4 places, half up: shown in the stock list, stored as a gain's unit cost (E14-S07)."""
     if not quantity:
         return None
     with localcontext(prec=50):
@@ -209,10 +218,10 @@ class StockService:
             raise _invalid(field, "Choose an active location of this warehouse.")
 
     @staticmethod
-    def _quantity(quantity: Decimal) -> None:
+    def _quantity(quantity: Decimal, field: str = "quantity") -> None:
         exponent = cast(int, quantity.as_tuple().exponent)
         if exponent < -4:
-            raise _invalid("quantity", "Use at most 4 decimal places.")
+            raise _invalid(field, "Use at most 4 decimal places.")
 
     def _base(self, detail: str) -> str:
         base = OrgService(self.connection, self.scope).base_currency()
@@ -252,7 +261,13 @@ class StockService:
         item_id: UUID,
         kind: str,
         signed: Decimal,
-        body: ReceiptCreate | DisposalCreate | TransferCreate | AssignmentCreate | ReturnCreate,
+        body: ReceiptCreate
+        | DisposalCreate
+        | TransferCreate
+        | AssignmentCreate
+        | ReturnCreate
+        | CountCreate
+        | CountRead,
         *,
         value: Decimal,
         value_currency: str,
@@ -262,6 +277,7 @@ class StockService:
         transfer_id: UUID | None = None,
         source_id: UUID | None = None,
         movement_id: UUID | None = None,
+        source_type: str | None = None,
     ) -> UUID:
         movement_id = movement_id or uuid4()
         params: dict[str, object] = {
@@ -276,7 +292,7 @@ class StockService:
             "v": value,
             "vcur": value_currency,
             "reason": body.reason,
-            "st": "manual" if source_id is None else "movement",
+            "st": source_type or ("manual" if source_id is None else "movement"),
             "sid": source_id,
             "ref": body.reference,
             "t": transfer_id,
@@ -395,11 +411,18 @@ class StockService:
             )
             self._lineage(movement_id, origin, quantity)
 
-    def _audit(self, action: str, target_id: UUID, unit_id: UUID, after: dict[str, object]) -> None:
+    def _audit(
+        self,
+        action: str,
+        target_id: UUID,
+        unit_id: UUID,
+        after: dict[str, object],
+        target_type: str = "stock_movement",
+    ) -> None:
         AuditWriter(cast(AuditConnection, self.connection), self.scope).write(
             actor=AuditActor(ActorKind.USER, self.actor_id),
             action=action,
-            target_type="stock_movement",
+            target_type=target_type,
             target_id=target_id,
             bu_id=unit_id,
             outcome=Outcome.SUCCESS,
@@ -803,7 +826,282 @@ class StockService:
             )
             return self._one(movement_id)
 
+    # ---- stock counts (E14-S07, AST-010) -------------------------------------------------
+
+    def _adjustment(
+        self,
+        on_hand: Decimal,
+        value: Decimal,
+        delta: Decimal,
+        base: str,
+        unit_cost: Decimal | None,
+    ) -> tuple[Decimal, Decimal | None]:
+        """(signed value, a gain's unit cost) for `delta` against the locked balance.
+
+        A loss leaves like a disposal. A gain comes in at the current average; `unit_cost`
+        values it only when nothing is held.
+        """
+        if delta < 0:
+            return -_outbound_value(value, on_hand, -delta, base), None
+        with localcontext(prec=50):
+            if on_hand:
+                worth = value * delta / on_hand
+            else:
+                assert unit_cost is not None  # the caller checked
+                worth = unit_cost * delta
+        if worth >= 10**14:  # NUMERIC(18,4)
+            raise _invalid("counted_quantity", "The value of this count is too large.")
+        gained = quantize(worth, base)
+        cost = _average(gained, delta)
+        assert cost is not None
+        if cost >= 10**14:
+            raise _invalid("counted_quantity", "The unit cost of this count is too large.")
+        return gained, cost
+
+    def _post_count(
+        self,
+        count: CountRead,
+        on_hand: Decimal,
+        balance_value: Decimal,
+        base: str,
+        movement_id: UUID,
+    ) -> Decimal:
+        """Write the adjustment movement, balance and layers. Caller holds the balance lock."""
+        if on_hand + count.delta < 0:
+            raise conflict("insufficient_stock", f"Only {_plain(on_hand)} on hand.")
+        value, unit_cost = self._adjustment(
+            on_hand, balance_value, count.delta, base, count.unit_cost
+        )
+        self._move(
+            count.warehouse_id,
+            count.item_id,
+            "adjustment",
+            count.delta,
+            count,
+            location_id=count.location_id,
+            unit_cost=unit_cost,
+            currency=None if unit_cost is None else base,
+            value=value,
+            value_currency=base,
+            source_type="count",
+            source_id=count.id,
+            movement_id=movement_id,
+        )
+        if count.delta < 0:
+            layers = self._open_layers(count.warehouse_id, count.item_id)
+            self._consume(layers, -count.delta, movement_id)
+        else:  # found units are their own origin and the newest
+            self._add_layers(
+                count.warehouse_id,
+                count.item_id,
+                [(movement_id, self._one(movement_id).occurred_at, count.delta)],
+                movement_id,
+            )
+        return value
+
+    def _count(self, warehouse_id: UUID, count_id: UUID, lock: str = "") -> CountRead:
+        row = self.repo.execute(
+            COUNT + "WHERE org_id=%(org_id)s AND warehouse_id=%(w)s AND id=%(id)s " + lock,
+            {"w": warehouse_id, "id": count_id},
+        ).fetchone()
+        if row is None:
+            raise ProblemError(ErrorCode.NOT_FOUND)
+        return CountRead.model_validate(dict(zip(CountRead.model_fields, row, strict=True)))
+
+    def count(self, warehouse_id: UUID, body: CountCreate) -> CountRead:
+        with self._tx():
+            unit_id = self._source(warehouse_id, self._lock_warehouses([warehouse_id]))
+            self._item(warehouse_id, unit_id, body.item_id)
+            self._location(warehouse_id, body.location_id, "location_id")
+            self._quantity(body.counted_quantity, "counted_quantity")
+            on_hand, balance_value = self._balance(warehouse_id, body.item_id)  # lock first
+            delta = body.counted_quantity - on_hand
+            if not delta:
+                raise conflict("count_matches", "The count matches the stock on hand.")
+            base = self._base("Set the organization's base currency before counting stock.")
+            if delta < 0 or on_hand:
+                if body.unit_cost is not None:
+                    message = "Give a unit cost only for stock found where none was held."
+                    raise ProblemError(
+                        ErrorCode.VALIDATION_FAILED,
+                        detail=message,
+                        errors=(ProblemFieldError(field="unit_cost", message=message),),
+                        checks={"problem": "unit_cost_not_applicable"},
+                    )
+            elif body.unit_cost is None:
+                message = "Nothing is on hand: say what each found unit is worth."
+                raise ProblemError(
+                    ErrorCode.VALIDATION_FAILED,
+                    detail=message,
+                    errors=(ProblemFieldError(field="unit_cost", message=message),),
+                    checks={"problem": "unit_cost_required"},
+                )
+            elif cast(int, body.unit_cost.normalize().as_tuple().exponent) < -currency_exponent(
+                base
+            ):
+                raise _invalid(
+                    "unit_cost", f"Use at most {currency_exponent(base)} decimal places."
+                )
+            value, _ = self._adjustment(on_hand, balance_value, delta, base, body.unit_cost)
+            # a gain keeps what one unit was worth at the count, for an approval on an empty shelf
+            stated = None
+            if delta > 0:
+                stated = _average(balance_value, on_hand) if on_hand else body.unit_cost
+            setting = (
+                OrgService(self.connection, self.scope)
+                .effective_setting(unit_id, "stock.adjustment_approval_threshold")
+                .value
+            )
+            threshold = None if setting is None else Decimal(str(setting))
+            pending = threshold is not None and abs(value) >= threshold
+            count_id, movement_id = uuid4(), None if pending else uuid4()
+            params: dict[str, object] = {
+                "id": count_id,
+                "w": warehouse_id,
+                "i": body.item_id,
+                "loc": body.location_id,
+                "counted": body.counted_quantity,
+                "on_hand": on_hand,
+                "delta": delta,
+                "value": value,
+                "cur": base,
+                "cost": stated,
+                "reason": body.reason,
+                "ref": body.reference,
+                "pending": pending,
+                "threshold": threshold,
+                "actor": self.actor_id,
+            }
+            # inserted as pending: a posted row must name its movement, which comes next
+            try:
+                self.repo.execute(
+                    "INSERT INTO stock_count (id, org_id, warehouse_id, item_id, location_id, "
+                    "counted_quantity, on_hand_at_count, delta, estimated_value, currency, "
+                    "unit_cost, reason, reference, status, requires_approval, threshold, "
+                    "requested_by) VALUES (%(id)s, %(org_id)s, %(w)s, %(i)s, %(loc)s, "
+                    "%(counted)s, %(on_hand)s, %(delta)s, %(value)s, %(cur)s, %(cost)s, "
+                    "%(reason)s, %(ref)s, 'pending', %(pending)s, %(threshold)s, %(actor)s)",
+                    params,
+                )
+            except errors.NumericValueOutOfRange:
+                raise _invalid("counted_quantity", "The unit cost on hand is too large.") from None
+            made = self._count(warehouse_id, count_id)
+            if movement_id is not None:  # below the threshold, or no approval configured
+                self._post_count(made, on_hand, balance_value, base, movement_id)
+                self.repo.execute(
+                    "UPDATE stock_count SET status='posted', decided_by=requested_by, "
+                    "decided_at=requested_at, movement_id=%(m)s "
+                    "WHERE org_id=%(org_id)s AND id=%(id)s",
+                    {"m": movement_id, "id": count_id},
+                )
+                made = self._count(warehouse_id, count_id)
+            self._count_audit(
+                "stock.count.requested" if pending else "stock.count.posted", made, unit_id
+            )
+            return made
+
+    def _count_audit(self, action: str, count: CountRead, unit_id: UUID, **extra: object) -> None:
+        after: dict[str, object] = {
+            "warehouse_id": str(count.warehouse_id),
+            "item_id": str(count.item_id),
+            "counted_quantity": str(count.counted_quantity),
+            "delta": str(count.delta),
+            "estimated_value": str(count.estimated_value),
+            "currency": count.currency,
+            "reason": count.reason,
+            "status": count.status,
+        } | extra
+        self._audit(action, count.id, unit_id, after, target_type="stock_count")
+
+    def _undecided(self, warehouse_id: UUID, count_id: UUID) -> CountRead:
+        """Lock the count; refuse the requester (D-37), then a second decision."""
+        count = self._count(warehouse_id, count_id, "FOR UPDATE")
+        if count.requested_by == self.actor_id:
+            raise ProblemError(
+                ErrorCode.FORBIDDEN,
+                detail="Someone else must decide a count you entered.",
+                checks={"problem": "self_approval"},
+            )
+        if count.status != "pending":
+            raise conflict("count_decided", "This count has already been decided.")
+        return count
+
+    def _decide(
+        self, count: CountRead, status: str, note: str | None, movement_id: UUID | None
+    ) -> CountRead:
+        self.repo.execute(
+            "UPDATE stock_count SET status=%(s)s, decided_by=%(actor)s, decided_at=now(), "
+            "decision_note=%(n)s, movement_id=%(m)s WHERE org_id=%(org_id)s AND id=%(id)s",
+            {"s": status, "actor": self.actor_id, "n": note, "m": movement_id, "id": count.id},
+        )
+        return self._count(count.warehouse_id, count.id)
+
+    def approve_count(self, warehouse_id: UUID, count_id: UUID, body: CountApprove) -> CountRead:
+        """Re-apply the counted difference to the stock as it is now."""
+        with self._tx():
+            found = self._lock_warehouses([warehouse_id])
+            count = self._undecided(warehouse_id, count_id)
+            unit_id = self._source(warehouse_id, found)
+            self._item(warehouse_id, unit_id, count.item_id)
+            on_hand, balance_value = self._balance(warehouse_id, count.item_id)
+            base = self._base("Set the organization's base currency before moving stock.")
+            movement_id = uuid4()
+            value = self._post_count(count, on_hand, balance_value, base, movement_id)
+            made = self._decide(count, "posted", body.note, movement_id)
+            self._count_audit(
+                "stock.count.approved",
+                made,
+                unit_id,
+                posted_value=str(value),
+                movement_id=str(movement_id),
+                note=body.note,
+            )
+            return made
+
+    def reject_count(self, warehouse_id: UUID, count_id: UUID, body: CountReject) -> CountRead:
+        with self._tx():
+            unit_id = self._lock_warehouses([warehouse_id])[warehouse_id][0]
+            count = self._undecided(warehouse_id, count_id)
+            made = self._decide(count, "rejected", body.note, None)
+            self._count_audit("stock.count.rejected", made, unit_id, note=body.note)
+            return made
+
     # ---- reads ---------------------------------------------------------------------------
+
+    def get_count(self, warehouse_id: UUID, count_id: UUID) -> CountRead:
+        with self._tx():
+            return self._count(warehouse_id, count_id)
+
+    def counts(
+        self, warehouse_id: UUID, *, status: str | None, cursor: str | None, page_size: int
+    ) -> CountPage:
+        after = _decode(cursor, ("at", "id"))
+        with self._tx():
+            rows = self.repo.execute(
+                COUNT + "WHERE org_id=%(org_id)s AND warehouse_id=%(w)s "
+                "AND (%(status)s::text IS NULL OR status=%(status)s) "
+                "AND (%(after_id)s::uuid IS NULL OR (requested_at, id) < "
+                "(%(after_at)s, %(after_id)s)) ORDER BY requested_at DESC, id DESC "
+                "LIMIT %(limit)s",
+                {
+                    "w": warehouse_id,
+                    "status": status,
+                    "after_at": after and datetime.fromisoformat(after["at"]),
+                    "after_id": after and UUID(after["id"]),
+                    "limit": page_size + 1,
+                },
+            ).fetchall()
+        found = [
+            CountRead.model_validate(dict(zip(CountRead.model_fields, r, strict=True)))
+            for r in rows[:page_size]
+        ]
+        more = len(rows) > page_size
+        return CountPage(
+            rows=found,
+            next_cursor=_cursor({"at": found[-1].requested_at.isoformat(), "id": str(found[-1].id)})
+            if more
+            else None,
+        )
 
     def _origins(self, movement_ids: list[UUID]) -> dict[UUID, list[LineageRow]]:
         rows = self.repo.execute(

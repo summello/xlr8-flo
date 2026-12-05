@@ -3,7 +3,7 @@
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -169,6 +169,61 @@ class ReturnCreate(BaseModel):
     location_id: UUID | None = None
     reason: Reason
     reference: Reference | None = None
+
+
+# a count may find nothing at all, so zero is a quantity here
+Counted = Annotated[Decimal, Field(ge=0, lt=10**14, max_digits=18, allow_inf_nan=False)]
+CountStatus = Literal["pending", "posted", "rejected"]
+
+
+class CountCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    item_id: UUID
+    counted_quantity: Counted
+    location_id: UUID | None = None
+    # base currency; only for found stock where none was held
+    unit_cost: Counted | None = None
+    reason: Reason
+    reference: Reference | None = None
+
+
+class CountApprove(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: Reason | None = None
+
+
+class CountReject(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: Reason
+
+
+class CountRead(BaseModel):
+    id: UUID
+    warehouse_id: UUID
+    item_id: UUID
+    location_id: UUID | None
+    counted_quantity: Decimal
+    on_hand_at_count: Decimal
+    delta: Decimal
+    estimated_value: Decimal  # signed like delta
+    currency: str
+    unit_cost: Decimal | None  # gains only
+    reason: str
+    reference: str | None
+    status: CountStatus
+    requires_approval: bool
+    threshold: Decimal | None
+    requested_by: UUID
+    requested_at: datetime
+    decided_by: UUID | None
+    decided_at: datetime | None
+    decision_note: str | None
+    movement_id: UUID | None
+
+
+class CountPage(BaseModel):
+    rows: list[CountRead]
+    next_cursor: str | None
 
 
 class ActorRead(BaseModel):
