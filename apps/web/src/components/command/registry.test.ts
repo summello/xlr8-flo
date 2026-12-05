@@ -40,7 +40,6 @@ describe("command registry", () => {
 
   it("returns the complete permitted set and excludes both unauthorized and destructive entries", () => {
     expect(permittedCommands(DEFAULT_PERMISSIONS).map((command) => command.id)).toEqual([
-      "record-north-plant-renewal",
       "create-project",
       "keyboard-help",
       ...navigationIds,
@@ -49,7 +48,6 @@ describe("command registry", () => {
 
   it("reveals a permitted destructive entry only with the explicit modifier", () => {
     expect(permittedCommands(DEFAULT_PERMISSIONS, true).map((command) => command.id)).toEqual([
-      "record-north-plant-renewal",
       "create-project",
       "keyboard-help",
       "archive-view",
@@ -60,7 +58,6 @@ describe("command registry", () => {
   it("requires the declared permission before advertising organization management", () => {
     const permissions = new Set([...DEFAULT_PERMISSIONS, "organization.admin"] as const);
     expect(permittedCommands(permissions).map((command) => command.id)).toEqual([
-      "record-north-plant-renewal",
       "create-project",
       "keyboard-help",
       "manage-organization",
@@ -71,7 +68,6 @@ describe("command registry", () => {
   it("fuzzy-matches in order and ranks a matching label", () => {
     expect(fuzzyMatch("npr", "North plant renewal")?.indices).toEqual([0, 6, 12]);
     expect(searchCommands(COMMANDS, "npr").map((command) => command.id)).toEqual([
-      "record-north-plant-renewal",
       "navigate-projects",
       "navigate-reporting",
       "navigate-approvals",
@@ -87,5 +83,9 @@ describe("command registry", () => {
         label,
       })),
     ).toEqual([{ href: "/projects/new", id: "create-project", label: "Create project" }]);
+  });
+
+  it("holds no static Records entry: records come from the search API", () => {
+    expect(COMMANDS.filter((command) => command.group === "Records")).toEqual([]);
   });
 });

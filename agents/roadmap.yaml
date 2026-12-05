@@ -3356,7 +3356,7 @@ epics:
           - XFN-001
         dep:
           - E17-S01
-        st: in_progress
+        st: done
 
   # ──────────────────── M5 — Customer-ready ────────────────────
 

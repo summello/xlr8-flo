@@ -11031,6 +11031,65 @@
         },
         "gate_s": 4017
       }
+    },
+    {
+      "story": "E17-S10",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "03b5ed2b-d985-40b9-a0dc-e1f48d323e53",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S10",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a245c8-8f99-78b2-96b4-0cb9ae231719",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "The command palette now lists live record hits from the search API, and a new /search page shows up to 10 per type. No API change.",
+      "title": "Global search screen over the E17-S01 search API (D-46)",
+      "durations": {
+        "wall_s": 7589,
+        "author_s": 6602,
+        "review_s": {
+          "codex-a": 549
+        },
+        "gate_s": 1
+      }
     }
   ]
 }
