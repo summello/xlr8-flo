@@ -3346,6 +3346,17 @@ epics:
         dep:
           - E17-S07
         st: todo
+      - id: E17-S10
+        t: Global search screen over the E17-S01 search API (D-46)
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-001
+        dep:
+          - E17-S01
+        st: todo
 
   # ──────────────────── M5 — Customer-ready ────────────────────
 

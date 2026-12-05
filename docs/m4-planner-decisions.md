@@ -126,6 +126,8 @@ out to the vendor. At this point, we freeze the conversion."
   commitment is restored with it → D-42, story E14-S11.
 - **BU figures** (Q10, from E15-S04): a BU counts its own projects; OUs are separate rows → D-43.
 - **Deleting a project with a balance** (Q11, from E15-S04): refused while the balance is non-zero → D-44, story E15-S12.
+- **Ledger route `source_id`** (T56, 5 Dec): left as is, visible to every `ledger.read` holder → D-45.
+- **Search screen** (E17-S01 follow-up, 5 Dec): added to M4 as E17-S10, packet by planner B once E17-S01 merges → D-46.
 
 ## 2. Technical decisions taken by the planner (2 Dec 2026)
 

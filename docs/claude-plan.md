@@ -68,6 +68,8 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-42 | Manual actual reversal | A posted manual actual is reversed by a holder of `budget.actual.post`, reason required, **no approval** (a reversal never consumes budget); a consumed commitment is restored in the same transaction so the ledger returns exactly to its prior state. Story E14-S11. Operator decision, 4 Dec 2026. |
 | D-43 | BU figures and OUs | A BU's figures count its **own** projects only; its OUs are separate rows (drill-down, budget summary, KPI unit values). Operator decision, 4 Dec 2026. |
 | D-44 | Deleting a project with a balance | A project **cannot be deleted while its balance is non-zero**; release or transfer the budget first. Story E15-S12. Operator decision, 4 Dec 2026. |
+| D-45 | Ledger route and document ids | The existing ledger route keeps showing `source_id` to every `ledger.read` holder, even for a document they cannot open: an id is not the document's contents. The E15-S04 drill-down's fail-closed row stays as built. Operator decision, 5 Dec 2026. |
+| D-46 | Search screen | Global search gets a screen in M4, story E17-S10, after the E17-S01 API. Operator decision, 5 Dec 2026. |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -690,7 +692,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 26/43 done
+#### M4 — Full Phase-1 scope · 26/44 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -739,6 +741,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | 👀 | **E17-S07** Contextual field help and tooltips across every screen | E17 | ui | M | XFN-008, UX-010 | ~~E04-S04~~ |
 | ⬜ | **E17-S08** Role-based onboarding tour, skippable, plus quick-start documentation | E17 | ui | M | UX-009, UX-010, SUP-005 | E17-S07 |
 | ⬜ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | E17-S07 |
+| ⬜ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | E17-S01 |
 
 #### M5 — Customer-ready · 0/24 done
 
