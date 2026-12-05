@@ -6,11 +6,14 @@ from decimal import Decimal
 from typing import Protocol, cast
 from uuid import UUID
 
+import psycopg
 from pydantic import JsonValue
 
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.money import currency_exponent
-from flo.modules.org.service import known_kind, validate_currency
+from flo.kernel.tenancy.context import Scope
+from flo.modules.org.service import OrgService, known_kind, validate_currency
 
 DECIMAL = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 OPTION_CODE = re.compile(r"[A-Z0-9_]{1,40}")
@@ -45,6 +48,31 @@ def bad(field: str, message: str, problem: str) -> ProblemError:
         errors=(ProblemFieldError(field=field, message=message),),
         checks={"problem": problem},
     )
+
+
+def check_unit(
+    connection: psycopg.Connection[tuple[object, ...]], scope: Scope, unit_id: UUID | None
+) -> None:
+    """A definition's unit, re-checked on every write: it may have been deactivated."""
+    if unit_id is None:
+        return
+    try:
+        unit = OrgService(connection, scope).get_unit(unit_id)
+    except ProblemError as error:
+        if error.code is not ErrorCode.NOT_FOUND:
+            raise
+        raise bad(
+            "unit_id", "Unknown unit. Choose a unit of this organization.", "unknown_unit"
+        ) from None
+    if not unit.active:
+        raise bad("unit_id", "This unit is inactive. Choose an active unit.", "inactive_unit")
+
+
+def visible(row: dict[str, object], granted: GrantedScopes | None) -> bool:
+    """Whether a `master.read` grant shows a definition scoped to `row["unit_id"]`."""
+    if granted is None or granted.org_wide or row["unit_id"] is None:
+        return granted is None or bool(granted)
+    return row["unit_id"] in granted.bu_ids
 
 
 def _int(rule: dict[str, JsonValue], key: str, low: int, high: int, default: int) -> int:

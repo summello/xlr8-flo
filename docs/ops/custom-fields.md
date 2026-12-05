@@ -57,3 +57,15 @@ answers 409.
   The `custom_field.propagated` audit row lists applied and skipped keys, never values.
 - Sensitive or read-restricted project fields never propagate.
 - A PO change order carries the old revision's header and line values to the new revision.
+
+## Label groups and tags
+
+- A group (`/api/v1/label-groups`) owns its tags; it names the document types it applies to and is required on.
+- Single or multi select is fixed at creation. Document types can be added, never removed.
+- Names can be edited; documents store tag ids, so a rename changes only how a tag is shown.
+- Groups and tags are retired, never deleted. A retired tag stays on every document that holds it.
+- A group is organization-wide, or scoped to one unit and the units beneath it.
+- `read_permission`, `edit_permission` and `sensitive` behave as for custom fields.
+- A sensitive or read-restricted group cannot be a reporting dimension.
+- Tags stay editable on final documents, but a required group cannot be emptied there.
+- No screen or route puts tags on a document yet.

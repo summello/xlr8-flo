@@ -35,6 +35,7 @@ from flo.api.fx import router as fx_router
 from flo.api.imports import router as imports_router
 from flo.api.internal import router as internal_router
 from flo.api.invitations import router as invitations_router
+from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
 from flo.api.notifications import router as notifications_router
 from flo.api.org import router as org_router
@@ -123,6 +124,7 @@ app.include_router(admin_users_router)
 app.include_router(org_router)
 app.include_router(master_router)
 app.include_router(customfields_router)
+app.include_router(labels_router)
 app.include_router(fiscal_router)
 app.include_router(fx_router)
 app.include_router(projects_router)

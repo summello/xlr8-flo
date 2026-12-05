@@ -10835,6 +10835,71 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E16-S07",
+      "kind": "engine",
+      "size": "L",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 4,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 3,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "007950e7-fb26-479f-ad2b-bd1f531904b6",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S07",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a244e4-a96b-7a72-ac29-1c0407af329f",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Label groups, tags and document tags (back end only): scoped definitions with routes, and set/read/export/missing-required service functions with field-level permissions. No route puts tags on a document yet.",
+      "title": "Label groups and tags: scoped definitions, single/multi, required, retire-not-delete",
+      "durations": {
+        "wall_s": 13627,
+        "author_s": 2367,
+        "review_s": {
+          "codex-a": 304,
+          "opus": 1224
+        },
+        "gate_s": 4
+      }
     }
   ]
 }

@@ -18,6 +18,7 @@ from flo.api.fiscal import router as fiscal_router
 from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.imports import router as imports_router
 from flo.api.invitations import router as invitations_router
+from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
 from flo.api.notifications import router as notifications_router
 from flo.api.org import router as org_router
@@ -43,9 +44,7 @@ CODES_ROUTES = (
     "requisitions/test_expired_codes.py::"
     "test_codes_routes_conceal_foreign_tenants_and_need_the_permission"
 )
-ACTUAL_ROUTES = (
-    "budget/test_manual_actuals.py::test_manual_actual_routes_conceal_foreign_tenants"
-)
+ACTUAL_ROUTES = "budget/test_manual_actuals.py::test_manual_actual_routes_conceal_foreign_tenants"
 SOURCING_ROUTES = "sourcing/test_rfq.py::test_rfq_routes_conceal_foreign_tenants"
 CONTENT_ROUTES = "sourcing/test_rfq_content.py::test_rfq_content_routes_conceal_foreign_tenants"
 SCREENS_ROUTES = "sourcing/test_rfq_screens.py::test_screens_routes_conceal_foreign_tenants"
@@ -95,6 +94,7 @@ GRID_PREFS = "identity/test_preferences.py::test_grid_preferences_roundtrip_vali
 CUSTOM_FIELD_ROUTES = (
     "customfields/test_definitions.py::test_custom_field_routes_conceal_foreign_tenants"
 )
+LABEL_ROUTES = "customfields/test_labels.py::test_label_routes_conceal_foreign_tenants"
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 ASSET_ROUTES = "assets/test_fixed_assets.py::test_asset_routes_conceal_foreign_tenants"
 FROM_PO_ROUTES = "assets/test_assets_from_po.py::test_from_po_routes_conceal_foreign_tenants"
@@ -866,6 +866,17 @@ COVERED = {
             ("POST", "/api/v1/custom-fields/{id}/retire"),
         )
     },
+    **{
+        (method, path): LABEL_ROUTES
+        for method, path in (
+            ("GET", "/api/v1/label-groups/{id}"),
+            ("PATCH", "/api/v1/label-groups/{id}"),
+            ("POST", "/api/v1/label-groups/{id}/retire"),
+            ("POST", "/api/v1/label-groups/{id}/tags"),
+            ("PATCH", "/api/v1/label-groups/{id}/tags/{tag_id}"),
+            ("POST", "/api/v1/label-groups/{id}/tags/{tag_id}/retire"),
+        )
+    },
 }
 
 
@@ -914,6 +925,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 suppressions_router,
                 collaboration_router,
                 customfields_router,
+                labels_router,
                 notifications_router,
                 assets_router,
                 fixed_assets_router,
@@ -951,6 +963,7 @@ def test_gate_fails_on_an_uncovered_route_and_on_a_dangling_reference() -> None:
             suppressions_router,
             collaboration_router,
             customfields_router,
+            labels_router,
             assets_router,
             fixed_assets_router,
         )

@@ -15,11 +15,19 @@ from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.customfields.labels import (
+    LabelService,
+    export_tags,
+    missing_required,
+    read_tags,
+    set_tags,
+)
 from flo.modules.customfields.models import EDITABLE, DefinitionRepository
 from flo.modules.customfields.propagation import check_propagation, copy_values, propagate
 from flo.modules.customfields.schemas import (
     DOCUMENT_TYPES,
     PROPAGATION_TARGETS,
+    TAG_DOCUMENT_TYPES,
     DocumentKey,
     FieldDefinitionCreate,
     FieldDefinitionPatch,
@@ -36,9 +44,11 @@ from flo.modules.customfields.search import (
 from flo.modules.customfields.validation import (
     bad,
     check_options_kept,
+    check_unit,
     check_validation,
     check_value,
     validate_value,
+    visible,
 )
 from flo.modules.customfields.values import (
     can_edit,
@@ -56,20 +66,26 @@ from flo.modules.vendors.schemas import conflict, expected_version, stale
 __all__ = [
     "DOCUMENT_TYPES",
     "PROPAGATION_TARGETS",
+    "TAG_DOCUMENT_TYPES",
     "CustomFieldService",
     "DocumentKey",
     "FieldFilter",
     "FieldPermits",
+    "LabelService",
     "can_edit",
     "can_read",
     "copy_values",
     "definitions_for",
+    "export_tags",
     "export_values",
     "find_documents",
     "get_definition",
     "get_values",
+    "missing_required",
     "propagate",
+    "read_tags",
     "read_values",
+    "set_tags",
     "set_values",
     "validate_value",
     "write_values",
@@ -131,20 +147,7 @@ class CustomFieldService:
         validate_master_dates(
             cast(date, row["effective_from"]), cast(date | None, row["effective_to"])
         )
-        unit_id = cast(UUID | None, row["unit_id"])
-        if unit_id is not None:  # re-checked on every write: the unit may have been deactivated
-            try:
-                unit = OrgService(self.connection, self.scope).get_unit(unit_id)
-            except ProblemError as error:
-                if error.code is not ErrorCode.NOT_FOUND:
-                    raise
-                raise bad(
-                    "unit_id", "Unknown unit. Choose a unit of this organization.", "unknown_unit"
-                ) from None
-            if not unit.active:
-                raise bad(
-                    "unit_id", "This unit is inactive. Choose an active unit.", "inactive_unit"
-                )
+        check_unit(self.connection, self.scope, cast(UUID | None, row["unit_id"]))
         for name in ("read_permission", "edit_permission"):
             code = cast(str | None, row[name])
             if code is not None and not is_permission_code(code):
@@ -241,7 +244,7 @@ class CustomFieldService:
     def get(self, id: UUID, granted: GrantedScopes | None = None) -> FieldDefinitionRead:
         with self._tx():
             row = self.repo.get(id)
-        if row is None or not _visible(row, granted):
+        if row is None or not visible(row, granted):
             raise ProblemError(ErrorCode.NOT_FOUND)
         return _read(row)
 
@@ -273,12 +276,6 @@ class CustomFieldService:
                 },
             )
         return [_read(row) for row in rows]
-
-
-def _visible(row: dict[str, object], granted: GrantedScopes | None) -> bool:
-    if granted is None or granted.org_wide or row["unit_id"] is None:
-        return granted is None or bool(granted)
-    return row["unit_id"] in granted.bu_ids
 
 
 def definitions_for(

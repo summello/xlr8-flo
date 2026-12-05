@@ -3186,7 +3186,7 @@ epics:
           - TAG-014
         dep:
           - E16-S01
-        st: review
+        st: done
       - id: E16-S08
         t: "Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex"
         k: ui
@@ -3248,7 +3248,7 @@ epics:
           - SEC-010
         dep:
           - E15-S03
-        st: in_progress
+        st: review
       - id: E17-S02
         t: 'Notification engine: in-app and email channels, per-event preferences'
         k: engine

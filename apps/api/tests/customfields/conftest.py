@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from flo.api.customfields import router
+from flo.api.labels import router as labels_router
 from flo.kernel.tenancy.context import Scope
 from flo.modules.customfields.schemas import FieldDefinitionCreate
 from flo.modules.customfields.service import CustomFieldService
@@ -98,3 +99,28 @@ def make(db, org: UUID | None = None, **changes: object):
 
 def version(response) -> dict[str, str]:
     return {"If-Match": response.headers["ETag"]}
+
+
+@pytest.fixture
+def labels_db(cf_db: AuthorizationDatabase) -> Iterator[AuthorizationDatabase]:
+    migration = load_migration(ROOT / "migrations/20261203_0121_label_groups.py", "cf_labels")
+    migration.upgrade(cf_db.connection)
+    try:
+        yield cf_db
+    finally:
+        migration.downgrade(cf_db.connection)
+
+
+def lcall(db, viewer, method, path="", json=None, headers=None):
+    app = org_app_for(db, viewer)
+    app.include_router(labels_router)
+
+    async def send():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="https://testserver"
+        ) as client:
+            return await client.request(
+                method, "/api/v1/label-groups" + path, json=json, headers=headers
+            )
+
+    return asyncio.run(send())

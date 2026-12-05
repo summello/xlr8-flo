@@ -1,11 +1,19 @@
-"""Wire and read shapes for custom field definitions and value search."""
+"""Wire and read shapes for custom field definitions, value search and label groups."""
 
+import unicodedata
 from collections.abc import Callable
 from datetime import date, datetime
 from typing import Annotated, Final, Literal, NamedTuple
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    StringConstraints,
+)
 
 DOCUMENT_TYPES: Final = (
     "project",
@@ -133,3 +141,103 @@ class FieldFilter(BaseModel):
     lte: JsonValue | None = None
     prefix: str | None = None
     contains: str | None = None
+
+
+TAG_DOCUMENT_TYPES: Final = ("project", "requisition", "vendor", "rfq", "purchase_order")
+type TagDocumentType = Literal["project", "requisition", "vendor", "rfq", "purchase_order"]
+
+
+def _printable(value: str) -> str:
+    # every "C" category: control, format (bidi overrides), surrogate, private use, unassigned
+    if any(unicodedata.category(character).startswith("C") for character in value):
+        raise ValueError("Use letters, digits, spaces and punctuation only.")
+    return value
+
+
+type LabelName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=60),
+    AfterValidator(_printable),
+]
+type TagDocumentTypes = Annotated[list[TagDocumentType], Field(min_length=1)]
+
+
+class LabelGroupCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: LabelName
+    help_text: HelpText | None = None
+    selection: Literal["single", "multi"]
+    document_types: TagDocumentTypes
+    required_on: list[TagDocumentType] = []
+    reportable: bool = False
+    sensitive: bool = False
+    read_permission: str | None = None
+    edit_permission: str | None = None
+    unit_id: UUID | None = None
+
+
+class LabelGroupPatch(BaseModel):
+    """`selection` is absent on purpose: extra=forbid answers 422."""
+
+    model_config = ConfigDict(extra="forbid")
+    name: LabelName = None  # type: ignore[assignment]
+    help_text: HelpText | None = None
+    document_types: TagDocumentTypes = None  # type: ignore[assignment]
+    required_on: list[TagDocumentType] = None  # type: ignore[assignment]
+    reportable: bool = None  # type: ignore[assignment]
+    sensitive: bool = None  # type: ignore[assignment]
+    read_permission: str | None = None
+    edit_permission: str | None = None
+    unit_id: UUID | None = None
+
+
+class LabelTagCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: LabelName
+
+
+class LabelTagPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: LabelName
+
+
+class LabelTagRead(BaseModel):
+    id: UUID
+    group_id: UUID
+    name: str
+    created_at: datetime
+    created_by: UUID
+    retired_at: datetime | None
+    retired_by: UUID | None
+    version: int
+
+
+class LabelGroupRead(BaseModel):
+    id: UUID
+    name: str
+    help_text: str | None
+    selection: str
+    document_types: list[str]
+    required_on: list[str]
+    reportable: bool
+    sensitive: bool
+    read_permission: str | None
+    edit_permission: str | None
+    unit_id: UUID | None
+    created_at: datetime
+    created_by: UUID
+    retired_at: datetime | None
+    retired_by: UUID | None
+    version: int
+    tags: list[LabelTagRead]
+
+
+class DocumentTagRead(BaseModel):
+    """What a document shows: "Risk Tier: High"."""
+
+    group_id: UUID
+    group_name: str
+    tag_id: UUID
+    tag_name: str
+    tag_retired: bool
+    group_retired: bool
