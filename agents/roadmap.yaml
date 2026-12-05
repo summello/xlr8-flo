@@ -3077,7 +3077,7 @@ epics:
           - RPT-002
         dep:
           - E15-S03
-        st: todo
+        st: in_progress
       - id: E15-S13
         t: Project children, tree and balance roll-up count only sub-projects the caller can see
         k: api
