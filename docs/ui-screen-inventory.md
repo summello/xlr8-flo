@@ -45,7 +45,7 @@ Home · Organization · Administration · Projects · Budget · Reporting · Req
 | Operational dashboards | per module | E15-S06 |
 | Report builder / viewer, export | filters, as-of time, export context header | **GAP** (E15-S08, S09 back end only) |
 | Saved views and shared views | list, publish, archive (`/views/archive` exists) | **GAP** (E15-S07 crud only) |
-| Global search results | authorized records only | **GAP** (E17-S01 is API) |
+| Global search results | authorized records only | Built: E17-S10 (`/search`), interim layout from the packet; no board or page spec yet |
 | Notifications and preferences | inbox, digest settings, locale, timezone, theme | **GAP** (E17-S02, S06) |
 
 ### 3.3 Organization and administration

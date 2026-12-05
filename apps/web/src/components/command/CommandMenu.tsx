@@ -1,5 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import {
+  FileText,
+  FolderOpen,
+  Gavel,
+  MagnifyingGlass,
+  ShoppingCart,
+  Storefront,
+  type Icon,
+} from "@phosphor-icons/react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { restoreFocus } from "../../lib/focus";
@@ -10,7 +18,17 @@ import {
   type Command,
   type CommandGroup,
   type Permission,
+  type Phase,
 } from "./registry";
+import {
+  MAX_QUERY,
+  MIN_QUERY,
+  SEARCH_ROUTES,
+  searchNotice,
+  searchPageHref,
+  useRecordSearch,
+  type SearchType,
+} from "./useRecordSearch";
 
 type CommandMenuProps = {
   onOpenChange: (open: boolean) => void;
@@ -20,12 +38,23 @@ type CommandMenuProps = {
   returnFocusTo: HTMLElement | null;
 };
 
+type PaletteCommand = Command & { number?: string };
+
 type CommandSection = {
-  commands: Command[];
+  commands: PaletteCommand[];
   label: "Recent" | CommandGroup;
 };
 
-const GROUPS: readonly CommandGroup[] = ["Records", "Actions", "Navigation"];
+const GROUPS: readonly CommandGroup[] = ["Actions", "Navigation"];
+const SEE_ALL = "record-see-all";
+
+const RECORD_KINDS: Record<SearchType, { icon: Icon; phase: Phase }> = {
+  project: { icon: FolderOpen, phase: "plan" },
+  requisition: { icon: FileText, phase: "demand" },
+  rfq: { icon: Gavel, phase: "commit" },
+  purchase_order: { icon: ShoppingCart, phase: "commit" },
+  vendor: { icon: Storefront, phase: "commit" },
+};
 
 function HighlightedLabel({ label, query }: { label: string; query: string }) {
   const matched = new Set(fuzzyMatch(query, label)?.indices ?? []);
@@ -51,11 +80,17 @@ export default function CommandMenu({
 }: CommandMenuProps) {
   const [query, setQuery] = useState("");
   const [showDestructive, setShowDestructive] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  // By id, not position: record hits arrive above the rows the user may already have moved to.
+  const [activeId, setActiveId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const restoreOnClose = useRef(true);
 
-  const sections = useMemo<CommandSection[]>(() => {
+  const term = query.trim();
+  const searching = term.length >= MIN_QUERY;
+  const search = useRecordSearch(open ? query : "", 5);
+  const notice = searching ? searchNotice(search) : null;
+
+  const localSections = useMemo<CommandSection[]>(() => {
     const visible = searchCommands(permittedCommands(permissions, showDestructive), query);
     if (query.trim().length === 0) {
       const recent = visible.filter((command) => command.recent);
@@ -74,8 +109,43 @@ export default function CommandMenu({
     })).filter((section) => section.commands.length > 0);
   }, [permissions, query, showDestructive]);
 
+  const records: PaletteCommand[] = (search.result?.groups ?? []).flatMap(({ type, hits }) =>
+    hits.map((hit) => ({
+      ...RECORD_KINDS[type],
+      group: "Records",
+      href: SEARCH_ROUTES[type](hit.id),
+      id: `record-${hit.id}`,
+      keywords: [],
+      label: hit.label,
+      number: hit.number,
+    })),
+  );
+  const seeAll: PaletteCommand = {
+    group: "Records",
+    href: searchPageHref(term),
+    icon: MagnifyingGlass,
+    id: SEE_ALL,
+    keywords: [],
+    label: `See all results for "${term}"`,
+  };
+  const sections: CommandSection[] = searching
+    ? [{ commands: [...records, seeAll], label: "Records" }, ...localSections]
+    : localSections;
+
   const results = sections.flatMap((section) => section.commands);
-  const selectedIndex = Math.min(activeIndex, Math.max(results.length - 1, 0));
+  // Until the user moves, Enter takes the first real match; "See all" only when nothing else matches.
+  const chosen = results.findIndex((command) => command.id === activeId);
+  const selectedIndex =
+    chosen >= 0 ? chosen : Math.max(results.findIndex((command) => command.id !== SEE_ALL), 0);
+  const selectedId = results[selectedIndex]?.id;
+  const move = (step: number) =>
+    setActiveId(results[(selectedIndex + step + results.length) % results.length]?.id ?? null);
+
+  useEffect(() => {
+    if (open && selectedId !== undefined) {
+      document.getElementById(`command-${selectedId}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, selectedId]);
 
   useEffect(() => {
     if (!open) return;
@@ -93,7 +163,7 @@ export default function CommandMenu({
 
   const changeOpen = (nextOpen: boolean) => {
     if (!nextOpen) {
-      setActiveIndex(0);
+      setActiveId(null);
       setQuery("");
       setShowDestructive(false);
     } else {
@@ -123,7 +193,7 @@ export default function CommandMenu({
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             restoreOnClose.current = true;
-            setActiveIndex(0);
+            setActiveId(null);
             setQuery("");
             setShowDestructive(false);
             inputRef.current?.focus();
@@ -142,19 +212,18 @@ export default function CommandMenu({
               aria-expanded="true"
               aria-label="Search commands"
               autoComplete="off"
+              maxLength={MAX_QUERY}
               onChange={(event) => {
                 setQuery(event.target.value);
-                setActiveIndex(0);
+                setActiveId(null);
               }}
               onKeyDown={(event) => {
                 if (event.key === "ArrowDown") {
                   event.preventDefault();
-                  setActiveIndex((current) => (current + 1) % Math.max(results.length, 1));
+                  move(1);
                 } else if (event.key === "ArrowUp") {
                   event.preventDefault();
-                  setActiveIndex(
-                    (current) => (current - 1 + Math.max(results.length, 1)) % Math.max(results.length, 1),
-                  );
+                  move(-1);
                 } else if (event.key === "Enter") {
                   const command = results[selectedIndex];
                   if (command !== undefined) {
@@ -175,6 +244,9 @@ export default function CommandMenu({
             {sections.map((section) => (
               <section aria-labelledby={`command-group-${section.label}`} key={section.label}>
                 <h2 id={`command-group-${section.label}`}>{section.label}</h2>
+                {section.label === "Records" && notice !== null ? (
+                  <p className="command-status" role="status">{notice}</p>
+                ) : null}
                 {section.commands.map((command) => {
                   const index = results.indexOf(command);
                   const Icon = command.icon;
@@ -186,13 +258,22 @@ export default function CommandMenu({
                       id={`command-${command.id}`}
                       key={command.id}
                       onClick={() => select(command)}
-                      onMouseMove={() => setActiveIndex(index)}
+                      onMouseMove={() => setActiveId(command.id)}
                       role="option"
                       type="button"
                     >
                       <Icon aria-hidden="true" weight="regular" />
                       <span>
-                        <HighlightedLabel label={command.label} query={query} />
+                        {command.group === "Records" ? (
+                          <>
+                            {command.number === undefined ? null : (
+                              <span className="record-number">{command.number} </span>
+                            )}
+                            {command.label}
+                          </>
+                        ) : (
+                          <HighlightedLabel label={command.label} query={query} />
+                        )}
                       </span>
                       {command.destructive ? <span className="command-modifier">Alt</span> : null}
                       {command.shortcut ? <kbd>{command.shortcut}</kbd> : null}
