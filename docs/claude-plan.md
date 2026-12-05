@@ -690,7 +690,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 22/43 done
+#### M4 — Full Phase-1 scope · 23/43 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -718,7 +718,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E15-S09** Async long reports and bulk exports with progress and notification | E15 | engine | M | RPT-011, IMP-012, PERF-004 | E15-S08, ~~E03-S06~~ |
 | ✅ | **E15-S10** Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026) | E15 | crud | S | RPT-006 | ~~E15-S01~~ |
 | ✅ | **E15-S11** PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026) | E15 | engine | M | RPT-006 | ~~E15-S01~~ |
-| 🔨 | **E15-S12** Refuse deleting a project whose balance is non-zero (D-44) | E16 | crud | S | PROJ-010, RPT-002 | ~~E15-S03~~ |
+| ✅ | **E15-S12** Refuse deleting a project whose balance is non-zero (D-44) | E16 | crud | S | PROJ-010, RPT-002 | ~~E15-S03~~ |
 | 🔨 | **E15-S13** Project children, tree and balance roll-up count only sub-projects the caller can see | E16 | api | S | SEC-008, RPT-012 | ~~E15-S03~~ |
 | ✅ | **E16-S01** Field definitions: types, scope, effective dates, order, permissions, retirement | E16 | engine | L | CUS-001, CUS-002, CUS-003, CUS-010 | ~~E05-S03~~ |
 | ✅ | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |

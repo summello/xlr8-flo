@@ -478,10 +478,32 @@ class ProjectService:
         # ponytail: dependents (sub-projects, requisitions) are left as they are, hidden from the
         # tree; cascade them in the Bin story if a draft parent with live children must be refused.
         """
-        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+        from flo.modules.budget.service import get_balance, lock_balance
+
+        conn = self.connection
+        with tenant_transaction(cast(RlsSession, conn), self.scope):
+            # Balance before project: the posting lock order (D-44). No row means never funded.
+            try:
+                lock_balance(conn, self.scope, project_id)
+            except ProblemError as error:
+                if error.code != ErrorCode.NOT_FOUND:
+                    raise
             before = self._get(project_id, lock=True)
             if before["status"] != "draft":
                 raise conflict("not_draft", "Only a draft can be deleted.")
+            # Re-read under the project lock: a first posting may have created the row while
+            # this waited for it. Unlocked, so the lock order is never reversed.
+            try:
+                balance = get_balance(conn, self.scope, project_id)
+            except ProblemError as error:
+                if error.code != ErrorCode.NOT_FOUND:
+                    raise
+            else:
+                if any((balance.allocated, balance.reserved, balance.committed, balance.actual)):
+                    raise conflict(
+                        "balance_not_zero",
+                        "This project still holds budget. Release or transfer it before deleting.",
+                    )
             self.repo.execute(
                 "UPDATE project SET status='deleted',version=version+1 "
                 "WHERE org_id=%(org_id)s AND id=%(id)s",
