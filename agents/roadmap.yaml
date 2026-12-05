@@ -3090,7 +3090,7 @@ epics:
           - RPT-012
         dep:
           - E15-S03
-        st: in_progress
+        st: done
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'
@@ -3186,7 +3186,7 @@ epics:
           - TAG-014
         dep:
           - E16-S01
-        st: in_progress
+        st: review
       - id: E16-S08
         t: "Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex"
         k: ui

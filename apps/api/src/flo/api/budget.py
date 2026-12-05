@@ -244,6 +244,7 @@ def read_aggregate(
     context: ReadContext,
     connection: Connection,
     params: Annotated[BalanceParameters, Depends()],
+    granted: Annotated[GrantedScopes, Depends(require_granted("ledger.read"))],
 ) -> AggregateRead:
     return aggregate_balance(
         connection,
@@ -253,6 +254,7 @@ def read_aggregate(
         params.as_of,
         params.start,
         params.end,
+        granted=granted,
     )
 
 

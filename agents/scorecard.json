@@ -10704,6 +10704,72 @@
         },
         "gate_s": 178
       }
+    },
+    {
+      "story": "E15-S13",
+      "kind": "api",
+      "size": "S",
+      "tags": [
+        "security",
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "782b99e2-e1ca-430a-9bc3-137dedb3c2c5",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S13",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24451-4a1f-7e43-b984-29f89acc98f9",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Project children, tree and balance roll-up now count only sub-projects the caller can see; tree balances are blank where the caller has no ledger access.",
+      "title": "Project children, tree and balance roll-up count only sub-projects the caller can see",
+      "durations": {
+        "wall_s": 5904,
+        "author_s": 3639,
+        "review_s": {
+          "codex-a": 376,
+          "opus": 554
+        },
+        "gate_s": 1
+      }
     }
   ]
 }
