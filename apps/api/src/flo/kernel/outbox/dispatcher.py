@@ -126,6 +126,10 @@ def email_handler(
         extra: dict[str, object] = {}
         if "attachments" in row.payload:  # absent: call send exactly as before
             extra["attachments"] = _attachments(row.payload["attachments"])
+        if "subject" in row.payload:
+            if not isinstance(row.payload["subject"], str):
+                raise PermanentOutboxError("outbox email payload has invalid field types")
+            extra["subject"] = row.payload["subject"]
         try:
             return sender.send(
                 to,

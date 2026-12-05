@@ -10,6 +10,7 @@ from flo.kernel.adapters.smtp import SmtpDomainChecker, create_smtp_sender
 from flo.kernel.config import Settings
 from flo.kernel.ports.email import DomainChecker, DomainResult, DomainStatus, EmailSender
 
+APP_ORIGIN = "https://xlr8flo.summello.com"  # the one public origin (D-17)
 DOMAIN_NOT_VERIFIED = "Sending domain not verified"
 DOMAIN_CHECK_JOB = "email-domain-check"
 DOMAIN_CHECK_INTERVAL_SECONDS = 60

@@ -1,5 +1,6 @@
 """The closed, code-defined event catalogue. Adding an event needs no migration."""
 
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -17,13 +18,27 @@ class Event:
     offered: frozenset[Channel]
     locked: bool = False
     template: str | None = None
+    # The only top-level keys a caller may pass in `context` (AUD-006). `link` is set by notify.
+    context_keys: frozenset[str] = frozenset()
 
 
 # ponytail: every event added here is in-app only until E17-S03 digests email (Resend 100/day).
 CATALOGUE: tuple[Event, ...] = (
-    Event("approval.outcome", "approval", "Approval Decided", BOTH, template="approval-outcome-v1"),
     Event(
-        "approval.reminder", "due_date", "Approval Reminder", EMAIL, template="approval-digest-v1"
+        "approval.outcome",
+        "approval",
+        "Approval Decided",
+        BOTH,
+        template="approval-outcome-v1",
+        context_keys=frozenset({"document_type", "number", "outcome"}),
+    ),
+    Event(
+        "approval.reminder",
+        "due_date",
+        "Approval Reminder",
+        EMAIL,
+        template="approval-digest-v1",
+        context_keys=frozenset({"items"}),
     ),
     Event(
         "vendor_document.expiry",
@@ -31,11 +46,24 @@ CATALOGUE: tuple[Event, ...] = (
         "Vendor Document Expiry",
         EMAIL,
         template="vendor-document-expiry-v1",
+        context_keys=frozenset({"items"}),
     ),
     Event(
-        "import.finished", "import_export", "Import Finished", BOTH, template="import-finished-v1"
+        "import.finished",
+        "import_export",
+        "Import Finished",
+        BOTH,
+        template="import-finished-v1",
+        context_keys=frozenset({"template", "counts", "batch_id"}),
     ),
-    Event("import.failed", "import_export", "Import Failed", BOTH, template="import-failed-v1"),
+    Event(
+        "import.failed",
+        "import_export",
+        "Import Failed",
+        BOTH,
+        template="import-failed-v1",
+        context_keys=frozenset({"template", "counts", "batch_id"}),
+    ),
     Event("project.risk_high", "project_risk", "High Project Risk", IN_APP),
     Event("purchase_order.issued", "approval", "Purchase Order Issued", IN_APP),
     Event(
@@ -52,6 +80,25 @@ CATALOGUE: tuple[Event, ...] = (
         EMAIL,
         locked=True,
         template="password-reset-v1",
+        context_keys=frozenset({"reset_url", "expires_minutes"}),
     ),
 )
 BY_NAME: dict[str, Event] = {e.name: e for e in CATALOGUE}
+
+_UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+
+# The only SPA pages a notification may point at, each with the API route the page loads: that
+# route's guard authorizes the click. Production reads the pattern; tests and the ops doc the path.
+LINK_TARGETS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(f"^{page}$"), api)
+    for page, api in (
+        (f"/requisitions/{_UUID}", "/api/v1/requisitions/{id}"),
+        (f"/projects/{_UUID}", "/api/v1/projects/{id}"),
+        (f"/purchase-orders/{_UUID}", "/api/v1/purchase-orders/{id}"),
+        (f"/sourcing/rfqs/{_UUID}", "/api/v1/sourcing/rfqs/{id}"),
+        (f"/vendors/{_UUID}", "/api/v1/vendors/{id}"),
+        ("/projects", "/api/v1/projects"),
+        ("/approvals", "/api/v1/approvals/tasks"),
+        ("/", ""),
+    )
+)

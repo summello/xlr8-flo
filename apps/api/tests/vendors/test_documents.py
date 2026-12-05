@@ -390,6 +390,11 @@ def test_expiry_job_notifies_once_per_threshold_through_the_outbox(header_db):
         (1,)
     ]
     assert first["to"] == "admin@example.test"
+    assert first["subject"] == "XLR8 FLO: Vendor Document Expiry"
+    # the admin holds vendor.view, so the vendor page would admit them
+    assert [i["link"] for i in first["context"]["items"]] == [
+        f"https://xlr8flo.summello.com/vendors/{vendor.id}"
+    ]
     assert [(i["type_code"], i["threshold"]) for i in first["context"]["items"]] == [
         ("TAX", "expiring")
     ]

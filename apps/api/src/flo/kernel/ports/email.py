@@ -37,6 +37,7 @@ class EmailSender(Protocol):
         context: Mapping[str, object],
         idempotency_key: str,
         attachments: Sequence[EmailAttachment] = (),
+        subject: str | None = None,
     ) -> str:
         """Return the provider's stable message identifier."""
 

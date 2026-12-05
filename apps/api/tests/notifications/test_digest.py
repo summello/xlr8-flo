@@ -25,6 +25,7 @@ from tests.notifications.conftest import member, rows, tx
 from tests.org.test_bootstrap import connection_url
 
 DAY = date(2026, 12, 3)
+LINK = "/requisitions/00000000-0000-0000-0000-000000000001"
 
 
 @pytest.fixture(autouse=True)
@@ -39,7 +40,7 @@ def notify(db, user, key=None, *, event="approval.outcome", context=None, org=No
             scope,
             event=event,
             recipients=[user],
-            link="/requisitions/1",
+            link=LINK,
             reference="REQ-00001",
             context=context or {},
             idempotency_key=key or uuid4().hex,
@@ -146,7 +147,7 @@ def test_email_turned_off_or_deactivated_before_the_digest_is_cleared_unsent(hea
 def test_items_are_the_newest_twenty_with_three_keys_and_no_context(header_db):
     user = member(header_db, "a@example.test")
     for n in range(25):
-        notify(header_db, user, f"k{n}", context={"comment": "secret-comment"})
+        notify(header_db, user, f"k{n}", context={"number": "secret-comment"})
         with tx(header_db):
             header_db[0].execute(
                 "UPDATE notification SET reference=%s, created_at=now() + %s * interval '1 s' "
@@ -157,7 +158,9 @@ def test_items_are_the_newest_twenty_with_three_keys_and_no_context(header_db):
     [(_, payload, _)] = digests(header_db)
     context = payload["context"]
     assert [item["reference"] for item in context["items"]] == [f"R{n}" for n in range(24, 4, -1)]
-    assert context["more"] == 5 and context["home_link"] == "/"
+    assert context["more"] == 5 and context["home_link"] == "https://xlr8flo.summello.com/"
+    assert {i["link"] for i in context["items"]} == {"https://xlr8flo.summello.com" + LINK}
+    assert payload["subject"] == "Your XLR8 FLO notifications"
     assert all(set(item) == {"title", "reference", "link"} for item in context["items"])
     assert context["items"][0]["title"] == "Approval Decided"
     assert "secret-comment" not in str(payload)

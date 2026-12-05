@@ -86,7 +86,7 @@ class Adapter:
                 title="T",
                 amount=None,
                 requester_id=self.value.requester_id,
-                href="/r/1",
+                href=f"/requisitions/{id}",
                 note=None,
             )
             for id in document_ids

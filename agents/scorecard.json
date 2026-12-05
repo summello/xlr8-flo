@@ -10966,6 +10966,71 @@
         },
         "gate_s": 356
       }
+    },
+    {
+      "story": "E17-S04",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "6d104686-727f-4cd6-81db-2b0b3a949852",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24554-a0cf-7112-bbf8-25bdc7ad2212",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Notifications now link only to existing guarded pages (home if the recipient cannot open one), accept only listed context keys, and carry code-owned subjects with a content-free email preview.",
+      "title": "Safe notification content: authorized deep links, no sensitive data in subjects or previews",
+      "durations": {
+        "wall_s": 22011,
+        "author_s": 15016,
+        "review_s": {
+          "codex-a": 273,
+          "opus": 1362
+        },
+        "gate_s": 4017
+      }
     }
   ]
 }

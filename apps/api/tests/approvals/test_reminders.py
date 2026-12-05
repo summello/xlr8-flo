@@ -66,6 +66,13 @@ def test_one_digest_per_person_per_day_without_amounts(setup):
     text = json.dumps([r[0] for r in rows])
     assert "300000" not in text and "amount" not in text
     assert {r[0]["to"] for r in rows} == {"a@example.test", "b@example.test"}
+    for (payload,) in rows:
+        assert payload["subject"] == "XLR8 FLO: Approval Reminder"
+        assert payload["context"]["link"] == "https://xlr8flo.summello.com/approvals"
+        assert all(
+            set(i) == {"document_type", "number", "due", "overdue"}
+            for i in payload["context"]["items"]
+        )
 
 
 def test_digest_goes_to_the_delegate_during_an_active_delegation(setup):

@@ -20,14 +20,20 @@ from flo.modules.identity.service import (
     active_user_ids,
     emails_by_id,
 )
-from flo.modules.notifications.catalogue import BY_NAME
+from flo.modules.notifications.catalogue import BY_NAME, LINK_TARGETS
 from flo.modules.notifications.models import NotificationRepository
-from flo.modules.notifications.service import channels_for
+from flo.modules.notifications.service import channels_for, email_link
 
 Connection = psycopg.Connection[tuple[object, ...]]
 JOB_KIND = "notification-digest"
 MAX_ITEMS = 20
 _logger = logging.getLogger(__name__)
+SUBJECT = "Your XLR8 FLO notifications"
+
+
+def _item_link(path: str) -> str:
+    # A stored link that is no longer a target must not fail the whole organization's digest.
+    return email_link(path if any(p.fullmatch(path) for p, _ in LINK_TARGETS) else "/")
 
 
 def run_org(conn: Connection, scope: Scope, *, today: date | None = None) -> int:
@@ -70,13 +76,22 @@ def run_org(conn: Connection, scope: Scope, *, today: date | None = None) -> int
                 continue  # one per day; these rows stay pending for tomorrow's
             # Label, reference and link only: the event's context never enters a digest.
             items = [
-                {"title": BY_NAME[cast(str, event)].label, "reference": reference, "link": link}
+                {
+                    "title": BY_NAME[cast(str, event)].label,
+                    "reference": reference,
+                    "link": _item_link(str(link)),
+                }
                 for _, _, event, reference, link in wanted[:MAX_ITEMS]
             ]
             outbox.add_email(
                 to=address,
                 template="notification-digest-v1",
-                context={"items": items, "more": len(wanted) - len(items), "home_link": "/"},
+                context={
+                    "items": items,
+                    "more": len(wanted) - len(items),
+                    "home_link": email_link("/"),
+                },
+                subject=SUBJECT,
                 idempotency_key=key,
                 priority="digest",
             )

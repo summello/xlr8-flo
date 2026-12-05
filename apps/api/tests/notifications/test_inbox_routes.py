@@ -1,7 +1,7 @@
 """The caller's inbox over real sessions: own rows only, foreign ids are 404."""
 
 import asyncio
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from flo.api.health import app
 from flo.modules.notifications import service
@@ -21,7 +21,7 @@ def seed(db, user, count=1, prefix="n", org=None):
                 scope,
                 event="import.finished",
                 recipients=[user],
-                link=f"/imports/{i}",
+                link=f"/projects/{UUID(int=i)}",
                 reference=None,
                 context={},
                 idempotency_key=f"{prefix}:{i}",
@@ -40,7 +40,7 @@ def test_user_b_cannot_read_or_mark_user_a_and_foreign_tenant_is_404(header_db):
             scope,
             event="import.finished",
             recipients=[foreign_user],
-            link="/x",
+            link="/",
             reference=None,
             context={},
             idempotency_key="f",

@@ -2,7 +2,7 @@
 
 import base64
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import cast
@@ -12,6 +12,7 @@ import psycopg
 
 from flo.kernel.audit import ActorKind, AuditActor, audit_event
 from flo.kernel.audit.writer import AuditConnection
+from flo.kernel.email import APP_ORIGIN
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.outbox.store import OutboxConnection, OutboxStore
 from flo.kernel.tenancy.context import Scope
@@ -21,7 +22,7 @@ from flo.modules.identity.service import (
     emails_by_id,
     user_exists,
 )
-from flo.modules.notifications.catalogue import BY_NAME, CATALOGUE, Event
+from flo.modules.notifications.catalogue import BY_NAME, CATALOGUE, LINK_TARGETS, Event
 from flo.modules.notifications.models import NotificationRepository
 from flo.modules.notifications.schemas import (
     MarkedRead,
@@ -34,12 +35,14 @@ from flo.modules.notifications.schemas import (
 __all__ = [
     "Channels",
     "channels_for",
+    "email_link",
     "list_notifications",
     "list_preferences",
     "mark_all_read",
     "mark_read",
     "notify",
     "set_preference",
+    "subject_for",
 ]
 
 type Conn = psycopg.Connection[tuple[object, ...]]
@@ -56,6 +59,23 @@ def _event(name: str) -> Event:
         return BY_NAME[name]
     except KeyError:
         raise ValueError(f"unknown notification event: {name}") from None
+
+
+def _require_target(path: str) -> None:
+    # fullmatch, not match: `$` alone would let a trailing newline through
+    if not any(pattern.fullmatch(path) for pattern, _ in LINK_TARGETS):
+        raise ValueError("notification link must be one of LINK_TARGETS")
+
+
+def email_link(path: str) -> str:
+    """The absolute form of an in-app notification link, for an email body."""
+    _require_target(path)
+    return APP_ORIGIN + path
+
+
+def subject_for(event: str) -> str:
+    """Code-owned subject: a fixed label, never a caller value (XFN-007)."""
+    return f"XLR8 FLO: {_event(event).label}"
 
 
 def _resolve(event: Event, stored: tuple[bool, bool] | None) -> Channels:
@@ -91,17 +111,23 @@ def notify(
     reference: str | None,
     context: Mapping[str, object],
     idempotency_key: str,
+    link_allowed: Callable[[UUID], bool] | None = None,
 ) -> int:
-    """Runs on the caller's connection inside the caller's transaction; never opens one."""
+    """Runs on the caller's connection inside the caller's transaction; never opens one.
+
+    `link_allowed` answers, per recipient, what the linked page's guard would; a refused
+    recipient is linked to the app home instead."""
     definition = _event(event)
-    if not link.startswith("/") or link.startswith("//"):
-        raise ValueError("notification link must be an app-relative path")
+    _require_target(link)
+    if not context.keys() <= definition.context_keys:
+        raise ValueError(f"notification context key not allowed for {event}")
     repo = NotificationRepository(conn, scope)
     inserted = 0
     for recipient in sorted(set(recipients)):
         if not user_exists(cast(IdentityAuthorizationConnection, conn), scope, recipient):
             continue
         channels = channels_for(conn, scope, recipient, event)
+        target = link if link_allowed is None or link_allowed(recipient) else "/"
         row = repo.execute(
             "INSERT INTO notification (org_id,id,recipient_id,event,reference,link,"
             "idempotency_key,in_app,email,email_pending) VALUES (%(org_id)s,gen_random_uuid(),"
@@ -111,7 +137,7 @@ def notify(
                 "r": recipient,
                 "event": event,
                 "ref": reference,
-                "link": link,
+                "link": target,
                 "key": idempotency_key,
                 "in_app": channels.in_app,
                 # Mandatory notices go now; every other email waits for the daily digest.
@@ -130,7 +156,8 @@ def notify(
             OutboxStore(cast(OutboxConnection, conn), scope).add_email(
                 to=address,
                 template=definition.template,
-                context=context,
+                context={**context, "link": email_link(target)},
+                subject=subject_for(event),
                 idempotency_key=f"{idempotency_key}:{recipient}",
             )
             repo.execute(

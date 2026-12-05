@@ -144,7 +144,7 @@ def test_each_decision_records_attribution_audit_and_private_outbox(case, outcom
             (
                 "approval.outcome",
                 "REQ-001",
-                "/requisitions/" + str(adapter.document),
+                "/",  # the fake adapter's document has no record page, so the notice links home
                 True,
                 True,
                 db[0].execute("SELECT id FROM identity WHERE email='c@example.test'").fetchone()[0],
@@ -164,7 +164,7 @@ def test_each_decision_records_attribution_audit_and_private_outbox(case, outcom
             {
                 "title": "Approval Decided",
                 "reference": "REQ-001",
-                "link": "/requisitions/" + str(adapter.document),
+                "link": "https://xlr8flo.summello.com/",
             }
         ]
         assert "300000" not in json.dumps(payloads) and extra.get(
