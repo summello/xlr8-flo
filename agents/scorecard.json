@@ -10443,6 +10443,71 @@
         },
         "gate_s": 887
       }
+    },
+    {
+      "story": "E14-S06",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "74cfa8ea-03c5-4ac7-b719-386e1791a9e2",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2436e-8160-7c30-b1ea-7a3c8dbe412b",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Units of an issued PO line become numbered fixed assets that keep the PO revision, line, project and a fixed share of its base-currency cost; a trigger locks that lineage and a change order cannot take the line below the assets made.",
+      "title": "Asset creation from PO with lineage to the originating purchase",
+      "durations": {
+        "wall_s": 57746,
+        "author_s": 21683,
+        "review_s": {
+          "codex-a": 178,
+          "opus": 729
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

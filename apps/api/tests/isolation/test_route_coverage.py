@@ -93,6 +93,7 @@ CUSTOM_FIELD_ROUTES = (
 )
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 ASSET_ROUTES = "assets/test_fixed_assets.py::test_asset_routes_conceal_foreign_tenants"
+FROM_PO_ROUTES = "assets/test_assets_from_po.py::test_from_po_routes_conceal_foreign_tenants"
 STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
 FIFO_ROUTES = "assets/test_stock_fifo.py::test_fifo_routes_conceal_foreign_tenants"
 COVERED = {
@@ -105,6 +106,8 @@ COVERED = {
     ("PUT", "/api/v1/me/notification-preferences/{event}"): (
         "notifications/test_preferences.py::test_preferences_are_per_user_and_never_cross_tenant"
     ),
+    ("POST", "/api/v1/assets/from-po"): FROM_PO_ROUTES,
+    ("GET", "/api/v1/assets/from-po/{po_id}/lines/{line_no}"): FROM_PO_ROUTES,
     ("GET", "/api/v1/assets/{id}"): ASSET_ROUTES,
     ("PATCH", "/api/v1/assets/{id}"): ASSET_ROUTES,
     ("GET", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,

@@ -41,7 +41,12 @@ from flo.modules.purchasing.lifecycle import parse_if_match, transition
 from flo.modules.purchasing.pdf import freeze
 from flo.modules.purchasing.pricing import Figures, landed, spread
 from flo.modules.purchasing.schemas import PoChangeCreate, PoChangePatch, PoChangeRead
-from flo.modules.purchasing.service import PurchaseOrderService, _fmt, _invalid
+from flo.modules.purchasing.service import (
+    PurchaseOrderService,
+    _fmt,
+    _invalid,
+    check_line_floors,
+)
 from flo.modules.purchasing.transmission import po_email_allowed
 from flo.modules.requisitions.schemas import LineSourcing
 from flo.modules.requisitions.service import (
@@ -648,6 +653,12 @@ class ChangeService:
         proposal = self.propose(ch.po_id, ch.draft)
         if not proposal.diff:
             raise _invalid("diff", "This change order changes nothing.", "no_changes")
+        kept = {x["line_no"]: x["quantity"] for x in proposal.lines}
+        chain = self.po._chain(ch.po_id)
+        for x in proposal.old:
+            quantity = kept.get(x["line_no"], Decimal(0))  # a removed line falls to nothing
+            if quantity < x["quantity"]:
+                check_line_floors(self.connection, self.scope, chain, x["line_no"], quantity)
         requisition_id, award_id = cast(UUID, h["requisition_id"]), cast(UUID, h["award_id"])
         was = {x["rfq_line_id"]: x for x in proposal.old}
         now = {x["rfq_line_id"]: x for x in proposal.lines}

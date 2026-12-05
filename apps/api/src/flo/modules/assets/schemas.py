@@ -6,7 +6,14 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 CODE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,29}$")
 
@@ -297,6 +304,31 @@ class AssetPatch(AssetFields):
     description: Description | None = None
 
 
+class AssetsFromPo(BaseModel):
+    """Turn units of one issued PO line into assets; cost, currency and project come from it."""
+
+    model_config = ConfigDict(extra="forbid")
+    po_id: UUID
+    line_no: int = Field(ge=1, lt=2**31)
+    quantity: int = Field(ge=1, le=100)
+    acquisition_date: date
+    serial_numbers: list[Serial] | None = Field(default=None, max_length=100)
+    description: Description | None = None
+    category_code: str | None = None
+    status_code: str | None = None
+    location_id: UUID | None = None
+    custodian_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _serials(self) -> "AssetsFromPo":
+        serials = self.serial_numbers
+        if serials is not None and (
+            len(serials) != self.quantity or len(set(serials)) != len(serials)
+        ):
+            raise ValueError("Give one different serial number for each asset, or none.")
+        return self
+
+
 class AssetLocationRead(BaseModel):
     id: UUID
     code: str
@@ -330,3 +362,18 @@ class AssetPage(BaseModel):
     total: int
     rows: list[AssetRead]
     next_cursor: str | None
+
+
+class AssetsRead(BaseModel):
+    items: list[AssetRead]
+
+
+class PoLineAssetsRead(BaseModel):
+    """What a PO line has become; `variance` shows once every unit is an asset (D-41)."""
+
+    quantity: Decimal
+    created: int
+    allocated: Decimal
+    line_total_base: Decimal | None
+    currency: str | None
+    variance: Decimal | None

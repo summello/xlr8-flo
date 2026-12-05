@@ -24,8 +24,27 @@ the currency allows.
 **Same-unit links.** The project, and the warehouse of the location, must belong to the asset's unit, and
 the location must be active. The custodian must be a user of the organization.
 
-**PO and PO line** are read-only here and show empty on manual assets. Creating an asset from a purchase
-order (E14-S06) fills them.
+**PO and PO line** are read-only here and show empty on manual assets. Only creating an asset from a
+purchase order fills them.
+
+## Assets from a purchase order
+
+`POST /api/v1/assets/from-po` turns units of one PO line into numbered assets, one per unit (1 to 100 at a
+time). You need **both** `asset.create` and `purchase_order.view` on the order's unit.
+
+- The order must be issued (or later, up to closed); use the current revision. The line quantity must be a
+  whole number, and a line never yields more assets than its quantity, counted across all revisions.
+- Each asset takes the order's unit, the line's project, and its share of the line's landed amount (price,
+  tax and freight) in the base currency recorded at issue. Shares differ by at most one minor unit and add
+  up to the line exactly.
+- The acquisition date lies between the order's first issue and today.
+- **Cost is fixed at creation.** A later change order does not revise it; units created afterwards split
+  what is left of the new line amount. If a change order leaves the line worth less than the assets already
+  made, no more can be created. `GET /api/v1/assets/from-po/{po_id}/lines/{line_no}` shows quantity,
+  assets created, amount allocated and, once every unit is an asset, the variance.
+- PO, line, cost, currency, project and unit can never be edited; location, custodian, status and the rest
+  can. A change order cannot take a line's quantity below the number of assets made from it.
+- `GET /api/v1/assets?po_id=&po_line_no=` lists them; filter by each revision's `po_id`.
 
 **Access.** `asset.view`, `asset.create` and `asset.edit`, granted on the asset's unit (exact grants; a BU
 grant does not reach its child OUs). Edits need the current version in `If-Match`; every change writes an

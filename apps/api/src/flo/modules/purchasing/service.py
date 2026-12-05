@@ -9,7 +9,7 @@ Value is derived from the lines, never stored; nothing is posted to the ledger h
 import base64
 import json
 from collections import defaultdict
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal, cast
@@ -43,6 +43,7 @@ from flo.modules.purchasing.schemas import (
     AwardedLineRead,
     AwardedLinesRead,
     AwardedVendorRead,
+    PoAssetSource,
     PoAttachmentRead,
     PoBaseConversionRead,
     PoBaseRead,
@@ -133,6 +134,24 @@ def _detail(reason: str | None, after: dict[str, Any] | None) -> str | None:
     return f"Status: {status}" if isinstance(status, str) else None
 
 
+# A line may not fall below what another module already made of it (E14-S06: assets). The owner
+# registers at import, so purchasing never imports it.
+type LineFloor = Callable[[Conn, Scope, list[UUID], int, Decimal], None]
+
+_line_floors: list[LineFloor] = []
+
+
+def register_line_floor(fn: LineFloor) -> None:
+    _line_floors.append(fn)
+
+
+def check_line_floors(
+    conn: Conn, scope: Scope, revision_ids: list[UUID], line_no: int, new_quantity: Decimal
+) -> None:
+    for floor in _line_floors:
+        floor(conn, scope, revision_ids, line_no, new_quantity)
+
+
 class PurchaseOrderService:
     def __init__(
         self,
@@ -187,6 +206,60 @@ class PurchaseOrderService:
         if row is None:
             raise ProblemError(ErrorCode.NOT_FOUND)
         return cast(UUID, row[0])
+
+    def _chain(self, po_id: UUID) -> list[UUID]:
+        """Every revision of the PO, earlier and later than `po_id`."""
+        return [
+            cast(UUID, r[0])
+            for r in self.repo.execute(
+                "WITH RECURSIVE chain AS (SELECT id FROM purchase_order "
+                "WHERE org_id = %(org_id)s AND id = %(id)s UNION ALL SELECT p.id "
+                "FROM purchase_order p JOIN chain c "
+                "ON p.org_id = %(org_id)s AND p.supersedes_id = c.id) SELECT id FROM chain",
+                {"id": self._root(po_id)},
+            ).fetchall()
+        ]
+
+    def asset_source(self, po_id: UUID, line_no: int) -> PoAssetSource:
+        """One line as the source of fixed assets (E14-S06).
+
+        Locks the PO header, the lock a change order takes, until the caller's transaction ends.
+        """
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            header = self._row(po_id, lock=True)
+            line = self.repo.execute(
+                "SELECT l.quantity, l.description, l.project_id, l.line_total_base, "
+                "p.base_currency, p.base_frozen_at FROM po_line l JOIN purchase_order p "
+                "ON p.org_id = l.org_id AND p.id = l.po_id "
+                "WHERE l.org_id = %(org_id)s AND l.po_id = %(id)s AND l.line_no = %(no)s",
+                {"id": po_id, "no": line_no},
+            ).fetchone()
+            if line is None:
+                raise ProblemError(
+                    ErrorCode.NOT_FOUND,
+                    detail="This purchase order has no such line.",
+                    checks={"problem": "po_line_not_found"},
+                )
+            root = self.repo.execute(
+                "SELECT issued_at FROM purchase_order WHERE org_id = %(org_id)s AND id = %(id)s",
+                {"id": self._root(po_id)},
+            ).fetchone()
+            assert root is not None
+            return PoAssetSource(
+                po_id=po_id,
+                unit_id=cast(UUID, header["unit_id"]),
+                status=cast(PoStatus, header["status"]),
+                revision=cast(int, header["revision"]),
+                revision_ids=self._chain(po_id),
+                first_issued_at=cast(datetime | None, root[0]),
+                line_no=line_no,
+                quantity=cast(Decimal, line[0]),
+                description=cast(str, line[1]),
+                project_id=cast(UUID, line[2]),
+                line_total_base=cast(Decimal | None, line[3]),
+                base_currency=None if line[4] is None else cast(str, line[4]).strip(),
+                base_frozen_at=cast(datetime | None, line[5]),
+            )
 
     def attachments(self, id: UUID, only: UUID | None = None) -> list[PoAttachmentRead]:
         """Files on the PO's revision chain; `vendor_facing` holds only for the latest bytes."""

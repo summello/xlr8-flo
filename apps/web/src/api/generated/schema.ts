@@ -497,6 +497,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/from-po": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Assets From Po */
+        post: operations["create_assets_from_po_api_v1_assets_from_po_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/from-po/{po_id}/lines/{line_no}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Po Line Assets */
+        get: operations["get_po_line_assets_api_v1_assets_from_po__po_id__lines__line_no__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/{id}": {
         parameters: {
             query?: never;
@@ -4977,6 +5011,43 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * AssetsFromPo
+         * @description Turn units of one issued PO line into assets; cost, currency and project come from it.
+         */
+        AssetsFromPo: {
+            /**
+             * Acquisition Date
+             * Format: date
+             */
+            acquisition_date: string;
+            /** Category Code */
+            category_code?: string | null;
+            /** Custodian Id */
+            custodian_id?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Line No */
+            line_no: number;
+            /** Location Id */
+            location_id?: string | null;
+            /**
+             * Po Id
+             * Format: uuid
+             */
+            po_id: string;
+            /** Quantity */
+            quantity: number;
+            /** Serial Numbers */
+            serial_numbers?: string[] | null;
+            /** Status Code */
+            status_code?: string | null;
+        };
+        /** AssetsRead */
+        AssetsRead: {
+            /** Items */
+            items: components["schemas"]["AssetRead"][];
+        };
         /** AssignmentCreate */
         AssignmentCreate: {
             /** Custodian Id */
@@ -9453,6 +9524,24 @@ export interface components {
              * @default true
              */
             send_email?: boolean;
+        };
+        /**
+         * PoLineAssetsRead
+         * @description What a PO line has become; `variance` shows once every unit is an asset (D-41).
+         */
+        PoLineAssetsRead: {
+            /** Allocated */
+            allocated: string;
+            /** Created */
+            created: number;
+            /** Currency */
+            currency: string | null;
+            /** Line Total Base */
+            line_total_base: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Variance */
+            variance: string | null;
         };
         /** PoLineIn */
         PoLineIn: {
@@ -14050,6 +14139,8 @@ export interface operations {
                 project_id?: string | null;
                 location_id?: string | null;
                 custodian_id?: string | null;
+                po_id?: string | null;
+                po_line_no?: number | null;
                 q?: string;
                 cursor?: string | null;
                 page_size?: number;
@@ -14113,6 +14204,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_assets_from_po_api_v1_assets_from_po_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetsFromPo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetsRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_po_line_assets_api_v1_assets_from_po__po_id__lines__line_no__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                po_id: string;
+                line_no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoLineAssetsRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

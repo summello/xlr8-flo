@@ -488,3 +488,21 @@ class PoAttachmentRead(BaseModel):
     uploaded_at: datetime
     document_id: UUID  # the revision the file sits on
     vendor_facing: bool  # intent only: nothing is sent before E19-S04
+
+
+class PoAssetSource(BaseModel):
+    """One PO line as the source of fixed assets (E14-S06): another module's read."""
+
+    po_id: UUID
+    unit_id: UUID
+    status: PoStatus
+    revision: int
+    revision_ids: list[UUID]
+    first_issued_at: datetime | None
+    line_no: int
+    quantity: Decimal
+    description: str
+    project_id: UUID
+    line_total_base: Decimal | None
+    base_currency: str | None
+    base_frozen_at: datetime | None

@@ -2855,7 +2855,7 @@ epics:
         dep:
           - E14-S05
           - E13-S05
-        st: review
+        st: done
       - id: E14-S07
         t: Stock-count adjustment with reason and configurable approval (D-37, D-38)
         k: ledger

@@ -3,7 +3,7 @@
 import base64
 import json
 from contextlib import AbstractContextManager
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID, uuid4
@@ -26,10 +26,13 @@ from flo.modules.assets.schemas import (
     AssetPage,
     AssetPatch,
     AssetRead,
+    AssetsFromPo,
+    AssetsRead,
     CustodianRead,
     LocationCreate,
     LocationPatch,
     LocationRead,
+    PoLineAssetsRead,
     WarehouseCreate,
     WarehousePage,
     WarehousePatch,
@@ -50,11 +53,16 @@ from flo.modules.org.service import (
     today,
 )
 from flo.modules.projects.service import ProjectService
+from flo.modules.purchasing.schemas import PoAssetSource
+from flo.modules.purchasing.service import PurchaseOrderService, register_line_floor
 from flo.modules.vendors.schemas import conflict, expected_version, stale
 
 __all__ = ["AssetService", "StockService", "WarehouseService"]
 
 type Conn = psycopg.Connection[tuple[object, ...]]
+
+# every status from issue onwards: a superseded revision is refused by name
+PO_ASSET_STATUSES = ("issued", "partially_delivered", "delivered", "accepted", "closed")
 
 
 def _invalid(field: str, message: str) -> ProblemError:
@@ -713,6 +721,8 @@ class AssetService:
         project_id: UUID | None = None,
         location_id: UUID | None = None,
         custodian_id: UUID | None = None,
+        po_id: UUID | None = None,
+        po_line_no: int | None = None,
         q: str = "",
         cursor: str | None = None,
         page_size: int = 50,
@@ -735,6 +745,8 @@ class AssetService:
             "project": project_id,
             "location": location_id,
             "custodian": custodian_id,
+            "po": po_id,
+            "po_line": po_line_no,
             "org_wide": granted.org_wide,
             "bu_ids": list(granted.bu_ids),
             "after_number": after_number,
@@ -750,6 +762,8 @@ class AssetService:
             "AND (%(project)s::uuid IS NULL OR a.project_id=%(project)s) "
             "AND (%(location)s::uuid IS NULL OR a.location_id=%(location)s) "
             "AND (%(custodian)s::uuid IS NULL OR a.custodian_id=%(custodian)s) "
+            "AND (%(po)s::uuid IS NULL OR a.po_id=%(po)s) "
+            "AND (%(po_line)s::int IS NULL OR a.po_line_no=%(po_line)s) "
             "AND (%(org_wide)s OR a.unit_id = ANY(%(bu_ids)s::uuid[]))"
         )
         with self._tx():
@@ -787,19 +801,161 @@ class AssetService:
             number = NumberingService(self.settings or Settings(), self.scope).allocate(
                 unit.id, "asset", today()
             )
-            self.repo.execute(
-                "INSERT INTO fixed_asset (id, org_id, unit_id, asset_number, created_by, "
-                + ", ".join(FIELDS)
-                + ") VALUES (%(id)s, %(org_id)s, %(unit)s, %(number)s, %(by)s, "
-                + ", ".join(f"%({f})s" for f in FIELDS)
-                + ")",
-                vals | {"id": asset_id, "unit": unit.id, "number": number, "by": self.actor_id},
-            )
+            self._insert(asset_id, unit.id, number, vals)
             after = {"unit_id": str(unit.id), "asset_number": number} | {
                 k: _json(v) for k, v in vals.items() if v is not None
             }
             self._audit("asset.create", asset_id, unit.id, after)
             return self._one(asset_id)
+
+    # ---- assets from a purchase order line (E14-S06) ---------------------------------------
+
+    def _source(self, po_id: UUID, line_no: int) -> PoAssetSource:
+        return PurchaseOrderService(self.connection, self.scope, self.actor_id).asset_source(
+            po_id, line_no
+        )
+
+    def _made(self, source: PoAssetSource) -> tuple[int, Decimal]:
+        """(assets, their total cost) for the line across every revision of its PO."""
+        row = self.repo.execute(
+            "SELECT count(*), coalesce(sum(purchase_cost), 0) FROM fixed_asset "
+            "WHERE org_id=%(org_id)s AND po_id = ANY(%(ids)s) AND po_line_no=%(no)s",
+            {"ids": source.revision_ids, "no": source.line_no},
+        ).fetchone()
+        assert row is not None
+        return cast(int, row[0]), cast(Decimal, row[1])
+
+    def create_from_po(self, body: AssetsFromPo) -> AssetsRead:
+        """One asset per unit of an issued line; each takes its share of the unallocated cost."""
+        with self._tx():
+            source = self._source(body.po_id, body.line_no)  # locks the PO header: count after
+            if source.status == "superseded":
+                raise conflict("po_superseded", "Create assets from the current revision.")
+            if source.status not in PO_ASSET_STATUSES:
+                raise conflict("po_not_issued", "Assets come only from an issued purchase order.")
+            total, currency = source.line_total_base, source.base_currency
+            if source.base_frozen_at is None or total is None or currency is None:
+                raise conflict(
+                    "po_not_converted",
+                    "This purchase order has no recorded base-currency amount.",
+                )
+            if source.quantity != source.quantity.to_integral_value():
+                raise conflict(
+                    "po_line_not_countable",
+                    "Only a line with a whole quantity can become assets, one for each unit.",
+                )
+            unit = OrgService(self.connection, self.scope).get_unit(source.unit_id)
+            if not unit.active:
+                raise conflict("unit_inactive", "The owning unit is inactive.")
+            created, spent = self._made(source)
+            left = max(int(source.quantity) - created, 0)
+            if body.quantity > left:
+                raise ProblemError(
+                    ErrorCode.CONFLICT,
+                    detail=f"This line has {left} unit(s) left to turn into assets.",
+                    checks={"problem": "po_line_exhausted", "remaining": str(left)},
+                )
+            shared: dict[str, object] = {
+                f: getattr(body, f)
+                for f in (
+                    "category_code",
+                    "status_code",
+                    "acquisition_date",
+                    "location_id",
+                    "custodian_id",
+                )
+            }
+            self._links(unit.id, shared)
+            issued = source.first_issued_at
+            if issued is not None and body.acquisition_date < issued.astimezone(UTC).date():
+                raise _bad(
+                    "acquisition_date",
+                    "Acquisition date cannot be before the purchase order was issued.",
+                    "acquisition_before_issue",
+                )
+            pool = total - spent
+            if pool < 0:
+                raise conflict(
+                    "po_line_overallocated",
+                    "The assets already created cost more than this line is now worth.",
+                )
+            numbering = NumberingService(self.settings or Settings(), self.scope)
+            items: list[AssetRead] = []
+            for k in range(1, body.quantity + 1):
+                # D-32: cumulative rounding of the remaining pool, so the line sums exactly
+                upto = quantize(pool * k / left, currency)
+                cost = upto - quantize(pool * (k - 1) / left, currency)
+                vals = shared | {
+                    "description": body.description or source.description.strip()[:500],
+                    "project_id": source.project_id,
+                    "purchase_cost": cost,
+                    "currency": currency,
+                    "serial_number": body.serial_numbers[k - 1] if body.serial_numbers else None,
+                }
+                asset_id = uuid4()
+                number = numbering.allocate(unit.id, "asset", today())
+                self._insert(asset_id, unit.id, number, vals, source.po_id, source.line_no)
+                self._audit(
+                    "asset.create_from_po",
+                    asset_id,
+                    unit.id,
+                    {
+                        "asset_number": number,
+                        "po_id": str(source.po_id),
+                        "revision": source.revision,
+                        "line_no": source.line_no,
+                        "k": k,
+                        "R": left,
+                        "L": str(total),
+                        "S": str(spent),
+                        "purchase_cost": str(cost),
+                    },
+                )
+                items.append(self._one(asset_id))
+            return AssetsRead(items=items)
+
+    def po_line_assets(self, po_id: UUID, line_no: int) -> PoLineAssetsRead:
+        # ponytail: reuses the locking read, so a GET briefly holds the PO header; add a
+        # lock=False argument to asset_source if this read ever gets busy.
+        with self._tx():
+            source = self._source(po_id, line_no)
+            created, spent = self._made(source)
+        total = source.line_total_base
+        return PoLineAssetsRead(
+            quantity=source.quantity,
+            created=created,
+            allocated=spent,
+            line_total_base=total,
+            currency=None if total is None else source.base_currency,
+            variance=total - spent if total is not None and created == source.quantity else None,
+        )
+
+    def _insert(
+        self,
+        asset_id: UUID,
+        unit_id: UUID,
+        number: str,
+        vals: dict[str, object],
+        po_id: UUID | None = None,
+        po_line_no: int | None = None,
+    ) -> None:
+        self.repo.execute(
+            "INSERT INTO fixed_asset (id, org_id, unit_id, asset_number, created_by, po_id, "
+            "po_line_no, "
+            + ", ".join(FIELDS)
+            + ") VALUES (%(id)s, %(org_id)s, %(unit)s, %(number)s, %(by)s, %(po)s, %(po_line)s, "
+            + ", ".join(f"%({f})s" for f in FIELDS)
+            + ")",
+            vals
+            | {
+                "id": asset_id,
+                "unit": unit_id,
+                "number": number,
+                "by": self.actor_id,
+                "po": po_id,
+                "po_line": po_line_no,
+            },
+        )
 
     def update(self, asset_id: UUID, body: AssetPatch, version: str | None) -> AssetRead:
         expected = expected_version(version, "asset")
@@ -809,7 +965,7 @@ class AssetService:
             raise _bad("description", "Enter a description.")
         with self._tx():
             row = self.repo.execute(
-                "SELECT unit_id, row_version, "
+                "SELECT unit_id, row_version, po_id, "
                 + ", ".join(FIELDS)
                 + " FROM fixed_asset WHERE org_id=%(org_id)s AND id=%(id)s FOR UPDATE",
                 {"id": asset_id},
@@ -819,7 +975,17 @@ class AssetService:
             if row[1] != expected:
                 raise stale("asset")
             unit_id = cast(UUID, row[0])
-            current = dict(zip(FIELDS, row[2:], strict=True))
+            current = dict(zip(FIELDS, row[3:], strict=True))
+            if row[2] is not None:  # bought on a PO; the trigger is the backstop
+                for field in ("purchase_cost", "currency", "project_id"):
+                    if field in vals and vals[field] != current[field]:
+                        message = f"{field} comes from the purchase order and cannot be changed."
+                        raise ProblemError(
+                            ErrorCode.CONFLICT,
+                            detail=message,
+                            errors=(ProblemFieldError(field=field, message=message),),
+                            checks={"problem": "po_sourced_locked", "field": field},
+                        )
             self._validated(unit_id, vals, creating=False)
             changed = {k for k, v in vals.items() if current[k] != v}
             if changed & {"purchase_cost", "currency"}:
@@ -841,3 +1007,28 @@ class AssetService:
                 {f: _json(current[f]) for f in sorted(changed)},
             )
             return self._one(asset_id)
+
+
+def _asset_floor(
+    conn: Conn, scope: Scope, revision_ids: list[UUID], line_no: int, new_quantity: Decimal
+) -> None:
+    """A change order may not take a PO line below the assets already made from it (E14-S06)."""
+    row = (
+        WarehouseRepository(conn, scope)
+        .execute(
+            "SELECT count(*) FROM fixed_asset WHERE org_id=%(org_id)s "
+            "AND po_id = ANY(%(ids)s) AND po_line_no=%(no)s",
+            {"ids": revision_ids, "no": line_no},
+        )
+        .fetchone()
+    )
+    assert row is not None
+    made = cast(int, row[0])
+    if new_quantity < made:
+        raise conflict(
+            "line_below_assets",
+            f"Line {line_no} already has {made} asset(s); its quantity cannot go below that.",
+        )
+
+
+register_line_floor(_asset_floor)
