@@ -2984,7 +2984,7 @@ epics:
         dep:
           - E15-S04
           - E05-S04
-        st: todo
+        st: in_progress
       - id: E15-S06
         t: Executive dashboard, operational dashboards, configurable home dashboard
         k: ui
