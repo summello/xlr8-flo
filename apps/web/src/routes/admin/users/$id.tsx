@@ -1,12 +1,12 @@
-import { createColumnHelper } from "@tanstack/react-table";
 import { ShieldCheck, UserMinus } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import DataGrid from "../../../components/grid/DataGrid";
-import { GRID_FEATURES } from "../../../components/grid/config";
+import { gridColumnHelper } from "../../../components/grid/config";
 import StatusPill from "../../../components/status/StatusPill";
 import Person, { personLabel } from "../../../components/ui/Person";
 import Surface from "../../../components/ui/Surface";
+import KeyValue from "../../../components/help/KeyValue";
 import { formatDateTime as formatDate } from "../../../lib/format";
 import { formatNumber } from "../../../lib/format";
 
@@ -92,24 +92,24 @@ function parsePermissionRow(value: unknown) {
 type Grant = ReturnType<typeof parseGrant>;
 type PermissionRow = ReturnType<typeof parsePermissionRow>;
 
-const columnHelper = createColumnHelper<typeof GRID_FEATURES, PermissionRow>();
+const columnHelper = gridColumnHelper<PermissionRow>();
 const permissionColumns = columnHelper.columns([
   columnHelper.accessor("code", {
     header: "Permission",
-    meta: { label: "Permission" },
+    meta: { label: "Permission", help: "permission" },
   }),
   columnHelper.accessor("access", {
     cell: ({ getValue }) => getValue() === "allowed" ? "Allowed" : "Denied",
     header: "Access",
-    meta: { label: "Access" },
+    meta: { label: "Access", help: "access" },
   }),
   columnHelper.accessor("source", {
     header: "Source",
-    meta: { label: "Source" },
+    meta: { label: "Source", help: "source" },
   }),
   columnHelper.accessor("explanation", {
     header: "Explanation",
-    meta: { label: "Explanation" },
+    meta: { label: "Explanation", help: "explanation" },
   }),
 ]);
 
@@ -160,18 +160,9 @@ function GrantList({ grants, heading, onRevoke, pending = false }: GrantListProp
                 <span>{grant.role}</span>
               </div>
               <dl>
-                <div>
-                  <dt>Scope</dt>
-                  <dd>{grant.scopeName}</dd>
-                </div>
-                <div>
-                  <dt>Granted by</dt>
-                  <dd>{grant.grantedBy ?? "Recorded before provenance tracking"}</dd>
-                </div>
-                <div>
-                  <dt>{pending ? "Effective" : "Granted"}</dt>
-                  <dd>{formatDate((pending ? grant.effectiveFrom : grant.grantedAt) ?? grant.grantedAt)}</dd>
-                </div>
+                <KeyValue label="Scope" help="scope">{grant.scopeName}</KeyValue>
+                <KeyValue label="Granted by" help="granted_by">{grant.grantedBy ?? "Recorded before provenance tracking"}</KeyValue>
+                <KeyValue label={pending ? "Effective" : "Granted"} help="granted">{formatDate((pending ? grant.effectiveFrom : grant.grantedAt) ?? grant.grantedAt)}</KeyValue>
               </dl>
               <button
                 aria-label={`Revoke ${grant.roleName} at ${grant.scopeName}`}

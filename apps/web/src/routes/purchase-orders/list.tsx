@@ -1,8 +1,7 @@
-import { createColumnHelper } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../api/client";
 import DataGrid, { type GridPage } from "../../components/grid/DataGrid";
-import { GRID_FEATURES } from "../../components/grid/config";
+import { gridColumnHelper } from "../../components/grid/config";
 import StatusPill from "../../components/status/StatusPill";
 import { TABS, sentSignal, type PoCounts, type PoRow, type Tab } from "../../components/purchasing/api";
 import Money from "../../components/ui/Money";
@@ -13,7 +12,7 @@ import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/purchase-orders.css";
 
-const helper = createColumnHelper<typeof GRID_FEATURES, PoRow>();
+const helper = gridColumnHelper<PoRow>();
 
 function read(): Tab {
   const tab = new URLSearchParams(window.location.search).get("tab");
@@ -45,19 +44,19 @@ export default function PurchaseOrderList({ navigate }: { navigate: (href: strin
   };
   const open = useCallback((e: React.MouseEvent, id: string) => { e.preventDefault(); navigate(`/purchase-orders/${id}`); }, [navigate]);
   const columns = useMemo(() => helper.columns([
-    helper.accessor("number", { header: "PO Number", meta: { label: "PO Number" }, enableSorting: false, cell: ({ row }) => <a className="numeric" href={`/purchase-orders/${row.original.id}`} onClick={e => open(e, row.original.id)}>{row.original.number}</a> }),
-    helper.accessor("vendor_name", { header: "Vendor", meta: { label: "Vendor" }, enableSorting: false }),
-    helper.display({ id: "project", header: "Project", meta: { label: "Project" }, cell: ({ row }) => {
+    helper.accessor("number", { header: "PO Number", meta: { label: "PO Number", help: null }, enableSorting: false, cell: ({ row }) => <a className="numeric" href={`/purchase-orders/${row.original.id}`} onClick={e => open(e, row.original.id)}>{row.original.number}</a> }),
+    helper.accessor("vendor_name", { header: "Vendor", meta: { label: "Vendor", help: "vendor" }, enableSorting: false }),
+    helper.display({ id: "project", header: "Project", meta: { label: "Project", help: "project" }, cell: ({ row }) => {
       const { projects, project_count } = row.original;
       if (project_count === 0) return "—";
       if (project_count === 1) return <span title={projects[0]!.name}>{projects[0]!.code}</span>;
       const list = projects.map(p => `${p.code} ${p.name}`).join("; ") + (project_count > projects.length ? `; and ${project_count - projects.length} more` : "");
       return <span tabIndex={0} title={list} aria-label={`${project_count} projects: ${list}`}>{project_count} projects</span>;
     } }),
-    helper.accessor("status", { header: "Status", meta: { label: "Status" }, enableSorting: false, cell: ({ getValue }) => <StatusPill docType="purchase_order" status={getValue() as "draft"} /> }),
-    helper.display({ id: "version", header: "Version", meta: { label: "Version" }, cell: ({ row }) => <span className="numeric">v{row.original.revision + 1}</span> }),
-    helper.display({ id: "sent", header: "Sent", meta: { label: "Sent" }, cell: ({ row }) => { const s = row.original.sent; if (!s) return "—"; const { tone, label } = sentSignal(s); return <Signal tone={tone} label={label} />; } }),
-    helper.accessor("total", { header: "Total", meta: { label: "Total" }, enableSorting: false, cell: ({ row }) => <span className="po-total"><Money zero="value" value={row.original.total} currency={row.original.currency} /></span> }),
+    helper.accessor("status", { header: "Status", meta: { label: "Status", help: "status" }, enableSorting: false, cell: ({ getValue }) => <StatusPill docType="purchase_order" status={getValue() as "draft"} /> }),
+    helper.display({ id: "version", header: "Version", meta: { label: "Version", help: "version" }, cell: ({ row }) => <span className="numeric">v{row.original.revision + 1}</span> }),
+    helper.display({ id: "sent", header: "Sent", meta: { label: "Sent", help: "sent" }, cell: ({ row }) => { const s = row.original.sent; if (!s) return "—"; const { tone, label } = sentSignal(s); return <Signal tone={tone} label={label} />; } }),
+    helper.accessor("total", { header: "Total", meta: { label: "Total", help: "total" }, enableSorting: false, cell: ({ row }) => <span className="po-total"><Money zero="value" value={row.original.total} currency={row.original.currency} /></span> }),
   ]), [open]);
   const loadPage = useCallback(async (query: GridQuery, signal: AbortSignal): Promise<GridPage<PoRow>> => {
     const q = query.filter?.trim();

@@ -14,6 +14,7 @@ import InboxStatus from "./InboxStatus";
 import type { InboxRow, Tab } from "./inbox-model";
 import { stepLabel } from "./inbox-model";
 import Person, { personLabel } from "../ui/Person";
+import KeyValue from "../help/KeyValue";
 import { formatDateTime as formatDate } from "../../lib/format";
 
 type Decision = components["schemas"]["DecisionRead"];
@@ -220,11 +221,11 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
               {notice && <p role="status" className="appr-note"><Info aria-hidden="true" />{notice}</p>}
               {row.codes_expired && <ExpiredCodeBadge />}
               <dl className="appr-facts">
-                <div><dt>Requested by</dt><dd><Person name={row.requester_name} email={row.requester_email} /></dd></div>
-                <div><dt>Amount</dt><dd className="appr-amount">{row.amount ? <Money value={row.amount.amount} currency={row.amount.currency} /> : "Not applicable"}</dd></div>
-                <div><dt>Version</dt><dd>v{version}</dd></div>
-                <div><dt>Step</dt><dd>{stepLabel(row)}</dd></div>
-                {row.requester_note && <div><dt>Note from the requester</dt><dd className="appr-requester-note">{row.requester_note}</dd></div>}
+                <KeyValue label="Requested by" help="requested_by"><Person name={row.requester_name} email={row.requester_email} /></KeyValue>
+                <KeyValue label="Amount" help="amount" className="appr-amount">{row.amount ? <Money value={row.amount.amount} currency={row.amount.currency} /> : "Not applicable"}</KeyValue>
+                <KeyValue label="Version" help="version">v{version}</KeyValue>
+                <KeyValue label="Step" help="step">{stepLabel(row)}</KeyValue>
+                {row.requester_note && <KeyValue label="Note from the requester" help="requester_note" className="appr-requester-note">{row.requester_note}</KeyValue>}
               </dl>
               {!(row.document_type === "award" && instance?.evidence) && <a className="appr-link" href={row.href}>{row.document_type === "manual_actual" ? "Open the project" : `Open the full ${row.document_type === "vendor" ? "vendor" : row.document_type === "award" ? "award" : row.document_type === "po" || row.document_type === "po_change" ? "purchase order" : "requisition"}`}<ArrowRight aria-hidden="true" /></a>}
               {row.document_type === "vendor" && instance?.evidence && <VendorEvidence evidence={instance.evidence} />}

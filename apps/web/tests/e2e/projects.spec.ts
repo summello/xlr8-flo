@@ -152,7 +152,7 @@ test("grouping labels the first in each run, disables sorting and saves filter s
   await page.getByLabel(/^Status filter\s*\*?$/).selectOption("active");
   await page.getByLabel(/^Business unit filter\s*\*?$/).selectOption(unitId);
   await page.getByLabel(/^Search projects\s*\*?$/).fill("Plant"); await page.getByRole("button", { name: "Apply filter" }).click();
-  await page.getByLabel("View name").fill("Active infrastructure"); await page.getByRole("button", { name: "Save view", exact: true }).click();
+  await page.getByLabel("View name", { exact: true }).fill("Active infrastructure"); await page.getByRole("button", { name: "Save view", exact: true }).click();
   await page.getByLabel(/^Group by\s*\*?$/).selectOption(""); await page.getByLabel(/^Status filter\s*\*?$/).selectOption("");
   await page.getByLabel(/^Business unit filter\s*\*?$/).selectOption("");
   await page.getByLabel(/^Saved view\s*\*?$/).selectOption({ label: "Active infrastructure" });

@@ -5,6 +5,7 @@ import Person from "../../ui/Person";
 import { formatDate, formatDateTime, label } from "../api";
 import { qty } from "../model";
 import { CHANGE_LABEL, actorOf, consequence, deltaText, outcomeLabel, type ChangeRow, type ChangeSet, type Outcome, type Revision } from "./model";
+import KeyValue from "../../help/KeyValue";
 
 const CHANGE_ICON = { changed: PencilSimple, added: PlusCircle, removed: MinusCircle } as const;
 const CHANGE_TONE = { changed: "info", added: "success", removed: "danger" } as const;
@@ -58,9 +59,9 @@ export function FundingEffect({ set, retry }: { set: ChangeSet; retry: () => voi
   return <section className="req-card" id="funding-check" tabIndex={-1} aria-labelledby="funding-effect-title">
     <header className="req-card-head"><h2 id="funding-effect-title">Funding Check</h2></header>
     <dl className="req-funds">
-      <div><dt>Reserved Now</dt><dd><Money zero="value" value={f.reserved_now} currency={f.currency} /></dd></div>
-      <div><dt>Reserved After</dt><dd><Money zero="value" value={f.reserved_after} currency={f.currency} /></dd></div>
-      <div><dt>Project Available After</dt><dd>{f.project_available_after === null ? <span>Not available</span> : <Money zero="value" value={f.project_available_after} currency={f.currency} />}</dd></div>
+      <KeyValue label="Reserved Now" help="reserved"><Money zero="value" value={f.reserved_now} currency={f.currency} /></KeyValue>
+      <KeyValue label="Reserved After" help="reserved_after"><Money zero="value" value={f.reserved_after} currency={f.currency} /></KeyValue>
+      <KeyValue label="Project Available After" help="available_after">{f.project_available_after === null ? <span>Not available</span> : <Money zero="value" value={f.project_available_after} currency={f.currency} />}</KeyValue>
     </dl>
     <p className="req-pill" data-tone={f.outcome === "reserved_more" ? "warning" : f.outcome === "unchanged" ? "neutral" : "info"}><Icon aria-hidden="true" weight="regular" />{outcomeLabel(f.outcome)}</p>
     {f.note && <p>{f.note}</p>}

@@ -1,9 +1,8 @@
 import { Plus } from "@phosphor-icons/react";
-import { createColumnHelper } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../../api/client";
 import DataGrid, { type GridPage } from "../../../components/grid/DataGrid";
-import { GRID_FEATURES } from "../../../components/grid/config";
+import { gridColumnHelper } from "../../../components/grid/config";
 import StatusPill from "../../../components/status/StatusPill";
 import { MAX_INVITEES, relativeDeadline, type RfqCounts, type RfqListRow } from "../../../components/sourcing/api";
 import Person from "../../../components/ui/Person";
@@ -16,7 +15,7 @@ import "../../../styles/sourcing.css";
 const TABS = [["drafts", "Drafts"], ["open", "Open"], ["evaluating", "Evaluating"], ["awarded", "Awarded"], ["all", "All"]] as const;
 type Tab = (typeof TABS)[number][0];
 const PAGE = 50; // the shared grid's page size (GRID_PAGE_SIZE) and the server's cap
-const helper = createColumnHelper<typeof GRID_FEATURES, RfqListRow>();
+const helper = gridColumnHelper<RfqListRow>();
 
 function read(): Tab {
   const tab = new URLSearchParams(window.location.search).get("tab");
@@ -47,13 +46,13 @@ export default function RfqList({ navigate }: { navigate: (href: string) => void
     setTab(next);
   };
   const columns = useMemo(() => helper.columns([
-    helper.accessor("number", { header: "Number", meta: { label: "Number" }, enableSorting: false, cell: ({ row }) => <a className="numeric" href={`/sourcing/rfqs/${row.original.id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${row.original.id}`); }}>{row.original.number}</a> }),
-    helper.accessor("title", { header: "Title", meta: { label: "Title" }, enableSorting: false, cell: ({ row }) => <span className="req-title-cell"><span>{row.original.title}</span><span className="req-sub">{row.original.requisition_numbers.join(", ")}</span></span> }),
-    helper.accessor("status", { header: "Status", meta: { label: "Status" }, enableSorting: false, cell: ({ getValue }) => <StatusPill docType="rfq" status={getValue()} /> }),
-    helper.accessor("invitee_count", { header: "Invited", meta: { label: "Invited" }, enableSorting: false, cell: ({ getValue }) => `${getValue()} of ${MAX_INVITEES}` }),
-    helper.accessor("bids_received", { header: "Bids", meta: { label: "Bids" }, enableSorting: false, cell: ({ getValue }) => <span className="numeric">{getValue() ?? 0}</span> }),
-    helper.accessor("deadline_at", { header: "Deadline", meta: { label: "Deadline" }, enableSorting: false, cell: ({ getValue }) => <span>{formatDate(getValue())}<span className="req-sub">{relativeDeadline(getValue())}</span></span> }),
-    helper.accessor("owner_email", { header: "Owner", meta: { label: "Owner" }, enableSorting: false, cell: ({ row }) => <Person name={row.original.owner_name} email={row.original.owner_email} /> }),
+    helper.accessor("number", { header: "Number", meta: { label: "Number", help: null }, enableSorting: false, cell: ({ row }) => <a className="numeric" href={`/sourcing/rfqs/${row.original.id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${row.original.id}`); }}>{row.original.number}</a> }),
+    helper.accessor("title", { header: "Title", meta: { label: "Title", help: null }, enableSorting: false, cell: ({ row }) => <span className="req-title-cell"><span>{row.original.title}</span><span className="req-sub">{row.original.requisition_numbers.join(", ")}</span></span> }),
+    helper.accessor("status", { header: "Status", meta: { label: "Status", help: "status" }, enableSorting: false, cell: ({ getValue }) => <StatusPill docType="rfq" status={getValue()} /> }),
+    helper.accessor("invitee_count", { header: "Invited", meta: { label: "Invited", help: "invited" }, enableSorting: false, cell: ({ getValue }) => `${getValue()} of ${MAX_INVITEES}` }),
+    helper.accessor("bids_received", { header: "Bids", meta: { label: "Bids", help: "bids" }, enableSorting: false, cell: ({ getValue }) => <span className="numeric">{getValue() ?? 0}</span> }),
+    helper.accessor("deadline_at", { header: "Deadline", meta: { label: "Deadline", help: "deadline" }, enableSorting: false, cell: ({ getValue }) => <span>{formatDate(getValue())}<span className="req-sub">{relativeDeadline(getValue())}</span></span> }),
+    helper.accessor("owner_email", { header: "Owner", meta: { label: "Owner", help: "owner" }, enableSorting: false, cell: ({ row }) => <Person name={row.original.owner_name} email={row.original.owner_email} /> }),
   ]), [navigate]);
   const loadPage = useCallback(async (query: GridQuery, signal: AbortSignal): Promise<GridPage<RfqListRow>> => {
     const { data, error } = await apiClient.GET("/api/v1/sourcing/rfqs", { signal, params: { query: {

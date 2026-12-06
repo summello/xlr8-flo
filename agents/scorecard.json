@@ -11214,6 +11214,59 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E17-S07",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 4,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "planner B 4 Dec 2026 (T40): Codex reviews time out under load"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "2e47e997-85fc-48d4-8c36-dfb23c4a7136",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S07",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added one help glossary, a click/keyboard toggletip (HelpTip) and KeyValue, wired into every grid column, the KPI cards, grid toolbar and the in-scope detail blocks; grid columns must now declare help via gridColumnHelper or tsc fails.",
+      "title": "Contextual field help and tooltips across every screen",
+      "durations": {
+        "wall_s": 377833,
+        "author_s": 8105,
+        "review_s": {
+          "opus": 595
+        },
+        "gate_s": 0
+      }
     }
   ]
 }
