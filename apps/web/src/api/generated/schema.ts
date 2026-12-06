@@ -7024,6 +7024,31 @@ export interface components {
             /** Issue Date */
             issue_date?: string | null;
         };
+        /**
+         * DocumentTagRead
+         * @description What a document shows: "Risk Tier: High".
+         */
+        DocumentTagRead: {
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Group Name */
+            group_name: string;
+            /** Group Retired */
+            group_retired: boolean;
+            /**
+             * Tag Id
+             * Format: uuid
+             */
+            tag_id: string;
+            /** Tag Name */
+            tag_name: string;
+            /** Tag Retired */
+            tag_retired: boolean;
+            tag_swatch: components["schemas"]["TagSwatch"];
+        };
         /** @enum {string} */
         DocumentType: "project" | "requisition" | "requisition_line" | "vendor" | "rfq" | "purchase_order" | "purchase_order_line";
         /** @enum {string} */
@@ -8556,10 +8581,12 @@ export interface components {
         /** LabelTagCreate */
         LabelTagCreate: {
             name: components["schemas"]["LabelName"];
+            swatch?: components["schemas"]["TagSwatch"] | null;
         };
         /** LabelTagPatch */
         LabelTagPatch: {
-            name: components["schemas"]["LabelName"];
+            name?: components["schemas"]["LabelName"];
+            swatch?: components["schemas"]["TagSwatch"];
         };
         /** LabelTagRead */
         LabelTagRead: {
@@ -8589,6 +8616,7 @@ export interface components {
             retired_at: string | null;
             /** Retired By */
             retired_by: string | null;
+            swatch: components["schemas"]["TagSwatch"];
             /** Version */
             version: number;
         };
@@ -12563,6 +12591,8 @@ export interface components {
         /** @enum {string} */
         TagDocumentType: "project" | "requisition" | "vendor" | "rfq" | "purchase_order";
         TagDocumentTypes: components["schemas"]["TagDocumentType"][];
+        /** @enum {string} */
+        TagSwatch: "slate" | "blue" | "azure" | "cyan" | "teal" | "green" | "lime" | "gold" | "amber" | "orange" | "rose" | "magenta" | "violet" | "indigo";
         /** TaskRead */
         TaskRead: {
             /** Approver Emails */

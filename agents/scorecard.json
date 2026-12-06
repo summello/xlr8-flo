@@ -11155,6 +11155,65 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E16-S08",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "c3ac80f3-758a-43ef-8e05-6a1e06e62244",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S08",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24a83-0aa3-7492-9635-8eddc7888c71",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Tags now store one of 14 swatch ids, assigned once from the name by a Postgres trigger (SHA-256 mod 14) and changeable through the tag PATCH; the API Literal and a DB CHECK refuse anything else. Adds a SwatchPicker (14 native radios) on /_dev/tag-swatches with vitest and Playwright coverage.",
+      "title": "Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex",
+      "durations": {
+        "wall_s": 9235,
+        "author_s": 4407,
+        "review_s": {
+          "codex-a": 170
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

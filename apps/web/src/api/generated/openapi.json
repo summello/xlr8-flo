@@ -6512,6 +6512,51 @@
         "title": "DocumentReplace",
         "type": "object"
       },
+      "DocumentTagRead": {
+        "description": "What a document shows: \"Risk Tier: High\".",
+        "properties": {
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "group_retired": {
+            "title": "Group Retired",
+            "type": "boolean"
+          },
+          "tag_id": {
+            "format": "uuid",
+            "title": "Tag Id",
+            "type": "string"
+          },
+          "tag_name": {
+            "title": "Tag Name",
+            "type": "string"
+          },
+          "tag_retired": {
+            "title": "Tag Retired",
+            "type": "boolean"
+          },
+          "tag_swatch": {
+            "$ref": "#/components/schemas/TagSwatch"
+          }
+        },
+        "required": [
+          "group_id",
+          "group_name",
+          "tag_id",
+          "tag_name",
+          "tag_swatch",
+          "tag_retired",
+          "group_retired"
+        ],
+        "title": "DocumentTagRead",
+        "type": "object"
+      },
       "DocumentType": {
         "enum": [
           "project",
@@ -10804,6 +10849,16 @@
         "properties": {
           "name": {
             "$ref": "#/components/schemas/LabelName"
+          },
+          "swatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TagSwatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -10817,11 +10872,11 @@
         "properties": {
           "name": {
             "$ref": "#/components/schemas/LabelName"
+          },
+          "swatch": {
+            "$ref": "#/components/schemas/TagSwatch"
           }
         },
-        "required": [
-          "name"
-        ],
         "title": "LabelTagPatch",
         "type": "object"
       },
@@ -10875,6 +10930,9 @@
             ],
             "title": "Retired By"
           },
+          "swatch": {
+            "$ref": "#/components/schemas/TagSwatch"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -10884,6 +10942,7 @@
           "id",
           "group_id",
           "name",
+          "swatch",
           "created_at",
           "created_by",
           "retired_at",
@@ -22522,6 +22581,25 @@
         },
         "minItems": 1,
         "type": "array"
+      },
+      "TagSwatch": {
+        "enum": [
+          "slate",
+          "blue",
+          "azure",
+          "cyan",
+          "teal",
+          "green",
+          "lime",
+          "gold",
+          "amber",
+          "orange",
+          "rose",
+          "magenta",
+          "violet",
+          "indigo"
+        ],
+        "type": "string"
       },
       "TaskRead": {
         "additionalProperties": false,

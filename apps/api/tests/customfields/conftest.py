@@ -105,9 +105,12 @@ def version(response) -> dict[str, str]:
 def labels_db(cf_db: AuthorizationDatabase) -> Iterator[AuthorizationDatabase]:
     migration = load_migration(ROOT / "migrations/20261203_0121_label_groups.py", "cf_labels")
     migration.upgrade(cf_db.connection)
+    swatch = load_migration(ROOT / "migrations/20261203_0123_tag_swatch.py", "cf_tag_swatch")
+    swatch.upgrade(cf_db.connection)
     try:
         yield cf_db
     finally:
+        swatch.downgrade(cf_db.connection)
         migration.downgrade(cf_db.connection)
 
 

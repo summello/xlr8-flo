@@ -232,7 +232,13 @@ class LabelService:
                 if self._locked_group(group_id, "UPDATE")["retired_at"] is not None:
                     raise _retired("label group")
                 self.repo.insert_tag(
-                    {"id": id, "group_id": group_id, "name": body.name, "created_by": self.actor_id}
+                    {
+                        "id": id,
+                        "group_id": group_id,
+                        "name": body.name,
+                        "swatch": body.swatch,
+                        "created_by": self.actor_id,
+                    }
                 )
                 created = self._read_tag(id)
                 self._audit(
@@ -262,13 +268,15 @@ class LabelService:
                     raise _retired("tag")
                 if before["version"] != expected:
                     raise stale("tag")
-                self.repo.update_tag(tag_id, before | {"name": body.name})
+                after = before | body.model_dump(exclude_unset=True)
+                self.repo.update_tag(tag_id, after)
+                changed = [k for k in ("name", "swatch") if after[k] != before[k]]
                 self._audit(
                     "label_tag.update",
                     "label_tag",
                     tag_id,
-                    {"name": before["name"]},
-                    {"name": body.name},
+                    {k: before[k] for k in changed},
+                    {k: after[k] for k in changed},
                 )
                 return self._read_tag(tag_id)
         except UniqueViolation:

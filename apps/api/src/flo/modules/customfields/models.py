@@ -218,6 +218,7 @@ TAG_FIELDS = (
     "id",
     "group_id",
     "name",
+    "swatch",
     "created_at",
     "created_by",
     "retired_at",
@@ -229,6 +230,7 @@ HELD_FIELDS = (
     "group_name",
     "tag_id",
     "tag_name",
+    "tag_swatch",
     "tag_retired",
     "group_retired",
     "sensitive",
@@ -305,7 +307,7 @@ class LabelRepository(ScopedRepo[object]):
         self._insert("label_tag", TAG_FIELDS, row)
 
     def update_tag(self, id: UUID, row: Mapping[str, object]) -> None:
-        self._update("label_tag", ("name",), id, row)
+        self._update("label_tag", ("name", "swatch"), id, row)
 
     def lock_document(self, document_type: str, document_id: UUID) -> None:
         """Serialise every tag write on one document until the transaction ends."""
@@ -318,7 +320,7 @@ class LabelRepository(ScopedRepo[object]):
     def held(self, document_type: str, document_id: UUID) -> list[dict[str, object]]:
         """Every tag on the document with its group's names and restrictions, in display order."""
         cursor = self.connection.execute(
-            "SELECT g.id, g.name, t.id, t.name, t.retired_at IS NOT NULL, "
+            "SELECT g.id, g.name, t.id, t.name, t.swatch, t.retired_at IS NOT NULL, "
             "g.retired_at IS NOT NULL, g.sensitive, g.read_permission "
             "FROM document_tag d "
             "JOIN label_tag t ON t.org_id = d.org_id AND t.id = d.tag_id "

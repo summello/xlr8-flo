@@ -10,6 +10,7 @@ import type { Phase } from "../components/command/registry";
 import FormGallery from "./_dev/form-gallery";
 import GridGallery from "./_dev/grid-gallery";
 import StatusGallery from "./_dev/status-gallery";
+import TagSwatchGallery from "./_dev/tag-swatches";
 import EffectiveAccessExplorer from "./admin/users/$id";
 import ProjectList from "./projects/list";
 import NewProject from "./projects/new";
@@ -254,6 +255,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     hierarchy: [ORGANIZATION, ["/_dev/status-gallery", "Status gallery"]],
     phase: "foundation",
     title: "Status gallery",
+  },
+  "/_dev/tag-swatches": {
+    activeHref: "/projects",
+    description: "The fourteen pre-verified tag colours.",
+    hierarchy: [ORGANIZATION, ["/_dev/tag-swatches", "Tag swatches"]],
+    phase: "foundation",
+    title: "Tag swatches",
   },
   "/_dev/grid": {
     activeHref: "/projects",
@@ -524,6 +532,7 @@ export default function RootRoute() {
       {workflowId ? <WorkflowBuilder key={workflowId} id={workflowId} navigate={navigate} /> : undefined}
       {projectId ? <ProjectDetail key={projectId} id={projectId} navigate={navigate} onLoaded={onProjectLoaded} /> : undefined}
       {shellRoute.path === "/_dev/status-gallery" ? <StatusGallery /> : undefined}
+      {shellRoute.path === "/_dev/tag-swatches" ? <TagSwatchGallery /> : undefined}
       {shellRoute.path === "/_dev/grid" ? <GridGallery /> : undefined}
       {shellRoute.path === "/_dev/forms" ? <FormGallery /> : undefined}
       {adminUserId === undefined ? undefined : <EffectiveAccessExplorer userId={adminUserId} />}

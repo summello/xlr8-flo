@@ -204,6 +204,7 @@ def test_label_routes_conceal_foreign_tenants(labels_db):
         ("POST", base + "/retire", None),
         ("POST", base + "/tags", {"name": "X"}),
         ("PATCH", f"{base}/tags/{theirs.id}", {"name": "X"}),
+        ("PATCH", f"{base}/tags/{theirs.id}", {"swatch": "rose"}),
         ("POST", f"{base}/tags/{theirs.id}/retire", None),
         ("PATCH", f"/{own}/tags/{theirs.id}", {"name": "X"}),
         ("POST", f"/{own}/tags/{theirs.id}/retire", None),

@@ -145,6 +145,15 @@ class FieldFilter(BaseModel):
 
 TAG_DOCUMENT_TYPES: Final = ("project", "requisition", "vendor", "rfq", "purchase_order")
 type TagDocumentType = Literal["project", "requisition", "vendor", "rfq", "purchase_order"]
+# MASTER §2.4 order, frozen by the tag_swatch golden vectors (E16-S08).
+TAG_SWATCHES: Final = (
+    "slate", "blue", "azure", "cyan", "teal", "green", "lime",
+    "gold", "amber", "orange", "rose", "magenta", "violet", "indigo",
+)  # fmt: skip
+type TagSwatch = Literal[
+    "slate", "blue", "azure", "cyan", "teal", "green", "lime",
+    "gold", "amber", "orange", "rose", "magenta", "violet", "indigo",
+]  # fmt: skip
 
 
 def _printable(value: str) -> str:
@@ -194,17 +203,20 @@ class LabelGroupPatch(BaseModel):
 class LabelTagCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: LabelName
+    swatch: TagSwatch | None = None  # None: the database assigns one from the name
 
 
 class LabelTagPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: LabelName
+    name: LabelName = None  # type: ignore[assignment]
+    swatch: TagSwatch = None  # type: ignore[assignment]  # explicit null is a 422
 
 
 class LabelTagRead(BaseModel):
     id: UUID
     group_id: UUID
     name: str
+    swatch: TagSwatch
     created_at: datetime
     created_by: UUID
     retired_at: datetime | None
@@ -239,5 +251,6 @@ class DocumentTagRead(BaseModel):
     group_name: str
     tag_id: UUID
     tag_name: str
+    tag_swatch: TagSwatch
     tag_retired: bool
     group_retired: bool

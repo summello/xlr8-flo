@@ -68,4 +68,7 @@ answers 409.
 - `read_permission`, `edit_permission` and `sensitive` behave as for custom fields.
 - A sensitive or read-restricted group cannot be a reporting dimension.
 - Tags stay editable on final documents, but a required group cannot be emptied there.
+- A tag's colour is one of 14 fixed swatches; custom colours are refused (API and database).
+- A tag created without a colour is assigned one from its name, once, and the choice is stored.
+- A rename keeps the colour. Changing it is an audited tag edit (`swatch` on the tag PATCH), like a rename.
 - No screen or route puts tags on a document yet.

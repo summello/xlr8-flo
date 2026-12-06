@@ -25,6 +25,7 @@ export const ROUTE_PATHS = [
   "/help/keyboard",
   "/views/archive",
   "/_dev/status-gallery",
+  "/_dev/tag-swatches",
   "/_dev/grid",
   "/_dev/forms",
 ] as const;

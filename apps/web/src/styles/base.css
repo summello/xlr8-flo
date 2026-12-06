@@ -380,6 +380,49 @@
     height: var(--pill-icon);
   }
 
+  .swatch-picker {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+
+  .swatch-picker-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .swatch-option {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  @media (max-width: 1023px) {
+    .swatch-option {
+      min-height: var(--touch-target);
+    }
+  }
+
+  .swatch-chip {
+    display: inline-flex;
+    align-items: center;
+    height: var(--pill-h);
+    padding-inline: var(--tag-pad-x);
+    gap: var(--tag-gap);
+    border-radius: var(--tag-radius);
+    font-size: var(--text-label);
+    white-space: nowrap;
+  }
+
+  .swatch-dot {
+    flex: 0 0 var(--tag-dot);
+    width: var(--tag-dot);
+    height: var(--tag-dot);
+    border-radius: var(--tag-radius);
+  }
+
   .status-gallery {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--sheet-w)), 1fr));
