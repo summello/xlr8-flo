@@ -10,12 +10,11 @@ import psycopg
 
 from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ErrorCode, ProblemError
-from flo.kernel.money import quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget.schemas import BalanceQueryRead
 from flo.modules.budget.service import Period, balance_query, budget_summary, consumption_ratio
-from flo.modules.org.service import OrgService, rate_on_or_before
+from flo.modules.org.service import OrgService
 from flo.modules.reporting.drill import documents as documents
 from flo.modules.reporting.drill import organization as organization
 from flo.modules.reporting.drill import project as project
@@ -28,8 +27,9 @@ from flo.modules.reporting.summaries import job_handler as job_handler
 from flo.modules.reporting.summaries import ledger_day_totals as ledger_day_totals
 from flo.modules.reporting.summaries import refresh_org as refresh_org
 from flo.modules.reporting.summaries import summary_status as summary_status
-
-BUCKETS = ("allocated", "reserved", "committed", "actual")
+from flo.modules.reporting.timeseries import BUCKETS as BUCKETS
+from flo.modules.reporting.timeseries import time_series as time_series
+from flo.modules.reporting.timeseries import to_base as _to_base
 
 
 def _derive(code: str, b: dict[str, Decimal]) -> str | None:
@@ -58,25 +58,15 @@ def _organization_buckets(
             "to set it before reading organization KPIs.",
             checks={"problem": "base_currency_unset"},
         )
-    sums = dict.fromkeys(BUCKETS, Decimal(0))
-    fx: list[KpiFx] = []
-    for row in totals:
-        assert base is not None
-        rate: Decimal | None = None
-        if row.currency != base:
-            found = rate_on_or_before(conn, row.currency, base, today)
-            rate = Decimal(found.rate)
-            fx.append(
-                KpiFx(
-                    from_currency=row.currency,
-                    rate=found.rate,
-                    effective_date=found.effective_date,
-                    source=found.source,
-                )
-            )
-        for bucket in BUCKETS:
-            amount = Decimal(getattr(row, bucket))
-            sums[bucket] += amount if rate is None else quantize(amount * rate, base)
+    rates: dict[str, KpiFx] = {}
+    sums = _to_base(
+        conn,
+        [(r.currency, {b: Decimal(getattr(r, b)) for b in BUCKETS}) for r in totals],
+        base,
+        today,
+        rates,
+    )
+    fx = list(rates.values())
     return sums, base, fx
 
 

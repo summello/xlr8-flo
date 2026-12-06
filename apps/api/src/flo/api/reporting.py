@@ -26,11 +26,14 @@ from flo.modules.reporting.schemas import (
     KpiScope,
     KpiValueRead,
     SummaryStatus,
+    TimeGrain,
+    TimeSeriesRead,
 )
 
 router = APIRouter(prefix="/api/v1/reporting/kpis", tags=["reporting"])
 summaries_router = APIRouter(prefix="/api/v1/reporting/summaries", tags=["reporting"])
 drill_router = APIRouter(prefix="/api/v1/reporting/drill", tags=["reporting"])
+time_router = APIRouter(prefix="/api/v1/reporting/time-series", tags=["reporting"])
 
 PageSize = Annotated[int, Query(ge=1, le=50)]
 Granted = Annotated[GrantedScopes, Depends(require_granted("report.view"))]
@@ -81,6 +84,39 @@ def read_kpi_value(
     return service.values(
         connection, current_scope(), [code], target, period, as_of, start, end, granted=granted
     )[0]
+
+
+@time_router.get("", response_model=TimeSeriesRead)
+def read_time_series(
+    context: Annotated[AuthorizationContext, Depends(require("report.view", values_target))],
+    connection: Connection,
+    granted: Granted,
+    grain: TimeGrain,
+    period: Period,
+    unit_id: UUID | None = None,
+    project_id: UUID | None = None,
+    as_of: date | None = None,
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+) -> TimeSeriesRead:
+    target = (
+        KpiScope(kind="project", id=project_id)
+        if project_id
+        else KpiScope(kind="unit", id=unit_id)
+        if unit_id
+        else KpiScope(kind="organization", id=None)
+    )
+    return service.time_series(
+        connection,
+        current_scope(),
+        target,
+        grain,
+        period,
+        as_of,
+        start,
+        end,
+        granted=granted,
+    )
 
 
 @summaries_router.get("", response_model=list[SummaryStatus])

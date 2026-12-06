@@ -85,6 +85,34 @@ class KpiValueRead(BaseModel):
     refreshed_at: datetime
 
 
+TimeGrain = Literal["year", "quarter", "fiscal_period", "month", "week", "range"]
+
+
+class TimeBucket(BaseModel):
+    starts_on: date | None  # inclusive, clipped to the window; null only for life, grain range
+    ends_on: date  # inclusive, clipped to the window
+    fiscal_year: int | None  # year, quarter, fiscal_period grains
+    number: int | None  # quarter 1-4, fiscal period 1-12, calendar month 1-12, ISO week 1-53
+    allocated: str
+    reserved: str
+    committed: str
+    actual: str
+    available: str
+
+
+class TimeSeriesRead(BaseModel):
+    scope: KpiScope
+    grain: TimeGrain
+    period: Period
+    range: KpiRange  # the resolved window (from null for life)
+    as_of: date
+    # Project currency, or base; null only when base is unset and nothing is visible.
+    currency: str | None
+    buckets: list[TimeBucket]  # every bucket of the window in date order; [] when never refreshed
+    fx: list[KpiFx]
+    summary: SummaryStatus
+
+
 class DrillUnit(BaseModel):
     id: UUID
     parent_id: UUID | None

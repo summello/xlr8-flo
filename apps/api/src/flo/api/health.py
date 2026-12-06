@@ -47,6 +47,7 @@ from flo.api.purchasing import sending_domain_router, suppressions_router
 from flo.api.reporting import drill_router as reporting_drill_router
 from flo.api.reporting import router as reporting_router
 from flo.api.reporting import summaries_router as reporting_summaries_router
+from flo.api.reporting import time_router as reporting_time_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.search import router as search_router
 from flo.api.sourcing import router as sourcing_router
@@ -147,6 +148,7 @@ app.include_router(budget_router)
 app.include_router(reporting_router)
 app.include_router(reporting_summaries_router)
 app.include_router(reporting_drill_router)
+app.include_router(reporting_time_router)
 app.include_router(search_router)
 app.include_router(imports_router)
 app.include_router(invitations_router)

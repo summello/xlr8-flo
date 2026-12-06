@@ -28,6 +28,8 @@ from flo.modules.identity.service import (
 from flo.modules.org.fiscal import FiscalPeriod
 from flo.modules.org.fiscal import FiscalService as FiscalService
 from flo.modules.org.fiscal import PeriodClosed as PeriodClosed
+from flo.modules.org.fiscal import fiscal_year_of as fiscal_year_of
+from flo.modules.org.fiscal import year_periods as year_periods
 from flo.modules.org.fx import Conversion as Conversion
 from flo.modules.org.fx import FxRateMissing as FxRateMissing
 from flo.modules.org.fx import assert_single_currency as assert_single_currency
@@ -84,6 +86,8 @@ __all__ = [
     "MasterCodeUnusable",
     "NumberingService",
     "OrgService",
+    "fiscal_year_of",
+    "year_periods",
     "PeriodClosed",
     "assert_postable",
     "assert_usable",

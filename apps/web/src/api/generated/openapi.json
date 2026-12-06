@@ -22813,6 +22813,162 @@
         "title": "TenantLabelPut",
         "type": "object"
       },
+      "TimeBucket": {
+        "properties": {
+          "actual": {
+            "title": "Actual",
+            "type": "string"
+          },
+          "allocated": {
+            "title": "Allocated",
+            "type": "string"
+          },
+          "available": {
+            "title": "Available",
+            "type": "string"
+          },
+          "committed": {
+            "title": "Committed",
+            "type": "string"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "fiscal_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiscal Year"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "reserved": {
+            "title": "Reserved",
+            "type": "string"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          }
+        },
+        "required": [
+          "starts_on",
+          "ends_on",
+          "fiscal_year",
+          "number",
+          "allocated",
+          "reserved",
+          "committed",
+          "actual",
+          "available"
+        ],
+        "title": "TimeBucket",
+        "type": "object"
+      },
+      "TimeSeriesRead": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/TimeBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "fx": {
+            "items": {
+              "$ref": "#/components/schemas/KpiFx"
+            },
+            "title": "Fx",
+            "type": "array"
+          },
+          "grain": {
+            "enum": [
+              "year",
+              "quarter",
+              "fiscal_period",
+              "month",
+              "week",
+              "range"
+            ],
+            "title": "Grain",
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "mtd",
+              "qtd",
+              "ytd",
+              "fiscal_year",
+              "life",
+              "range"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "range": {
+            "$ref": "#/components/schemas/KpiRange"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/KpiScope"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SummaryStatus"
+          }
+        },
+        "required": [
+          "scope",
+          "grain",
+          "period",
+          "range",
+          "as_of",
+          "currency",
+          "buckets",
+          "fx",
+          "summary"
+        ],
+        "title": "TimeSeriesRead",
+        "type": "object"
+      },
       "Tone": {
         "enum": [
           "neutral",
@@ -42211,6 +42367,184 @@
           }
         },
         "summary": "List Summaries",
+        "tags": [
+          "reporting"
+        ]
+      }
+    },
+    "/api/v1/reporting/time-series": {
+      "get": {
+        "operationId": "read_time_series_api_v1_reporting_time_series_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "grain",
+            "required": true,
+            "schema": {
+              "enum": [
+                "year",
+                "quarter",
+                "fiscal_period",
+                "month",
+                "week",
+                "range"
+              ],
+              "title": "Grain",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mtd",
+                "qtd",
+                "ytd",
+                "fiscal_year",
+                "life",
+                "range"
+              ],
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unit_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeSeriesRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Read Time Series",
         "tags": [
           "reporting"
         ]

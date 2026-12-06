@@ -11327,6 +11327,72 @@
         },
         "gate_s": 1
       }
+    },
+    {
+      "story": "E15-S05",
+      "kind": "api",
+      "size": "M",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "qwen"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "qwen": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "7b738002-8305-4950-9983-1372fd51d2d3",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added GET /api/v1/reporting/time-series: per-bucket movement (year, fiscal quarter/period, month, ISO week, range) read from the daily summary with its freshness status, row-filtered by the caller's grants. Extracted fiscal_year_of/year_periods in org/fiscal.py so reporting never derives fiscal periods itself.",
+      "title": "Time analysis across year, fiscal period, quarter, month, week and range",
+      "durations": {
+        "wall_s": 12300,
+        "author_s": 4547,
+        "review_s": {
+          "opus": 571,
+          "qwen": 585
+        },
+        "gate_s": 854
+      }
     }
   ]
 }

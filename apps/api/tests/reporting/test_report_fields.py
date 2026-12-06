@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from flo.modules.budget import service as budget
-from flo.modules.reporting import drill, schemas, service, summaries
+from flo.modules.reporting import drill, schemas, service, summaries, timeseries
 
 
 def every(model: str, kind: str, fields: str) -> dict[str, str]:
@@ -56,6 +56,14 @@ CLASSES = {
     **every("DrillUnitNode", "status", "refresh refreshed_at"),
     **every("DrillProjectNode", "status", "refresh refreshed_at"),
     **every("DrillDocumentPage", "status", "refresh refreshed_at"),
+    **every("TimeSeriesRead", "rows", "buckets"),
+    **every("TimeSeriesRead", "reference", "fx"),
+    **every("TimeSeriesRead", "definition", "currency"),
+    **every("TimeSeriesRead", "request", "scope grain period range as_of"),
+    **every("TimeSeriesRead", "status", "summary"),
+    **every("TimeBucket", "rows", "allocated reserved committed actual available"),
+    # derived from the request and the fiscal calendar; no row value
+    **every("TimeBucket", "request", "starts_on ends_on fiscal_year number"),
 }
 
 
@@ -88,6 +96,8 @@ def test_no_unfiltered_reporting_read():
         for read in (
             budget.budget_summary,
             summaries.ledger_day_totals,
+            summaries.ledger_day_series,
+            timeseries.time_series,
             service.values,
             drill.organization,
             drill.unit,

@@ -5,7 +5,7 @@ Life-to-date balances and `available` stay live from `project_balance` (D-11).
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import astuple
 from datetime import date, datetime
 from decimal import Decimal
@@ -127,6 +127,54 @@ def ledger_day_totals(
             if currency is not None and status.status != "never"
         ]
         return LedgerDayTotals(totals=totals, status=status)
+
+
+def ledger_day_series(
+    conn: Conn,
+    scope: Scope,
+    windows: Sequence[tuple[date | None, date]],
+    *,
+    unit_id: UUID | None,
+    project_id: UUID | None,
+    granted: GrantedScopes,
+) -> tuple[SummaryStatus, list[tuple[int, str, Decimal, Decimal, Decimal, Decimal]]]:
+    """(window index, currency, allocated, reserved, committed, actual) per window with rows."""
+    sums = ", ".join(
+        f"COALESCE(SUM(d.amount) FILTER (WHERE d.bucket = '{b}'), 0) AS {b}"
+        for b in ("allocated", "reserved", "committed", "actual")
+    )
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        rows = (
+            _SummaryRepository(conn, scope)
+            .execute(
+                f"SELECT {_STATUS_COLUMNS}, t.* {_STATUS_FROM} LEFT JOIN ("
+                f"SELECT w.n - 1 AS idx, d.currency, {sums} "
+                "FROM unnest(%(starts)s::date[], %(ends)s::date[]) "
+                "WITH ORDINALITY AS w(starts_on, ends_on, n) "
+                "JOIN reporting_ledger_day d ON d.org_id = %(org_id)s "
+                "AND (w.starts_on IS NULL OR d.effective_date >= w.starts_on) "
+                "AND d.effective_date <= w.ends_on "
+                "AND (%(unit)s::uuid IS NULL OR d.unit_id = %(unit)s) "
+                "AND (%(project)s::uuid IS NULL OR d.project_id = %(project)s) "
+                "AND (%(project)s::uuid IS NOT NULL OR NOT d.abandoned) "
+                f"AND {granted_rows('d.project_id')} "
+                "GROUP BY w.n, d.currency) t ON true",
+                {
+                    "starts": [w[0] for w in windows],
+                    "ends": [w[1] for w in windows],
+                    "unit": unit_id,
+                    "project": project_id,
+                    **granted_params(granted),
+                },
+            )
+            .fetchall()
+        )
+    status = _status(rows[0])
+    return status, [
+        cast(tuple[int, str, Decimal, Decimal, Decimal, Decimal], tuple(row[8:]))
+        for row in rows
+        if row[8] is not None and status.status != "never"
+    ]
 
 
 def refresh_org(

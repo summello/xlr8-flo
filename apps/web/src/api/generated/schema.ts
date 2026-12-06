@@ -2925,6 +2925,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/time-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Time Series */
+        get: operations["read_time_series_api_v1_reporting_time_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requisitions": {
         parameters: {
             query?: never;
@@ -12657,6 +12674,57 @@ export interface components {
             /** Tenant Label */
             tenant_label: string | null;
         };
+        /** TimeBucket */
+        TimeBucket: {
+            /** Actual */
+            actual: string;
+            /** Allocated */
+            allocated: string;
+            /** Available */
+            available: string;
+            /** Committed */
+            committed: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Fiscal Year */
+            fiscal_year: number | null;
+            /** Number */
+            number: number | null;
+            /** Reserved */
+            reserved: string;
+            /** Starts On */
+            starts_on: string | null;
+        };
+        /** TimeSeriesRead */
+        TimeSeriesRead: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Buckets */
+            buckets: components["schemas"]["TimeBucket"][];
+            /** Currency */
+            currency: string | null;
+            /** Fx */
+            fx: components["schemas"]["KpiFx"][];
+            /**
+             * Grain
+             * @enum {string}
+             */
+            grain: "year" | "quarter" | "fiscal_period" | "month" | "week" | "range";
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "mtd" | "qtd" | "ytd" | "fiscal_year" | "life" | "range";
+            range: components["schemas"]["KpiRange"];
+            scope: components["schemas"]["KpiScope"];
+            summary: components["schemas"]["SummaryStatus"];
+        };
         /** @enum {string} */
         Tone: "neutral" | "info" | "success" | "warning" | "danger";
         /** TransferRead */
@@ -22375,6 +22443,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SummaryStatus"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_time_series_api_v1_reporting_time_series_get: {
+        parameters: {
+            query: {
+                grain: "year" | "quarter" | "fiscal_period" | "month" | "week" | "range";
+                period: "mtd" | "qtd" | "ytd" | "fiscal_year" | "life" | "range";
+                unit_id?: string | null;
+                project_id?: string | null;
+                as_of?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSeriesRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

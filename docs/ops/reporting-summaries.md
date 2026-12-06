@@ -39,3 +39,11 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - Figures are live; they are not read from the summary.
 - A document the caller may not view is summed with its source type, without id or number.
 - Transactions are the project ledger filtered by source (`source_type`, `source_id`); needs `ledger.read`.
+
+## Time analysis
+
+`GET /api/v1/reporting/time-series?grain=…&period=…` (E15-S05) returns one bucket per `year`, `quarter`, `fiscal_period`, `month`, `week` or `range` of the window `period` resolves to (RPT-004, BUD-009).
+- `year` and `quarter` are **fiscal** (the fiscal calendar's start month; `fiscal_period` and `month` share bounds). Weeks are ISO 8601, Monday to Sunday (D-51).
+- Amounts bucket by `effective_date` (a UTC calendar date), clipped to the window; empty buckets are `0.0000`. `period=life` allows `grain=range` only.
+- Read from the daily summary with its `summary` status (`never` returns no buckets, `stale` returns figures with the status).
+- Organisation and unit scopes are in the base currency at today's rate, each bucket converted on its own, so converted buckets may not sum to the converted longer window (D-52); no total is returned. A project is in its own currency.

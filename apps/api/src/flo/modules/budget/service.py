@@ -46,6 +46,7 @@ from flo.modules.budget.postings import release_commitment as release_commitment
 from flo.modules.budget.postings import reverse_entry as reverse_entry
 from flo.modules.budget.queries import Period as Period
 from flo.modules.budget.queries import balance_query as balance_query
+from flo.modules.budget.queries import bounds as bounds
 from flo.modules.budget.queries import consumption_ratio as consumption_ratio
 from flo.modules.budget.queries import ledger_query as ledger_query
 from flo.modules.budget.reservations import (
@@ -88,6 +89,7 @@ __all__ = [
     "aggregate_balance",
     "allocate",
     "balance_query",
+    "bounds",
     "budget_summary",
     "commit",
     "DailyMovement",
