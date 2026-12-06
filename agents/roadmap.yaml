@@ -3155,7 +3155,7 @@ epics:
           - CUS-007
         dep:
           - E16-S04
-        st: todo
+        st: in_progress
       - id: E16-S06
         t: Custom fields in forms, grids, filters, imports and exports
         k: ui

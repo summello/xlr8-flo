@@ -733,7 +733,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |
 | ✅ | **E16-S03** Field-level authorization, export and log exclusion for sensitive fields | E16 | security | M | CUS-008, AUD-006, IMP-010 | ~~E16-S02~~, ~~E02-S05~~ |
 | ✅ | **E16-S04** Propagation of project custom fields into downstream transactions | E16 | engine | M | CUS-004 | ~~E16-S02~~ |
-| ⬜ | **E16-S05** Rule engine: deterministic, versioned, auditable, cycle-protected | E16 | engine | L | CUS-005, CUS-006, CUS-007 | ~~E16-S04~~ |
+| 🔨 | **E16-S05** Rule engine: deterministic, versioned, auditable, cycle-protected | E16 | engine | L | CUS-005, CUS-006, CUS-007 | ~~E16-S04~~ |
 | ⬜ | **E16-S06** Custom fields in forms, grids, filters, imports and exports | E16 | ui | M | CUS-002, IMP-003, XFN-002 | E16-S05, ~~E04-S04~~ |
 | ✅ | **E16-S07** Label groups and tags: scoped definitions, single/multi, required, retire-not-delete | E16 | engine | L | TAG-004, TAG-005, TAG-006, TAG-011, TAG-012, TAG-013, TAG-014 | ~~E16-S01~~ |
 | ✅ | **E16-S08** Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex | E16 | ui | M | TAG-008, TAG-009, TAG-010, A11Y-005 | ~~E16-S07~~, ~~E04-S05~~ |
