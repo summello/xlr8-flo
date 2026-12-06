@@ -128,6 +128,9 @@ out to the vendor. At this point, we freeze the conversion."
 - **Deleting a project with a balance** (Q11, from E15-S04): refused while the balance is non-zero → D-44, story E15-S12.
 - **Ledger route `source_id`** (T56, 5 Dec): left as is, visible to every `ledger.read` holder → D-45.
 - **Search screen** (E17-S01 follow-up, 5 Dec): added to M4 as E17-S10, packet by planner B once E17-S01 merges → D-46.
+- **E16-S05 rules** (6 Dec): no approval step, an admin with access publishes → D-47; math (+ − ×) and if/then constants on the same document → D-48; rule-driven values read-only → D-49; new version applies on next save, finals never → D-50.
+- **E15-S05** (7 Dec): ISO week → D-51; cross-grain rounding accepted, no total → D-52.
+- **E17-S05** (7 Dec): mentioning a non-reader notifies with number and home link → D-53.
 
 ## 2. Technical decisions taken by the planner (2 Dec 2026)
 

@@ -70,6 +70,13 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-44 | Deleting a project with a balance | A project **cannot be deleted while its balance is non-zero**; release or transfer the budget first. Story E15-S12. Operator decision, 4 Dec 2026. |
 | D-45 | Ledger route and document ids | The existing ledger route keeps showing `source_id` to every `ledger.read` holder, even for a document they cannot open: an id is not the document's contents. The E15-S04 drill-down's fail-closed row stays as built. Operator decision, 5 Dec 2026. |
 | D-46 | Search screen | Global search gets a screen in M4, story E17-S10, after the E17-S01 API. Operator decision, 5 Dec 2026. |
+| D-47 | Rule publishing | A custom-field rule needs **no approval step**: an administrator with custom-field administration access publishes it directly (CUS-005's "approved rule" = published by an authorized admin). Operator decision, 6 Dec 2026 (E16-S05). |
+| D-48 | Rule power | Phase-1 rules: **add, subtract and multiply** over number and money fields of the **same document**, and **set a field to a fixed value when a condition holds**. Money results are rounded by `kernel/money.py` to the field's currency; mixing currencies is refused. No look-ups to other records. Operator decision, 6 Dec 2026 (E16-S05). |
+| D-49 | Rule-driven values | A field a rule populates is **read-only** to users; there is no override. Operator decision, 6 Dec 2026 (E16-S05). |
+| D-50 | Rule versions | A new rule version applies to an open document **on its next save**; final documents never change (D-26). Each value records the rule version that produced it. Operator decision, 6 Dec 2026 (E16-S05). |
+| D-51 | Reporting week | Weekly figures use the **ISO 8601 week** (Monday to Sunday, numbered 1–53), the same for every reader. Operator decision, 7 Dec 2026 (E15-S05). |
+| D-52 | Cross-grain rounding | In multi-currency organisations each time bucket is converted and rounded on its own, so buckets may not sum to the longer window by a minor unit or two; **accepted**, and time analysis returns **no total** of its rows. Operator decision, 7 Dec 2026 (E15-S05). |
+| D-53 | Mentioning a non-reader | A mention of a member who cannot read the record **notifies them with the document number and a home link only** (D-25's rule). Operator decision, 7 Dec 2026 (E17-S05). |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
