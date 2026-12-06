@@ -2892,7 +2892,7 @@ epics:
           - BUD-007
         dep:
           - E14-S10
-        st: todo
+        st: in_progress
       - id: E14-S08
         t: A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026)
         k: security
