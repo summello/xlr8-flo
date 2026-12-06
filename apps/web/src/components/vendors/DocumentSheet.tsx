@@ -7,6 +7,7 @@ import { failure, formatDate, formatDateTime, mutationHeaders } from "../requisi
 import { useLoad } from "../requisitions/useLoad";
 import Signal from "../ui/Signal";
 import { docWords, type DocState } from "./api";
+import KeyValue from "../help/KeyValue";
 
 const SCAN = {
   clean: { word: "Scan Clean", tone: "success" },
@@ -60,13 +61,13 @@ export default function DocumentSheet({ vendorId, doc, canVerify, opener, onClos
         </header>
         <Signal tone={words.tone} label={words.text} />
         {missing ? <p>This required document has not been supplied. Until it is, the vendor is not eligible anywhere it is required.</p> : <dl className="vendor-facts">
-          <dt>File</dt><dd>{file.loading && !file.data ? "Loading…" : file.data ? file.data.display_name : "Not available"}</dd>
-          <dt>Scan</dt><dd>{scan ? <Signal tone={scan.tone} label={scan.word} /> : "—"}</dd>
-          <dt>Issued</dt><dd>{formatDate(doc.issue_date)}</dd>
-          <dt>Expires</dt><dd>{formatDate(doc.expiry_date)}</dd>
-          <dt>Verification</dt><dd>{doc.verification ?? "—"}{doc.rejection_reason ? `: ${doc.rejection_reason}` : ""}</dd>
-          <dt>Reviewed</dt><dd>{doc.reviewed_at ? formatDateTime(doc.reviewed_at) : "Not yet"}</dd>
-          <dt>Versions</dt><dd>{file.data && file.data.versions > 1 ? `Version ${doc.attachment_version ?? file.data.version} of ${file.data.versions}. Earlier versions are kept.` : "Only one version."}</dd>
+          <KeyValue label="File" help="doc_file">{file.loading && !file.data ? "Loading…" : file.data ? file.data.display_name : "Not available"}</KeyValue>
+          <KeyValue label="Scan" help="doc_scan">{scan ? <Signal tone={scan.tone} label={scan.word} /> : "—"}</KeyValue>
+          <KeyValue label="Issued" help="doc_issued">{formatDate(doc.issue_date)}</KeyValue>
+          <KeyValue label="Expires" help="doc_expires">{formatDate(doc.expiry_date)}</KeyValue>
+          <KeyValue label="Verification" help="doc_verification">{doc.verification ?? "—"}{doc.rejection_reason ? `: ${doc.rejection_reason}` : ""}</KeyValue>
+          <KeyValue label="Reviewed" help="doc_reviewed">{doc.reviewed_at ? formatDateTime(doc.reviewed_at) : "Not yet"}</KeyValue>
+          <KeyValue label="Versions" help="doc_versions">{file.data && file.data.versions > 1 ? `Version ${doc.attachment_version ?? file.data.version} of ${file.data.versions}. Earlier versions are kept.` : "Only one version."}</KeyValue>
         </dl>}
         {problem && <p role="alert" className="field-error">{problem}</p>}
         {canVerify && !missing && doc.document_id && <footer className="appr-actions">

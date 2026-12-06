@@ -5,6 +5,7 @@ import { destination, probe } from '../auth/api';
 import { accept, lookup, type Invitation, type Expired } from './api';
 import { captureToken, clearToken, onDetour, startDetour } from './token';
 import { formatDate } from '../../lib/format';
+import KeyValue from '../../components/help/KeyValue';
 
 type Failure = { title: string; body?: string; fields?: Record<string, string> };
 type State = 'checking' | 'form' | 'existing' | 'expired' | 'unavailable' | 'network' | 'accepted';
@@ -16,10 +17,10 @@ function expiry(value: string) {
     return `${formatDate(value)}, ${relative}`;
 }
 function Aside({ invitation }: { invitation: Invitation }) {
-    return <aside className="auth-aside invite-aside"><p className="auth-brand"><Buildings aria-hidden="true" />XLR8 FLO</p><h2>Join {tenant(invitation)} on XLR8 FLO</h2><p className="auth-aside-copy">{invitation.inviter_name} invited you to plan and track capital projects together.</p><dl className="invite-details">{[
-        ['Invited By', invitation.inviter_name + (invitation.inviter_title ? `, ${invitation.inviter_title}` : '')],
-        ['Tenant', tenant(invitation)], ['Your Role', invitation.role_name], ['Access', invitation.access_words], ['Expires', expiry(invitation.expires_at)],
-    ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="invite-caption">Your organization and role come from this invitation, not from the link you opened.</p></aside>;
+    return <aside className="auth-aside invite-aside"><p className="auth-brand"><Buildings aria-hidden="true" />XLR8 FLO</p><h2>Join {tenant(invitation)} on XLR8 FLO</h2><p className="auth-aside-copy">{invitation.inviter_name} invited you to plan and track capital projects together.</p><dl className="invite-details">{([
+        ['Invited By', invitation.inviter_name + (invitation.inviter_title ? `, ${invitation.inviter_title}` : ''), null],
+        ['Tenant', tenant(invitation), 'invite_tenant'], ['Your Role', invitation.role_name, 'invite_role'], ['Access', invitation.access_words, 'invite_access'], ['Expires', expiry(invitation.expires_at), 'invite_expires'],
+    ] as const).map(([label, value, help]) => <KeyValue key={label} label={label} help={help}>{value}</KeyValue>)}</dl><p className="invite-caption">Your organization and role come from this invitation, not from the link you opened.</p></aside>;
 }
 function PlaceholderAside() {
     return <aside className="auth-aside invite-aside invite-placeholder" aria-hidden="true"><p className="auth-brand"><Buildings />XLR8 FLO</p><h2><span className="invite-placeholder-block" /></h2><p className="auth-aside-copy"><span className="invite-placeholder-block" /></p><dl className="invite-details">{['Invited By', 'Tenant', 'Your Role', 'Access', 'Expires'].map(label => <div key={label}><dt><span className="invite-placeholder-block" /></dt><dd><span className="invite-placeholder-block" /></dd></div>)}</dl><p className="invite-caption">Your organization and role come from this invitation, not from the link you opened.</p></aside>;

@@ -7,6 +7,7 @@ import { formatDateTime } from "../../requisitions/api";
 import { sentSignal, type PoTransmission } from "../api";
 import { templateWords } from "./recovery";
 import "../../../styles/approvals.css";
+import KeyValue from "../../help/KeyValue";
 
 /** What the server carries about one send; mounted only while open. Recovery lives in the header, not here. */
 export default function TransmissionSheet({ row, opener, onClose }: { row: PoTransmission; opener: HTMLElement | null; onClose: () => void }) {
@@ -21,14 +22,14 @@ export default function TransmissionSheet({ row, opener, onClose }: { row: PoTra
           <Dialog.Close className="appr-close" aria-label="Close"><X aria-hidden="true" />Close</Dialog.Close>
         </header>
         <dl className="project-facts">
-          <div><dt>Recipient</dt><dd><Person name={row.recipient_name} email={row.recipient_email} /></dd></div>
-          <div><dt>Version</dt><dd>v{row.revision + 1}</dd></div>
-          <div><dt>Template</dt><dd>{templateWords(row.template_version)} <span className="req-sub">{row.template_version}</span></dd></div>
-          <div><dt>Attempt</dt><dd>{row.attempt}</dd></div>
-          <div><dt>Queued</dt><dd>{formatDateTime(row.created_at)}</dd></div>
-          <div><dt>Result</dt><dd><Signal tone={s.tone} label={s.label} why={row.result_reason && <p className="sig-why">{row.result_reason}</p>} /></dd></div>
-          <div><dt>Result at</dt><dd>{row.result_at ? formatDateTime(row.result_at) : "Not reported yet"}</dd></div>
-          <div><dt>Provider Message ID</dt><dd>{row.provider_message_id ? <span className="po-mono">{row.provider_message_id}</span> : "Not assigned yet"}</dd></div>
+          <KeyValue label="Recipient" help="transmission_recipient"><Person name={row.recipient_name} email={row.recipient_email} /></KeyValue>
+          <KeyValue label="Version" help="version">v{row.revision + 1}</KeyValue>
+          <KeyValue label="Template" help="po_template">{templateWords(row.template_version)} <span className="req-sub">{row.template_version}</span></KeyValue>
+          <KeyValue label="Attempt" help="attempt">{row.attempt}</KeyValue>
+          <KeyValue label="Queued" help="queued">{formatDateTime(row.created_at)}</KeyValue>
+          <KeyValue label="Result" help="send_result"><Signal tone={s.tone} label={s.label} why={row.result_reason && <p className="sig-why">{row.result_reason}</p>} /></KeyValue>
+          <KeyValue label="Result at" help="result_at">{row.result_at ? formatDateTime(row.result_at) : "Not reported yet"}</KeyValue>
+          <KeyValue label="Provider Message ID" help="provider_message_id">{row.provider_message_id ? <span className="po-mono">{row.provider_message_id}</span> : "Not assigned yet"}</KeyValue>
         </dl>
       </Dialog.Content>
     </Dialog.Portal>

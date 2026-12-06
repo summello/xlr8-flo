@@ -1,4 +1,5 @@
 import { FilePdf } from "@phosphor-icons/react";
+import KeyValue from "../../help/KeyValue";
 import Money from "../../ui/Money";
 import { formatDate } from "../../requisitions/api";
 import type { VendorCopyRead } from "../api";
@@ -36,9 +37,12 @@ export default function VendorCopyView({ copy, poId }: { copy: VendorCopyRead; p
             <td data-numeric>{money(l.unit_price)}</td><td data-numeric>{money(l.price)}</td><td data-numeric>{money(l.tax)}</td><td data-numeric>{money(l.freight)}</td><td data-numeric>{money(l.line_total)}</td>
           </tr>)}</tbody>
         </table></div>
+        {/* help={null}: this is a facsimile of the vendor's PDF; a help control would misrepresent what the vendor receives. */}
         <dl className="po-totals">
-          <dt>Price</dt><dd>{money(c.price_total)}</dd><dt>Tax</dt><dd>{money(c.tax_total)}</dd>
-          <dt>Freight</dt><dd>{money(c.freight_total)}</dd><dt>Total</dt><dd>{money(c.total)}</dd>
+          <KeyValue label="Price" help={null}>{money(c.price_total)}</KeyValue>
+          <KeyValue label="Tax" help={null}>{money(c.tax_total)}</KeyValue>
+          <KeyValue label="Freight" help={null}>{money(c.freight_total)}</KeyValue>
+          <KeyValue label="Total" help={null}>{money(c.total)}</KeyValue>
         </dl>
         {c.terms && <div><h5>Terms</h5><p className="po-pre">{c.terms}</p></div>}
         {(c.notes ?? []).length > 0 && <div><h5>Notes</h5>{c.notes!.map((n, i) => <p key={i}>{formatDate(n.created_on)}: {n.body}</p>)}</div>}

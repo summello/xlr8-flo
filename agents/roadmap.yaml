@@ -2984,7 +2984,7 @@ epics:
         dep:
           - E15-S04
           - E05-S04
-        st: in_progress
+        st: review
       - id: E15-S06
         t: Executive dashboard, operational dashboards, configurable home dashboard
         k: ui
@@ -3345,7 +3345,7 @@ epics:
           - XFN-008
         dep:
           - E17-S07
-        st: in_progress
+        st: done
       - id: E17-S10
         t: Global search screen over the E17-S01 search API (D-46)
         k: ui

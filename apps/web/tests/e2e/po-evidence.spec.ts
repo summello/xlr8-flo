@@ -1,24 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { inboxRow, stubApprovals } from "./approvals-fixture";
+import { clear, evidence, inboxRow, poId, poRow, stubApprovals } from "./approvals-fixture";
 
-const poId = "dddddddd-0000-4000-8000-000000000009";
-const poRow = inboxRow(1, { document_type: "po", title: "Purchase order PO-00001", number: "PO-00001", href: `/purchase-orders/${poId}` });
-const clear = { eligible: true, reasons: [], warnings: [] };
 const suspended = { eligible: false, reasons: [{ code: "vendor_suspended", text: "Vendor was suspended after the award", document_type: null, date: null }], warnings: [] };
-const evidence = (eligibility: unknown) => ({
-  award: {
-    basis: "manual", rationale: "Best value on delivery",
-    not_lowest: [{ line_no: 1, vendor_name: "Beta Ltd", justification: "Faster delivery" }],
-  },
-  budget_effect: [
-    { project_id: "p1", project_number: "PRJ-0001", project_name: "Plant renewal", currency: "USD", amount: "700.0000" },
-    { project_id: "p2", project_number: "PRJ-0002", project_name: "Press line", currency: "USD", amount: "200.0000" },
-  ],
-  vendor_eligibility_now: eligibility,
-  recipients: [{ name: "Sam Seller", email: "sam@vendor.example" }],
-});
 
 async function setup(page: Page, eligibility: unknown = clear) {
   const state = await stubApprovals(page);

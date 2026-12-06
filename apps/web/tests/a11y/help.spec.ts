@@ -1,9 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { bearer, stubInvitation } from "./invitation-fixture";
 import { stubApprovals } from "../e2e/approvals-fixture";
 import { stubDashboard } from "../e2e/dashboard-fixture";
+import { poId, stubPo } from "../e2e/po-screens-fixture";
 import { projectId } from "../e2e/projects-fixture";
+import { stubVendors, vendorId } from "../e2e/vendors-fixture";
 import { reqId, requisition, stubRequisitions } from "../e2e/requisitions-fixture";
 
 async function stubReq(page: Page) {
@@ -16,6 +19,9 @@ const routes: [string, (page: Page) => Promise<unknown>][] = [
   ["/requisitions", stubReq],
   [`/requisitions/${reqId}`, stubReq],
   ["/approvals", stubApprovals],
+  [`/purchase-orders/${poId}`, stubPo],
+  [`/vendors/${vendorId}`, stubVendors],
+  [`/invite/${bearer}`, stubInvitation],
 ];
 
 test.setTimeout(90_000);
@@ -26,7 +32,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.addInitScript((selectedTheme) => { localStorage.setItem("xlr8flo.theme", selectedTheme); }, theme);
       await stub(page);
       await page.goto(route);
-      await page.locator(".app-shell").waitFor();
+      await page.locator(route.startsWith("/invite/") ? ".auth-root" : ".app-shell").waitFor();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await page.waitForLoadState("networkidle");
       if (route === "/approvals") await page.getByRole("button", { name: /REQ-00401/ }).first().click();

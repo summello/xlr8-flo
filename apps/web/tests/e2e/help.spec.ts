@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { stubApprovals } from "./approvals-fixture";
+import { bearer, stubInvitation } from "../a11y/invitation-fixture";
+import { evidence, clear, inboxRow, poId as evidencePoId, poRow, stubApprovals } from "./approvals-fixture";
 import { stubDashboard } from "./dashboard-fixture";
 import { keyboardFocus } from "./helpers";
-import { stubPo } from "./po-screens-fixture";
+import { poId, stubPo } from "./po-screens-fixture";
 import { projectId, stubProjects } from "./projects-fixture";
 import { reqId, requisition, stubRequisitions } from "./requisitions-fixture";
+import { stubVendors, vendorId } from "./vendors-fixture";
 
 async function stubReq(page: Page) {
   const state = await stubRequisitions(page, { row: requisition() });
@@ -139,5 +141,115 @@ for (const [name, path, stub] of grids) {
   });
 }
 
-// E17-S09 flips these detail screens; named here so they stay visibly deferred.
-test.fixme("deferred to E17-S09: purchasing, sourcing, vendors and evidence key/value blocks carry help", async () => {});
+// E17-S09: every <dl> term on the remaining detail screens carries one trigger, bar the labels named null.
+async function openPoTask(page: Page) {
+  const state = await stubApprovals(page);
+  state.pending = [poRow, inboxRow(2)];
+  state.evidence[poRow.instance_id] = evidence(clear);
+  await page.goto("/approvals");
+  await page.getByRole("button", { name: /Purchase order PO-00001/ }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Purchase Order Evidence" })).toBeVisible();
+  return dialog;
+}
+const sweep = async (scope: Page | ReturnType<Page["getByRole"]>, nullList: string[]) => {
+  await expect(scope.locator("dl dt").first()).toBeVisible();
+  const terms = await scope.locator("dl dt").evaluateAll(nodes => nodes.map(node => ({ text: (node.firstChild?.textContent ?? "").trim() || node.textContent?.trim() || "", tips: node.querySelectorAll(".help-tip").length })));
+  expect(terms.length).toBeGreaterThan(1);
+  for (const term of terms) expect(term.tips, term.text).toBe(nullList.includes(term.text) ? 0 : 1);
+};
+
+test("PO detail: every key/value term carries help", async ({ page }) => {
+  await stubPo(page);
+  await page.goto(`/purchase-orders/${poId}`);
+  await expect(page.getByText("Budget Summary")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("button", { name: "About Available After Issue" })).toBeVisible();
+  await sweep(page, []);
+});
+
+test("vendor detail: every key/value term carries help", async ({ page }) => {
+  await stubVendors(page);
+  await page.goto(`/vendors/${vendorId}`);
+  await page.waitForLoadState("networkidle");
+  await sweep(page, []);
+});
+
+test("approval PO evidence: every key/value term in the dialog carries help", async ({ page }) => {
+  await sweep(await openPoTask(page), []);
+});
+
+test("invitation: every key/value term carries help, bar Invited By", async ({ page }) => {
+  await stubInvitation(page);
+  await page.goto(`/invite/${bearer}`);
+  await sweep(page, ["Invited By"]);
+});
+
+test("keyboard only: PO detail budget term", async ({ page }) => {
+  await stubPo(page);
+  await page.goto(`/purchase-orders/${poId}`);
+  await page.waitForLoadState("networkidle");
+  const trigger = page.getByRole("button", { name: "About Available After Issue" });
+  await expect(trigger).toBeVisible();
+  await keyboardFocus(page, trigger);
+  await page.keyboard.press("Enter");
+  await expect(bubble(page)).toContainText("already out of it");
+  await page.keyboard.press("Escape");
+  await expect(bubble(page)).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test("keyboard only: inside a dialog Esc closes the bubble, not the dialog", async ({ page }) => {
+  const dialog = await openPoTask(page);
+  const trigger = dialog.getByRole("button", { name: "About Award basis" });
+  await keyboardFocus(page, trigger);
+  await page.keyboard.press("Enter");
+  await expect(bubble(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(bubble(page)).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("keyboard only: invitation, before sign-in", async ({ page }) => {
+  await stubInvitation(page);
+  await page.goto(`/invite/${bearer}`);
+  const trigger = page.getByRole("button", { name: "About Your Role" });
+  await expect(trigger).toBeVisible();
+  await keyboardFocus(page, trigger);
+  await page.keyboard.press("Space");
+  await expect(bubble(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(bubble(page)).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test("vendor detail: the fact grid still lays label and value side by side", async ({ page }) => {
+  await stubVendors(page);
+  await page.goto(`/vendors/${vendorId}`);
+  const dt = page.locator(".vendor-facts dt", { hasText: "Created by" });
+  await expect(dt).toBeVisible();
+  const dd = dt.locator("xpath=following-sibling::dd[1]");
+  const [a, b] = [await dt.boundingBox(), await dd.boundingBox()];
+  expect(Math.abs(a!.y - b!.y)).toBeLessThanOrEqual(1);
+});
+
+for (const [name, open] of [
+  ["vendor detail", async (page: Page) => { await stubVendors(page); await page.goto(`/vendors/${vendorId}`); }],
+  ["invitation", async (page: Page) => { await stubInvitation(page); await page.goto(`/invite/${bearer}`); }],
+] as const) {
+  test(`375px: ${name} bubble stays inside the viewport`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await open(page);
+    await page.waitForLoadState("networkidle");
+    await page.locator(".help-tip").first().click();
+    await expect(bubble(page)).toBeVisible();
+    const box = await page.locator(".help-bubble").boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

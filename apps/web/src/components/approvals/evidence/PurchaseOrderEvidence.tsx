@@ -2,6 +2,7 @@ import type { components } from "../../../api/generated/schema";
 import Eligibility from "../../vendors/Eligibility";
 import Money from "../../ui/Money";
 import Person from "../../ui/Person";
+import KeyValue from "../../help/KeyValue";
 
 /** The server's evidence for a purchase order (purchasing module). Rendered as given; the browser computes nothing. */
 type Json = Record<string, unknown>;
@@ -23,9 +24,9 @@ export default function PurchaseOrderEvidence({ evidence }: { evidence: Json }) 
     <section aria-labelledby="appr-po-evidence" className="appr-evidence">
       <h3 id="appr-po-evidence">Purchase Order Evidence</h3>
       <dl className="appr-facts">
-        <div><dt>Award basis</dt><dd>{BASIS[String(award.basis)] ?? String(award.basis ?? "Not recorded")}</dd></div>
-        {rationale && <div><dt>Rationale</dt><dd>{rationale}</dd></div>}
-        <div><dt>Vendor eligibility now</dt><dd>{eligibility ? <Eligibility eligibility={eligibility} variant="field" /> : "Not available"}</dd></div>
+        <KeyValue label="Award basis" help="award_basis">{BASIS[String(award.basis)] ?? String(award.basis ?? "Not recorded")}</KeyValue>
+        {rationale && <KeyValue label="Rationale" help="award_rationale">{rationale}</KeyValue>}
+        <KeyValue label="Vendor eligibility now" help="vendor_eligibility">{eligibility ? <Eligibility eligibility={eligibility} variant="field" /> : "Not available"}</KeyValue>
       </dl>
 
       <div className="appr-scroll" role="region" aria-label="Budget Effect When Issued" tabIndex={0}>

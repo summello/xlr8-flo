@@ -23,6 +23,17 @@ const source = files(srcDir)
   .map((text) => ((text.match(REF) ?? []).join("\n") + (!/gridColumnHelper/.test(text) && /HelpTip|KeyValue|HelpTermId/.test(text) ? `\n${text}` : "")))
   .join("\n");
 
+describe("detail terms", () => {
+  it("has no bare <dt> outside KeyValue", () => {
+    const bare = files(srcDir).flatMap((path) => {
+      const rel = path.slice(srcDir.length).replaceAll("\\", "/");
+      if (rel === "components/help/KeyValue.tsx" || rel.startsWith("routes/_dev/")) return [];
+      return readFileSync(path, "utf8").split("\n").flatMap((line, i) => (/<dt[\s>]/.test(line) && !/project-skeleton|invite-placeholder-block/.test(line) ? [`${rel}:${i + 1}`] : []));
+    });
+    expect(bare, "use <KeyValue help=...> (or help={null}) instead of a bare <dt>").toEqual([]);
+  });
+});
+
 describe("glossary", () => {
   for (const [id, { term, text }] of Object.entries(TERMS)) {
     it(`${id}: has a label and a sentence of at most 240 characters`, () => {

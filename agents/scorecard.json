@@ -11267,6 +11267,66 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E17-S09",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "qwen"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "qwen": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 2,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "7506abea-8e01-4785-8221-4f9b13b5c088",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        }
+      },
+      "recap": "Every remaining detail-screen <dt> (PO, bid, comparison, award/PO/vendor evidence, vendor, invitation) is now a KeyValue with a glossary entry or an explicit null, the three bare-sibling grids keep their layout via display:contents, and a vitest gate fails on any new bare <dt>. The help.spec fixme is replaced by sweeps, keyboard (page, dialog, pre-sign-in), grid-layout and 375px tests plus axe on three more routes.",
+      "title": "Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026)",
+      "durations": {
+        "wall_s": 6850,
+        "author_s": 3020,
+        "review_s": {
+          "qwen": 593
+        },
+        "gate_s": 1
+      }
     }
   ]
 }

@@ -54,6 +54,7 @@
 .cmp-award { position: sticky; inset-block-end: 0; z-index: var(--z-sticky); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); border-block-start: 1px solid var(--border-strong); }
 .cmp-sheet-body { display: grid; gap: var(--space-4); margin-block-start: var(--space-4); }
 .cmp-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.cmp-facts > div { display: contents; }
 .cmp-facts dt { color: var(--fg-secondary); }
 .cmp-facts dd { margin: 0; text-align: end; }
 
