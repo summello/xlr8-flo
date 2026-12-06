@@ -628,3 +628,362 @@ def test_permission_migration_backfills_exactly_the_two_roles(workflow_db):
     assert rows(db, "SELECT count(*) FROM permission WHERE code='budget.actual.post'") == [(0,)]
     migration.upgrade(db[0])
     assert holders() == expected
+
+
+# --- E14-S11: reversal (D-42) ---------------------------------------------------------------
+
+RE = "Invoice booked to the wrong project"
+
+
+def reverse(wiring, id, key=None, times=1, email="admin@example.test", **changes):
+    sent = {"effective_date": DAY, "reason": RE} | changes
+    return call(
+        wiring,
+        "POST",
+        f"/api/v1/budget/manual-actuals/{id}/reversal",
+        email=email,
+        key=key,
+        times=times,
+        json=sent,
+    )
+
+
+def figures(db, project_id):
+    s = balance(db, project_id)
+    return (s.allocated, s.reserved, s.committed, s.actual, s.available)
+
+
+def convert(actuals):
+    """Fund 100, commit 100, post 60 against the commitment; returns (id, commitment id)."""
+    db, project, _ = actuals
+    fund(db, project, "100")
+    held = committed(db, project, "100")
+    response = create(actuals, commitment_entry_id=held.id)
+    assert response.status_code == 201, response.text
+    return response.json()["id"], held.id
+
+
+def test_reversal_of_a_direct_actual_restores_every_figure(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    before = figures(db, project.id)
+    id = create(actuals).json()["id"]
+    response = reverse(actuals, id, effective_date="2026-10-20")
+    assert response.status_code == 201, response.text
+    row = response.json()
+    assert row["status"] == "reversed" and row["reversal_reason"] == RE
+    assert row["reversed_by"] is not None and row["reversed_at"] is not None
+    assert figures(db, project.id) == before
+    assert rows(
+        db,
+        "SELECT id,reverses_entry_id,amount,bucket,effective_date,source_type,source_id::text "
+        "FROM ledger_entry WHERE entry_type='reversal'",
+    ) == [
+        (
+            row["reversal_entry_id"],
+            row["ledger_entry_id"],
+            Decimal(-60),
+            "actual",
+            date(2026, 10, 20),
+            "manual",
+            id,
+        )
+    ]
+
+
+def test_reversal_of_a_conversion_restores_the_commitment(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    before = figures(db, project.id)
+    held = committed(db, project, "100")
+    mid = figures(db, project.id)
+    id = create(actuals, commitment_entry_id=held.id).json()["id"]
+    assert figures(db, project.id) != mid
+    assert reverse(actuals, id).status_code == 201
+    assert figures(db, project.id) == mid
+    assert balance(db, project.id).available == before[4] - 100
+    assert rows(
+        db, "SELECT remaining FROM commitment_remaining WHERE commitment_entry_id=%s", held.id
+    ) == [(Decimal(100),)]
+    assert rows(
+        db,
+        "SELECT o.entry_type FROM ledger_entry r JOIN ledger_entry o ON o.id=r.reverses_entry_id "
+        "WHERE r.entry_type='reversal' ORDER BY o.id",
+    ) == [("release",), ("actual",)]
+
+
+def test_restore_is_not_refused_when_available_is_negative(actuals):
+    db, project, _ = actuals
+    id, _ = convert(actuals)
+    setting(db, "allow_negative_budget", True)
+    allocation = rows(db, "SELECT id FROM ledger_entry WHERE entry_type='allocation'")[0][0]
+    reverse_entry(
+        db[0],
+        Scope(db[1]),
+        entry_id=allocation,
+        actor_id=db[3],
+        effective_date=date.fromisoformat(DAY),
+        reason="Funding withdrawn",
+        idempotency_key=uuid4().hex,
+    )
+    setting(db, "allow_negative_budget", False)
+    assert balance(db, project.id).available < 0
+    before = balance(db, project.id)
+    assert reverse(actuals, id).status_code == 201
+    after = balance(db, project.id)
+    assert (after.committed - before.committed, after.actual - before.actual) == (60, -60)
+    assert (after.allocated, after.reserved, after.available) == (
+        before.allocated,
+        before.reserved,
+        before.available,
+    )
+
+
+def test_restore_after_the_commitment_was_released(actuals):
+    from flo.modules.budget.service import release_commitment
+
+    db, project, _ = actuals
+    id, held = convert(actuals)
+    release_commitment(
+        db[0],
+        Scope(db[1]),
+        commitment_entry_id=held,
+        amount=None,
+        actor_id=db[3],
+        reason="Order closed",
+        idempotency_key=uuid4().hex,
+    )
+    assert reverse(actuals, id).status_code == 201
+    assert rows(
+        db, "SELECT remaining FROM commitment_remaining WHERE commitment_entry_id=%s", held
+    ) == [(Decimal(60),)]
+
+
+def test_reversal_needs_no_approval(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    setting(db, "budget.actual_approval_required", True)
+    publish(actuals, "manual_actual")
+    instances = rows(db, "SELECT count(*) FROM approval_instance")
+    assert reverse(actuals, id).status_code == 201
+    assert rows(db, "SELECT count(*) FROM approval_instance") == instances
+
+
+def test_only_a_posted_actual_reverses(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    setting(db, "budget.actual_approval_required", True)
+    publish(actuals, "manual_actual")
+    waiting = pending(actuals)
+    rejected = pending(actuals, amount="1")
+    decide(actuals, rejected, "reject", reject_mode="permanent", comment="No")
+    withdrawn = pending(actuals, amount="2")
+    decide(actuals, withdrawn, "withdraw", email="admin@example.test")
+    before = counts(db)
+    for id in (waiting, rejected, withdrawn):
+        problem(reverse(actuals, id), 409, "manual_actual_not_posted")
+    assert counts(db) == before
+    assert len(rows(db, "SELECT 1 FROM ledger_entry WHERE entry_type='reversal'")) == 0
+
+
+def test_second_reversal_conflicts_and_the_same_key_replays(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    first = reverse(actuals, id)
+    assert first.status_code == 201
+    before = counts(db)
+    problem(reverse(actuals, id), 409, "manual_actual_reversed")
+    assert counts(db) == before
+    other = create(actuals).json()["id"]
+    both = reverse(actuals, other, key="same-key", times=2)
+    assert [r.status_code for r in both] == [201, 201] and both[0].json() == both[1].json()
+    assert len(rows(db, "SELECT 1 FROM ledger_entry WHERE entry_type='reversal'")) == 2
+
+
+def test_two_concurrent_reversals_one_wins(actuals, no_request):
+    from flo.modules.budget.actuals import reverse_manual_actual
+    from flo.modules.budget.schemas import ManualActualReverse
+
+    db, project, _ = actuals
+    id = UUID(convert(actuals)[0])
+    db[0].commit()
+    gate = Barrier(2)
+
+    def attempt(_):
+        with psycopg.connect(connection_url(db[0])) as conn, correlation_context("reverse-race"):
+            gate.wait(timeout=10)
+            try:
+                reverse_manual_actual(
+                    conn,
+                    Scope(db[1]),
+                    id,
+                    ManualActualReverse(effective_date=DAY, reason=RE),
+                    db[3],
+                )
+                conn.commit()
+                return "reversed"
+            except ProblemError as exc:
+                conn.rollback()
+                return exc.checks["problem"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = sorted(pool.map(attempt, [1, 2]))
+    assert results == ["manual_actual_reversed", "reversed"]
+    assert len(rows(db, "SELECT 1 FROM ledger_entry WHERE entry_type='reversal'")) == 2
+
+
+def test_closed_period_refuses_the_reversal(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    before = counts(db)
+    with tenant_transaction(db[0], Scope(db[1])):
+        db[0].execute("SELECT set_config('app.fiscal_actor', %s, true)", (str(db[3]),))
+        db[0].execute("UPDATE fiscal_period SET status='closed'")
+    problem(reverse(actuals, id), 409, "period_closed")
+    assert counts(db) == before
+    assert rows(db, "SELECT status FROM manual_actual") == [("posted",)]
+
+
+def test_closed_project_can_still_be_corrected(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    db[0].execute("UPDATE project SET status='completed' WHERE id=%s", (project.id,))
+    assert reverse(actuals, id).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"reason": "too short"}, {"reason": "x" * 501}, {"extra": 1}, {"effective_date": None}],
+)
+def test_reversal_validation(actuals, changes):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    before = counts(db)
+    sent = {"effective_date": DAY, "reason": RE} | changes
+    sent = {k: v for k, v in sent.items() if v is not None}
+    response = call(actuals, "POST", f"/api/v1/budget/manual-actuals/{id}/reversal", json=sent)
+    assert response.status_code == 422, response.text
+    assert counts(db) == before
+
+
+@pytest.mark.parametrize(
+    ("role", "expected"),
+    [
+        ("budget-finance-user", 201),
+        ("organization-administrator", 201),
+        ("project-manager", 403),
+        ("project-administrator", 403),
+        ("purchasing-user", 403),
+        ("auditor", 403),
+    ],
+)
+def test_reversal_authorization_per_role(actuals, role, expected):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    target = AuthorizationTarget(ScopeType.PROJECT, project.id)
+    email = member(db, "role@example.test", role, target)
+    response = reverse(actuals, id, email=email)
+    assert response.status_code == expected, response.text
+    held = {
+        r[0]
+        for r in rows(
+            db,
+            "SELECT rp.permission_code FROM role_permission rp JOIN role r ON r.id=rp.role_id "
+            "WHERE r.org_id=%s AND r.code=%s",
+            db[1],
+            role,
+        )
+    }
+    assert ("budget.actual.post" in held) == (response.status_code == 201)
+
+
+def test_reversal_without_a_covering_grant_is_concealed(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    other = OrgService(db[0], Scope(db[1]), db[3]).create_unit(
+        OrgUnitCreate(code="ELSE", name="Elsewhere", kind="bu")
+    )
+    email = member(
+        db, "else@example.test", "budget-finance-user", AuthorizationTarget(ScopeType.BU, other.id)
+    )
+    assert reverse(actuals, id, email=email).status_code == 404
+
+
+def test_reversal_conceals_foreign_tenants(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    before = counts(db)
+    assert reverse(actuals, id, email="second@example.test").status_code == 404
+    assert reverse(actuals, uuid4()).status_code == 404
+    assert counts(db) == before
+
+
+def test_reversal_audit(actuals):
+    db, project, _ = actuals
+    id, _ = convert(actuals)
+    posts = rows(db, "SELECT count(*) FROM audit_log WHERE action='ledger.post'")[0][0]
+    row = reverse(actuals, id).json()
+    release = rows(db, "SELECT id FROM ledger_entry WHERE idempotency_key=%s", f"ma:{id}:restore")
+    audit = rows(
+        db,
+        "SELECT before,after FROM audit_log WHERE action='manual_actual.reverse' AND target_id=%s",
+        UUID(id),
+    )
+    assert len(audit) == 1
+    assert audit[0][0] == {"status": "posted"}
+    assert audit[0][1] == {
+        "status": "reversed",
+        "reversal_entry_id": row["reversal_entry_id"],
+        "restored_release_entry_id": release[0][0],
+        "effective_date": DAY,
+    }
+    assert rows(db, "SELECT count(*) FROM audit_log WHERE action='ledger.post'") == [(posts + 2,)]
+
+
+def test_reversal_shape_check_refuses_partial_metadata(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    id = create(actuals).json()["id"]
+    for sql in (
+        "UPDATE manual_actual SET status='reversed'",
+        "UPDATE manual_actual SET reversal_reason='long enough reason'",
+    ):
+        with pytest.raises(psycopg.errors.CheckViolation), db[0].transaction():
+            db[0].execute(sql)
+    assert rows(db, "SELECT status FROM manual_actual WHERE id=%s", id) == [("posted",)]
+
+
+def test_reversal_migration_round_trip(workflow_db):
+    db = workflow_db
+    migration = load_migration(
+        ROOT / "migrations/20261203_0122_manual_actual_reversal.py", "actual_reversal_rt"
+    )
+    cols = "SELECT column_name FROM information_schema.columns WHERE table_name='manual_actual'"
+    assert "reversal_entry_id" in {r[0] for r in rows(db, cols)}
+    migration.downgrade(db[0])
+    assert "reversal_entry_id" not in {r[0] for r in rows(db, cols)}
+    migration.upgrade(db[0])
+    assert "reversal_entry_id" in {r[0] for r in rows(db, cols)}
+
+
+def test_reversal_migration_keeps_posted_rows_and_refuses_while_reversed(actuals):
+    db, project, _ = actuals
+    fund(db, project, "100")
+    posted = create(actuals).json()
+    done = create(actuals, amount="5").json()
+    assert reverse(actuals, done["id"]).status_code == 201
+    db[0].commit()
+    migration = load_migration(
+        ROOT / "migrations/20261203_0122_manual_actual_reversal.py", "actual_reversal_down"
+    )
+    with pytest.raises(psycopg.errors.CheckViolation), db[0].transaction():
+        migration.downgrade(db[0])
+    assert rows(db, "SELECT status FROM manual_actual WHERE id=%s", posted["id"]) == [("posted",)]

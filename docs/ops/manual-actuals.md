@@ -41,7 +41,18 @@ withdrawing it ends it; create a new one. Turning the setting off leaves pending
 
 Exactly one file, sealed at creation: no further upload, new version or delete.
 
-## What cannot be undone yet
+## Reversing a manual actual
 
-A posted manual actual cannot be reversed or edited through the product (E14-S11). Until then an
-operator corrects a wrong one with a reversal row.
+A holder of `budget.actual.post` on the project reverses a **posted** actual with
+`POST /api/v1/budget/manual-actuals/{id}/reversal` (effective date and a reason of 10 to 500
+characters). There is no approval, even when `budget.actual_approval_required` is on: a reversal
+never consumes budget. Pending, rejected and withdrawn actuals refuse (`manual_actual_not_posted`),
+and a second reversal refuses (`manual_actual_reversed`).
+
+- If the actual consumed a commitment, that commitment is restored in the same transaction, so the
+  ledger returns exactly to its state before posting. If the commitment's remainder was released
+  since, the restored amount reappears as open commitment.
+- A closed period refuses the reversal (`period_closed`); reopen it first. A closed or deferred
+  project does not block it.
+- The original evidence stays on the actual; a reversal carries a reason only.
+- Editing a posted actual is not offered; reverse it and post a new one.

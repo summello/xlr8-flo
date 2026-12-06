@@ -922,6 +922,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budget/manual-actuals/{id}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse Manual Actual Route */
+        post: operations["reverse_manual_actual_route_api_v1_budget_manual_actuals__id__reversal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/budget/reconciliation/drift": {
         parameters: {
             query?: never;
@@ -8940,11 +8957,29 @@ export interface components {
              * Format: uuid
              */
             requested_by: string;
+            /** Reversal Entry Id */
+            reversal_entry_id?: number | null;
+            /** Reversal Reason */
+            reversal_reason?: string | null;
+            /** Reversed At */
+            reversed_at?: string | null;
+            /** Reversed By */
+            reversed_by?: string | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "pending_approval" | "posted" | "rejected" | "withdrawn";
+            status: "pending_approval" | "posted" | "rejected" | "withdrawn" | "reversed";
+        };
+        /** ManualActualReverse */
+        ManualActualReverse: {
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Reason */
+            reason: string;
         };
         /** MappingPut */
         MappingPut: {
@@ -16047,6 +16082,53 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualActualRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    reverse_manual_actual_route_api_v1_budget_manual_actuals__id__reversal_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualActualReverse"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

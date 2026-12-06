@@ -296,6 +296,7 @@ def reverse_entry(
     effective_date: date,
     reason: str,
     idempotency_key: str,
+    allow_negative: bool | None = None,
 ) -> LedgerEntry:
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = LedgerRepository(conn, scope)
@@ -341,4 +342,5 @@ def reverse_entry(
             idempotency_key=idempotency_key,
             reason=reason,
             reverses_entry_id=original.id,
+            allow_negative=allow_negative,
         )

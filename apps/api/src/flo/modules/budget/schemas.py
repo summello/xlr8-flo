@@ -65,6 +65,14 @@ class AllocationCreate(AdjustmentCreate):
         return value
 
 
+def trimmed_reason(value: str) -> str:
+    # Trim first: padding must not satisfy the minimum (the database checks the trimmed text).
+    value = value.strip()
+    if not 10 <= len(value) <= 500:
+        raise ValueError("Supply a reason of 10 to 500 characters.")
+    return value
+
+
 class ManualActualCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     amount: Decimal = Field(gt=0, max_digits=18, decimal_places=4, allow_inf_nan=False)
@@ -80,14 +88,15 @@ class ManualActualCreate(BaseModel):
             raise ValueError("Supply the amount as a decimal string.")
         return value
 
-    @field_validator("reason")
-    @classmethod
-    def trimmed_reason(cls, value: str) -> str:
-        # Trim first: padding must not satisfy the minimum (the database checks the trimmed text).
-        value = value.strip()
-        if not 10 <= len(value) <= 500:
-            raise ValueError("Supply a reason of 10 to 500 characters.")
-        return value
+    check_reason = field_validator("reason")(trimmed_reason)
+
+
+class ManualActualReverse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    effective_date: date
+    reason: str
+
+    check_reason = field_validator("reason")(trimmed_reason)
 
 
 class ManualActualRead(BaseModel):
@@ -99,11 +108,15 @@ class ManualActualRead(BaseModel):
     reason: str
     commitment_entry_id: int | None
     evidence_attachment_id: UUID | None
-    status: Literal["pending_approval", "posted", "rejected", "withdrawn"]
+    status: Literal["pending_approval", "posted", "rejected", "withdrawn", "reversed"]
     ledger_entry_id: int | None
     requested_by: UUID
     created_at: datetime
     decided_at: datetime | None
+    reversal_entry_id: int | None = None
+    reversed_by: UUID | None = None
+    reversed_at: datetime | None = None
+    reversal_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -20,6 +20,7 @@ from flo.modules.budget.actuals import ManualActualAdapter as ManualActualAdapte
 from flo.modules.budget.actuals import create_manual_actual as create_manual_actual
 from flo.modules.budget.actuals import get_manual_actual as get_manual_actual
 from flo.modules.budget.actuals import manual_actual_target as manual_actual_target
+from flo.modules.budget.actuals import reverse_manual_actual as reverse_manual_actual
 from flo.modules.budget.actuals import sealed as sealed
 from flo.modules.budget.aggregate import aggregate_balance as aggregate_balance
 from flo.modules.budget.aggregate import live as live
@@ -74,6 +75,7 @@ __all__ = [
     "create_manual_actual",
     "get_manual_actual",
     "manual_actual_target",
+    "reverse_manual_actual",
     "sealed",
     "delete_request",
     "get_request",

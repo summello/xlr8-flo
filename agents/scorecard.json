@@ -11090,6 +11090,71 @@
         },
         "gate_s": 1
       }
+    },
+    {
+      "story": "E14-S11",
+      "kind": "ledger",
+      "size": "S",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "913ff1de-07ef-4108-9f5f-b4fc78520965",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E14-S11",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24a37-5bf5-7153-b320-d470ea8336d8",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Posted manual actuals can now be reversed (POST .../manual-actuals/{id}/reversal) with no approval; a consumed commitment is restored in the same transaction via a net-zero reversal of its release. Adds migration 0122 with a reversal-shape CHECK, and reverse_entry gains an allow_negative passthrough.",
+      "title": "Reverse a posted manual actual, restoring a consumed commitment (D-42)",
+      "durations": {
+        "wall_s": 6662,
+        "author_s": 4684,
+        "review_s": {
+          "codex-a": 401,
+          "opus": 534
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

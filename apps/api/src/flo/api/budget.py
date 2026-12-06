@@ -31,6 +31,7 @@ from flo.modules.budget.schemas import (
     LedgerPage,
     ManualActualCreate,
     ManualActualRead,
+    ManualActualReverse,
     ReconciliationRead,
     TransferCreate,
 )
@@ -46,6 +47,7 @@ from flo.modules.budget.service import (
     ledger_query,
     manual_actual_target,
     request_change,
+    reverse_manual_actual,
 )
 from flo.modules.collaboration.scan_rules import MAX_FILE_BYTES
 from flo.modules.collaboration.service import CollaborationService
@@ -410,3 +412,18 @@ def read_manual_actual(
     context: Annotated[AuthorizationContext, Depends(require("ledger.read", actual_target))],
 ) -> ManualActualRead:
     return get_manual_actual(connection, current_scope(), id)
+
+
+@router.post(
+    "/api/v1/budget/manual-actuals/{id}/reversal",
+    status_code=201,
+    response_model=ManualActualRead,
+)
+def reverse_manual_actual_route(
+    id: UUID,
+    body: ManualActualReverse,
+    connection: Connection,
+    context: Annotated[AuthorizationContext, Depends(require("budget.actual.post", actual_target))],
+    idempotency_key: Key,
+) -> ManualActualRead:
+    return reverse_manual_actual(connection, current_scope(), id, body, context.user_id)

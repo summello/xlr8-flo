@@ -23,8 +23,8 @@ from flo.modules.approvals.schemas import (
 from flo.modules.approvals.service import require_workflow, start
 from flo.modules.budget.ledger import LedgerRepository, invalid
 from flo.modules.budget.models import LedgerEntry, LedgerType
-from flo.modules.budget.postings import record_actual
-from flo.modules.budget.schemas import ManualActualCreate, ManualActualRead
+from flo.modules.budget.postings import record_actual, reverse_entry
+from flo.modules.budget.schemas import ManualActualCreate, ManualActualRead, ManualActualReverse
 from flo.modules.collaboration.schemas import AttachmentRead
 from flo.modules.collaboration.service import CollaborationService
 from flo.modules.identity.service import (
@@ -259,6 +259,74 @@ def create_manual_actual(
                 actor_id=actor_id,
                 resolver=AuthorizationResolver(cast(AuthorizationConnection, conn), scope),
             )
+        return get_manual_actual(conn, scope, id)
+
+
+def reverse_manual_actual(
+    conn: Conn, scope: Scope, id: UUID, body: ManualActualReverse, actor_id: UUID
+) -> ManualActualRead:
+    """D-42: reverse a posted actual and restore the commitment it consumed, in one transaction.
+    No approval and no availability check: a reversal never consumes budget."""
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        # Row lock first, then the balance lock inside reverse_entry: the order `on_outcome` takes.
+        row = get_manual_actual(conn, scope, id, lock=True)
+        if row.status == "reversed":
+            raise conflict("manual_actual_reversed", "This manual actual was already reversed.")
+        if row.status != "posted" or row.ledger_entry_id is None:
+            raise conflict(
+                "manual_actual_not_posted", "Only a posted manual actual can be reversed."
+            )
+        entry = reverse_entry(
+            conn,
+            scope,
+            entry_id=row.ledger_entry_id,
+            actor_id=actor_id,
+            effective_date=body.effective_date,
+            reason=body.reason,
+            idempotency_key=f"ma:{row.id}:reverse",
+        )
+        restored: int | None = None
+        if row.commitment_entry_id is not None:
+            release = LedgerRepository(conn, scope).entry(
+                "idempotency_key = %(key)s", {"key": f"ma:{row.id}:release"}
+            )
+            if (
+                release is None
+                or release.entry_type != LedgerType.RELEASE
+                or release.releases_entry_id != row.commitment_entry_id
+            ):
+                raise RuntimeError("Manual actual conversion has no matching commitment release.")
+            # Net zero with the actual's reversal, so it may not be refused for negative available.
+            restored = reverse_entry(
+                conn,
+                scope,
+                entry_id=release.id,
+                actor_id=actor_id,
+                effective_date=body.effective_date,
+                reason=body.reason,
+                idempotency_key=f"ma:{row.id}:restore",
+                allow_negative=True,
+            ).id
+        LedgerRepository(conn, scope).execute(
+            "UPDATE manual_actual SET status='reversed',reversal_entry_id=%(entry)s,"
+            "reversed_by=%(actor)s,reversed_at=now(),reversal_reason=%(reason)s "
+            "WHERE org_id=%(org_id)s AND id=%(id)s",
+            {"id": row.id, "entry": entry.id, "actor": actor_id, "reason": body.reason},
+        )
+        _audit(
+            conn,
+            scope,
+            actor_id,
+            "manual_actual.reverse",
+            row.id,
+            {
+                "status": "reversed",
+                "reversal_entry_id": entry.id,
+                "restored_release_entry_id": restored,
+                "effective_date": body.effective_date.isoformat(),
+            },
+            {"status": "posted"},
+        )
         return get_manual_actual(conn, scope, id)
 
 

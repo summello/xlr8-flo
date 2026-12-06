@@ -769,6 +769,7 @@ COVERED = {
     ),
     ("POST", "/api/v1/projects/{project_id}/budget/actuals"): ACTUAL_ROUTES,
     ("GET", "/api/v1/budget/manual-actuals/{id}"): ACTUAL_ROUTES,
+    ("POST", "/api/v1/budget/manual-actuals/{id}/reversal"): ACTUAL_ROUTES,
     ("DELETE", "/api/v1/budget/change-requests/{id}"): (
         "budget/test_change_requests.py::test_change_request_foreign_tenant"
     ),
