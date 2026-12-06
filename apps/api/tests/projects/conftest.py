@@ -55,6 +55,7 @@ def project_db(org_database) -> Iterator:
             "20261202_0098_custom_field_search.py",
             "20261203_0114_custom_field_sensitive.py",
             "20261203_0115_custom_field_propagation.py",
+            "20261203_0125_custom_field_rules.py",
         ]
     ]
     with db.connection.transaction():

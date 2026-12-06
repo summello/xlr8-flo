@@ -254,3 +254,28 @@ class DocumentTagRead(BaseModel):
     tag_swatch: TagSwatch
     tag_retired: bool
     group_retired: bool
+
+
+class ActiveRule(NamedTuple):
+    """The active rule of one target: its highest version row, when not a retire."""
+
+    id: UUID
+    target_id: UUID
+    target_key: str
+    version: int
+    expression: dict[str, JsonValue]
+
+
+class RulePublish(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expression: dict[str, JsonValue]
+
+
+class RuleVersionRead(BaseModel):
+    id: UUID
+    target_id: UUID
+    version: int
+    expression: dict[str, JsonValue] | None
+    operand_ids: list[UUID]
+    created_at: datetime
+    created_by: UUID

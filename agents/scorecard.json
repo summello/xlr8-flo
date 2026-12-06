@@ -11393,6 +11393,72 @@
         },
         "gate_s": 854
       }
+    },
+    {
+      "story": "E16-S05",
+      "kind": "engine",
+      "size": "L",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "qwen"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "qwen": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 2,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "61730218-8a59-48a6-be68-0d6b0cccb7fa",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Custom field rules: a pure JSON-AST evaluator, immutable append-only rule versions per target with publish/retire routes, cycle and restriction checks at publish, and evaluation plus rule-id/version stamps inside set_values. Plants for all 16 packet items (19 runs) were seen to fail.",
+      "title": "Rule engine: deterministic, versioned, auditable, cycle-protected",
+      "durations": {
+        "wall_s": 12375,
+        "author_s": 2854,
+        "review_s": {
+          "opus": 509,
+          "qwen": 460
+        },
+        "gate_s": 397
+      }
     }
   ]
 }

@@ -94,6 +94,7 @@ GRID_PREFS = "identity/test_preferences.py::test_grid_preferences_roundtrip_vali
 CUSTOM_FIELD_ROUTES = (
     "customfields/test_definitions.py::test_custom_field_routes_conceal_foreign_tenants"
 )
+RULE_ROUTES = "customfields/test_rules_api.py::test_rule_routes_conceal_foreign_tenants"
 LABEL_ROUTES = "customfields/test_labels.py::test_label_routes_conceal_foreign_tenants"
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 ASSET_ROUTES = "assets/test_fixed_assets.py::test_asset_routes_conceal_foreign_tenants"
@@ -868,6 +869,14 @@ COVERED = {
             ("GET", "/api/v1/custom-fields/{id}"),
             ("PATCH", "/api/v1/custom-fields/{id}"),
             ("POST", "/api/v1/custom-fields/{id}/retire"),
+        )
+    },
+    **{
+        (method, path): RULE_ROUTES
+        for method, path in (
+            ("GET", "/api/v1/custom-fields/{id}/rule"),
+            ("POST", "/api/v1/custom-fields/{id}/rule"),
+            ("POST", "/api/v1/custom-fields/{id}/rule/retire"),
         )
     },
     **{

@@ -72,3 +72,16 @@ answers 409.
 - A tag created without a colour is assigned one from its name, once, and the choice is stored.
 - A rename keeps the colour. Changing it is an audited tag edit (`swatch` on the tag PATCH), like a rename.
 - No screen or route puts tags on a document yet.
+
+## Rules
+
+- An organization administrator (`master.manage`) publishes a rule on a field at `POST /api/v1/custom-fields/{id}/rule`. There is no approval step.
+- Two kinds: `calc` (add, subtract, multiply number and money fields of the same document type; one money operand per multiplication) and `cases` (the first matching condition sets a fixed value). Conditions use eq, ne, lt, lte, gt, gte, has, empty, filled with all, any, not.
+- A rule-driven field is read-only for every user, administrators included. The target must not be required, have a default or take a value from a project field.
+- An empty operand clears the result. No empty value is ever read as zero.
+- Money is rounded once, at the end, to the currency's decimal places (half up). All money in one rule shares one currency setting; mixed currencies are refused. A number result is never rounded: one that does not fit its decimal places is refused.
+- A rule is a list of immutable versions. Publish and retire take `If-Match` (the latest version, `"0"` for the first). A new version changes a document on its next custom-field save; final documents never change. Each stored value records its rule id and version.
+- A rule that would read a sensitive or read-restricted field into a less restricted one is refused. A rule cycle is refused with the path, for example `total → subtotal → total`.
+- A definition change that would break an active rule is refused (`rule_conflict`). Retire the rule before retiring its fields (`field_in_rule`).
+- Audit rows name rule ids and keys, never values. A save fails with a clear error if a rule result breaks the target's own limits.
+- No screen yet; document forms must show rule targets read-only.

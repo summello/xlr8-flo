@@ -24,16 +24,27 @@ from flo.modules.customfields.labels import (
 )
 from flo.modules.customfields.models import EDITABLE, DefinitionRepository
 from flo.modules.customfields.propagation import check_propagation, copy_values, propagate
+from flo.modules.customfields.rule_store import (
+    active_rules,
+    assert_not_in_rule,
+    check_rules,
+    publish,
+    retire_rule,
+    rule_versions,
+)
 from flo.modules.customfields.schemas import (
     DOCUMENT_TYPES,
     PROPAGATION_TARGETS,
     TAG_DOCUMENT_TYPES,
+    ActiveRule,
     DocumentKey,
     FieldDefinitionCreate,
     FieldDefinitionPatch,
     FieldDefinitionRead,
     FieldFilter,
     FieldPermits,
+    RulePublish,
+    RuleVersionRead,
 )
 from flo.modules.customfields.search import (
     check_searchable,
@@ -67,11 +78,15 @@ __all__ = [
     "DOCUMENT_TYPES",
     "PROPAGATION_TARGETS",
     "TAG_DOCUMENT_TYPES",
+    "ActiveRule",
     "CustomFieldService",
     "DocumentKey",
     "FieldFilter",
     "FieldPermits",
     "LabelService",
+    "RulePublish",
+    "RuleVersionRead",
+    "active_rules",
     "can_edit",
     "can_read",
     "copy_values",
@@ -83,8 +98,11 @@ __all__ = [
     "get_values",
     "missing_required",
     "propagate",
+    "publish",
     "read_tags",
     "read_values",
+    "retire_rule",
+    "rule_versions",
     "set_tags",
     "set_values",
     "validate_value",
@@ -160,6 +178,8 @@ class CustomFieldService:
         _default(field_type, rule, cast(JsonValue, row["default_value"]))
         check_searchable(row)
         check_propagation(self.connection, self.scope, row, before)
+        if before is not None:
+            check_rules(self.connection, self.scope, row)
 
     def create(self, body: FieldDefinitionCreate) -> FieldDefinitionRead:
         row: dict[str, object] = body.model_dump() | {
@@ -218,6 +238,7 @@ class CustomFieldService:
             before = self.repo.get(id, lock=True)
             if before is None:
                 raise ProblemError(ErrorCode.NOT_FOUND)
+            assert_not_in_rule(self.connection, self.scope, id)
             if before["retired_at"] is not None:
                 raise conflict("already_retired", "This field is already retired.")
             if before["version"] != expected:

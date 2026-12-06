@@ -14,8 +14,15 @@ from flo.modules.customfields.schemas import (
     FieldDefinitionCreate,
     FieldDefinitionPatch,
     FieldDefinitionRead,
+    RulePublish,
+    RuleVersionRead,
 )
-from flo.modules.customfields.service import CustomFieldService
+from flo.modules.customfields.service import (
+    CustomFieldService,
+    publish,
+    retire_rule,
+    rule_versions,
+)
 from flo.modules.identity.models import AuthorizationContext
 
 router = APIRouter(prefix="/api/v1/custom-fields", tags=["custom-fields"])
@@ -92,3 +99,39 @@ def retire(
         response,
         CustomFieldService(connection, current_scope(), context.user_id).retire(id, if_match),
     )
+
+
+@router.get("/{id}/rule", response_model=list[RuleVersionRead])
+def rule_history(
+    id: UUID, context: ReadContext, connection: Connection, response: Response
+) -> list[RuleVersionRead]:
+    versions = rule_versions(connection, current_scope(), id, context)
+    response.headers["ETag"] = f'"{versions[-1].version if versions else 0}"'
+    return versions
+
+
+@router.post("/{id}/rule", status_code=201, response_model=RuleVersionRead)
+def publish_rule(
+    id: UUID,
+    body: RulePublish,
+    context: ManageContext,
+    connection: Connection,
+    response: Response,
+    if_match: IfMatch = None,
+) -> RuleVersionRead:
+    created = publish(connection, current_scope(), context.user_id, id, body, if_match)
+    response.headers["ETag"] = f'"{created.version}"'
+    return created
+
+
+@router.post("/{id}/rule/retire", response_model=RuleVersionRead)
+def retire_active_rule(
+    id: UUID,
+    context: ManageContext,
+    connection: Connection,
+    response: Response,
+    if_match: IfMatch = None,
+) -> RuleVersionRead:
+    retired = retire_rule(connection, current_scope(), context.user_id, id, if_match)
+    response.headers["ETag"] = f'"{retired.version}"'
+    return retired

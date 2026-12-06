@@ -181,7 +181,7 @@ def copy_values(
             FieldDefinitionRead.model_validate(row)
             for row in definitions.lock_for_values(document_type, list(stored), creating=False)
         ]
-        repo.update(document_type, *target, stored)
+        repo.update(document_type, *target, stored, computed=repo.computed(document_type, *source))
         _apply(repo, definitions, document_type, target, locked, {}, stored)
         audit_event(
             cast(AuditConnection, connection),

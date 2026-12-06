@@ -10,6 +10,7 @@ from pydantic import JsonValue
 
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.tenancy.context import Scope
+from flo.modules.customfields.schemas import ActiveRule
 
 FIELDS = (
     "id",
@@ -144,12 +145,29 @@ class ValueRepository(ScopedRepo[object]):
         assert row is not None
         return cast(dict[str, JsonValue], row[0])
 
+    def computed(self, document_type: str, document_id: UUID, line_no: int) -> dict[str, JsonValue]:
+        """The rule stamps of a document's values (D-50); `{}` when it has no row."""
+        row = self.connection.execute(
+            f"SELECT computed FROM custom_field_value WHERE {VALUE_ROW}",  # noqa: S608
+            self._key(document_type, document_id, line_no),
+        ).fetchone()
+        return cast(dict[str, JsonValue], row[0]) if row else {}
+
     def update(
-        self, document_type: str, document_id: UUID, line_no: int, fields: Mapping[str, JsonValue]
+        self,
+        document_type: str,
+        document_id: UUID,
+        line_no: int,
+        fields: Mapping[str, JsonValue],
+        computed: Mapping[str, JsonValue] | None = None,
     ) -> None:
+        """Store `fields`, and the stamps too when `computed` is given (None keeps them)."""
         self.connection.execute(
-            f"UPDATE custom_field_value SET fields = %(fields)s WHERE {VALUE_ROW}",  # noqa: S608
-            self._key(document_type, document_id, line_no) | {"fields": Jsonb(dict(fields))},
+            "UPDATE custom_field_value SET fields = %(fields)s"
+            + (", computed = %(computed)s" if computed is not None else "")
+            + f" WHERE {VALUE_ROW}",  # noqa: S608
+            self._key(document_type, document_id, line_no)
+            | {"fields": Jsonb(dict(fields)), "computed": Jsonb(dict(computed or {}))},
         )
 
     def delete_projection(self, field_id: UUID, document_id: UUID, line_no: int) -> None:
@@ -181,6 +199,86 @@ class ValueRepository(ScopedRepo[object]):
             self.scoped_params({"document_type": document_type, "key": key}),
         )
         return cast(list[tuple[UUID, int, JsonValue]], cursor.fetchall())
+
+
+RULE_FIELDS = (
+    "id",
+    "target_id",
+    "version",
+    "expression",
+    "operand_ids",
+    "created_at",
+    "created_by",
+)
+ACTIVE = (
+    "SELECT id, target_id, key, version, expression FROM ("
+    " SELECT DISTINCT ON (r.target_id) r.id, r.target_id, d.key, r.version, r.expression,"
+    " r.operand_ids FROM custom_field_rule r JOIN custom_field_definition d"
+    " ON d.org_id = r.org_id AND d.id = r.target_id WHERE r.org_id = %(org_id)s"
+    " AND (%(document_type)s::text IS NULL OR d.document_type = %(document_type)s)"
+    " ORDER BY r.target_id, r.version DESC) latest WHERE expression IS NOT NULL"
+)
+
+
+class RuleRepository(ScopedRepo[object]):
+    """Immutable rule versions; a target's active one is its highest, unless that is a retire."""
+
+    def __init__(self, connection: psycopg.Connection[tuple[object, ...]], scope: Scope) -> None:
+        super().__init__(connection, scope)
+        self.connection = connection
+
+    def versions(self, target_id: UUID) -> list[dict[str, object]]:
+        cursor = self.connection.execute(
+            f"SELECT {', '.join(RULE_FIELDS)} FROM custom_field_rule "  # noqa: S608
+            "WHERE org_id = %(org_id)s AND target_id = %(target_id)s ORDER BY version",
+            self.scoped_params({"target_id": target_id}),
+        )
+        return [dict(zip(RULE_FIELDS, row, strict=True)) for row in cursor.fetchall()]
+
+    def latest(self, target_id: UUID) -> dict[str, object] | None:
+        found = self.versions(target_id)
+        return found[-1] if found else None
+
+    def insert(self, row: Mapping[str, object]) -> None:
+        names = [name for name in RULE_FIELDS if name in row]
+        self.connection.execute(
+            f"INSERT INTO custom_field_rule (org_id, {', '.join(names)}) "  # noqa: S608
+            f"VALUES (%(org_id)s, {', '.join(f'%({name})s' for name in names)})",
+            self.scoped_params(
+                {
+                    name: Jsonb(value) if name == "expression" and value is not None else value
+                    for name, value in row.items()
+                }
+            ),
+        )
+
+    def _active(
+        self, document_type: str | None, extra: str, params: Mapping[str, object]
+    ) -> list[ActiveRule]:
+        cursor = self.connection.execute(
+            ACTIVE + extra,
+            self.scoped_params({"document_type": document_type, **params}),
+        )
+        return [ActiveRule(*row) for row in cursor.fetchall()]  # type: ignore[arg-type]
+
+    def active(self, document_type: str) -> list[ActiveRule]:
+        return self._active(document_type, " ORDER BY id", {})
+
+    def touching(self, definition_id: UUID) -> list[ActiveRule]:
+        """Active rules whose target is `definition_id` or that read it."""
+        return self._active(
+            None,
+            " AND (target_id = %(id)s OR %(id)s = ANY(operand_ids)) ORDER BY id",
+            {"id": definition_id},
+        )
+
+    def lock_publish(self, document_type: str) -> None:
+        """Serialise every publish and retire on one document type until the transaction ends."""
+        self.connection.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%(org_id)s::text || ':cf_rules:' || "
+            "%(document_type)s, 0))",
+            self.scoped_params({"document_type": document_type}),
+        )
 
 
 def _wire(row: Mapping[str, object]) -> dict[str, object]:

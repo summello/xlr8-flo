@@ -20,7 +20,8 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.customfields.models import DefinitionRepository, ValueRepository
+from flo.modules.customfields.models import DefinitionRepository, RuleRepository, ValueRepository
+from flo.modules.customfields.rules import evaluate, referenced
 from flo.modules.customfields.schemas import (
     DOCUMENT_TYPES,
     DocumentKey,
@@ -191,19 +192,38 @@ def set_values(
         repo = ValueRepository(connection, scope)
         definitions = DefinitionRepository(connection, scope)
         previous = repo.ensure_and_lock(document_type, *key)
-        # Serialises with PATCH and retire, so a searchable flip never interleaves.
+        previous_stamps = repo.computed(document_type, *key)
+        # ponytail: active rules are read on every save of the type; cache per transaction if a
+        # type passes ~100 rules.
+        rules_repo = RuleRepository(connection, scope)
+        rules = rules_repo.active(document_type)
+        targets = {r.target_key for r in rules}
+        # Serialises with PATCH and retire, so a searchable flip never interleaves. Computed
+        # targets are locked like written keys: _apply moves their counters and search rows.
         locked = {
             cast(str, row["key"]): FieldDefinitionRead.model_validate(row)
             for row in definitions.lock_for_values(
-                document_type, [k for k in values if not UNSTORABLE.search(k)], creating
+                document_type,
+                [k for k in values if not UNSTORABLE.search(k)] + sorted(targets),
+                creating,
             )
         }
+        rules = rules_repo.active(document_type)  # again after the lock: a publish may have waited
+        if {r.target_key for r in rules} != targets:
+            raise conflict("rules_changed", "Rules changed while saving. Save again.")
         if permits is not None:  # before field_closed, which would reveal a stored value
             held = cache(permits)
             for name in sorted(values):
                 found = locked.get(name)  # retired definitions included
                 if found is not None and not can_edit(found, held):
                     raise _forbidden(name)
+        for name in sorted(values):  # D-49, for every caller: a rule-driven field is read-only
+            if name in targets:
+                raise _refused(
+                    name,
+                    "field_computed",
+                    "this field is calculated by a rule and cannot be changed.",
+                )
         # Read after the lock; a definition created since is not locked, so not yet open.
         opened = {
             d.key: d
@@ -231,16 +251,59 @@ def set_values(
                     )
                 if definition.required and merged.get(name) is None:
                     raise _refused(name, "required", "a value is required.")
-        if merged == previous:
+        applicable = [r for r in rules if r.target_key in opened]
+        stamps = dict(previous_stamps)
+        if applicable:
+            wanted = {r.target_key for r in applicable}.union(
+                *(referenced(r.expression) for r in applicable)
+            )
+            fields = {
+                cast(str, row["key"]): FieldDefinitionRead.model_validate(row)
+                for row in definitions.rows(
+                    "AND document_type = %(document_type)s AND key = ANY(%(keys)s)",
+                    {"document_type": document_type, "keys": sorted(wanted)},
+                )
+            }
+            results = evaluate(applicable, merged, fields, document_currency)
+            by_key = {r.target_key: r for r in applicable}
+            for name, result in results.items():
+                if result is None:
+                    merged.pop(name, None)
+                    stamps.pop(name, None)
+                    continue
+                try:
+                    merged[name] = _checked(
+                        connection, scope, opened[name], result, document_currency
+                    )
+                except ProblemError as error:
+                    if error.code is not ErrorCode.VALIDATION_FAILED:
+                        raise
+                    problem = (error.checks or {}).get("problem", "invalid_value")
+                    raise _refused(
+                        name,
+                        "rule_result_invalid",
+                        f"rule version {by_key[name].version} gave a result that fails the "
+                        f"{problem} rule.",
+                    ) from None
+                stamps[name] = {"rule_id": str(by_key[name].id), "version": by_key[name].version}
+        for name in values:  # a user write after a rule's retire drops the old stamp
+            stamps.pop(name, None)
+        stamps = {name: stamp for name, stamp in stamps.items() if name in merged}
+        if merged == previous and stamps == previous_stamps:
             return previous
         changed = sorted(
             name
             for name in previous.keys() | merged.keys()
             if (name in previous) != (name in merged) or previous.get(name) != merged.get(name)
         )
-        repo.update(document_type, *key, merged)
+        repo.update(document_type, *key, merged, computed=stamps)
         touched = [d for name, d in locked.items() if name in changed]  # in id order
         _apply(repo, definitions, document_type, key, touched, previous, merged)
+        stamped = [
+            {"key": name, **cast(dict[str, JsonValue], stamps[name])}
+            for name in changed
+            if name in stamps
+        ]
         audit_event(
             cast(AuditConnection, connection),
             scope,
@@ -249,7 +312,8 @@ def set_values(
             target_type=document_type,
             target_id=key.document_id,
             outcome=Outcome.SUCCESS,
-            after={"changed": changed, "line_no": key.line_no},  # keys only, never values
+            after={"changed": changed, "line_no": key.line_no}  # keys only, never values
+            | ({"rules": stamped} if stamped else {}),
         )
         return merged
 
