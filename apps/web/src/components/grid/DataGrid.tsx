@@ -231,6 +231,9 @@ export default function DataGrid<TData extends RowData>({
   const scrollRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const gridOwnsFocus = useRef(false);
+  // Arrow step not yet focused: a key pressed before the scrolled-to row mounts still lands on the
+  // old cell, so step from here instead, or fast presses are dropped. Any focus in the grid clears it.
+  const arrowTarget = useRef<{ columnId: string; rowIndex: number } | null>(null);
   const narrowGrid = useNarrowGrid();
 
   const sorting = useMemo<SortingState>(
@@ -468,20 +471,26 @@ export default function DataGrid<TData extends RowData>({
       if (targetColumn !== undefined) focusCell(absoluteIndex, targetColumn.id);
       return;
     }
+    const from = arrowTarget.current ?? { columnId: cell.columnId, rowIndex: absoluteIndex };
+    arrowTarget.current = null;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      const target = absoluteIndex + 1;
-      if (target < gridWindow.startIndex + rows.length) focusCell(target, cell.columnId);
-      else if (gridWindow.nextCursor !== null)
-        loadCursor(gridWindow.nextCursor, "append", { columnId: cell.columnId, rowIndex: target });
+      const target = from.rowIndex + 1;
+      if (target < gridWindow.startIndex + rows.length) {
+        focusCell(target, from.columnId);
+        arrowTarget.current = { columnId: from.columnId, rowIndex: target };
+      } else if (gridWindow.nextCursor !== null)
+        loadCursor(gridWindow.nextCursor, "append", { columnId: from.columnId, rowIndex: target });
       return;
     }
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      const target = absoluteIndex - 1;
-      if (target >= gridWindow.startIndex) focusCell(target, cell.columnId);
-      else if (target >= 0 && gridWindow.previousCursor !== null)
-        loadCursor(gridWindow.previousCursor, "prepend", { columnId: cell.columnId, rowIndex: target });
+      const target = from.rowIndex - 1;
+      if (target >= gridWindow.startIndex) {
+        focusCell(target, from.columnId);
+        arrowTarget.current = { columnId: from.columnId, rowIndex: target };
+      } else if (target >= 0 && gridWindow.previousCursor !== null)
+        loadCursor(gridWindow.previousCursor, "prepend", { columnId: from.columnId, rowIndex: target });
     }
   };
 
@@ -616,6 +625,7 @@ export default function DataGrid<TData extends RowData>({
       }}
       onFocusCapture={() => {
         gridOwnsFocus.current = true;
+        arrowTarget.current = null;
       }}
       shadow="sm"
     >
