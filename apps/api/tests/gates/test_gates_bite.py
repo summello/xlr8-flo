@@ -1432,7 +1432,16 @@ def test_light_profile_skips_full_suites_and_runs_the_story_tests(
         ),
         (
             "story e2e",
-            ["npm", "--prefix", "apps/web", "run", "test:e2e", "--", "tests/e2e/story.spec.ts"],
+            [
+                "npm",
+                "--prefix",
+                "apps/web",
+                "run",
+                "test:e2e",
+                "--",
+                "--project=main",
+                "tests/e2e/story.spec.ts",
+            ],
         ),
     ]
 
