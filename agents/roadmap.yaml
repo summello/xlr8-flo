@@ -3201,7 +3201,7 @@ epics:
         dep:
           - E16-S07
           - E04-S05
-        st: todo
+        st: in_progress
       - id: E16-S09
         t: "Tag component and grid density: pill outline plus dot, max 3 inline plus overflow, keyboard reachable"
         k: ui
