@@ -11709,6 +11709,65 @@
         },
         "gate_s": 1690
       }
+    },
+    {
+      "story": "E15-S06",
+      "kind": "ui",
+      "size": "L",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "86b2cdb0-e299-44a6-b1ec-9aa2c863b9ab",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24f99-b923-77f1-9fde-3508df1c0441",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Reporting now shows the executive dashboard (KPI cards, movement over time, business units) with drill-down pages for units and projects. Web only; operational and home dashboards are left to E15-S14.",
+      "title": "Executive dashboard, operational dashboards, configurable home dashboard",
+      "durations": {
+        "wall_s": 7178,
+        "author_s": 3773,
+        "review_s": {
+          "codex-a": 240
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

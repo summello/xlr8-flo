@@ -47,3 +47,10 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - Amounts bucket by `effective_date` (a UTC calendar date), clipped to the window; empty buckets are `0.0000`. `period=life` allows `grain=range` only.
 - Read from the daily summary with its `summary` status (`never` returns no buckets, `stale` returns figures with the status).
 - Organisation and unit scopes are in the base currency at today's rate, each bucket converted on its own, so converted buckets may not sum to the converted longer window (D-52); no total is returned. A project is in its own currency.
+
+## Dashboards
+
+- Executive dashboard: **Reporting** (`/reporting`); needs `report.view` at the organization. Its units and projects open their own report pages.
+- KPI cards are live; the "Movement Over Time" chart reads the daily summary and shows its status.
+- Organisation and unit figures are in the base currency at today's rate; a project is in its own currency.
+- Unit and project tables are by currency, not converted. Periods may not add up to the whole period (D-52).

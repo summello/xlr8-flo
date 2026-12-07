@@ -1,0 +1,84 @@
+import type { Page } from "@playwright/test";
+import type { components } from "../../src/api/generated/schema";
+import { stubProjects } from "./projects-fixture";
+
+type Schemas = components["schemas"];
+export const buId = "66666666-6666-4666-8666-666666666666";
+export const ouId = "77777777-7777-4777-8777-777777777777";
+export const reportProjectId = "88888888-8888-4888-8888-888888888888";
+export const subProjectId = "99999999-9999-4999-8999-999999999999";
+
+const names = { "budget.actual": "Actual", "budget.allocated": "Allocated", "budget.available": "Available", "budget.committed": "Committed", "budget.reserved": "Reserved", "budget.utilization": "Utilization" } as const;
+/** Served order is by code, as the registry route sorts. */
+export const definitions: Schemas["KpiDefinitionRead"][] = Object.entries(names).map(([code, name]) => ({
+  code, name, version: 1, definition: `${name} in scope.`, source: "project_balance via budget.service", calculation: `SUM(${name.toLowerCase()})`,
+  time_basis: { organization: ["life"], unit: ["life"], project: ["mtd", "life"] }, currency_basis: "Organization base currency.", refresh: "live", audiences: ["executive", "operational"], unit: code === "budget.utilization" ? "percent" : "money",
+}));
+export const kpiValues: Record<string, string> = { "budget.allocated": "1000.0000", "budget.reserved": "100.0000", "budget.committed": "200.0000", "budget.actual": "300.0000", "budget.available": "400.0000", "budget.utilization": "0.60" };
+export const rate = { from_currency: "EUR", rate: "1.0850", effective_date: "2026-12-04", source: "ECB" };
+
+const amounts = (allocated: string, reserved: string, committed: string, actual: string, available: string) => ({ allocated, reserved, committed, actual, available });
+const day = (offset: number) => new Date(Date.UTC(2026, 3, 1) + offset * 86_400_000).toISOString().slice(0, 10);
+export const months: Schemas["TimeBucket"][] = Array.from({ length: 12 }, (_, i) => ({
+  starts_on: new Date(Date.UTC(2026, 3 + i, 1)).toISOString().slice(0, 10), ends_on: new Date(Date.UTC(2026, 4 + i, 0)).toISOString().slice(0, 10), fiscal_year: 2027, number: ((3 + i) % 12) + 1,
+  ...(i === 1 ? amounts("0.0000", "0.0000", "0.0000", "0.0000", "0.0000") : amounts("100.0000", i === 2 ? "-25.0000" : "5.0000", `${20 + i}.0000`, "10.0000", "65.0000")),
+}));
+const quarters: Schemas["TimeBucket"][] = [0, 1, 2, 3].map(i => ({ starts_on: months[i * 3]!.starts_on, ends_on: months[i * 3 + 2]!.ends_on, fiscal_year: 2027, number: i + 1, ...amounts("300.0000", "10.0000", "60.0000", "30.0000", "200.0000") }));
+const weekly: Schemas["TimeBucket"][] = Array.from({ length: 1045 }, (_, i) => ({ starts_on: day(i * 7), ends_on: day(i * 7 + 6), fiscal_year: null, number: (i % 52) + 1, ...amounts("1.0000", "0.0000", "0.0000", "1.0000", "0.0000") }));
+/** Actual is 0.01 away from the sum of the monthly actuals (11 × 10.00): D-52, never add buckets up. */
+export const whole: Schemas["TimeBucket"] = { starts_on: "2026-04-01", ends_on: "2027-03-31", fiscal_year: null, number: null, ...amounts("1100.0000", "30.0000", "300.0000", "110.0100", "660.0000") };
+
+const total = { currency: "USD", ...amounts("1000.0000", "100.0000", "200.0000", "300.0000", "400.0000") };
+const bu: Schemas["DrillUnit"] = { id: buId, parent_id: null, code: "INFRA", name: "Infrastructure", kind: "bu", active: true, totals: [total, { ...total, currency: "EUR" }] };
+const ou: Schemas["DrillUnit"] = { id: ouId, parent_id: buId, code: "OPS", name: "Field Operations", kind: "ou", active: false, totals: [] };
+const projectRow: Schemas["DrillProject"] = { id: reportProjectId, number: "PRJ-0007", name: "Plant renewal", status: "active", totals: [total] };
+const subRow: Schemas["DrillProject"] = { id: subProjectId, number: "PRJ-0008", name: "Cooling", status: "active", totals: [total] };
+
+export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean };
+export type Logged = { path: string; query: URLSearchParams; start: number; end: number };
+export const at = "2026-12-07T06:00:00Z";
+
+export async function stubReporting(page: Page, options: Options = {}) {
+  await stubProjects(page);
+  const state = { ...options, requests: [] as Logged[] };
+  await page.route("**/api/v1/reporting/**", async route => {
+    const url = new URL(route.request().url()); const path = url.pathname; const query = url.searchParams;
+    const logged: Logged = { path, query, start: Date.now(), end: 0 };
+    state.requests.push(logged);
+    if (state.delayMs) await new Promise(resolve => setTimeout(resolve, state.delayMs));
+    logged.end = Date.now();
+    const send = (data: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
+    const problem = (status: number, detail: string, field?: string) => send({ status, detail, title: "Request failed", type: "about:blank", correlation_id: "fixture", errors: field ? [{ field, message: detail }] : null }, status);
+    const projectScope = query.has("project_id") || path.includes("/drill/projects/");
+    const unitScope = query.has("unit_id") || path.includes("/drill/units/");
+    if (state.unitError && unitScope) return problem(state.unitError, "Unit report refused.");
+    const fx = projectScope ? [] : [rate];
+    const scope = { kind: projectScope ? "project" : unitScope ? "unit" : "organization", id: query.get("project_id") ?? query.get("unit_id") };
+    if (path === "/api/v1/reporting/kpis/") return state.denyDefinitions ? problem(403, "You do not have permission.") : send(definitions);
+    const code = /\/kpis\/([^/]+)\/values$/.exec(path)?.[1];
+    if (code) {
+      if (code === state.denyCode) return problem(403, "You do not have permission.");
+      if (state.baseUnset) return problem(409, "Set the organisation base currency first.");
+      return send({ code, version: 1, scope, period: "life", range: null, as_of: "2026-12-07", currency: "USD", value: kpiValues[code], fx, refresh: "live", refreshed_at: at });
+    }
+    if (path === "/api/v1/reporting/time-series") {
+      if (state.baseUnset) return problem(409, "Set the organisation base currency first.");
+      const grain = query.get("grain") as Schemas["TimeSeriesRead"]["grain"];
+      const from = query.get("from"), to = query.get("to");
+      if (query.get("period") === "range" && (!from || !to || to < from)) return problem(422, "Supply from and to with to on or after from.", "range");
+      const status = state.status ?? "current";
+      const buckets = status === "never" ? [] : grain === "range" ? [whole] : state.weeks ? weekly : grain === "quarter" ? quarters : months;
+      const when = status === "never" ? null : at;
+      return send({ scope, grain, period: query.get("period"), range: { from: "2026-04-01", to: "2027-03-31" }, as_of: "2026-12-07", currency: "USD", buckets, fx,
+        summary: { summary: "ledger_day", status: status === "failed" ? "current" : status, as_of: when, refreshed_at: when, last_attempt_at: when, last_attempt: status === "never" ? null : status === "failed" ? "failed" : "ok" } });
+    }
+    const cursor = query.get("cursor");
+    if (cursor === "gone") return problem(422, "Invalid cursor. Restart paging.", "cursor");
+    const paging = { next_cursor: cursor ? null : "page-2", refresh: "live", refreshed_at: at };
+    if (path === "/api/v1/reporting/drill") return send({ totals: [total], rows: [bu, ou], ...paging });
+    if (path === `/api/v1/reporting/drill/units/${buId}`) return send({ unit: bu, units: [ou], rows: [projectRow], ...paging });
+    if (path === `/api/v1/reporting/drill/projects/${reportProjectId}`) return send({ project: projectRow, own: [total], rows: [subRow], ...paging });
+    return problem(404, "Not found.");
+  });
+  return state;
+}

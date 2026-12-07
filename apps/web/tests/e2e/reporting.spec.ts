@@ -1,0 +1,281 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { formatDate, formatMonth } from "../../src/lib/format";
+import { formatMoney } from "../../src/lib/money";
+import { stubDashboard } from "./dashboard-fixture";
+import { projectId } from "./projects-fixture";
+import { at, buId, kpiValues, months, rate, reportProjectId, stubReporting, whole } from "./reporting-fixture";
+
+const buckets = ["allocated", "reserved", "committed", "actual", "available"] as const;
+const chart = (page: Page) => page.getByRole("figure", { name: "Movement Over Time" });
+const bodyRows = (page: Page) => chart(page).locator("tbody tr");
+const squash = (text: string) => text.replaceAll(/\s/g, "");
+
+test("happy path: six governed cards, conversion note and definitions", async ({ page }) => {
+  await stubReporting(page); await page.goto("/reporting");
+  const cards = page.locator(".dashboard-kpi");
+  await expect(cards).toHaveCount(6);
+  await expect(page.locator(".dashboard-kpi-label")).toHaveText(["Allocated", "Reserved", "Committed", "Actual", "Available", "Utilization"]);
+  for (const [i, bucket] of buckets.entries()) {
+    const text = squash((await cards.nth(i).textContent())!);
+    expect(text).toContain(squash(formatMoney(kpiValues[`budget.${bucket}`]!, "USD")));
+    expect(text).toContain("USD");
+  }
+  await expect(cards.nth(5)).toContainText("60%");
+  await expect(page.getByText(`EUR amounts converted to USD at the ECB rate of ${formatDate(rate.effective_date)} (${rate.rate}).`)).toBeVisible();
+  await page.getByText("About these figures").click();
+  await expect(page.locator(".reporting-about section")).toHaveCount(6);
+});
+
+test("chart points and table cells equal the served buckets", async ({ page }) => {
+  await stubReporting(page); await page.goto("/reporting");
+  await expect(bodyRows(page)).toHaveCount(12);
+  for (const name of ["committed", "actual"]) {
+    const points = await chart(page).locator(`polyline[data-series="${name}"]`).getAttribute("points");
+    expect(points!.trim().split(" ")).toHaveLength(12);
+  }
+  await expect(chart(page).locator("polyline")).toHaveCount(2);
+  const cells = await bodyRows(page).locator(".chart-table-value").evaluateAll(nodes => nodes.map(node => `${node.getAttribute("data-value")} ${node.getAttribute("data-currency")}`));
+  expect(cells).toEqual(months.flatMap(month => buckets.map(bucket => `${month[bucket]} USD`)));
+  await expect(bodyRows(page).nth(1).locator(".project-money[data-zero]")).toHaveCount(5);
+  const negative = bodyRows(page).nth(2).locator("td").nth(2).locator(".project-money");
+  await expect(negative).toHaveAttribute("data-negative", "true");
+  await expect(negative).toContainText("(");
+});
+
+test("the largest actual movement is the greatest served value, not the greatest magnitude", async ({ page }) => {
+  await stubReporting(page);
+  const buckets = months.map((month, i) => ({ ...month, actual: i === 0 ? "-100.0000" : i === 2 ? "50.0000" : "0.0000" }));
+  await page.route("**/api/v1/reporting/time-series?*", route => route.fulfill({ json: { scope: { kind: "organization", id: null }, grain: "month", period: "fiscal_year", range: { from: "2026-04-01", to: "2027-03-31" }, as_of: "2026-12-07", currency: "USD", buckets, fx: [], summary: { summary: "ledger_day", status: "current", as_of: at, refreshed_at: at, last_attempt_at: at, last_attempt: "ok" } } }));
+  await page.goto("/reporting");
+  await expect(chart(page).locator("figcaption")).toContainText(`Largest actual movement: ${formatMonth("2026-06-01")}, ${formatMoney("50.0000", "USD")}`);
+});
+
+test("the whole-period row is served, not summed", async ({ page }) => {
+  const fixture = await stubReporting(page); await page.goto("/reporting");
+  await expect(chart(page).locator("tfoot td").nth(4)).toHaveAttribute("data-value", whole.actual);
+  await expect(chart(page).getByText("periods may not add up exactly to the whole period")).toBeVisible();
+  expect(fixture.requests.some(r => r.query.get("grain") === "range")).toBe(true);
+});
+
+test("customise: grain goes in the URL, the legend hides a line and Back restores", async ({ page }) => {
+  const fixture = await stubReporting(page); await page.goto("/reporting");
+  await expect(bodyRows(page)).toHaveCount(12);
+  fixture.requests.length = 0;
+  await chart(page).getByLabel("Grain", { exact: true }).selectOption("quarter");
+  await expect(page).toHaveURL(/\/reporting\?grain=quarter&period=fiscal_year$/);
+  await expect(bodyRows(page)).toHaveCount(4);
+  await expect(chart(page).locator("tfoot tr")).toHaveCount(1);
+  expect(fixture.requests.map(r => r.query.get("grain")).sort()).toEqual(["quarter", "range"]);
+  const reserved = chart(page).getByRole("button", { name: "reserved", exact: true });
+  await reserved.click();
+  await expect(reserved).toHaveAttribute("aria-pressed", "true");
+  await expect(chart(page).locator('polyline[data-series="reserved"]')).toHaveCount(1);
+  await reserved.click();
+  await expect(reserved).toHaveAttribute("aria-pressed", "false");
+  await expect(chart(page).locator('polyline[data-series="reserved"]')).toHaveCount(0);
+  await expect(chart(page).getByRole("columnheader", { name: "Reserved" })).toBeVisible();
+  await page.goBack();
+  await expect(bodyRows(page)).toHaveCount(12);
+});
+
+test("range: required dates, a server 422 is a field error and nothing is lost", async ({ page }) => {
+  const fixture = await stubReporting(page); await page.goto("/reporting");
+  await expect(bodyRows(page)).toHaveCount(12);
+  await chart(page).getByLabel("Period", { exact: true }).selectOption("range");
+  const from = chart(page).getByLabel(/^From/), to = chart(page).getByLabel(/^To/);
+  await expect(from).toHaveAttribute("required", "");
+  await expect(to).toHaveAttribute("required", "");
+  await expect(chart(page).locator(".rq-need")).toHaveCount(2);
+  await from.fill("2026-06-01"); await to.fill("2026-05-01");
+  await chart(page).getByRole("button", { name: "Apply" }).click();
+  await expect(chart(page).locator(".field-error")).toHaveText("Supply from and to with to on or after from.");
+  await expect(to).toHaveAttribute("aria-invalid", "true");
+  await expect(from).toHaveValue("2026-06-01");
+  await expect(to).toHaveValue("2026-05-01");
+  await expect(bodyRows(page)).toHaveCount(12);
+  expect(fixture.requests.some(r => r.query.get("from") === "2026-06-01")).toBe(true);
+});
+
+test("drill: organisation to unit to project, with server paging", async ({ page }) => {
+  const fixture = await stubReporting(page); await page.goto("/reporting");
+  await expect(page.getByRole("img", { name: "Allocated and Actual by Business Unit" })).toBeVisible();
+  const units = page.getByRole("table", { name: "Business Units" });
+  await expect(units.getByRole("row", { name: /Field Operations/ })).toContainText("No budget yet");
+  await expect(units.getByRole("row", { name: /Field Operations/ })).toContainText("Inactive");
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page).toHaveURL(/cursor=page-2/);
+  await expect(page.getByRole("button", { name: "Next page" })).toHaveCount(0);
+  const drills = () => fixture.requests.filter(r => r.path === "/api/v1/reporting/drill");
+  expect(drills().at(-1)!.query.get("cursor")).toBe("page-2");
+  await page.getByRole("button", { name: "First page" }).click();
+  await expect(page.getByRole("button", { name: "Next page" })).toBeVisible();
+  expect(drills().at(-1)!.query.has("cursor")).toBe(false);
+  await units.getByRole("link", { name: "INFRA Infrastructure" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/reporting/units/${buId}$`));
+  await expect(page.getByRole("heading", { name: "INFRA Infrastructure" })).toBeVisible();
+  await expect(page.getByText("Child units are reported on their own and are not part of this unit's figures.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Up" })).toHaveAttribute("href", "/reporting");
+  await page.getByRole("link", { name: "PRJ-0007 Plant renewal" }).click();
+  await expect(page).toHaveURL(new RegExp(`/reporting/projects/${reportProjectId}$`));
+  await expect(page.getByRole("table", { name: "This Project" })).toContainText(formatMoney("1000.0000", "USD"));
+  await expect(page.getByRole("table", { name: "Sub-Projects" })).toContainText("PRJ-0008 Cooling");
+  await expect(chart(page).getByText("This project's own movements.")).toBeVisible();
+  await expect(page.locator(".dashboard-kpi")).toHaveCount(6);
+  await expect(page.getByText("amounts converted to")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Project dashboard" })).toHaveAttribute("href", `/projects/${reportProjectId}/dashboard`);
+});
+
+test("a stale cursor returns to the first page and says so", async ({ page }) => {
+  await stubReporting(page); await page.goto("/reporting?cursor=gone");
+  await expect(page.getByText("The page list changed. Showing the first page.")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await expect(page).not.toHaveURL(/cursor=/);
+});
+
+test("absent, never zero", async ({ page }) => {
+  await stubReporting(page, { denyCode: "budget.reserved" }); await page.goto("/reporting");
+  await expect(page.locator(".dashboard-kpi")).toHaveCount(5);
+  await expect(page.locator(".dashboard-kpis")).not.toContainText("Reserved");
+});
+
+test("no organisation grant: the sentence, no card and no skeleton", async ({ page }) => {
+  await stubReporting(page, { denyDefinitions: true }); await page.goto("/reporting");
+  await expect(page.getByText("needs a reporting grant for the whole organisation")).toBeVisible();
+  await expect(page.locator(".dashboard-kpi, .dashboard-kpi-skeleton")).toHaveCount(0);
+  await expect(page.locator(".dashboard svg, .dashboard table")).toHaveCount(0);
+});
+
+for (const [status, sentence] of [[404, "This report is not available. It does not exist, or you do not have access to it."], [403, "Your role does not include reporting for this unit."]] as const) {
+  test(`unit page access ${status}`, async ({ page }) => {
+    await stubReporting(page, { unitError: status }); await page.goto(`/reporting/units/${buId}`);
+    await expect(page.getByText(sentence)).toBeVisible();
+    await expect(page.locator(".dashboard-kpi, .dashboard table, .dashboard svg")).toHaveCount(0);
+  });
+}
+
+for (const [status, copy] of [["stale", "Newer entries exist; an update is coming."], ["failed", "The last refresh failed, so these figures are from that time."], ["never", "Figures appear after the first summary refresh."]] as const) {
+  test(`freshness ${status}`, async ({ page }) => {
+    await stubReporting(page, { status }); await page.goto("/reporting");
+    const line = chart(page).locator(".reporting-freshness");
+    await expect(line).toContainText(copy);
+    await expect(line).toHaveAttribute("data-tone", status);
+    await expect(line.locator("svg")).toHaveCount(1);
+    await expect(chart(page).locator(".reporting-trend")).toHaveCount(status === "never" ? 0 : 1);
+    await expect(chart(page).locator("table")).toHaveCount(status === "never" ? 0 : 1);
+  });
+}
+
+test("errors keep the server detail and offer Retry per panel", async ({ page }) => {
+  const fixture = await stubReporting(page, { baseUnset: true }); await page.goto("/reporting");
+  await expect(page.getByRole("alert").filter({ hasText: "Set the organisation base currency first." })).toHaveCount(2);
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  fixture.requests.length = 0;
+  await chart(page).getByRole("button", { name: "Retry" }).click();
+  await expect.poll(() => fixture.requests.filter(r => r.path.endsWith("/time-series")).length).toBe(2);
+  fixture.baseUnset = false;
+  await page.getByRole("button", { name: "Retry" }).first().click();
+  await expect(page.locator(".dashboard-kpi")).toHaveCount(6);
+  await expect(page.locator(":focus")).toHaveCount(1);
+});
+
+test("a large series is paged in the table", async ({ page }) => {
+  await stubReporting(page, { weeks: true }); await page.goto("/reporting?grain=week");
+  await expect(bodyRows(page)).toHaveCount(50);
+  await expect(page.getByText("Rows 1–50 of 1045")).toBeVisible();
+  await page.getByRole("button", { name: "Next rows" }).click();
+  await expect(page.getByText("Rows 51–100 of 1045")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("usable within 3 s with 600 ms routes, values requested in parallel", async ({ page }) => {
+  const fixture = await stubReporting(page, { delayMs: 600 }); await page.goto("/reporting");
+  await expect(page.locator(".dashboard-kpi")).toHaveCount(6);
+  await expect(chart(page).locator("polyline").first()).toBeVisible();
+  expect(await page.evaluate(() => performance.now())).toBeLessThan(3000);
+  const values = fixture.requests.filter(r => r.path.endsWith("/values"));
+  expect(values).toHaveLength(6);
+  expect(Math.max(...values.map(r => r.start))).toBeLessThan(Math.min(...values.map(r => r.end)));
+});
+
+async function tabTo(page: Page, target: Locator) {
+  for (let i = 0; i < 150; i++) {
+    if (await target.evaluate(node => document.activeElement === node).catch(() => false)) return;
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => { const node = document.activeElement!; return node === document.body || (node.matches(":focus-visible") && getComputedStyle(node).outlineStyle !== "none"); })).toBe(true);
+  }
+  throw new Error("Never reached by keyboard");
+}
+
+test("keyboard only: change grain, step periods, open a unit", async ({ page }) => {
+  await stubReporting(page); await page.goto("/reporting");
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  const grain = chart(page).getByLabel("Grain", { exact: true });
+  await tabTo(page, grain);
+  await page.keyboard.press("q");
+  await expect(bodyRows(page)).toHaveCount(4);
+  await expect(grain).toBeFocused();
+  await tabTo(page, chart(page).getByRole("button", { name: "Next period" }));
+  await page.keyboard.press("Enter");
+  await expect(chart(page).getByRole("status")).toContainText("FY2027 Q2");
+  await tabTo(page, page.getByRole("table", { name: "Business Units" }).getByRole("link").first());
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/reporting/units/${buId}$`));
+  await expect(page.getByRole("table", { name: "Projects" })).toBeVisible();
+  // The shell moves focus to main one frame after the route changes.
+  await expect(page.locator(":focus")).toHaveCount(1);
+});
+
+for (const theme of ["light", "dark"]) for (const [name, route] of [["organisation", "/reporting"], ["unit", `/reporting/units/${buId}`], ["project", `/reporting/projects/${reportProjectId}`], ["help open", "/reporting"]] as const) {
+  test(`${name} passes axe in ${theme} with reduced motion`, async ({ page }) => {
+    await stubReporting(page); await page.addInitScript(value => localStorage.setItem("xlr8flo.theme", value), theme);
+    await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto(route);
+    await expect(page.locator(".reporting-tables table").first()).toBeVisible();
+    if (name === "help open") { await page.getByRole("button", { name: "About Grain" }).click(); await expect(page.locator(".help-bubble").getByRole("status")).toBeVisible(); }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
+
+for (const width of [375, 768, 1024, 1440]) test(`reporting responsive ${width}`, async ({ page }) => {
+  await stubReporting(page); await page.setViewportSize({ width, height: 900 }); await page.goto("/reporting");
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await chart(page).getByLabel("Period", { exact: true }).selectOption("range");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (width < 1024) {
+    const heights = await page.locator(".dashboard :is(button, select, input, a, summary)").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height).filter(height => height > 0));
+    expect(heights.filter(height => height < 43.99)).toEqual([]);
+  }
+  const content = await page.locator(".dashboard").evaluate(node => node.clientWidth);
+  if (width === 1440) expect(content).toBeGreaterThanOrEqual(1100);
+  const boxes = await page.locator(".dashboard-kpi-card").evaluateAll(nodes => nodes.map(node => { const box = node.getBoundingClientRect(); return { top: Math.round(box.top), width: box.width }; }));
+  const rows = [...new Set(boxes.map(box => box.top))].map(top => boxes.filter(box => box.top === top).length);
+  expect(rows).toEqual(content >= 1100 ? [5, 1] : content >= 760 ? [3, 3] : [2, 2, 1, 1]);
+  if (content >= 1100 || content < 760) expect(boxes[5]!.width).toBeGreaterThan(content - 2);
+});
+
+test("loading shifts the layout by less than 0.1", async ({ page }) => {
+  await stubReporting(page, { delayMs: 500 });
+  await page.addInitScript(() => {
+    const state = window as unknown as { shift: number };
+    state.shift = 0;
+    new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
+        if (!shift.hadRecentInput) state.shift += shift.value;
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/reporting");
+  await expect(page.locator(".dashboard-kpi-skeleton")).toHaveCount(6);
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThan(0.1);
+});
+
+test("the project dashboard chart skips a child whose balance is not served", async ({ page }) => {
+  await stubDashboard(page);
+  const hidden = { id: reportProjectId, number: "PRJ-0009", name: "Restricted", status: "active", depth: 2, balance: null, consumption_percent: null, children: [] };
+  await page.route(`**/api/v1/projects/${projectId}/tree*`, route => route.fulfill({ json: { tree: { ...hidden, id: projectId, depth: 1, children: [hidden] }, truncated: false } }));
+  await page.goto(`/projects/${projectId}/dashboard`);
+  await expect(page.getByText("No child project budgets to compare.")).toBeVisible();
+});

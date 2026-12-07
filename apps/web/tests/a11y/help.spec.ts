@@ -6,6 +6,7 @@ import { stubApprovals } from "../e2e/approvals-fixture";
 import { stubDashboard } from "../e2e/dashboard-fixture";
 import { poId, stubPo } from "../e2e/po-screens-fixture";
 import { projectId } from "../e2e/projects-fixture";
+import { stubReporting } from "../e2e/reporting-fixture";
 import { stubVendors, vendorId } from "../e2e/vendors-fixture";
 import { reqId, requisition, stubRequisitions } from "../e2e/requisitions-fixture";
 
@@ -17,6 +18,7 @@ async function stubReq(page: Page) {
 const routes: [string, (page: Page) => Promise<unknown>][] = [
   [`/projects/${projectId}/dashboard`, stubDashboard],
   ["/requisitions", stubReq],
+  ["/reporting", stubReporting],
   [`/requisitions/${reqId}`, stubReq],
   ["/approvals", stubApprovals],
   [`/purchase-orders/${poId}`, stubPo],
