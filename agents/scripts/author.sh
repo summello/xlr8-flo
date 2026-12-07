@@ -40,7 +40,11 @@ case "$A" in
   sonnet)
     # One session per story with a pre-assigned id on the least-loaded Claude account; a second
     # launch (continuation, review round, CI fix) resumes that same session (flo account).
-    set -- $("$W/apps/api/.venv/bin/python" "$R/agents/scripts/flo" account "$S")
+    # `set -- $(...)` swallows a failed `flo account` (no free slot): the launch then ran
+    # `--resume ''` with CLAUDE_CONFIG_DIR='' and wrote a login into the worktree (E16-S10, 7 Dec).
+    # Drop the log instead, so the supervisor reads "never ran" and resumes when a slot frees.
+    OUT="$("$W/apps/api/.venv/bin/python" "$R/agents/scripts/flo" account "$S")" || { rm -f "$D/$S.log"; exit 75; }
+    set -- $OUT
     MODE="$1"; CFG="$2"; SID="$3"; ACCT="$4"
     # model and effort come from agents.yaml and are recorded in task.json by the same calls (E23-S12)
     M="$("$W/apps/api/.venv/bin/python" "$R/agents/scripts/flo" launch-model "$S")"
