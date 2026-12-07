@@ -322,8 +322,8 @@ test("export busy: marked, never disabled, one request", async ({ page }) => {
   const download = page.waitForEvent("download");
   await pdf.click();
   await expect(pdf).toHaveAttribute("aria-busy", "true");
-  await expect(pdf).toBeEnabled();
   await expect(exportGroup(page)).toContainText("Preparing the PDF export.");
+  expect(await pdf.isDisabled()).toBe(false); // read once: a retrying assertion would wait the disabled state out
   await pdf.click();
   await download;
   expect(exports(fixture)).toHaveLength(1);
