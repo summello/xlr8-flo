@@ -729,7 +729,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E15-S05** Time analysis across year, fiscal period, quarter, month, week and range | E15 | api | M | RPT-004, BUD-009 | ~~E15-S04~~, ~~E05-S04~~ |
 | ✅ | **E15-S06** Executive dashboard, operational dashboards, configurable home dashboard | E15 | ui | L | PROJ-010, RPT-005, XFN-004, RPT-013 | ~~E15-S05~~, ~~E04-S03~~ |
 | 🔨 | **E15-S07** Saved personal views and governed shared views | E15 | crud | M | RPT-008, XFN-003 | ~~E15-S06~~ |
-| ⬜ | **E15-S08** Export to HTML, PDF and Excel with context header, reconciling to the dashboard | E15 | engine | L | RPT-009, RPT-010, RPT-007, IMP-010, IMP-011 | ~~E15-S06~~ |
+| 🔨 | **E15-S08** Export to HTML, PDF and Excel with context header, reconciling to the dashboard | E15 | engine | L | RPT-009, RPT-010, RPT-007, IMP-010, IMP-011 | ~~E15-S06~~ |
 | ⬜ | **E15-S09** Async long reports and bulk exports with progress and notification | E15 | engine | M | RPT-011, IMP-012, PERF-004 | E15-S08, ~~E03-S06~~ |
 | ✅ | **E15-S10** Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026) | E15 | crud | S | RPT-006 | ~~E15-S01~~ |
 | ✅ | **E15-S11** PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026) | E15 | engine | M | RPT-006 | ~~E15-S01~~ |
