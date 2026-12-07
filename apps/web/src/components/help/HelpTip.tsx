@@ -2,14 +2,11 @@ import { Info } from "@phosphor-icons/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { placeBelow, tokenPixels } from "../../lib/place-below";
 import { TERMS, type HelpTermId } from "../../help/terms";
 import Surface from "../ui/Surface";
 
 const OPENED = "helptip:opened";
-
-function tokenPixels(token: string): number {
-  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(token));
-}
 
 /** Toggletip: opens on click/Enter/Space, never on hover (WCAG 1.4.13). One open per page. */
 export default function HelpTip({ term }: { term: HelpTermId }) {
@@ -59,10 +56,7 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
     const { width, height } = bubble.current.getBoundingClientRect();
     const gap = tokenPixels("--space-1");
     const pad = tokenPixels("--space-2");
-    const below = anchor.bottom + gap;
-    const top = below + height + pad > window.innerHeight && anchor.top - gap - height >= pad ? anchor.top - gap - height : below;
-    const left = Math.max(pad, Math.min(anchor.left, window.innerWidth - width - pad));
-    setPos({ top, left });
+    setPos(placeBelow(anchor, { width, height }, gap, pad, { width: window.innerWidth, height: window.innerHeight }));
   }, [open]);
 
   return (

@@ -55,7 +55,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.addInitScript((selected) => localStorage.setItem("xlr8flo.theme", selected), theme);
     await open(page);
     for (const swatch of ["gold", "violet"]) {
-      const result = await page.locator(`.swatch-chip[data-swatch="${swatch}"]`).evaluate((chip, id) => {
+      const result = await page.locator(`.swatch-picker .tag[data-swatch="${swatch}"]`).evaluate((chip, id) => {
         const resolve = (value: string, property: "color" | "backgroundColor") => {
           const probe = document.createElement("span");
           probe.style[property] = value;
@@ -66,16 +66,18 @@ for (const theme of ["light", "dark"] as const) {
         };
         const style = getComputedStyle(chip);
         return {
-          background: [style.backgroundColor, resolve(`var(--tag-${id}-tint)`, "backgroundColor")],
+          background: [style.backgroundColor, "rgba(0, 0, 0, 0)"],
+          border: [style.borderTopColor, resolve(`var(--tag-${id})`, "color")],
           colour: [style.color, resolve(`var(--tag-${id})`, "color")],
           dot: [
-            getComputedStyle(chip.querySelector(".swatch-dot")!).backgroundColor,
+            getComputedStyle(chip.querySelector(".tag-dot")!).backgroundColor,
             resolve(`var(--tag-${id})`, "backgroundColor"),
           ],
         };
       }, swatch);
       expect(result.colour[0]).toBe(result.colour[1]);
       expect(result.background[0]).toBe(result.background[1]);
+      expect(result.border[0]).toBe(result.border[1]);
       expect(result.dot[0]).toBe(result.dot[1]);
     }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -84,11 +86,11 @@ for (const theme of ["light", "dark"] as const) {
 
 test("a swatch is a round chip with a dot, unlike the status pill", async ({ page }) => {
   await open(page);
-  const geometry = await page.locator(".swatch-chip").first().evaluate((chip) => {
+  const geometry = await page.locator(".swatch-picker .tag").first().evaluate((chip) => {
     const root = getComputedStyle(document.documentElement);
     const style = getComputedStyle(chip);
     return {
-      dotWidth: getComputedStyle(chip.querySelector(".swatch-dot")!).width,
+      dotWidth: getComputedStyle(chip.querySelector(".tag-dot")!).width,
       height: style.height,
       pillRadius: root.getPropertyValue("--pill-radius").trim(),
       radius: style.borderRadius,
@@ -111,7 +113,7 @@ test("greyscale keeps names and the checked state", async ({ page }) => {
     root.style.filter = "saturate(0)";
   });
   for (const swatch of TAG_SWATCHES) {
-    await expect(page.locator(`.swatch-chip[data-swatch="${swatch}"]`)).toHaveText(swatchLabel(swatch));
+    await expect(page.locator(`.swatch-picker .tag[data-swatch="${swatch}"]`)).toHaveText(swatchLabel(swatch));
   }
   await page.getByRole("radio", { name: "Teal" }).check();
   await expect(page.getByRole("radio", { name: "Teal" })).toBeChecked();

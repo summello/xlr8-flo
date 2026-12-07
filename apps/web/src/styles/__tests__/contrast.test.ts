@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { TAG_SWATCHES } from "../../components/tags/swatches";
 import { STATUS_TONES, TONES } from "../../components/status/tones";
 
 type Theme = "light" | "dark";
@@ -544,6 +545,19 @@ describe("design token contract", () => {
       for (const ground of ["--canvas", "--surface", "--sunken"]) {
         const glyph = contrast(resolve(values, "--fg-muted"), resolve(values, ground));
         expect(glyph, `${theme}: help trigger on ${ground} is ${glyph.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("meets text contrast for every tag swatch and the +n label on every ground a Tag sits on (E16-S09)", () => {
+    // MASTER §2.4/§7.2: a Tag has no tint; label, dot and outline are --tag-<swatch> on the ground.
+    for (const theme of ["light", "dark"] as const) {
+      const values = actualThemeValues(theme);
+      for (const ground of ["--canvas", "--sunken", "--surface", "--raised"]) {
+        for (const foreground of [...TAG_SWATCHES.map((swatch) => `--tag-${swatch}`), "--fg-secondary"]) {
+          const ratio = contrast(resolve(values, foreground), resolve(values, ground));
+          expect(ratio, `${theme}: ${foreground} on ${ground} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });

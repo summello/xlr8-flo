@@ -11459,6 +11459,65 @@
         },
         "gate_s": 397
       }
+    },
+    {
+      "story": "E16-S09",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "26527bb3-d3b3-461e-b214-59fae4796213",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24e72-2ae7-7711-84ee-0e41e6844683",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Added Tag and TagList (3 inline plus a hover/focus/tap +n popover in the top layer), extracted placeBelow from HelpTip, added --tag-weight and the MASTER notes, and switched SwatchPicker to Tag. Proved in vitest and a new Playwright spec on the dev gallery; no production grid uses it yet, so no operator doc or field help changed.",
+      "title": "Tag component and grid density: pill outline plus dot, max 3 inline plus overflow, keyboard reachable",
+      "durations": {
+        "wall_s": 4346,
+        "author_s": 3198,
+        "review_s": {
+          "codex-a": 470
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

@@ -406,22 +406,108 @@
     }
   }
 
-  .swatch-chip {
+  .tag {
     display: inline-flex;
     align-items: center;
     height: var(--pill-h);
     padding-inline: var(--tag-pad-x);
     gap: var(--tag-gap);
+    border: 1px solid;
     border-radius: var(--tag-radius);
+    background: transparent;
     font-size: var(--text-label);
+    font-weight: var(--tag-weight);
+    line-height: var(--leading-label);
     white-space: nowrap;
   }
 
-  .swatch-dot {
+  .tag-dot {
     flex: 0 0 var(--tag-dot);
     width: var(--tag-dot);
     height: var(--tag-dot);
     border-radius: var(--tag-radius);
+    background: currentColor;
+  }
+
+  .tag-list,
+  .tag-more-list {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-list {
+    flex-wrap: nowrap;
+  }
+
+  .tag-more-list {
+    flex-wrap: wrap;
+  }
+
+  .tag-more-button {
+    position: relative; /* contains the visually hidden " more tags" inside a scrolling cell */
+    display: inline-flex;
+    align-items: center;
+    height: var(--pill-h);
+    padding: 0 var(--space-1);
+    border: 0;
+    background: transparent;
+    color: var(--fg-secondary);
+    font: inherit;
+    font-size: var(--text-label);
+    font-weight: var(--tag-weight);
+    line-height: var(--leading-label);
+    cursor: pointer;
+  }
+
+  .tag-more-button:hover {
+    background: var(--sunken);
+  }
+
+  @media (max-width: 1023px) {
+    .tag-more-button {
+      min-width: var(--touch-target);
+      min-height: var(--touch-target);
+      margin-block: calc((var(--pill-h) - var(--touch-target)) / 2);
+    }
+  }
+
+  .tag-more-popover {
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+  }
+
+  .tag-more-body {
+    padding: var(--space-2);
+    max-width: min(calc(var(--space-8) * 6), calc(100vw - var(--space-4)));
+  }
+
+  .tag-gallery-scroller {
+    max-height: calc(var(--row-h-compact) * 3);
+    padding: var(--space-2);
+    overflow: auto;
+    scroll-padding: var(--space-2); /* keyboard focus scrolls the ring into view, not just the button */
+  }
+
+  .tag-gallery-table {
+    border-spacing: 0;
+  }
+
+  .tag-gallery-table th,
+  .tag-gallery-table td {
+    height: var(--row-h-compact);
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--border);
+    text-align: start;
+    white-space: nowrap;
   }
 
   .status-gallery {

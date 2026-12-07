@@ -3214,7 +3214,7 @@ epics:
           - A11Y-002
         dep:
           - E16-S08
-        st: in_progress
+        st: done
       - id: E16-S10
         t: "Reportable groups become group-by axis, filter facet and export column automatically"
         k: engine

@@ -1,3 +1,4 @@
+import Tag from "./Tag";
 import { TAG_SWATCHES, swatchLabel, type TagSwatch } from "./swatches";
 
 type Props = {
@@ -15,14 +16,7 @@ export default function SwatchPicker({ legend, name, value, onChange }: Props) {
         {TAG_SWATCHES.map((swatch) => (
           <label className="swatch-option" key={swatch}>
             <input type="radio" name={name} value={swatch} checked={value === swatch} onChange={() => onChange(swatch)} />
-            <span
-              className="swatch-chip"
-              data-swatch={swatch}
-              style={{ backgroundColor: `var(--tag-${swatch}-tint)`, color: `var(--tag-${swatch})` }}
-            >
-              <span className="swatch-dot" aria-hidden="true" style={{ backgroundColor: `var(--tag-${swatch})` }} />
-              {swatchLabel(swatch)}
-            </span>
+            <Tag name={swatchLabel(swatch)} swatch={swatch} />
           </label>
         ))}
       </div>
