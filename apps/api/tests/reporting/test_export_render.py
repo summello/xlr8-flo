@@ -271,7 +271,7 @@ def test_names_are_inert():
     formula = '=HYPERLINK("http://x","y")'
     node = DrillUnitNode(
         unit=unit_row(hostile),
-        units=[],
+        units=[unit_row(hostile)],
         rows=[
             DrillProject(id=uuid4(), number="P1", name=formula, status="active", totals=[]),
         ],
