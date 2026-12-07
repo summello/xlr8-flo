@@ -2999,7 +2999,7 @@ epics:
         dep:
           - E15-S05
           - E04-S03
-        st: todo
+        st: in_progress
       - id: E15-S07
         t: Saved personal views and governed shared views
         k: crud
