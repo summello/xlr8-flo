@@ -3266,7 +3266,7 @@ epics:
           - XFN-002
         dep:
           - E16-S06
-        st: todo
+        st: in_progress
 
   - id: E17
     name: Search, notifications & preferences

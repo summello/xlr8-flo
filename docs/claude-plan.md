@@ -744,7 +744,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E16-S08** Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex | E16 | ui | M | TAG-008, TAG-009, TAG-010, A11Y-005 | ~~E16-S07~~, ~~E04-S05~~ |
 | ✅ | **E16-S09** Tag component and grid density: pill outline plus dot, max 3 inline plus overflow, keyboard reachable | E16 | ui | M | TAG-010, TAG-015, A11Y-002 | ~~E16-S08~~ |
 | ⬜ | **E16-S10** Reportable groups become group-by axis, filter facet and export column automatically | E16 | engine | L | TAG-007, TAG-016, RPT-008, IMP-010 | ~~E16-S07~~, E15-S07 |
-| ⬜ | **E16-S12** Custom fields in the project grid: columns, server-side filters, saved views (split from E16-S06, 7 Dec 2026) | E16 | ui | M | XFN-002 | ~~E16-S06~~ |
+| 🔨 | **E16-S12** Custom fields in the project grid: columns, server-side filters, saved views (split from E16-S06, 7 Dec 2026) | E16 | ui | M | XFN-002 | ~~E16-S06~~ |
 | ✅ | **E17-S01** Global search over authorized records: identifiers, names, vendor, project, documents | E17 | api | L | XFN-001, SEC-008, SEC-010 | ~~E15-S03~~ |
 | ✅ | **E17-S02** Notification engine: in-app and email channels, per-event preferences | E17 | engine | L | XFN-005, XFN-006, AUTH-001 | ~~E03-S06~~ |
 | ✅ | **E17-S03** Digest batching so notifications never starve transactional email | E17 | engine | M | EML-004, OPS-004 | ~~E17-S02~~ |
