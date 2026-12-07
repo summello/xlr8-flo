@@ -34,14 +34,26 @@ const ou: Schemas["DrillUnit"] = { id: ouId, parent_id: buId, code: "OPS", name:
 const projectRow: Schemas["DrillProject"] = { id: reportProjectId, number: "PRJ-0007", name: "Plant renewal", status: "active", totals: [total] };
 const subRow: Schemas["DrillProject"] = { id: subProjectId, number: "PRJ-0008", name: "Cooling", status: "active", totals: [total] };
 
-export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; exportError?: boolean; exportDelayMs?: number };
+export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number };
 export const exportDetail = "Set the organisation base currency first.";
 export type Logged = { path: string; query: URLSearchParams; start: number; end: number };
 export const at = "2026-12-07T06:00:00Z";
 
 export async function stubReporting(page: Page, options: Options = {}) {
   await stubProjects(page);
-  const state = { ...options, requests: [] as Logged[] };
+  const state = { ...options, views: options.views ?? [], requests: [] as Logged[], puts: [] as { views: unknown[]; csrf: string | undefined }[], writes: [] as string[] };
+  page.on("request", request => {
+    const { pathname } = new URL(request.url());
+    if (request.method() !== "GET" && pathname.startsWith("/api/v1/")) state.writes.push(`${request.method()} ${pathname}`);
+  });
+  await page.route("**/api/v1/me/grid-preferences/reporting.views", async route => {
+    const put = route.request().method() === "PUT";
+    if (put) state.puts.push({ views: (route.request().postDataJSON() as { views: unknown[] }).views, csrf: route.request().headers()["x-csrf-token"] });
+    if (state.delayMs) await new Promise(resolve => setTimeout(resolve, state.delayMs));
+    if (put ? state.putError : state.viewsError) return route.fulfill({ status: 503, json: { status: 503 } });
+    if (put) state.views = state.puts.at(-1)!.views;
+    return route.fulfill({ json: { grid_id: "reporting.views", preferences: { density: "comfortable", views: state.views }, stored: state.views.length > 0 } });
+  });
   await page.route("**/api/v1/reporting/**", async route => {
     const url = new URL(route.request().url()); const path = url.pathname; const query = url.searchParams;
     const logged: Logged = { path, query, start: Date.now(), end: 0 };

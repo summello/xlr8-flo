@@ -231,10 +231,135 @@ for (const theme of ["light", "dark"]) for (const [name, route] of [["organisati
     await stubReporting(page); await page.addInitScript(value => localStorage.setItem("xlr8flo.theme", value), theme);
     await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto(route);
     await expect(page.locator(".reporting-tables table").first()).toBeVisible();
-    if (name === "help open") { await page.getByRole("button", { name: "About Grain" }).click(); await expect(page.locator(".help-bubble").getByRole("status")).toBeVisible(); }
+    if (name === "help open") {
+      // Scroll first: a click that scrolls the trigger into view fires a scroll event after the bubble opens, and HelpTip closes on scroll.
+      const grain = page.getByRole("button", { name: "About Grain" }); await grain.scrollIntoViewIfNeeded(); await page.evaluate(() => new Promise(requestAnimationFrame)); await grain.click(); await expect(page.locator(".help-bubble").getByRole("status")).toBeVisible(); }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }
+
+const orgView = { id: "org-view", name: "Org by year", target: { kind: "organization" }, grain: "year", period: "ytd" };
+const unitView = { id: "unit-view", name: "Infra weekly", target: { kind: "unit", id: buId }, grain: "week", period: "fiscal_year" };
+const picker = (page: Page) => page.getByRole("combobox", { name: "Saved view" });
+const viewName = (page: Page) => page.getByRole("textbox", { name: "View name" });
+const saveButton = (page: Page) => page.getByRole("button", { name: "Save view" });
+const remove = (page: Page) => page.getByRole("button", { name: "Delete selected personal view" });
+const viewsPath = "PUT /api/v1/me/grid-preferences/reporting.views";
+
+test("saved views: save the cut as a pointer, then delete, writing only the preference", async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: "flo_csrf", value: "test-csrf", url: baseURL! }]);
+  const fixture = await stubReporting(page); await page.goto("/reporting?cursor=page-2");
+  await chart(page).getByLabel("Grain", { exact: true }).selectOption("quarter");
+  await viewName(page).fill("Quarterly org");
+  await saveButton(page).click();
+  await expect(picker(page).locator("option")).toHaveText(["Current settings", "Quarterly org"]);
+  await expect(viewName(page)).toHaveValue("");
+  expect(fixture.puts).toHaveLength(1);
+  expect(fixture.puts[0]!.views).toEqual([{ id: expect.stringMatching(/^[0-9a-f-]{36}$/), name: "Quarterly org", target: { kind: "organization" }, grain: "quarter", period: "fiscal_year" }]);
+  expect(fixture.puts[0]!.csrf).toBe("test-csrf");
+  await picker(page).selectOption({ label: "Quarterly org" });
+  await remove(page).click();
+  await expect(picker(page).locator("option")).toHaveText(["Current settings"]);
+  expect(fixture.writes).toEqual([viewsPath, viewsPath]);
+});
+
+test("saved views: delete removes only the selected view", async ({ page }) => {
+  const fixture = await stubReporting(page, { views: [orgView, unitView] }); await page.goto("/reporting");
+  await picker(page).selectOption({ label: orgView.name });
+  await remove(page).click();
+  await expect(picker(page)).toHaveValue("");
+  await expect(picker(page).locator("option")).toHaveText(["Current settings", unitView.name]);
+  expect(fixture.puts.map(put => put.views)).toEqual([[unitView]]);
+});
+
+test("saved views: a failed delete keeps the list and the selection", async ({ page }) => {
+  await stubReporting(page, { views: [orgView], putError: true }); await page.goto("/reporting");
+  await picker(page).selectOption({ label: orgView.name });
+  await remove(page).click();
+  await expect(page.getByRole("alert")).toHaveText("This view was not deleted. Try again. Your report is unchanged.");
+  await expect(picker(page)).toHaveValue(orgView.id);
+});
+
+test("saved views: apply opens the unit with its grain, and Back returns", async ({ page }) => {
+  const fixture = await stubReporting(page, { views: [unitView, orgView] }); await page.goto("/reporting");
+  await picker(page).selectOption({ label: unitView.name });
+  await expect(page).toHaveURL(new RegExp(`/reporting/units/${buId}\\?grain=week&period=fiscal_year$`));
+  await expect(page.getByRole("table", { name: "Projects" })).toBeVisible();
+  expect(fixture.requests.some(r => r.path.endsWith("/time-series") && r.query.get("unit_id") === buId && r.query.get("grain") === "week")).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/reporting$/);
+});
+
+for (const [status, sentence] of [[404, "This report is not available."], [403, "Your role does not include reporting for this unit."]] as const) {
+  test(`saved views never widen access: ${status}`, async ({ page }) => {
+    await stubReporting(page, { views: [unitView], unitError: status }); await page.goto("/reporting");
+    await picker(page).selectOption({ label: unitView.name });
+    await expect(page.getByText(sentence)).toBeVisible();
+    await expect(page.locator(".dashboard-kpi, .dashboard table, .dashboard svg")).toHaveCount(0);
+  });
+}
+
+test("saved views: a malformed view is dropped and never navigated to", async ({ page }) => {
+  await stubReporting(page, { views: [{ ...orgView, href: "/admin" }, { ...orgView, id: "x", target: { kind: "unit", id: "../../admin" } }, { ...orgView, id: "y", name: 7 }] });
+  const visited: string[] = [];
+  page.on("framenavigated", frame => visited.push(frame.url()));
+  await page.goto("/reporting");
+  await expect(picker(page).locator("option")).toHaveText(["Current settings", orgView.name]);
+  await picker(page).selectOption({ label: orgView.name });
+  await expect(page).toHaveURL(/\/reporting\?grain=year&period=ytd$/);
+  expect(visited.filter(url => url.includes("admin"))).toEqual([]);
+});
+
+test("saved views: a failed load never overwrites, and Retry restores focus", async ({ page }) => {
+  const fixture = await stubReporting(page, { views: [orgView], viewsError: true }); await page.goto("/reporting");
+  await expect(page.getByRole("alert")).toHaveText("Saved views could not be loaded. Your report is unaffected.");
+  await viewName(page).fill("Mine");
+  await saveButton(page).click();
+  await expect(page.getByRole("alert")).toContainText("Saved views have not loaded, so this view was not saved.");
+  await expect(viewName(page)).toHaveValue("Mine");
+  expect(fixture.puts).toEqual([]);
+  fixture.viewsError = false;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(picker(page).locator("option")).toHaveText(["Current settings", orgView.name]);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(picker(page)).toBeFocused();
+});
+
+test("saved views: a failed save keeps the name, the list and the report", async ({ page }) => {
+  await stubReporting(page, { views: [orgView], putError: true }); await page.goto("/reporting");
+  await expect(picker(page).locator("option")).toHaveCount(2);
+  await viewName(page).fill("Mine");
+  await saveButton(page).click();
+  await expect(page.getByRole("alert")).toContainText("This view was not saved. You can keep up to 50 saved views");
+  await expect(viewName(page)).toHaveValue("Mine");
+  await expect(picker(page).locator("option")).toHaveCount(2);
+  await expect(page.locator(".dashboard-kpi")).toHaveCount(6);
+  await expect(chart(page).locator("polyline").first()).toBeVisible();
+});
+
+test("saved views: keyboard only save and open", async ({ page }) => {
+  const fixture = await stubReporting(page, { views: [unitView] }); await page.goto("/reporting");
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await tabTo(page, viewName(page));
+  await page.keyboard.type("Mine");
+  await tabTo(page, saveButton(page));
+  await page.keyboard.press("Enter");
+  await expect(picker(page).locator("option")).toHaveCount(3);
+  expect(fixture.puts).toHaveLength(1);
+  await tabTo(page, picker(page));
+  await page.keyboard.press("I");
+  await expect(page).toHaveURL(new RegExp(`/reporting/units/${buId}`));
+  await expect(page.getByRole("table", { name: "Projects" })).toBeVisible();
+  await expect(page.locator(":focus")).toHaveCount(1);
+});
+
+for (const theme of ["light", "dark"]) test(`saved views load error passes axe in ${theme} with reduced motion`, async ({ page }) => {
+  await stubReporting(page, { viewsError: true }); await page.addInitScript(value => localStorage.setItem("xlr8flo.theme", value), theme);
+  await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto("/reporting");
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page.locator(".reporting-tables table").first()).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
 
 for (const width of [375, 768, 1024, 1440]) test(`reporting responsive ${width}`, async ({ page }) => {
   await stubReporting(page); await page.setViewportSize({ width, height: 900 }); await page.goto("/reporting");

@@ -11949,6 +11949,63 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E15-S07",
+      "kind": "crud",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "0a0996e9-7c87-4455-9da9-8bedad74a8e8",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S07",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25152-0d1b-7e91-9f86-157abbe067a7",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "People can now save, open and delete personal report views on the reporting pages. A view stores only which report and how it is cut; shared views are not included (E15-S16).",
+      "title": "Saved personal views and governed shared views",
+      "durations": {
+        "wall_s": 22011,
+        "author_s": 20687,
+        "review_s": {
+          "codex-a": 325
+        },
+        "gate_s": 0
+      }
     }
   ]
 }
