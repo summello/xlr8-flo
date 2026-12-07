@@ -3118,6 +3118,18 @@ epics:
           - E15-S01
           - E15-S05
         st: review
+      - id: E15-S16
+        t: "Governed shared dashboard views: report.publish (D-57), audience by report.view at the target (D-58), one-way audited retire (D-59)"
+        k: api
+        s: M
+        tags:
+          - auth
+          - ui
+        reqs:
+          - RPT-008
+        dep:
+          - E15-S07
+        st: todo
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'

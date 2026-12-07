@@ -80,6 +80,9 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-54 | When a project's custom fields are final | A project's custom field values lock (D-26) only at **`completed` and `abandoned`**, the two terminal statuses; every other status stays editable and recomputes rules on each save. Operator decision, 7 Dec 2026 (E16-S06). |
 | D-55 | Who reads KPI definitions | Any member holding `report.view` **at any scope** reads the KPI names and definitions (code constants, no tenant data); no grant at all → 403. Figures stay guarded per scope. Operator decision, 7 Dec 2026 (E15-S15). |
 | D-56 | The "Your projects" scope (D-35) | `scope=mine` on the KPI value and time-series routes, open to anyone holding `report.view` at some scope; figures cover exactly the projects the caller can already read (their `GrantedScopes`), labelled "Your projects", never "Organisation". Operator decision, 7 Dec 2026 (E15-S15). |
+| D-57 | Who publishes shared views | A new permission **`report.publish`**, granted at organisation level: any holder publishes, edits and retires any shared dashboard view; no approval step. Operator decision, 7 Dec 2026 (E15-S16). |
+| D-58 | Who sees a shared view | Only members holding **`report.view` at the view's target** (organisation, unit or project) see it listed; figures always come from the reader's own guarded routes. Operator decision, 7 Dec 2026 (E15-S16). |
+| D-59 | Retiring a shared view | One-way **`published → retired`**, never deleted, never re-published; every publish, edit and retire writes an audit row. Operator decision, 7 Dec 2026 (E15-S16). |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -702,7 +705,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 41/47 done
+#### M4 — Full Phase-1 scope · 41/48 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -734,6 +737,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E15-S13** Project children, tree and balance roll-up count only sub-projects the caller can see | E16 | api | S | SEC-008, RPT-012 | ~~E15-S03~~ |
 | ⬜ | **E15-S14** Operational dashboards and configurable home dashboard (split from E15-S06, 7 Dec 2026) | E16 | ui | L | RPT-005, XFN-004, RPT-013 | ~~E15-S06~~, E15-S15 |
 | 👀 | **E15-S15** KPI definitions for any report.view holder (D-55) and the 'Your projects' scope=mine on KPI values and time series (D-56) | E16 | api | S | RPT-001, RPT-005 | ~~E15-S01~~, ~~E15-S05~~ |
+| ⬜ | **E15-S16** Governed shared dashboard views: report.publish (D-57), audience by report.view at the target (D-58), one-way audited retire (D-59) | E16 | api | M | RPT-008 | E15-S07 |
 | ✅ | **E16-S01** Field definitions: types, scope, effective dates, order, permissions, retirement | E16 | engine | L | CUS-001, CUS-002, CUS-003, CUS-010 | ~~E05-S03~~ |
 | ✅ | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |
 | ✅ | **E16-S03** Field-level authorization, export and log exclusion for sensitive fields | E16 | security | M | CUS-008, AUD-006, IMP-010 | ~~E16-S02~~, ~~E02-S05~~ |
