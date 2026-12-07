@@ -348,6 +348,16 @@ def test_authorization_by_role_and_scope(kpi_db):
         requestor = insert_identity(db, "kpi-requestor")
         ident.grant_role(requestor, roles["requestor"].id, AuthorizationTarget(ScopeType.BU, bu.id))
         stranger = insert_identity(db, "kpi-stranger")
+        unit_viewer = insert_identity(db, "kpi-unit-viewer")
+        ident.grant_role(
+            unit_viewer, roles["executive-viewer"].id, AuthorizationTarget(ScopeType.BU, bu.id)
+        )
+        project_viewer = insert_identity(db, "kpi-project-viewer")
+        ident.grant_role(
+            project_viewer,
+            roles["executive-viewer"].id,
+            AuthorizationTarget(ScopeType.PROJECT, row.id),
+        )
     paths = [
         ("/budget.allocated/values", {}),
         ("/budget.allocated/values", {"unit_id": str(bu.id)}),
@@ -355,7 +365,15 @@ def test_authorization_by_role_and_scope(kpi_db):
     ]
     for path, params in paths:
         assert http(db, path, params, viewer).status_code == 200, params
-    assert http(db, "/", None, viewer).status_code == 200
+    # D-55: any report.view grant, at any scope, reads the same definitions; none reads none.
+    definitions = http(db, "/", None, viewer)
+    assert definitions.status_code == 200
+    for holder in (unit_viewer, project_viewer):
+        response = http(db, "/", None, holder)
+        assert response.status_code == 200, response.text
+        assert response.json() == definitions.json()
+    for holder in (requestor, stranger):
+        assert http(db, "/", None, holder).status_code == 403
     for path, params in paths:
         assert http(db, path, params, requestor).status_code in (403, 404), params
     assert (

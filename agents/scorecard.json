@@ -11827,6 +11827,71 @@
         },
         "gate_s": 262
       }
+    },
+    {
+      "story": "E15-S15",
+      "kind": "api",
+      "size": "S",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "762e7fca-0b6b-41b4-a3e1-14c96384aab8",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S15",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2502a-c7b1-7e81-b497-e990f38b9d4e",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Anyone holding report.view at any scope now reads the KPI definitions, and two new /mine routes give figures for exactly the projects that grant covers, labelled scope 'mine'.",
+      "title": "KPI definitions for any report.view holder (D-55) and the 'Your projects' scope=mine on KPI values and time series (D-56)",
+      "durations": {
+        "wall_s": 10796,
+        "author_s": 3344,
+        "review_s": {
+          "codex-a": 216,
+          "opus": 971
+        },
+        "gate_s": 319
+      }
     }
   ]
 }

@@ -3053,6 +3053,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/kpis/{code}/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read My Kpi Value */
+        get: operations["read_my_kpi_value_api_v1_reporting_kpis__code__mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reporting/kpis/{code}/values": {
         parameters: {
             query?: never;
@@ -3096,6 +3113,23 @@ export interface paths {
         };
         /** Read Time Series */
         get: operations["read_time_series_api_v1_reporting_time_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/time-series/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read My Time Series */
+        get: operations["read_my_time_series_api_v1_reporting_time_series_mine_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8673,7 +8707,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "organization" | "unit" | "project";
+            kind: "organization" | "unit" | "project" | "mine";
         };
         /** KpiValueRead */
         KpiValueRead: {
@@ -23199,6 +23233,53 @@ export interface operations {
             };
         };
     };
+    read_my_kpi_value_api_v1_reporting_kpis__code__mine_get: {
+        parameters: {
+            query?: {
+                period?: "mtd" | "qtd" | "ytd" | "fiscal_year" | "life" | "range";
+                as_of?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpiValueRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     read_kpi_value_api_v1_reporting_kpis__code__values_get: {
         parameters: {
             query?: {
@@ -23295,6 +23376,52 @@ export interface operations {
                 period: "mtd" | "qtd" | "ytd" | "fiscal_year" | "life" | "range";
                 unit_id?: string | null;
                 project_id?: string | null;
+                as_of?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSeriesRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_my_time_series_api_v1_reporting_time_series_mine_get: {
+        parameters: {
+            query: {
+                grain: "year" | "quarter" | "fiscal_period" | "month" | "week" | "range";
+                period: "mtd" | "qtd" | "ytd" | "fiscal_year" | "life" | "range";
                 as_of?: string | null;
                 from?: string | null;
                 to?: string | null;
