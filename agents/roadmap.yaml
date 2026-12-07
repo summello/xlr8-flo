@@ -3229,6 +3229,17 @@ epics:
           - E16-S07
           - E15-S07
         st: todo
+      - id: E16-S12
+        t: "Custom fields in the project grid: columns, server-side filters, saved views (split from E16-S06, 7 Dec 2026)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-002
+        dep:
+          - E16-S06
+        st: todo
 
   - id: E17
     name: Search, notifications & preferences
