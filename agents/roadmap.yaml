@@ -3214,7 +3214,7 @@ epics:
           - A11Y-002
         dep:
           - E16-S08
-        st: todo
+        st: in_progress
       - id: E16-S10
         t: "Reportable groups become group-by axis, filter facet and export column automatically"
         k: engine
@@ -3307,7 +3307,7 @@ epics:
           - COL-009
         dep:
           - E17-S04
-        st: in_progress
+        st: review
       - id: E17-S06
         t: 'User preferences: locale, timezone, theme, notification settings, grid
           defaults'
@@ -3346,7 +3346,7 @@ epics:
           - SUP-005
         dep:
           - E17-S07
-        st: in_progress
+        st: review
       - id: E17-S09
         t: Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026)
         k: ui
