@@ -3261,8 +3261,9 @@ epics:
       - id: E16-S10
         t: "Reportable groups become group-by axis, filter facet and export column automatically"
         k: engine
-        s: L
-        tags: []
+        s: M
+        tags:
+          - auth
         reqs:
           - TAG-007
           - TAG-016
@@ -3283,6 +3284,20 @@ epics:
         dep:
           - E16-S06
         st: done
+      - id: E16-S13
+        t: "Reporting tag filter facet, breakdown table and filtered saved views (split from E16-S10, 7 Dec 2026)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - TAG-007
+          - TAG-016
+          - RPT-008
+        dep:
+          - E16-S10
+          - E15-S16
+        st: todo
 
   - id: E17
     name: Search, notifications & preferences

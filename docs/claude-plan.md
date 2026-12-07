@@ -87,6 +87,9 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-61 | Background export retention | A finished export file is kept **7 days**, then deleted automatically; the job then reads `expired` and the person exports again. Operator decision, 7 Dec 2026 (E15-S09). |
 | D-62 | Cancelling a background export | Requester only. A queued export is cancelled at once; a running one stops at its next checkpoint. Audited. Operator decision, 7 Dec 2026 (E15-S09). |
 | D-63 | Publisher reach and default holders (amends D-57) | A `report.publish` holder publishes, edits or retires a shared view only where they also hold `report.view` at the view's target; any other view answers 404 to them (D-58, SEC-008). By default only Organization Administrator holds `report.publish` (USR-006 default-deny); others need a custom role granted at organisation level. Operator decision, 7 Dec 2026 (E15-S16). |
+| D-64 | Breakdown by a multi-select label group | Each tag row shows the full figures of every project carrying that tag; a project with several tags in the group counts under each, so rows may overlap and **no total row is shown or computed** (stated on screen and in exports; the D-52 precedent). No money is split or prorated. Operator decision, 7 Dec 2026 (E16-S10). |
+| D-65 | Projects with no tag in a reported group | They appear as a separate **"(No value)"** row in a breakdown, and "no value in group G" is a filter (TAG-016's absence of a required group value). Operator decision, 7 Dec 2026 (E16-S10). |
+| D-66 | Whose tags place a sub-project's money | A whole project tree follows its **top-level project's** tags when reports are filtered or broken down by a label group; KPIs, trends, drill tables, breakdowns and exports all use that rule so totals reconcile (RPT-007). Sub-project tags are still shown and exported as columns but move no money. Operator decision, 7 Dec 2026 (E16-S10). |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -709,7 +712,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 44/48 done
+#### M4 — Full Phase-1 scope · 44/49 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -751,8 +754,9 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E16-S07** Label groups and tags: scoped definitions, single/multi, required, retire-not-delete | E16 | engine | L | TAG-004, TAG-005, TAG-006, TAG-011, TAG-012, TAG-013, TAG-014 | ~~E16-S01~~ |
 | ✅ | **E16-S08** Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex | E16 | ui | M | TAG-008, TAG-009, TAG-010, A11Y-005 | ~~E16-S07~~, ~~E04-S05~~ |
 | ✅ | **E16-S09** Tag component and grid density: pill outline plus dot, max 3 inline plus overflow, keyboard reachable | E16 | ui | M | TAG-010, TAG-015, A11Y-002 | ~~E16-S08~~ |
-| ⬜ | **E16-S10** Reportable groups become group-by axis, filter facet and export column automatically | E16 | engine | L | TAG-007, TAG-016, RPT-008, IMP-010 | ~~E16-S07~~, ~~E15-S07~~ |
+| ⬜ | **E16-S10** Reportable groups become group-by axis, filter facet and export column automatically | E16 | engine | M | TAG-007, TAG-016, RPT-008, IMP-010 | ~~E16-S07~~, ~~E15-S07~~ |
 | ✅ | **E16-S12** Custom fields in the project grid: columns, server-side filters, saved views (split from E16-S06, 7 Dec 2026) | E16 | ui | M | XFN-002 | ~~E16-S06~~ |
+| ⬜ | **E16-S13** Reporting tag filter facet, breakdown table and filtered saved views (split from E16-S10, 7 Dec 2026) | E16 | ui | M | TAG-007, TAG-016, RPT-008 | E16-S10, E15-S16 |
 | ✅ | **E17-S01** Global search over authorized records: identifiers, names, vendor, project, documents | E17 | api | L | XFN-001, SEC-008, SEC-010 | ~~E15-S03~~ |
 | ✅ | **E17-S02** Notification engine: in-app and email channels, per-event preferences | E17 | engine | L | XFN-005, XFN-006, AUTH-001 | ~~E03-S06~~ |
 | ✅ | **E17-S03** Digest batching so notifications never starve transactional email | E17 | engine | M | EML-004, OPS-004 | ~~E17-S02~~ |
