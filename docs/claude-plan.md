@@ -78,6 +78,8 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-52 | Cross-grain rounding | In multi-currency organisations each time bucket is converted and rounded on its own, so buckets may not sum to the longer window by a minor unit or two; **accepted**, and time analysis returns **no total** of its rows. Operator decision, 7 Dec 2026 (E15-S05). |
 | D-53 | Mentioning a non-reader | A mention of a member who cannot read the record **notifies them with the document number and a home link only** (D-25's rule). Operator decision, 7 Dec 2026 (E17-S05). |
 | D-54 | When a project's custom fields are final | A project's custom field values lock (D-26) only at **`completed` and `abandoned`**, the two terminal statuses; every other status stays editable and recomputes rules on each save. Operator decision, 7 Dec 2026 (E16-S06). |
+| D-55 | Who reads KPI definitions | Any member holding `report.view` **at any scope** reads the KPI names and definitions (code constants, no tenant data); no grant at all → 403. Figures stay guarded per scope. Operator decision, 7 Dec 2026 (E15-S15). |
+| D-56 | The "Your projects" scope (D-35) | `scope=mine` on the KPI value and time-series routes, open to anyone holding `report.view` at some scope; figures cover exactly the projects the caller can already read (their `GrantedScopes`), labelled "Your projects", never "Organisation". Operator decision, 7 Dec 2026 (E15-S15). |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -700,7 +702,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 40/45 done
+#### M4 — Full Phase-1 scope · 40/47 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -730,6 +732,8 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E15-S11** PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026) | E15 | engine | M | RPT-006 | ~~E15-S01~~ |
 | ✅ | **E15-S12** Refuse deleting a project whose balance is non-zero (D-44) | E16 | crud | S | PROJ-010, RPT-002 | ~~E15-S03~~ |
 | ✅ | **E15-S13** Project children, tree and balance roll-up count only sub-projects the caller can see | E16 | api | S | SEC-008, RPT-012 | ~~E15-S03~~ |
+| ⬜ | **E15-S14** Operational dashboards and configurable home dashboard (split from E15-S06, 7 Dec 2026) | E16 | ui | L | RPT-005, XFN-004, RPT-013 | ~~E15-S06~~, E15-S15 |
+| ⬜ | **E15-S15** KPI definitions for any report.view holder (D-55) and the 'Your projects' scope=mine on KPI values and time series (D-56) | E16 | api | S | RPT-001, RPT-005 | ~~E15-S01~~, ~~E15-S05~~ |
 | ✅ | **E16-S01** Field definitions: types, scope, effective dates, order, permissions, retirement | E16 | engine | L | CUS-001, CUS-002, CUS-003, CUS-010 | ~~E05-S03~~ |
 | ✅ | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |
 | ✅ | **E16-S03** Field-level authorization, export and log exclusion for sensitive fields | E16 | security | M | CUS-008, AUD-006, IMP-010 | ~~E16-S02~~, ~~E02-S05~~ |

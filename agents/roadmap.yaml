@@ -3091,6 +3091,33 @@ epics:
         dep:
           - E15-S03
         st: done
+      - id: E15-S14
+        t: "Operational dashboards and configurable home dashboard (split from E15-S06, 7 Dec 2026)"
+        k: ui
+        s: L
+        tags:
+          - ui
+        reqs:
+          - RPT-005
+          - XFN-004
+          - RPT-013
+        dep:
+          - E15-S06
+          - E15-S15
+        st: todo
+      - id: E15-S15
+        t: "KPI definitions for any report.view holder (D-55) and the 'Your projects' scope=mine on KPI values and time series (D-56)"
+        k: api
+        s: S
+        tags:
+          - auth
+        reqs:
+          - RPT-001
+          - RPT-005
+        dep:
+          - E15-S01
+          - E15-S05
+        st: todo
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'
