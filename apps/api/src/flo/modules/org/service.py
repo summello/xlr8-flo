@@ -144,6 +144,16 @@ class OrgService:
         self.repo = OrgRepository(connection, scope)
         self.actor_id = actor_id
 
+    def display_name(self) -> str:
+        """The name the organization chooser shows; unlocked."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            row = self.repo.execute(
+                "SELECT display_name FROM organization_code WHERE org_id = %(org_id)s"
+            ).fetchone()
+        if row is None:
+            raise ProblemError(ErrorCode.NOT_FOUND)
+        return cast(str, row[0])
+
     def set_tenant_label(self, label: str | None) -> str | None:
         label = validate_tenant_label(label)
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):

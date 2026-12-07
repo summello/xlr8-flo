@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from flo.modules.budget import service as budget
-from flo.modules.reporting import drill, schemas, service, summaries, timeseries
+from flo.modules.reporting import drill, export, schemas, service, summaries, timeseries
 
 
 def every(model: str, kind: str, fields: str) -> dict[str, str]:
@@ -103,6 +103,7 @@ def test_no_unfiltered_reporting_read():
             drill.unit,
             drill.project,
             drill.documents,
+            export.export_report,
         )
     ] + [(drill.documents, "requisitions"), (drill.documents, "purchase_orders")]
     for read, name in reads:

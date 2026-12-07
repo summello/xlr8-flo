@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from typing import overload
 from xml.etree import ElementTree as ET
 
+from flo.kernel import xlsx
 from flo.modules.imports.parsers import invalid
 
 MAX_ROWS = 50000
@@ -145,60 +146,4 @@ def read_xlsx(data: bytes) -> list[Sequence[str]]:
 
 
 def write_xlsx(rows: list[list[str]], version: str) -> bytes:
-    sheet = ET.Element(NS + "worksheet")
-    sheet_data = ET.SubElement(sheet, NS + "sheetData")
-    for number, values in enumerate(rows, 1):
-        row = ET.SubElement(sheet_data, NS + "row", r=str(number))
-        for index, value in enumerate(values, 1):
-            letters = ""
-            while index:
-                index, rem = divmod(index - 1, 26)
-                letters = chr(65 + rem) + letters
-            cell = ET.SubElement(row, NS + "c", r=f"{letters}{number}", t="inlineStr")
-            ET.SubElement(ET.SubElement(cell, NS + "is"), NS + "t").text = value
-    output = io.BytesIO()
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(
-            "[Content_Types].xml",
-            """<Types
- xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
- <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
- <Default Extension="xml" ContentType="application/xml"/>
- <Override PartName="/xl/workbook.xml"
- ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
- <Override PartName="/xl/worksheets/sheet1.xml"
- ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
- <Override PartName="/docProps/core.xml"
- ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
- </Types>""",
-        )
-        archive.writestr(
-            "_rels/.rels",
-            """<Relationships
- xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
- <Relationship Id="r1"
- Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
- Target="xl/workbook.xml"/>
- <Relationship Id="r2"
- Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"
- Target="docProps/core.xml"/></Relationships>""",
-        )
-        workbook = ET.Element(NS + "workbook")
-        sheets = ET.SubElement(workbook, NS + "sheets")
-        ET.SubElement(sheets, NS + "sheet", {"name": "Import", "sheetId": "1", REL + "id": "r1"})
-        archive.writestr("xl/workbook.xml", ET.tostring(workbook))
-        archive.writestr(
-            "xl/_rels/workbook.xml.rels",
-            """<Relationships
- xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
- <Relationship Id="r1"
- Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
- Target="worksheets/sheet1.xml"/></Relationships>""",
-        )
-        archive.writestr("xl/worksheets/sheet1.xml", ET.tostring(sheet))
-        core = ET.Element(
-            "{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}coreProperties"
-        )
-        ET.SubElement(core, "{http://purl.org/dc/elements/1.1/}description").text = version
-        archive.writestr("docProps/core.xml", ET.tostring(core))
-    return output.getvalue()
+    return xlsx.write_xlsx([("Import", rows)], description=version)

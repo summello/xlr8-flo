@@ -1,10 +1,10 @@
 """Parse and authorize KPI definition and value reads (E15-S01); logic lives in reporting."""
 
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from flo.api.admin_users import organization_target
 from flo.api.budget import project_target, summary_target
@@ -13,6 +13,7 @@ from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes, require, require_granted
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import current_scope
+from flo.kernel.xlsx import XLSX_TYPE
 from flo.modules.budget.service import Period
 from flo.modules.identity.models import AuthorizationContext
 from flo.modules.reporting import service
@@ -35,6 +36,9 @@ summaries_router = APIRouter(prefix="/api/v1/reporting/summaries", tags=["report
 drill_router = APIRouter(prefix="/api/v1/reporting/drill", tags=["reporting"])
 time_router = APIRouter(prefix="/api/v1/reporting/time-series", tags=["reporting"])
 
+export_router = APIRouter(prefix="/api/v1/reporting/export", tags=["reporting"])
+
+GroupMark = Literal[",", ".", " ", "\u00a0", "\u202f", "'", "\u2019", ""]
 PageSize = Annotated[int, Query(ge=1, le=50)]
 Granted = Annotated[GrantedScopes, Depends(require_granted("report.view"))]
 
@@ -188,4 +192,53 @@ def drill_documents(
         granted=granted,
         requisitions=requisitions,
         purchase_orders=purchase_orders,
+    )
+
+
+def _kpi_scope(unit_id: UUID | None, project_id: UUID | None) -> KpiScope:
+    if project_id:
+        return KpiScope(kind="project", id=project_id)
+    if unit_id:
+        return KpiScope(kind="unit", id=unit_id)
+    return KpiScope(kind="organization", id=None)
+
+
+@export_router.get(
+    "",
+    response_class=Response,
+    responses={200: {"content": {"text/html": {}, "application/pdf": {}, XLSX_TYPE: {}}}},
+)
+def export_report(
+    context: Annotated[AuthorizationContext, Depends(require("report.view", values_target))],
+    connection: Connection,
+    granted: Granted,
+    fmt: Annotated[service.Format, Query(alias="format")],
+    unit_id: UUID | None = None,
+    project_id: UUID | None = None,
+    grain: service.Grain = "month",
+    period: service.ChartPeriod = "fiscal_year",
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+    time_zone: str = "UTC",
+    decimal_mark: Literal[".", ","] = ".",
+    group_mark: GroupMark = ",",
+) -> Response:
+    file = service.export_report(
+        connection,
+        current_scope(),
+        context.user_id,
+        _kpi_scope(unit_id, project_id),
+        service.ExportView(grain, period, start, end),
+        fmt,
+        time_zone,
+        service.Marks(decimal_mark, group_mark),
+        granted=granted,
+    )
+    return Response(
+        file.data,
+        media_type=file.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{file.filename}"',
+            "Cache-Control": "no-store",
+        },
     )

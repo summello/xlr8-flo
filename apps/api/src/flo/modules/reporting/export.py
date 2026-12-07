@@ -1,0 +1,216 @@
+"""One report, one snapshot, one audit row (E15-S08): the dashboard's own reads, then a render."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from functools import cache
+from typing import Literal, cast
+from uuid import UUID
+from zoneinfo import ZoneInfo, available_timezones
+
+import psycopg
+from psycopg.pq import TransactionStatus
+
+from flo.kernel.audit import ActorKind, AuditActor, audit_event
+from flo.kernel.audit.writer import AuditConnection
+from flo.kernel.authz import GrantedScopes
+from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
+from flo.kernel.tenancy.context import Scope
+from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.kernel.xlsx import XLSX_TYPE
+from flo.modules.org.service import OrgService
+from flo.modules.reporting import drill, render
+from flo.modules.reporting.kpis import REGISTRY, KpiDefinition
+from flo.modules.reporting.schemas import (
+    DrillOrganization,
+    DrillProjectNode,
+    DrillUnitNode,
+    KpiScope,
+    KpiValueRead,
+    TimeSeriesRead,
+)
+from flo.modules.reporting.timeseries import time_series
+
+MAX_EXPORT_ROWS = 5_000  # drill.py's own ceiling; E15-S09 moves larger exports to the job queue
+
+Format = Literal["html", "pdf", "xlsx"]
+Grain = Literal["year", "quarter", "fiscal_period", "month", "week"]
+ChartPeriod = Literal["mtd", "qtd", "ytd", "fiscal_year", "range"]
+Node = DrillOrganization | DrillUnitNode | DrillProjectNode
+
+_MEDIA: dict[Format, str] = {"html": "text/html", "pdf": "application/pdf", "xlsx": XLSX_TYPE}
+_ORDER = tuple(f"budget.{b}" for b in ("allocated", "reserved", "committed", "actual", "available"))
+
+
+@dataclass(frozen=True)
+class ExportView:
+    grain: Grain
+    period: ChartPeriod
+    start: date | None
+    end: date | None
+
+
+@dataclass(frozen=True)
+class Marks:
+    decimal: str
+    group: str
+
+
+@dataclass(frozen=True)
+class ExportFile:
+    data: bytes
+    media_type: str
+    filename: str
+
+
+@dataclass(frozen=True)
+class ExportData:
+    """Everything a file may contain: served read models, unchanged, and their context."""
+
+    title: str
+    subject: str
+    organization: str
+    generated_at: datetime
+    zone: str
+    view: ExportView
+    marks: Marks
+    definitions: Sequence[KpiDefinition]
+    values: Sequence[KpiValueRead]
+    series: TimeSeriesRead
+    whole: TimeSeriesRead  # grain=range: the whole-period bucket, never summed here (D-52)
+    node: Node
+
+
+@cache
+def _zones() -> frozenset[str]:
+    return frozenset(available_timezones())
+
+
+def table_row_count(node: Node) -> int:
+    """Rendered table rows: one per (node, currency), one for a node with none."""
+    nodes = [row.totals for row in node.rows]
+    if isinstance(node, DrillUnitNode):
+        nodes += [child.totals for child in node.units]
+    if isinstance(node, DrillProjectNode):
+        nodes.append(node.own)
+    return sum(max(1, len(totals)) for totals in nodes)
+
+
+def _invalid(field: str, message: str) -> ProblemError:
+    return ProblemError(
+        ErrorCode.VALIDATION_FAILED,
+        detail=message,
+        errors=(ProblemFieldError(field=field, message=message),),
+    )
+
+
+def export_report(
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    actor_id: UUID,
+    target: KpiScope,
+    view: ExportView,
+    fmt: Format,
+    time_zone: str,
+    marks: Marks,
+    *,
+    granted: GrantedScopes,
+) -> ExportFile:
+    if time_zone not in _zones():
+        raise _invalid("time_zone", "Use an IANA time zone name, for example Europe/Berlin.")
+    if marks.decimal == marks.group:
+        raise _invalid("group_mark", "The group mark must differ from the decimal mark.")
+    # The guards' reads are finished; SET TRANSACTION must open the export's own transaction.
+    if conn.info.transaction_status != TransactionStatus.IDLE:
+        conn.commit()
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        with tenant_transaction(cast(RlsSession, conn), scope):
+            data = _read(conn, scope, target, view, time_zone, marks, granted)
+            rows = table_row_count(data.node)
+            if data.node.next_cursor is not None or rows > MAX_EXPORT_ROWS:
+                detail = (
+                    "This report has more than 5,000 rows, too many to export at once. "
+                    "Export a business unit or a project report instead."
+                )
+                raise ProblemError(
+                    ErrorCode.VALIDATION_FAILED,
+                    detail=detail,
+                    checks={"problem": "export_too_large"},
+                )
+            renderer = {
+                "html": render.render_html,
+                "pdf": render.render_pdf,
+                "xlsx": render.render_xlsx,
+            }[fmt]
+            content = renderer(data)
+            audit_event(
+                cast(AuditConnection, conn),
+                scope,
+                actor=AuditActor(ActorKind.USER, actor_id),
+                action="report.export",
+                target_type="report",
+                target_id=target.id,
+                after={
+                    "format": fmt,
+                    "scope": target.kind,
+                    "grain": view.grain,
+                    "period": view.period,
+                    "from": str(data.series.range.start),
+                    "to": str(data.series.range.end),
+                    "rows": rows,
+                },
+            )
+    day = data.generated_at.astimezone(ZoneInfo(time_zone)).date()
+    return ExportFile(content, _MEDIA[fmt], f"xlr8flo-{target.kind}-report-{day}.{fmt}")
+
+
+def _read(
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    target: KpiScope,
+    view: ExportView,
+    time_zone: str,
+    marks: Marks,
+    granted: GrantedScopes,
+) -> ExportData:
+    from flo.modules.reporting import service  # service re-exports this module
+
+    clock = conn.execute("SELECT now()").fetchone()
+    assert clock is not None
+    definitions = sorted(
+        (k for k in REGISTRY.values() if "executive" in k.audiences),
+        key=lambda k: (_ORDER.index(k.code) if k.code in _ORDER else len(_ORDER), k.code),
+    )
+    codes = [k.code for k in definitions]
+    values = service.values(conn, scope, codes, target, "life", None, None, None, granted=granted)
+    window = (view.period, None, view.start, view.end)
+    series = time_series(conn, scope, target, view.grain, *window, granted=granted)
+    whole = time_series(conn, scope, target, "range", *window, granted=granted)
+    node: Node
+    if target.id is None:
+        node = drill.organization(conn, scope, None, MAX_EXPORT_ROWS, granted=granted)
+        title, subject = "Executive Report", "Whole organisation"
+    elif target.kind == "unit":
+        node = drill.unit(conn, scope, target.id, None, MAX_EXPORT_ROWS, granted=granted)
+        name = f"{node.unit.code} {node.unit.name}"
+        noun = "Business unit" if node.unit.kind == "bu" else "Operating unit"
+        title, subject = f"Business Unit Report — {name}", f"{noun} {name}"
+    else:
+        node = drill.project(conn, scope, target.id, None, MAX_EXPORT_ROWS, granted=granted)
+        name = f"{node.project.number} {node.project.name}"
+        title, subject = f"Project Report — {name}", f"Project {name}"
+    return ExportData(
+        title=title,
+        subject=subject,
+        organization=OrgService(conn, scope).display_name(),
+        generated_at=cast(datetime, clock[0]),
+        zone=time_zone,
+        view=view,
+        marks=marks,
+        definitions=definitions,
+        values=values,
+        series=series,
+        whole=whole,
+        node=node,
+    )
