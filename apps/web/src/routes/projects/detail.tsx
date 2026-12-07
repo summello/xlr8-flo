@@ -15,6 +15,7 @@ import { mutationHeaders, type Problem } from "../../components/requisitions/api
 import { failure, label, type Project, type ProjectStatus, type Transition } from "../../components/projects/api";
 import "../../styles/projects.css";
 import KeyValue from "../../components/help/KeyValue";
+import CustomFieldFacts from "../../components/customfields/CustomFieldFacts";
 import type { HelpTermId } from "../../help/terms";
 const OVERVIEW_HELP = { name: null, description: "description", department_code: "department", ledger_account_code: "ledger_account", currency: "currency", health: "health", percent_complete: "percent_complete", planned_start: "planned_start", planned_end: "planned_end", actual_start: "actual_start", actual_end: "actual_end", schedule_variance_days: "schedule_variance" } as const satisfies Record<string, HelpTermId | null>;
 const tabs = ["overview", "schedule", "risks", "budget"] as const;
@@ -78,6 +79,7 @@ export default function ProjectDetail({ id, navigate, onLoaded }: { id: string; 
             <KeyValue label="Owner" help="owner"><Person name={project.owner_name} email={project.owner_email ?? "—"} /></KeyValue>
             <KeyValue label="Sponsors" help="sponsors">{project.sponsors?.length ? project.sponsors.map(s => <span key={s.id} className="req-sub"><Person name={s.name} email={s.email} /></span>) : "—"}</KeyValue>
             {(["name", "description", "department_code", "ledger_account_code", "currency", "health", "percent_complete", "planned_start", "planned_end", "actual_start", "actual_end", "schedule_variance_days"] as const).map(key => <KeyValue key={key} label={label(key)} help={OVERVIEW_HELP[key]}>{project[key] === null ? "—" : String(project[key])}</KeyValue>)}</dl>
+          <CustomFieldFacts id={id} />
           <h2>Available actions</h2><Transitions statusRef={statusRef} project={project} options={options} reload={() => { setLoading(true); void load(); }} onUpdated={data => { setProject(data); setLoading(true); void load(); }} />
         </> : name === "schedule" ? <><h2>Schedule</h2><Schedule id={id} /></> : name === "risks" ? <><h2>Risks</h2><Risks id={id} owner={project.owner_id} /></> : <><h2>Budget</h2><Budget id={id} /></>)}
       </div>)}

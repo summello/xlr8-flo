@@ -40,6 +40,10 @@ AMENDMENT_ROUTES = (
     "requisitions/test_amendments.py::"
     "test_routes_conceal_foreign_tenants_and_refuse_view_only_users"
 )
+CUSTOM_FIELD_ROUTES = (
+    "projects/test_custom_fields.py::"
+    "test_custom_field_routes_conceal_foreign_tenants_and_check_permissions"
+)
 CODES_ROUTES = (
     "requisitions/test_expired_codes.py::"
     "test_codes_routes_conceal_foreign_tenants_and_need_the_permission"
@@ -785,6 +789,14 @@ COVERED = {
         "GET",
         "/api/v1/projects/lookups/{kind}",
     ): "projects/test_project_budget.py::test_lookup_gated_scoped_searchable",
+    (
+        "GET",
+        "/api/v1/projects/custom-fields",
+    ): CUSTOM_FIELD_ROUTES,
+    (
+        "GET",
+        "/api/v1/projects/{id}/custom-fields",
+    ): CUSTOM_FIELD_ROUTES,
     ("GET", "/api/v1/projects"): "projects/test_projects.py::test_list_tenant_isolation",
     ("GET", "/api/v1/projects/{id}"): "projects/test_projects.py::test_get_foreign_project",
     ("PATCH", "/api/v1/projects/{id}"): "projects/test_projects.py::test_patch_foreign_project",

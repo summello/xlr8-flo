@@ -9,6 +9,8 @@ import Input from "../form/Input";
 import Select from "../form/Select";
 import MoneyInput from "../form/MoneyInput";
 import Money from "../ui/Money";
+import CustomFieldInputs, { type Entries } from "../customfields/CustomFieldInputs";
+import { customFieldId, fromDefault, toWire, type FormField } from "../customfields/wire";
 import Picker, { type PickerOption } from "./Picker";
 import { failure } from "./api";
 
@@ -42,6 +44,11 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
   // D-22: projects hold the organization's base currency; undefined = loading or failed, null = unset.
   const [base, setBase] = useState<string | null | undefined>(undefined);
   const [baseError, setBaseError] = useState(false);
+  // Custom fields open for the chosen unit; null = not loaded yet. Typed entries outlive a unit change.
+  const [custom, setCustom] = useState<{ unit: string; fields: FormField[] } | null>(null);
+  const [customError, setCustomError] = useState(false);
+  const [entries, setEntries] = useState<Entries>({});
+  const [chosen, setChosen] = useState<Record<string, PickerOption[]>>({});
   const summary = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -50,6 +57,21 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
       .catch(() => { if (!controller.signal.aborted) setBaseError(true); });
     return () => controller.abort();
   }, [retry]);
+  useEffect(() => {
+    if (!/^[0-9a-f-]{36}$/i.test(values.bu_id)) return;
+    const controller = new AbortController();
+    const unit = values.bu_id;
+    void apiClient.GET("/api/v1/projects/custom-fields", { signal: controller.signal, params: { query: { bu_id: unit } } })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setCustomError(!data);
+        if (!data) return;
+        setCustom({ unit, fields: data });
+        setEntries(current => ({ ...Object.fromEntries(data.filter(f => f.editable && !(f.key in current)).map(f => [f.key, fromDefault(f)])), ...current }));
+      })
+      .catch(() => { if (!controller.signal.aborted) setCustomError(true); });
+    return () => controller.abort();
+  }, [values.bu_id, retry]);
   useEffect(() => {
     if (!errors.length) return;
     const target = summary.current?.querySelector<HTMLElement>("[role=alert]");
@@ -113,10 +135,14 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const missing = fields.filter(([key, , , required]) => required && !values[key].trim());
-    if (missing.length) { setErrors(missing.map(([key, label]) => ({ fieldId: `project-${key}`, label, message: "Complete this required field." }))); return; }
+    const offered = custom?.unit === values.bu_id ? custom.fields.filter(f => f.editable) : [];
+    const customMissing = offered.filter(f => f.required && toWire(f, entries[f.key] ?? "", base ?? null) === undefined);
+    if (missing.length || customMissing.length) { setErrors([...missing.map(([key, label]) => ({ fieldId: `project-${key}`, label, message: "Complete this required field." })), ...customMissing.map(f => ({ fieldId: customFieldId(f.key), label: f.label, message: "Complete this required field." }))]); return; }
     if (base === null) { setErrors([unsetBase]); return; }
     if (budget.trim() && !base) { setErrors([{ fieldId: "project-budget_amount", label: "Budget", message: "The base currency has not loaded. Retry suggestions, then enter the budget again." }]); return; }
+    const custom_fields = Object.fromEntries(offered.flatMap(f => { const v = toWire(f, entries[f.key] ?? "", base ?? null); return v === undefined ? [] : [[f.key, v]]; }));
     const body: Create = {
+      custom_fields,
       bu_id: values.bu_id, name: values.name, department_code: values.department_code,
       ledger_account_code: values.ledger_account_code,
       description: values.description || null, planned_start: values.planned_start || null, planned_end: values.planned_end || null,
@@ -127,16 +153,18 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
     try {
       const result = await apiClient.POST("/api/v1/projects", { body, headers: writeHeaders() });
       if (result.data) { onCreated(result.data.id); return; }
-      setErrors(result.error?.errors?.length ? result.error.errors.map(error => ({
-        fieldId: `project-${error.field === "budget" ? "budget_amount" : error.field}`, label: fields.find(([key]) => key === error.field)?.[1] ?? fieldLabels[error.field] ?? error.field, message: error.message,
-      })) : [{ fieldId: "project-name", label: "Project", message: failure(result.error, "Creating the project") }]);
+      setErrors(result.error?.errors?.length ? result.error.errors.map(error => {
+        const key = error.field.startsWith("custom_fields.") ? error.field.slice("custom_fields.".length) : null;
+        if (key !== null) return { fieldId: customFieldId(key), label: custom?.fields.find(f => f.key === key)?.label ?? key, message: error.message };
+        return { fieldId: `project-${error.field === "budget" ? "budget_amount" : error.field}`, label: fields.find(([name]) => name === error.field)?.[1] ?? fieldLabels[error.field] ?? error.field, message: error.message };
+      }) : [{ fieldId: "project-name", label: "Project", message: failure(result.error, "Creating the project") }]);
     } catch { setErrors([{ fieldId: "project-name", label: "Project", message: failure(undefined, "Creating the project") }]); }
     finally { setBusy(false); }
   };
   return <form className="form-kit project-form material-surface" onSubmit={e => void submit(e)} noValidate>
     <p>Define the project before submitting it for approval. You become its owner.</p>
     <div ref={summary}><ErrorSummary errors={shown} /></div>
-    {(loadError || unitsError || baseError) && <div role="alert">{loadError && <p>{loadError}</p>}{baseError && <p>The base currency could not load. Your entries are preserved; retry.</p>}{unitsError && <p>Business units could not load. Your entries are preserved; retry.</p>}<button type="button" onClick={() => setRetry(n => n + 1)}>Retry suggestions</button></div>}
+    {(loadError || unitsError || baseError || customError) && <div role="alert">{loadError && <p>{loadError}</p>}{customError && <p>Custom fields could not load. Your entries are preserved; retry.</p>}{baseError && <p>The base currency could not load. Your entries are preserved; retry.</p>}{unitsError && <p>Business units could not load. Your entries are preserved; retry.</p>}<button type="button" onClick={() => setRetry(n => n + 1)}>Retry suggestions</button></div>}
     {fields.map(([key, label, help, required]) => <Field key={key} id={`project-${key}`} label={label} help={key === "bu_id" && units?.length === 0 ? <>{help} <span role="status">You have no business unit where you can create a project. Ask an administrator for a role on one.</span></> : help} required={required} error={errors.find(e => e.fieldId === `project-${key}`)?.message}>
       {key === "bu_id"
         ? <Select disabled={units?.length === 0} value={values.bu_id} onChange={e => setValues(v => ({ ...v, bu_id: e.target.value }))}>
@@ -147,6 +175,7 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
         ? <Combobox autoComplete="off" inputMode="text" options={options[key] ?? []} value={values[key]} onChange={e => setValues(v => ({ ...v, [key]: e.target.value }))} />
         : <Input autoComplete="off" inputMode="text" type={key.startsWith("planned_") ? "date" : "text"} value={values[key]} onChange={e => setValues(v => ({ ...v, [key]: e.target.value }))} />}
     </Field>)}
+    {!noUnit ? (custom?.unit === unit ? <CustomFieldInputs fields={custom.fields} entries={entries} chosen={chosen} errors={errors} base={base ?? null} onChange={(key, value) => setEntries(current => ({ ...current, [key]: value }))} onChoose={(key, next) => { setChosen(current => ({ ...current, [key]: next })); setEntries(current => ({ ...current, [key]: next[0]?.value ?? "" })); }} /> : !customError && <p role="status">Loading custom fields…</p>) : <p role="status">Choose a business unit to see its custom fields.</p>}
     <Field id="project-budget_amount" label="Budget" help="The budget this project asks for, in the organization's base currency. It is allocated when the project is approved. Required to submit, optional for a draft." error={errors.find(e => e.fieldId === "project-budget_amount")?.message}>
       <MoneyInput autoComplete="off" currency={base ?? "—"} disabled={base === null} value={budget} onChange={e => setBudget(e.target.value)} />
     </Field>

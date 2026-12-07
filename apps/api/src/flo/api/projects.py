@@ -14,6 +14,7 @@ from flo.kernel.config import Settings
 from flo.kernel.tenancy.context import current_scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import start
+from flo.modules.customfields.service import FormField
 from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import OrgService
@@ -142,14 +143,29 @@ def lookups(
     )
 
 
+@router.get("/custom-fields", response_model=list[FormField])
+def new_project_custom_fields(
+    bu_id: UUID, context: LookupContext, connection: Connection, request: Request
+) -> list[FormField]:
+    """The custom fields open for a project created in this unit; gated on project.create."""
+    target = lookup_target(bu_id, connection)
+    return ProjectService(connection, current_scope(), context.user_id).form_fields_new(
+        bu_id, lambda code: permits(request, code, target)
+    )
+
+
 @router.post("", status_code=201, response_model=ProjectRead, dependencies=[Depends(parent_read)])
 def create_project(
     body: ProjectCreate,
     context: CreateContext,
     connection: Connection,
+    request: Request,
     settings: Annotated[Settings, Depends(get_auth_settings)],
 ) -> ProjectRead:
-    return ProjectService(connection, current_scope(), context.user_id, settings).create(body)
+    target = create_target(body, connection)
+    return ProjectService(connection, current_scope(), context.user_id, settings).create(
+        body, lambda code: permits(request, code, target)
+    )
 
 
 @router.get("", response_model=ProjectPage)
@@ -210,9 +226,23 @@ def patch_project(
     body: ProjectPatch,
     context: UpdateContext,
     connection: Connection,
+    request: Request,
     version: Annotated[str | None, Header(alias="If-Match")] = None,
 ) -> ProjectRead:
-    return ProjectService(connection, current_scope(), context.user_id).update(id, body, version)
+    target = project_target(id, connection)
+    return ProjectService(connection, current_scope(), context.user_id).update(
+        id, body, version, lambda code: permits(request, code, target)
+    )
+
+
+@router.get("/{id}/custom-fields", response_model=list[FormField])
+def project_custom_fields(
+    id: UUID, context: ReadContext, connection: Connection, request: Request
+) -> list[FormField]:
+    target = project_target(id, connection)
+    return ProjectService(connection, current_scope(), context.user_id).form_fields(
+        id, lambda code: permits(request, code, target)
+    )
 
 
 @router.delete("/{id}", status_code=204)

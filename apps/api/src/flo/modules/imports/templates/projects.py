@@ -4,15 +4,24 @@ import re
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Literal, cast
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
+from flo.kernel.audit import ActorKind, AuditActor
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.config import Settings
 from flo.kernel.errors import ProblemError
 from flo.kernel.money import currency_exponent
 from flo.modules.approvals.service import require_workflow, start
+from flo.modules.customfields.service import (
+    DocumentKey,
+    ImportField,
+    cell_value,
+    import_fields,
+    read_values,
+    write_values,
+)
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
@@ -23,6 +32,7 @@ from flo.modules.identity.service import (
 )
 from flo.modules.imports.handlers import Issue, RowContext, RowPlan
 from flo.modules.imports.schemas import Column, Template
+from flo.modules.imports.templates import CUSTOM_PREFIX
 from flo.modules.org.service import (
     MasterCodeUnusable,
     OrgService,
@@ -36,7 +46,7 @@ from flo.modules.projects.schemas import (
     ProjectRead,
     TransitionCreate,
 )
-from flo.modules.projects.service import ProjectService, get_by_external_ref
+from flo.modules.projects.service import CUSTOM_FIELDS_FINAL, ProjectService, get_by_external_ref
 
 TEMPLATE = Template(
     name="projects",
@@ -103,6 +113,31 @@ def sponsors(context: RowContext, values: dict[str, object]) -> tuple[list[UUID]
     if len(found) > 10:
         issues.append(Issue("sponsor_emails", "too_many_sponsors", "Name at most 10 sponsors."))
     return found, issues
+
+
+def custom_values(
+    context: RowContext, values: dict[str, object], currency: str | None
+) -> tuple[dict[str, JsonValue], list[Issue]]:
+    """The row's `custom_fields.<key>` cells as typed values, and an issue for each key the
+    organization no longer lets an import write."""
+    if "custom_fields" not in context.scratch:
+        context.scratch["custom_fields"] = {
+            found.definition.key: found
+            for found in import_fields(context.connection, context.scope, "project")
+        }
+    importable = cast(dict[str, ImportField], context.scratch["custom_fields"])
+    converted: dict[str, JsonValue] = {}
+    issues: list[Issue] = []
+    for column, cell in values.items():
+        if not column.startswith(CUSTOM_PREFIX):
+            continue
+        found = importable.get(column.removeprefix(CUSTOM_PREFIX))
+        if found is None or found.refused is not None:
+            code = "unknown_field" if found is None else cast(str, found.refused)
+            issues.append(Issue(column, code, "This custom field can no longer be imported."))
+        else:
+            converted[found.definition.key] = cell_value(found.definition, str(cell), currency)
+    return converted, issues
 
 
 class ProjectsHandler:
@@ -192,6 +227,7 @@ class ProjectsHandler:
                         "Purchase orders may use other currencies.",
                     )
                 )
+        custom_changed = False
         if unit is not None:
             target = (
                 AuthorizationTarget(ScopeType.BU, unit.id)
@@ -206,6 +242,22 @@ class ProjectsHandler:
                     Issue(
                         "external_ref", "permission_denied", f"No project permission for {ref!r}."
                     )
+                )
+            converted, custom_issues = custom_values(
+                context, values, currency if project is None else project.currency
+            )
+            issues.extend(custom_issues)
+            frozen = project is not None and project.status in CUSTOM_FIELDS_FINAL
+            if not custom_issues and not (frozen and not converted):
+                custom_changed = self.dry_run(
+                    context,
+                    project,
+                    unit.id,
+                    cast(TargetProtocol, target),
+                    converted,
+                    issues,
+                    currency,
+                    frozen,
                 )
         if project is None and parent is not None and parent.currency != currency:
             issues.append(
@@ -288,6 +340,7 @@ class ProjectsHandler:
             action = (
                 "skip"
                 if all(getattr(project, key) == value for key, value in mutable.items())
+                and not custom_changed
                 else "update"
             )
             if action == "update":
@@ -308,6 +361,56 @@ class ProjectsHandler:
         return RowPlan(
             action, tuple(issues), {"external_ref": ref, "name": str(mutable["name"])}, token
         )
+
+    def dry_run(
+        self,
+        context: RowContext,
+        project: ProjectRead | None,
+        unit_id: UUID,
+        target: TargetProtocol,
+        converted: dict[str, JsonValue],
+        issues: list[Issue],
+        currency: str,
+        frozen: bool,
+    ) -> bool:
+        """Run the save's own custom-field rules and roll them back; True when they change
+        an existing project's values."""
+        permits = lambda code: context.can(code, target)  # noqa: E731
+        # ponytail: one rolled-back write_values per row; <= 500 rows validate inline, the
+        # async job chunks the rest.
+        try:
+            with context.connection.transaction(force_rollback=True):
+                key = DocumentKey(project.id if project else uuid4())
+                before = (
+                    {}
+                    if project is None
+                    else read_values(context.connection, context.scope, "project", key, permits)
+                )
+                after = write_values(
+                    context.connection,
+                    context.scope,
+                    AuditActor(ActorKind.USER, context.actor_id),
+                    "project",
+                    key,
+                    permits=permits,
+                    unit_id=project.bu_id if project else unit_id,
+                    on=datetime.now(UTC).date(),
+                    document_currency=project.currency if project else currency,
+                    values=converted,
+                    creating=project is None,
+                    frozen=frozen,
+                )
+        except ProblemError as error:
+            column = error.errors[0].field if error.errors else "custom_fields"
+            issues.append(
+                Issue(
+                    column,
+                    str((error.checks or {}).get("problem", "invalid_value")),
+                    str(error.detail),
+                )
+            )
+            return False
+        return project is not None and after != before
 
     def budget_issues(
         self,
@@ -417,8 +520,17 @@ class ProjectsHandler:
             project = get_by_external_ref(context.connection, context.scope, ref)
             if project is None:
                 raise RuntimeError("validated project no longer exists")
+            target = cast(
+                TargetProtocol,
+                AuthorizationTarget(ScopeType.PROJECT, project.id, "project", project.id),
+            )
             result = service.update(
-                project.id, ProjectPatch.model_validate(mutable), plan.state_token
+                project.id,
+                ProjectPatch.model_validate(
+                    mutable | {"custom_fields": custom_values(context, values, project.currency)[0]}
+                ),
+                plan.state_token,
+                lambda code: context.can(code, target),
             )
         else:
             unit = unit_by_code(context.connection, context.scope, text(values, "bu_code"))
@@ -431,6 +543,7 @@ class ProjectsHandler:
                 else None
             )
             created = cast(dict[str, UUID], context.scratch.setdefault("created", {}))
+            target = cast(TargetProtocol, AuthorizationTarget(ScopeType.BU, unit.id))
             result = service.create(
                 ProjectCreate.model_validate(
                     mutable
@@ -450,8 +563,12 @@ class ProjectsHandler:
                         if text(values, "budget_amount")
                         else None,
                         "sponsor_ids": sponsors(context, values)[0],
+                        "custom_fields": custom_values(context, values, text(values, "currency"))[
+                            0
+                        ],
                     }
-                )
+                ),
+                lambda code: context.can(code, target),
             )
             created[ref] = result.id
             if text(values, "budget_amount"):

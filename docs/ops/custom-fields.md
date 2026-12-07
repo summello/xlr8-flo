@@ -85,3 +85,11 @@ answers 409.
 - A definition change that would break an active rule is refused (`rule_conflict`). Retire the rule before retiring its fields (`field_in_rule`).
 - Audit rows name rule ids and keys, never values. A save fails with a clear error if a rule result breaks the target's own limits.
 - No screen yet; document forms must show rule targets read-only.
+
+## On projects
+
+- **Entering values.** Create Project lists the fields open for the chosen business unit today, in display order, each with its help text; required ones are marked and defaults are prefilled. Retired fields and options are not offered. A project's values change afterwards through the API (`PATCH /projects/{id}` with `custom_fields`) or an import; there is no project edit screen yet.
+- **Seeing values.** The project page Overview lists the fields you may read, including a closed field that still holds a value. A sensitive field shows "Restricted"; its value is never sent to the browser.
+- **Rule-driven fields** are read-only everywhere: the form shows them disabled, and a create, PATCH or import that supplies one is refused field by field. Every save of an open project recalculates them under the newest rule version.
+- **Final projects.** At `completed` and `abandoned` the values are locked: a request that carries values gets 409 `document_frozen`; a PATCH without values still saves the other columns and leaves values and rule results unchanged.
+- **Imports.** In the projects import, map a source column to `custom_fields.<key>`. Sensitive, read-restricted and rule-driven fields are refused by name; retired ones are not listed. Cell formats: `true` or `false` for yes/no, `;` between the codes of a multi-select, an amount only for money (the currency is the field's or the project's), dates as `YYYY-MM-DD`. Rows are checked by a rolled-back real save, so the preview and the error report show the same field errors the form would. An empty cell means "not given"; an import never clears a value.

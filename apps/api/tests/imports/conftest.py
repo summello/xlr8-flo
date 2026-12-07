@@ -56,9 +56,27 @@ def imports_db(org_database: AuthorizationDatabase) -> Iterator[AuthorizationDat
         ROOT / "migrations/20261009_0035_import_async.py", "import_async"
     )
     async_migration.upgrade(org_database.connection)
+    # GET /imports/templates lists the organization's importable custom fields (E16-S06).
+    master = load_migration(ROOT / "migrations/20260826_0015_master_records.py", "imp_master")
+    custom = [
+        load_migration(ROOT / ("migrations/" + name), "imp_" + name[:13])
+        for name in (
+            "20261108_0093_custom_field_definitions.py",
+            "20261202_0098_custom_field_search.py",
+            "20261203_0114_custom_field_sensitive.py",
+            "20261203_0115_custom_field_propagation.py",
+            "20261203_0125_custom_field_rules.py",
+        )
+    ]
+    master.upgrade(org_database.connection)
+    for item in custom:
+        item.upgrade(org_database.connection)
     try:
         yield org_database
     finally:
+        for item in reversed(custom):
+            item.downgrade(org_database.connection)
+        master.downgrade(org_database.connection)
         async_migration.downgrade(org_database.connection)
         rows.downgrade(org_database.connection)
         migration.downgrade(org_database.connection)

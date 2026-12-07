@@ -2019,6 +2019,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * New Project Custom Fields
+         * @description The custom fields open for a project created in this unit; gated on project.create.
+         */
+        get: operations["new_project_custom_fields_api_v1_projects_custom_fields_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/lookups/{kind}": {
         parameters: {
             query?: never;
@@ -2086,6 +2106,23 @@ export interface paths {
         put?: never;
         /** Substitute Project Codes */
         post: operations["substitute_project_codes_api_v1_projects__id__codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Custom Fields */
+        get: operations["project_custom_fields_api_v1_projects__id__custom_fields_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7802,6 +7839,34 @@ export interface components {
              */
             status: "open" | "closed";
         };
+        /**
+         * FormField
+         * @description One field as a form or record page shows it.
+         */
+        FormField: {
+            /** Computed */
+            computed: boolean;
+            default_value: components["schemas"]["JsonValue"];
+            /** Editable */
+            editable: boolean;
+            /** Field Type */
+            field_type: string;
+            /** Help Text */
+            help_text: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Masked */
+            masked: boolean;
+            /** Required */
+            required: boolean;
+            /** Validation */
+            validation: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            value?: components["schemas"]["JsonValue"];
+        };
         /** FundingCheck */
         FundingCheck: {
             /** Advisory */
@@ -10848,6 +10913,10 @@ export interface components {
             budget?: components["schemas"]["BudgetRequest"] | null;
             /** Currency */
             currency?: string | null;
+            /** Custom Fields */
+            custom_fields?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /** Department Code */
             department_code: string;
             /** Description */
@@ -10910,6 +10979,10 @@ export interface components {
             /** Actual Start */
             actual_start?: string | null;
             budget?: components["schemas"]["BudgetRequest"] | null;
+            /** Custom Fields */
+            custom_fields?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
             /** Description */
             description?: string | null;
             /** External Ref */
@@ -19780,6 +19853,48 @@ export interface operations {
             };
         };
     };
+    new_project_custom_fields_api_v1_projects_custom_fields_get: {
+        parameters: {
+            query: {
+                bu_id: string;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormField"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     lookups_api_v1_projects_lookups__kind__get: {
         parameters: {
             query: {
@@ -20033,6 +20148,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    project_custom_fields_api_v1_projects__id__custom_fields_get: {
+        parameters: {
+            query?: {
+                include_deleted?: boolean;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormField"][];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

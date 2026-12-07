@@ -98,6 +98,22 @@ class FieldDefinitionPatch(BaseModel):
     propagate_from: UUID | None = None
 
 
+class FormField(BaseModel):
+    """One field as a form or record page shows it."""
+
+    key: str
+    label: str
+    help_text: str
+    field_type: str
+    required: bool
+    validation: dict[str, JsonValue]
+    default_value: JsonValue
+    editable: bool
+    computed: bool
+    masked: bool
+    value: JsonValue = None
+
+
 class FieldDefinitionRead(BaseModel):
     id: UUID
     document_type: str
@@ -279,3 +295,8 @@ class RuleVersionRead(BaseModel):
     operand_ids: list[UUID]
     created_at: datetime
     created_by: UUID
+
+
+class ImportField(NamedTuple):
+    definition: FieldDefinitionRead
+    refused: str | None  # None | "field_sensitive" | "field_restricted" | "field_computed"

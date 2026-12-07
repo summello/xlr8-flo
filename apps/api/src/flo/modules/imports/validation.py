@@ -15,7 +15,7 @@ from flo.modules.imports.handlers import Issue, RowContext, RowPlan, TemplateHan
 from flo.modules.imports.parsers import parse_value
 from flo.modules.imports.schemas import ImportBatchRead, Template
 from flo.modules.imports.service import ImportRepository, ImportService, read_rows
-from flo.modules.imports.templates import get_template
+from flo.modules.imports.templates import CUSTOM_PREFIX, get_template
 
 
 @dataclass(frozen=True)
@@ -70,6 +70,9 @@ def plan_rows(
                         f"Value {value!r} is not canonical {column.type}.",
                     )
                 )
+        for target, source in mapping.items():
+            if target.startswith(CUSTOM_PREFIX) and (cell := raw.get(source, "")):
+                values[target] = cell  # the handler converts and checks it; empty = not given
         if template.key_columns and all(key in values for key in template.key_columns):
             key = tuple(values[name] for name in template.key_columns)
             if key in seen:

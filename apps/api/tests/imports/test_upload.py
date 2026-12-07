@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import nullcontext
 from hashlib import sha256
+from unittest import mock
 from uuid import UUID
 
 import httpx
@@ -609,7 +610,9 @@ def test_template_registry_guards():
     from flo.modules.imports.schemas import Column, Template
     from flo.modules.imports.templates import REGISTRY, approved_custom_fields, register
 
-    assert approved_custom_fields() == ()
+    assert (
+        approved_custom_fields(mock.sentinel.connection, mock.sentinel.scope, "test_fixture") == ()
+    )
     with pytest.raises(ValueError, match="already registered"):
         register(REGISTRY["test_fixture"])
     for template in (

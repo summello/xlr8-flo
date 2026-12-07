@@ -59,8 +59,8 @@ BatchRunContext = Annotated[AuthorizationContext, Depends(require("import.run", 
 
 
 @router.get("/templates", response_model=list[TemplateRead])
-def templates(context: ReadContext) -> list[TemplateRead]:
-    return list_templates()
+def templates(context: ReadContext, connection: Connection) -> list[TemplateRead]:
+    return list_templates(connection, current_scope())
 
 
 @router.get("/templates/{name}/file")

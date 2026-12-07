@@ -5,7 +5,7 @@ import json
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import cast
+from typing import Final, cast
 from uuid import UUID, uuid4
 
 import psycopg
@@ -19,6 +19,13 @@ from flo.kernel.money import currency_exponent, quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import require_workflow
+from flo.modules.customfields.service import (
+    DocumentKey,
+    FieldPermits,
+    FormField,
+    form_fields,
+    write_values,
+)
 from flo.modules.identity.service import (
     IdentityAuthorizationConnection,
     emails_by_id,
@@ -72,6 +79,15 @@ from flo.modules.projects.schemas import (
     TreeNode,
     TreeRead,
 )
+
+# D-54 (operator, 7 Dec 2026): a project's custom fields are final at these statuses only.
+CUSTOM_FIELDS_FINAL: Final = ("completed", "abandoned")
+
+
+def _no_field_grants(code: str) -> bool:
+    """No field-level grant: a field with its own read or edit permission refuses; the others
+    follow the project's own permission, already checked."""
+    return False
 
 
 def main_project_short() -> ProblemError:
@@ -564,7 +580,7 @@ class ProjectService:
             )
         return body.model_copy(update={"currency": base}), base
 
-    def create(self, body: ProjectCreate) -> ProjectRead:
+    def create(self, body: ProjectCreate, field_permits: FieldPermits | None = None) -> ProjectRead:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             body, currency = self._resolve_currency(body)
             OrgService(self.connection, self.scope).get_unit(body.bu_id)
@@ -611,6 +627,20 @@ class ProjectService:
                 apply_sponsors(self.connection, self.scope, created.id, body.sponsor_ids)
                 created = self.get(created.id)
                 created.sponsor_ids = self.sponsors(created.id)
+            write_values(
+                self.connection,
+                self.scope,
+                AuditActor(ActorKind.USER, self.actor_id),
+                "project",
+                DocumentKey(created.id),
+                permits=field_permits or _no_field_grants,
+                unit_id=body.bu_id,
+                on=on_date,
+                document_currency=currency,
+                values=body.custom_fields,
+                creating=True,
+                frozen=False,
+            )
             return created
 
     def _insert_project(
@@ -905,7 +935,39 @@ class ProjectService:
                     nodes[parent_id].children.append(node)
             return TreeRead(tree=nodes[project_id], truncated=len(rows) > 500)
 
-    def update(self, project_id: UUID, body: ProjectPatch, version: str | None) -> ProjectRead:
+    def form_fields_new(self, bu_id: UUID, permits: FieldPermits) -> list[FormField]:
+        """Fields open for a project created in this unit today."""
+        OrgService(self.connection, self.scope).get_unit(bu_id)
+        return form_fields(
+            self.connection,
+            self.scope,
+            "project",
+            None,
+            unit_id=bu_id,
+            on=datetime.now(UTC).date(),
+            permits=permits,
+        )
+
+    def form_fields(self, project_id: UUID, permits: FieldPermits) -> list[FormField]:
+        """The project's fields the reader may see, closed ones holding a value included."""
+        row = self._get(project_id)
+        return form_fields(
+            self.connection,
+            self.scope,
+            "project",
+            DocumentKey(project_id),
+            unit_id=cast(UUID, row["bu_id"]),
+            on=datetime.now(UTC).date(),
+            permits=permits,
+        )
+
+    def update(
+        self,
+        project_id: UUID,
+        body: ProjectPatch,
+        version: str | None,
+        field_permits: FieldPermits | None = None,
+    ) -> ProjectRead:
         if version is None:
             raise ProblemError(
                 ErrorCode.BAD_REQUEST,
@@ -927,6 +989,7 @@ class ProjectService:
                     checks={"problem": "stale_version"},
                 )
             changes = body.model_dump(exclude_unset=True)
+            custom = changes.pop("custom_fields", None) or {}
             budget_set = "budget" in changes
             sponsors_set = changes.get("sponsor_ids") is not None
             changes.pop("sponsor_ids", None)
@@ -1006,6 +1069,24 @@ class ProjectService:
                         "WHERE org_id = %(org_id)s AND id = %(id)s",
                         {"id": project_id},
                     )
+            frozen = before["status"] in CUSTOM_FIELDS_FINAL
+            # ponytail: every PATCH of an open project creates the empty custom_field_value row
+            # if absent (set_values' ensure_and_lock); one row per project, fine on the 512 MB tier.
+            if custom or not frozen:  # D-50: an open project's save re-evaluates its rules
+                write_values(
+                    self.connection,
+                    self.scope,
+                    AuditActor(ActorKind.USER, self.actor_id),
+                    "project",
+                    DocumentKey(project_id),
+                    permits=field_permits or _no_field_grants,
+                    unit_id=cast(UUID, before["bu_id"]),
+                    on=datetime.now(UTC).date(),
+                    document_currency=cast(str, before["currency"]),
+                    values=custom,
+                    creating=False,
+                    frozen=frozen,
+                )
             after = self._get(project_id)
             self._audit("project.update", project_id, before, after)
             return self._read(after)

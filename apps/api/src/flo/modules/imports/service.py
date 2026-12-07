@@ -15,10 +15,11 @@ from psycopg.types.json import Jsonb
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.db.repo import ScopedRepo
-from flo.kernel.errors import ErrorCode, ProblemError
+from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.ports.storage import Storage
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.customfields.service import import_fields
 from flo.modules.imports.handlers import HANDLERS
 from flo.modules.imports.multipart import MAX_FILE_SIZE, Upload
 from flo.modules.imports.parsers import invalid, parse_value
@@ -30,7 +31,13 @@ from flo.modules.imports.schemas import (
     TemplateColumnRead,
     TemplateRead,
 )
-from flo.modules.imports.templates import REGISTRY, get_template
+from flo.modules.imports.templates import (
+    CUSTOM_FIELD_DOCUMENTS,
+    CUSTOM_PREFIX,
+    REGISTRY,
+    approved_custom_fields,
+    get_template,
+)
 from flo.modules.imports.xlsx_reader import MAX_ROWS, read_xlsx, write_xlsx
 from flo.modules.notifications.service import notify
 
@@ -116,9 +123,37 @@ def read_rows(data: bytes, filename: str) -> list[Sequence[str]]:
     return rows
 
 
-def check_types(template: Template, rows: list[Sequence[str]], mapping: dict[str, str]) -> None:
+def _custom_refused(target: str, problem: str) -> ProblemError:
+    message = {
+        "unknown_field": "Not a custom field of this document.",
+        "field_computed": "This field is calculated by a rule and cannot be imported.",
+    }.get(problem, "This field is restricted and cannot be imported.")
+    return ProblemError(
+        ErrorCode.VALIDATION_FAILED,
+        detail="The import structure is invalid. Correct the listed fields and upload again.",
+        errors=(ProblemFieldError(field=f"mapping.{target}", message=message),),
+        checks={"problem": problem},
+    )
+
+
+def check_types(
+    template: Template,
+    rows: list[Sequence[str]],
+    mapping: dict[str, str],
+    custom: Mapping[str, str | None] = {},  # noqa: B006 - read-only default
+) -> None:
+    """`custom` maps an importable custom field key to why it is refused (None: importable)."""
     columns = {column.name: column for column in template.columns}
     for target, source in mapping.items():
+        if target.startswith(CUSTOM_PREFIX):
+            key = target.removeprefix(CUSTOM_PREFIX)
+            if key not in custom:
+                raise _custom_refused(target, "unknown_field")
+            if custom[key] is not None:
+                raise _custom_refused(target, cast(str, custom[key]))
+            if source not in rows[0]:
+                raise invalid(f"mapping.{target}", "Unknown source header.")
+            continue  # row validation parses the cell with the field's own rules
         if target not in columns:
             raise invalid(f"mapping.{target}", "Unknown target column.")
         if source not in rows[0]:
@@ -138,7 +173,9 @@ def check_types(template: Template, rows: list[Sequence[str]], mapping: dict[str
                 ) from None
 
 
-def list_templates() -> list[TemplateRead]:
+def list_templates(
+    connection: psycopg.Connection[tuple[object, ...]], scope: Scope
+) -> list[TemplateRead]:
     return [
         TemplateRead(
             name=template.name,
@@ -151,7 +188,10 @@ def list_templates() -> list[TemplateRead]:
                     example=column.example,
                     accepted_codes_url=column.accepted_codes_source,
                 )
-                for column in template.columns
+                for column in (
+                    *template.columns,
+                    *approved_custom_fields(connection, scope, template.name),
+                )
             ],
         )
         for template in sorted(REGISTRY.values(), key=lambda item: item.name)
@@ -376,7 +416,16 @@ class ImportService:
             if self.storage is None:
                 raise RuntimeError("storage is required for mapping")
             rows = read_rows(self.storage.get(str(id)), batch.file_name)
-            check_types(template, rows, mapping)
+            document = CUSTOM_FIELD_DOCUMENTS.get(template.name)
+            custom = (
+                {
+                    found.definition.key: found.refused
+                    for found in import_fields(self.connection, self.scope, document)
+                }
+                if document
+                else {}
+            )
+            check_types(template, rows, mapping, custom)
             updated = self.repo.execute(
                 "UPDATE import_batch SET mapping = %(mapping)s "
                 "WHERE org_id = %(org_id)s AND id = %(id)s AND status = 'uploaded'",

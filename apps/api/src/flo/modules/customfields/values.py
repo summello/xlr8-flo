@@ -27,6 +27,8 @@ from flo.modules.customfields.schemas import (
     DocumentKey,
     FieldDefinitionRead,
     FieldPermits,
+    FormField,
+    ImportField,
 )
 from flo.modules.customfields.search import UNSTORABLE, is_projected, projected
 from flo.modules.customfields.validation import validate_value
@@ -410,3 +412,80 @@ def write_values(
         frozen=frozen,
     )
     return _visible(connection, scope, document_type, stored, held, exporting=False)
+
+
+def form_fields(
+    connection: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    document_type: str,
+    key: DocumentKey | None,
+    *,
+    unit_id: UUID | None,
+    on: date,
+    permits: FieldPermits,
+) -> list[FormField]:
+    """The fields a form or record page shows: open ones, plus closed ones holding a value."""
+    from flo.modules.customfields.service import definitions_for  # cycle, as in set_values
+
+    held = cache(permits)
+    opened = definitions_for(connection, scope, document_type, unit_id, on)
+    stored = get_values(connection, scope, document_type, key) if key is not None else {}
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        taken = {d.key for d in opened}
+        closed = [
+            d
+            for d in map(
+                FieldDefinitionRead.model_validate,
+                DefinitionRepository(connection, scope).rows(
+                    "AND document_type = %(document_type)s AND key = ANY(%(keys)s) "
+                    "ORDER BY display_order, key",
+                    {"document_type": document_type, "keys": list(stored)},
+                ),
+            )
+            if d.key not in taken
+        ]
+        targets = {r.target_key for r in RuleRepository(connection, scope).active(document_type)}
+    return [
+        FormField(
+            key=d.key,
+            label=d.label,
+            help_text=d.help_text,
+            field_type=d.field_type,
+            required=d.required,
+            validation=d.validation,
+            default_value=None if d.sensitive else d.default_value,
+            editable=d in opened and can_edit(d, held) and d.key not in targets,
+            computed=d.key in targets,
+            masked=d.sensitive,
+            value=None if d.sensitive else stored.get(d.key),
+        )
+        for d in [*opened, *closed]
+        if can_read(d, held)
+    ]
+
+
+def import_fields(
+    connection: psycopg.Connection[tuple[object, ...]], scope: Scope, document_type: str
+) -> list[ImportField]:
+    """Non-retired definitions with why an import may not write each, if it may not."""
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        rows = DefinitionRepository(connection, scope).rows(
+            "AND document_type = %(document_type)s AND retired_at IS NULL "
+            "ORDER BY display_order, key",
+            {"document_type": document_type},
+        )
+        targets = {r.target_key for r in RuleRepository(connection, scope).active(document_type)}
+    # Sensitive and restricted: the error report echoes the source cell to any import.read holder.
+    return [
+        ImportField(
+            d,
+            "field_sensitive"
+            if d.sensitive
+            else "field_restricted"
+            if d.read_permission is not None
+            else "field_computed"
+            if d.key in targets
+            else None,
+        )
+        for d in map(FieldDefinitionRead.model_validate, rows)
+    ]

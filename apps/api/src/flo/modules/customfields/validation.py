@@ -265,3 +265,17 @@ def _within(rule: dict[str, JsonValue], amount: Decimal, field: str) -> None:
 def validate_value(definition: Defined, value: JsonValue) -> JsonValue:
     """Return the value if valid for the definition, else a 422 on `value`."""
     return check_value(definition.field_type, definition.validation, value, "value")
+
+
+def cell_value(definition: Defined, cell: str, document_currency: str | None) -> JsonValue:
+    """An import cell as the typed value `check_value` expects; a bad cell stays bad text."""
+    text = cell.strip()
+    match definition.field_type:
+        case "boolean":
+            return {"true": True, "false": False}.get(text.lower(), text)
+        case "multi_select":
+            return [code for part in text.split(";") if (code := part.strip())]
+        case "money":
+            currency = definition.validation.get("currency") or document_currency or ""
+            return {"amount": text, "currency": currency}
+    return text

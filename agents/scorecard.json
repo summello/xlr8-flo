@@ -11518,6 +11518,65 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E16-S06",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "591b97d3-ae40-4862-b4df-af077e23815d",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24ebd-fd94-7f93-8a61-2334bac67168",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Projects now take custom fields on the Create form, the Overview tab, POST/PATCH (through write_values in the project's own transaction) and the projects import mapping (custom_fields.<key>, validated by a rolled-back real save). XFN-002 (grid columns, filters) moves to E16-S12.",
+      "title": "Custom fields in forms, grids, filters, imports and exports",
+      "durations": {
+        "wall_s": 8636,
+        "author_s": 5761,
+        "review_s": {
+          "codex-a": 227
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

@@ -3169,7 +3169,7 @@ epics:
         dep:
           - E16-S05
           - E04-S04
-        st: in_progress
+        st: done
 
       - id: E16-S07
         t: "Label groups and tags: scoped definitions, single/multi, required, retire-not-delete"

@@ -8471,6 +8471,70 @@
         "title": "FiscalPeriod",
         "type": "object"
       },
+      "FormField": {
+        "description": "One field as a form or record page shows it.",
+        "properties": {
+          "computed": {
+            "title": "Computed",
+            "type": "boolean"
+          },
+          "default_value": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "field_type": {
+            "title": "Field Type",
+            "type": "string"
+          },
+          "help_text": {
+            "title": "Help Text",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "masked": {
+            "title": "Masked",
+            "type": "boolean"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "validation": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Validation",
+            "type": "object"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "help_text",
+          "field_type",
+          "required",
+          "validation",
+          "default_value",
+          "editable",
+          "computed",
+          "masked"
+        ],
+        "title": "FormField",
+        "type": "object"
+      },
       "FundingCheck": {
         "properties": {
           "advisory": {
@@ -16960,6 +17024,13 @@
             ],
             "title": "Currency"
           },
+          "custom_fields": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Custom Fields",
+            "type": "object"
+          },
           "department_code": {
             "title": "Department Code",
             "type": "string"
@@ -17210,6 +17281,20 @@
                 "type": "null"
               }
             ]
+          },
+          "custom_fields": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Fields"
           },
           "description": {
             "anyOf": [
@@ -36780,6 +36865,80 @@
         ]
       }
     },
+    "/api/v1/projects/custom-fields": {
+      "get": {
+        "description": "The custom fields open for a project created in this unit; gated on project.create.",
+        "operationId": "new_project_custom_fields_api_v1_projects_custom_fields_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "bu_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Bu Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FormField"
+                  },
+                  "title": "Response New Project Custom Fields Api V1 Projects Custom Fields Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "New Project Custom Fields",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/projects/lookups/{kind}": {
       "get": {
         "description": "Options for the Create Project pickers; gated on project.create in the chosen unit.",
@@ -37328,6 +37487,89 @@
           }
         },
         "summary": "Substitute Project Codes",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/custom-fields": {
+      "get": {
+        "operationId": "project_custom_fields_api_v1_projects__id__custom_fields_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_deleted",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Deleted",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FormField"
+                  },
+                  "title": "Response Project Custom Fields Api V1 Projects  Id  Custom Fields Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Project Custom Fields",
         "tags": [
           "projects"
         ]
