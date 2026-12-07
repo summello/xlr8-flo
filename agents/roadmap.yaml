@@ -3117,7 +3117,7 @@ epics:
         dep:
           - E15-S01
           - E15-S05
-        st: in_progress
+        st: review
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'
@@ -3266,7 +3266,7 @@ epics:
           - XFN-002
         dep:
           - E16-S06
-        st: in_progress
+        st: done
 
   - id: E17
     name: Search, notifications & preferences

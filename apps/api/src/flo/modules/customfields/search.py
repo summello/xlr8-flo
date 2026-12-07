@@ -256,8 +256,9 @@ def search_query(
             ).format(sql.SQL(" AND ").join(clauses))
         )
         params.extend([found[0]["id"], *operands])
-    # ponytail: unpaged id list; return a composable clause when a grid needs server paging
-    # (E16-S06).
+    # ponytail: the matching id list is passed whole to the grid query, the same ceiling as
+    # granted_params' project array (~5k projects in one org); return a composable clause if a
+    # filter matches more.
     statement = sql.SQL(
         "SELECT v.document_id, v.line_no FROM custom_field_value v WHERE {} "
         "ORDER BY v.document_id, v.line_no"

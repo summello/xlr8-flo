@@ -43,6 +43,7 @@ def offenders(sources: dict[str, str]) -> list[str]:
 def test_no_other_module_or_route_reaches_custom_field_values():
     sources = {p.relative_to(SOURCE).as_posix(): p.read_text() for p in SOURCE.rglob("*.py")}
     assert "api/customfields.py" in sources
+    assert ALLOWED == set()  # consumers use the permission-checked or grid-eligible paths
     assert offenders(sources) == []
 
 

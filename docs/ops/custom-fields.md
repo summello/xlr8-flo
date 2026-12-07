@@ -93,3 +93,22 @@ answers 409.
 - **Rule-driven fields** are read-only everywhere: the form shows them disabled, and a create, PATCH or import that supplies one is refused field by field. Every save of an open project recalculates them under the newest rule version.
 - **Final projects.** At `completed` and `abandoned` the values are locked: a request that carries values gets 409 `document_frozen`; a PATCH without values still saves the other columns and leaves values and rule results unchanged.
 - **Imports.** In the projects import, map a source column to `custom_fields.<key>`. Sensitive, read-restricted and rule-driven fields are refused by name; retired ones are not listed. Cell formats: `true` or `false` for yes/no, `;` between the codes of a multi-select, an amount only for money (the currency is the field's or the project's), dates as `YYYY-MM-DD`. Rows are checked by a rolled-back real save, so the preview and the error report show the same field errors the form would. An empty cell means "not given"; an import never clears a value.
+
+## Project grid
+
+The project list shows one column per eligible project field. A field is eligible when it is not
+retired, not sensitive, has no read permission and is not a reference field. Columns can be
+resized, reordered, pinned, hidden and kept in a personal saved view.
+
+A field that never becomes a column:
+
+- **Sensitive**: values are not shown in lists.
+- **Read permission set**: the permission may be held on one unit and not another, and the list
+  does not check it row by row.
+- **Reference**: the stored value is an id, and the list does not look up its name.
+- **Retired**: not offered for new columns or filters.
+
+**Custom field filters** (up to five, combined with the search, status and unit filters) offer only
+eligible fields that are also **searchable**. A saved view or a link that names any other field is
+refused with one message, whatever the reason; remove that row and apply again. The list cannot be
+sorted by a custom column.

@@ -44,6 +44,9 @@ CUSTOM_FIELD_ROUTES = (
     "projects/test_custom_fields.py::"
     "test_custom_field_routes_conceal_foreign_tenants_and_check_permissions"
 )
+GRID_FIELD_ROUTES = (
+    "projects/test_list_custom_fields.py::test_grid_field_routes_conceal_foreign_tenants"
+)
 CODES_ROUTES = (
     "requisitions/test_expired_codes.py::"
     "test_codes_routes_conceal_foreign_tenants_and_need_the_permission"
@@ -336,6 +339,8 @@ COVERED = {
     ): "vendors/test_vendors.py::test_vendor_routes_conceal_foreign_tenants",
     ("POST", "/api/v1/requisitions/{id}/codes"): CODES_ROUTES,
     ("POST", "/api/v1/projects/{id}/codes"): CODES_ROUTES,
+    ("GET", "/api/v1/projects/custom-field-columns"): GRID_FIELD_ROUTES,
+    ("GET", "/api/v1/projects/custom-field-values"): GRID_FIELD_ROUTES,
     (
         "GET",
         "/api/v1/budget/change-requests/{id}",
@@ -924,6 +929,14 @@ COVERED = {
 }
 
 
+# Routes that take ids or return tenant records without a path parameter, which the gate below
+# would not otherwise see.
+NO_PATH_ID_ROUTES = {
+    ("GET", "/api/v1/projects/custom-field-columns"),
+    ("GET", "/api/v1/projects/custom-field-values"),
+}
+
+
 def id_routes(*routers: APIRouter) -> set[tuple[str, str]]:
     return {
         (method, route.path)  # type: ignore[attr-defined]
@@ -975,7 +988,8 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 fixed_assets_router,
                 drill_router,
                 time_router,
-            ),
+            )
+            | NO_PATH_ID_ROUTES,
             COVERED,
         )
         == []

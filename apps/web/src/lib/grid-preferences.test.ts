@@ -91,6 +91,18 @@ it("round trips project filters and grouping while retaining legacy views", () =
   }
 });
 
+it("keeps custom field filters in a view and rejects a view whose cf is not a filter list", () => {
+  const storage = memoryStorage();
+  const withExtra = (extra: unknown) => ({ ...preferences, views: [{ ...preferences.views[0]!, extra }] });
+  const good = withExtra({ cf: [{ key: "capex", gte: { amount: "1.00", currency: "USD" } }, { key: "flag", eq: false }] });
+  storage.setItem(gridPreferenceKey("u", "projects"), JSON.stringify(good));
+  expect(loadGridPreferences(storage, "u", "projects")).toEqual(good);
+  for (const cf of ["capex", { key: "capex" }, [{ eq: "x" }], [{ key: 3 }], [null]]) {
+    storage.setItem(gridPreferenceKey("u", "projects"), JSON.stringify(withExtra({ cf })));
+    expect(loadGridPreferences(storage, "u", "projects")).toEqual(DEFAULT_GRID_PREFERENCES);
+  }
+});
+
 describe("one-time server migration", () => {
   it("uploads a local document when the server holds none, then drops the local key", async () => {
     const { vi } = await import("vitest");

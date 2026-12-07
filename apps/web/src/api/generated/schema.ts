@@ -2058,6 +2058,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/custom-field-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Grid Columns */
+        get: operations["project_grid_columns_api_v1_projects_custom_field_columns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/custom-field-values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Grid Values */
+        get: operations["project_grid_values_api_v1_projects_custom_field_values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/custom-fields": {
         parameters: {
             query?: never;
@@ -7850,6 +7884,27 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** FieldFilter */
+        FieldFilter: {
+            /**
+             * Contains
+             * @default null
+             */
+            contains?: string | null;
+            /** @default null */
+            eq?: components["schemas"]["JsonValue"] | null;
+            /** @default null */
+            gte?: components["schemas"]["JsonValue"] | null;
+            /** Key */
+            key: string;
+            /** @default null */
+            lte?: components["schemas"]["JsonValue"] | null;
+            /**
+             * Prefix
+             * @default null
+             */
+            prefix?: string | null;
+        };
         /** @enum {string} */
         FieldType: "text" | "number" | "money" | "date" | "datetime" | "boolean" | "single_select" | "multi_select" | "reference";
         /** FiscalPeriod */
@@ -10998,6 +11053,26 @@ export interface components {
             sponsor_id?: string | null;
             /** Sponsor Ids */
             sponsor_ids?: string[];
+        };
+        /** ProjectGridRow */
+        ProjectGridRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /**
+         * ProjectGridValues
+         * @description Custom field values beside the grid page: ProjectRead itself stays value-free.
+         */
+        ProjectGridValues: {
+            /** Rows */
+            rows: components["schemas"]["ProjectGridRow"][];
         };
         /** @enum {string} */
         ProjectGroup: "status" | "bu";
@@ -20002,6 +20077,7 @@ export interface operations {
                 direction?: "asc" | "desc";
                 cursor?: string | null;
                 page_size?: number;
+                cf?: string | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -20062,6 +20138,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    project_grid_columns_api_v1_projects_custom_field_columns_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldDefinitionRead"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    project_grid_values_api_v1_projects_custom_field_values_get: {
+        parameters: {
+            query: {
+                ids: string[];
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectGridValues"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

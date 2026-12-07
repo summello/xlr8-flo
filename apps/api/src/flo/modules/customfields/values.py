@@ -26,12 +26,18 @@ from flo.modules.customfields.schemas import (
     DOCUMENT_TYPES,
     DocumentKey,
     FieldDefinitionRead,
+    FieldFilter,
     FieldPermits,
     FormField,
     ImportField,
 )
-from flo.modules.customfields.search import UNSTORABLE, is_projected, projected
-from flo.modules.customfields.validation import validate_value
+from flo.modules.customfields.search import (
+    UNSTORABLE,
+    find_documents,
+    is_projected,
+    projected,
+)
+from flo.modules.customfields.validation import bad, validate_value
 from flo.modules.org.service import OrgService
 from flo.modules.vendors.schemas import conflict
 
@@ -489,3 +495,54 @@ def import_fields(
         )
         for d in map(FieldDefinitionRead.model_validate, rows)
     ]
+
+
+def grid_fields(
+    connection: psycopg.Connection[tuple[object, ...]], scope: Scope, document_type: str
+) -> list[FieldDefinitionRead]:
+    """Definitions a list grid may show. Fail-closed: everyone who sees the row sees the value, so
+    no sensitive or read-restricted field; no reference (an id needs a label lookup)."""
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        rows = DefinitionRepository(connection, scope).rows(
+            "AND document_type = %(document_type)s AND retired_at IS NULL "
+            "AND NOT sensitive AND read_permission IS NULL AND field_type <> 'reference' "
+            "ORDER BY display_order, key",
+            {"document_type": document_type},
+        )
+    return [FieldDefinitionRead.model_validate(row) for row in rows]
+
+
+def grid_values(
+    connection: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    document_type: str,
+    ids: Sequence[UUID],
+) -> dict[UUID, dict[str, JsonValue]]:
+    """Grid-eligible header values of documents the caller has already authorized."""
+    if not ids:
+        return {}
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        keys = {d.key for d in grid_fields(connection, scope, document_type)}
+        stored = ValueRepository(connection, scope).read_many(document_type, ids)
+    return {id: {k: v for k, v in stored.get(id, {}).items() if k in keys} for id in ids}
+
+
+def filter_documents(
+    connection: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    document_type: str,
+    filters: Sequence[FieldFilter],
+) -> list[UUID]:
+    """`find_documents` over grid-eligible fields only. One answer for every other key, so a
+    hidden field's existence cannot be probed."""
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        eligible = {d.key for d in grid_fields(connection, scope, document_type)}
+        for wanted in filters:
+            if wanted.key not in eligible:
+                raise bad(
+                    f"filters.{wanted.key}",
+                    f"{wanted.key} cannot be used to filter this list.",
+                    "not_filterable",
+                )
+        found = find_documents(connection, scope, document_type, filters)
+    return [key.document_id for key in found if key.line_no == 0]

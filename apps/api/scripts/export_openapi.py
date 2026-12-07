@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from flo.api.health import app
-from flo.modules.customfields.schemas import DocumentTagRead
+from flo.modules.customfields.schemas import DocumentTagRead, FieldFilter
 
 
 def parse_args() -> argparse.Namespace:
@@ -26,6 +26,10 @@ def document() -> dict:
     )
     schemas.update(model.pop("$defs", {}))
     schemas.setdefault("DocumentTagRead", model)
+    # The project grid's `cf` query parameter is a JSON string of these.
+    wanted = FieldFilter.model_json_schema(ref_template="#/components/schemas/{model}")
+    schemas.update(wanted.pop("$defs", {}))
+    schemas.setdefault("FieldFilter", wanted)
     return spec
 
 

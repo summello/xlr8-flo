@@ -1,10 +1,11 @@
 import { apiClient } from "../api/client";
+import type { components } from "../api/generated/schema";
 import { writeHeaders } from "../features/auth/api";
 
 export type GridDensity = "comfortable" | "compact";
 
 export type GridViewDefinition = {
-  extra?: { group_by?: "status" | "bu"; status?: string; bu_id?: string };
+  extra?: { group_by?: "status" | "bu"; status?: string; bu_id?: string; cf?: components["schemas"]["FieldFilter"][] };
   columnOrder: string[];
   columnPinning: { end: string[]; start: string[] };
   columnSizing: Record<string, number>;
@@ -38,6 +39,11 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
+/** Shape only: the server validates keys and operands on every list request. */
+export function isFieldFilters(value: unknown): value is components["schemas"]["FieldFilter"][] {
+  return Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.key === "string");
+}
+
 function isDensity(value: unknown): value is GridDensity {
   return value === "comfortable" || value === "compact";
 }
@@ -69,7 +75,8 @@ function isView(value: unknown): value is GridViewDefinition {
     (value.extra === undefined || (isRecord(value.extra) &&
       (value.extra.group_by === undefined || value.extra.group_by === "status" || value.extra.group_by === "bu") &&
       (value.extra.status === undefined || typeof value.extra.status === "string") &&
-      (value.extra.bu_id === undefined || typeof value.extra.bu_id === "string")))
+      (value.extra.bu_id === undefined || typeof value.extra.bu_id === "string") &&
+      (value.extra.cf === undefined || isFieldFilters(value.extra.cf))))
   );
 }
 

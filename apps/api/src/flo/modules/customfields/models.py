@@ -127,6 +127,18 @@ class ValueRepository(ScopedRepo[object]):
         ).fetchone()
         return cast(dict[str, JsonValue], row[0]) if row else {}
 
+    def read_many(
+        self, document_type: str, ids: Sequence[UUID]
+    ) -> dict[UUID, dict[str, JsonValue]]:
+        """Header (line 0) values of these documents; one with no row is absent."""
+        rows = self.connection.execute(
+            "SELECT document_id, fields FROM custom_field_value WHERE org_id = %(org_id)s "
+            "AND document_type = %(document_type)s AND line_no = 0 "
+            "AND document_id = ANY(%(ids)s)",
+            self.scoped_params({"document_type": document_type, "ids": list(ids)}),
+        ).fetchall()
+        return {cast(UUID, r[0]): cast(dict[str, JsonValue], r[1]) for r in rows}
+
     def ensure_and_lock(
         self, document_type: str, document_id: UUID, line_no: int
     ) -> dict[str, JsonValue]:

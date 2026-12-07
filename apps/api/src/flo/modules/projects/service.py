@@ -1,14 +1,16 @@
 """Transactional root-project creation and optimistic detail updates."""
 
 import base64
+import builtins
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Final, cast
+from typing import Annotated, Final, cast
 from uuid import UUID, uuid4
 
 import psycopg
+from pydantic import Field, TypeAdapter, ValidationError
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
@@ -21,9 +23,12 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import require_workflow
 from flo.modules.customfields.service import (
     DocumentKey,
+    FieldFilter,
     FieldPermits,
     FormField,
+    filter_documents,
     form_fields,
+    grid_values,
     write_values,
 )
 from flo.modules.identity.service import (
@@ -65,6 +70,8 @@ from flo.modules.projects.schemas import (
     PhasePatch,
     PhaseRead,
     ProjectCreate,
+    ProjectGridRow,
+    ProjectGridValues,
     ProjectGroup,
     ProjectLookupOption,
     ProjectPage,
@@ -82,6 +89,23 @@ from flo.modules.projects.schemas import (
 
 # D-54 (operator, 7 Dec 2026): a project's custom fields are final at these statuses only.
 CUSTOM_FIELDS_FINAL: Final = ("completed", "abandoned")
+
+CUSTOM_FILTERS: Final[TypeAdapter[list[FieldFilter]]] = TypeAdapter(
+    Annotated[list[FieldFilter], Field(max_length=5)]
+)
+
+# Which projects the caller may list (`p` is project); params from _granted_params.
+LISTABLE: Final = """p.status <> 'deleted'
+    AND (%(org_wide)s OR p.bu_id = ANY(%(bu_ids)s::uuid[])
+         OR p.id = ANY(%(project_ids)s::uuid[]))"""
+
+
+def _granted_params(granted: GrantedScopes | None) -> dict[str, object]:
+    return {
+        "org_wide": granted is None or granted.org_wide,
+        "bu_ids": list(granted.bu_ids) if granted else [],
+        "project_ids": list(granted.project_ids) if granted else [],
+    }
 
 
 def _no_field_grants(code: str) -> bool:
@@ -1091,6 +1115,23 @@ class ProjectService:
             self._audit("project.update", project_id, before, after)
             return self._read(after)
 
+    def grid_values(self, ids: Sequence[UUID], granted: GrantedScopes) -> ProjectGridValues:
+        """Custom grid values of the asked ids the caller could list; the rest are omitted."""
+        if not granted:
+            return ProjectGridValues(rows=[])
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            visible = {
+                row[0]
+                for row in self.repo.execute(
+                    "SELECT p.id FROM project p WHERE p.org_id = %(org_id)s "
+                    f"AND p.id = ANY(%(ids)s) AND {LISTABLE}",
+                    {"ids": builtins.list(ids), **_granted_params(granted)},
+                ).fetchall()
+            }
+        listed = [id for id in dict.fromkeys(ids) if id in visible]
+        values = grid_values(self.connection, self.scope, "project", listed)
+        return ProjectGridValues(rows=[ProjectGridRow(id=id, values=values[id]) for id in listed])
+
     def list(
         self,
         *,
@@ -1104,6 +1145,7 @@ class ProjectService:
         group_by: ProjectGroup | None = None,
         balances: bool = False,
         granted: GrantedScopes | None = None,
+        cf: str | None = None,
     ) -> ProjectPage:
         # `granted` narrows rows to the caller's units and projects (roll-down already expanded
         # by the resolver); None means the whole organization; an empty grant lists nothing.
@@ -1116,6 +1158,12 @@ class ProjectService:
             raise invalid("group_by", "Choose status or business unit grouping.")
         if not 1 <= page_size <= 50:
             raise invalid("page_size", "Page size must be from 1 to 50.")
+        custom: builtins.list[FieldFilter] = []
+        if cf is not None:
+            try:
+                custom = CUSTOM_FILTERS.validate_json(cf)
+            except ValidationError as exc:
+                raise invalid("cf", "Custom field filters are not valid.") from exc
         if group_by is not None:
             sort, direction = "number", "asc"
         key: object = None
@@ -1148,6 +1196,9 @@ class ProjectService:
                 ) from exc
         if granted is not None and not granted:
             return ProjectPage(total=0, rows=[], next_cursor=None)
+        cf_ids = (
+            filter_documents(self.connection, self.scope, "project", custom) if custom else None
+        )
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             prefix = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             params = {
@@ -1158,17 +1209,15 @@ class ProjectService:
                 "group_key": group_key,
                 "cursor_id": cursor_id,
                 "limit": page_size + 1,
-                "org_wide": granted is None or granted.org_wide,
-                "bu_ids": list(granted.bu_ids) if granted else [],
-                "project_ids": list(granted.project_ids) if granted else [],
+                "cf_ids": cf_ids,
+                **_granted_params(granted),
             }
-            filters = """p.org_id = %(org_id)s
+            filters = f"""p.org_id = %(org_id)s
                 AND (p.number ILIKE %(q)s OR p.name ILIKE %(q)s)
                 AND (%(status)s::text IS NULL OR p.status = %(status)s)
                 AND (%(bu_id)s::uuid IS NULL OR p.bu_id = %(bu_id)s)
-                AND p.status <> 'deleted'
-                AND (%(org_wide)s OR p.bu_id = ANY(%(bu_ids)s::uuid[])
-                     OR p.id = ANY(%(project_ids)s::uuid[]))"""
+                AND (%(cf_ids)s::uuid[] IS NULL OR p.id = ANY(%(cf_ids)s::uuid[]))
+                AND {LISTABLE}"""
             count = self.repo.execute(
                 "SELECT count(*) FROM project p WHERE " + filters, params
             ).fetchone()

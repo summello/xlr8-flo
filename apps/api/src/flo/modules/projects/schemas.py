@@ -179,6 +179,17 @@ class ProjectPage(BaseModel):
     next_cursor: str | None
 
 
+class ProjectGridRow(BaseModel):
+    id: UUID
+    values: dict[str, JsonValue]
+
+
+class ProjectGridValues(BaseModel):
+    """Custom field values beside the grid page: ProjectRead itself stays value-free."""
+
+    rows: list[ProjectGridRow]
+
+
 class ProjectRef(BaseModel):
     id: UUID
     parent_id: UUID | None

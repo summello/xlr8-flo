@@ -319,7 +319,7 @@ export default function DataGrid<TData extends RowData>({
     return () => controller.abort();
   }, [commitUrl, endpoint, loadMode, loadPage, parseRow, query]);
 
-  const extraKey = JSON.stringify([viewExtra?.group_by, viewExtra?.status, viewExtra?.bu_id]);
+  const extraKey = JSON.stringify([viewExtra?.group_by, viewExtra?.status, viewExtra?.bu_id, viewExtra?.cf ?? null]);
   const previousExtraKey = useRef(extraKey);
   useEffect(() => {
     if (viewExtra === undefined || previousExtraKey.current === extraKey) return;
