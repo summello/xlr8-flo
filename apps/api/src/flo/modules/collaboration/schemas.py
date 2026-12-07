@@ -14,12 +14,14 @@ class NoteCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     body: str = Field(min_length=1, max_length=10000)
     visibility: Visibility
+    mentions: list[UUID] = Field(default_factory=list, max_length=20)
 
 
 class NotePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     body: str | None = Field(default=None, min_length=1, max_length=10000)
     visibility: Visibility | None = None
+    mentions: list[UUID] = Field(default_factory=list, max_length=20)
 
 
 class NoteRead(BaseModel):
@@ -33,6 +35,10 @@ class NoteRead(BaseModel):
     created_at: datetime
     edited_at: datetime | None
     version: int
+
+
+class SubscriptionRead(BaseModel):
+    subscribed: bool
 
 
 class NoteRevisionRead(BaseModel):

@@ -11643,6 +11643,72 @@
         },
         "gate_s": 567
       }
+    },
+    {
+      "story": "E17-S05",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "qwen"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "qwen": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "f1fe115b-bad4-41ce-8cb5-d1d08763df9c",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Notes accept up to 20 member mentions and a per-document follow (PUT/GET/DELETE subscription); both fan out through notify, re-checking read access per follower at send time. Two catalogue events, one migration, no note text in any notice.",
+      "title": "Mentions and subscriptions without exposing unauthorized records",
+      "durations": {
+        "wall_s": 42632,
+        "author_s": 20718,
+        "review_s": {
+          "opus": 727,
+          "qwen": 275
+        },
+        "gate_s": 1690
+      }
     }
   ]
 }

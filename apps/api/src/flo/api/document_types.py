@@ -94,10 +94,24 @@ def register_document_types() -> None:
     register_document_type(PoChangeAdapter())
     register_open_document_counter(open_document_count)
     register_document_access(
-        DocumentAccess("requisition", "requisition.view", "requisition.edit", requisition_access)
+        DocumentAccess(
+            "requisition",
+            "requisition.view",
+            "requisition.edit",
+            requisition_access,
+            page="/requisitions/{id}",
+            reference=lambda c, s, i: RequisitionService(c, s).get(i).number,
+        )
     )
     register_document_access(
-        DocumentAccess("project", "project.read", "project.update", project_access)
+        DocumentAccess(
+            "project",
+            "project.read",
+            "project.update",
+            project_access,
+            page="/projects/{id}",
+            reference=lambda c, s, i: ProjectService(c, s).get(i).number,
+        )
     )
     register_document_access(
         DocumentAccess(
@@ -107,6 +121,8 @@ def register_document_types() -> None:
             po_access,
             write_authorize=po_write,
             share_authorize=po_write,
+            page="/purchase-orders/{id}",
+            reference=lambda c, s, i: PurchaseOrderService(c, s).get(i).number,
         )
     )
     register_document_access(

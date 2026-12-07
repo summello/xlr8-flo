@@ -1213,6 +1213,16 @@ def rfq_access(connection: Conn, scope: Scope, id: UUID) -> TargetProtocol:
     return cast(TargetProtocol, AuthorizationTarget(ScopeType.BU, cast(UUID, row[0]), "rfq", id))
 
 
+def rfq_number(connection: Conn, scope: Scope, id: UUID) -> str:
+    row = connection.execute(
+        "SELECT number FROM rfq WHERE org_id = %(org_id)s AND id = %(id)s",
+        {"org_id": scope.org_id, "id": id},
+    ).fetchone()
+    if row is None:
+        raise ProblemError(ErrorCode.NOT_FOUND)
+    return cast(str, row[0])
+
+
 def rfq_attachments_open(connection: Conn, scope: Scope, id: UUID) -> None:
     """Attachments change only while the RFQ is a draft; reading stays open."""
     row = connection.execute(
@@ -1481,7 +1491,15 @@ def order_award_lines(
 def register_access() -> None:
     """Attachments on an RFQ use the collaboration routes: read rfq.view, write rfq.edit."""
     register_document_access(
-        DocumentAccess("rfq", "rfq.view", "rfq.edit", rfq_access, rfq_attachments_open)
+        DocumentAccess(
+            "rfq",
+            "rfq.view",
+            "rfq.edit",
+            rfq_access,
+            rfq_attachments_open,
+            page="/sourcing/rfqs/{id}",
+            reference=rfq_number,
+        )
     )
     # Evidence content holds the vendor's figures, so reading it needs rfq.approve (narrower).
     register_document_access(

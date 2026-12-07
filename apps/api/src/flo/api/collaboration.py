@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 
 from flo.api.auth import get_auth_settings
 from flo.api.org import Connection
-from flo.kernel.authz import AuthorizationContext, AuthorizationTarget, require
+from flo.kernel.authz import AuthorizationContext, AuthorizationTarget, require, require_member
 from flo.kernel.config import Settings
 from flo.kernel.multipart import read_multipart
 from flo.kernel.ports.storage import Storage
@@ -23,6 +23,7 @@ from flo.modules.collaboration.schemas import (
     NotePatch,
     NoteRead,
     NoteRevisionRead,
+    SubscriptionRead,
 )
 from flo.modules.collaboration.service import CollaborationService
 
@@ -117,6 +118,46 @@ def revisions(
     id: UUID, context: NoteContext, connection: Connection, request: Request
 ) -> list[NoteRevisionRead]:
     return service(connection, request).revisions(request, id)
+
+
+@router.get(
+    "/documents/{document_type}/{document_id}/subscription", response_model=SubscriptionRead
+)
+def subscription(
+    document_type: str,
+    document_id: UUID,
+    context: DocumentContext,
+    connection: Connection,
+    request: Request,
+) -> SubscriptionRead:
+    return service(connection, request).subscription(request, document_type, document_id)
+
+
+@router.put(
+    "/documents/{document_type}/{document_id}/subscription", response_model=SubscriptionRead
+)
+def follow(
+    document_type: str,
+    document_id: UUID,
+    context: DocumentContext,
+    connection: Connection,
+    request: Request,
+) -> SubscriptionRead:
+    return service(connection, request).subscription(
+        request, document_type, document_id, follow=True
+    )
+
+
+@router.delete(
+    "/documents/{document_type}/{document_id}/subscription",
+    status_code=204,
+    dependencies=[Depends(require_member())],
+)
+def unfollow(
+    document_type: str, document_id: UUID, connection: Connection, request: Request
+) -> Response:
+    service(connection, request).unsubscribe(document_type, document_id)
+    return Response(status_code=204)
 
 
 @router.get(

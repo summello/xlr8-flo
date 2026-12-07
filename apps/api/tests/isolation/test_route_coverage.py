@@ -109,6 +109,9 @@ FROM_PO_ROUTES = "assets/test_assets_from_po.py::test_from_po_routes_conceal_for
 STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
 FIFO_ROUTES = "assets/test_stock_fifo.py::test_fifo_routes_conceal_foreign_tenants"
 COUNT_ROUTES = "assets/test_stock_counts.py::test_count_routes_conceal_foreign_tenants"
+SUBSCRIPTION_ROUTES = (
+    "collaboration/test_subscriptions.py::test_subscription_routes_foreign_tenant_is_404"
+)
 COVERED = {
     ("GET", "/api/v1/me/onboarding-tour"): ONBOARDING_TOUR,
     ("GET", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
@@ -449,6 +452,18 @@ COVERED = {
         "GET",
         "/api/v1/workflows/{id}/versions/{version}/validation",
     ): "approvals/test_workflow_definitions.py::test_foreign_tenant_routes_and_authorization",
+    (
+        "GET",
+        "/api/v1/documents/{document_type}/{document_id}/subscription",
+    ): SUBSCRIPTION_ROUTES,
+    (
+        "PUT",
+        "/api/v1/documents/{document_type}/{document_id}/subscription",
+    ): SUBSCRIPTION_ROUTES,
+    (
+        "DELETE",
+        "/api/v1/documents/{document_type}/{document_id}/subscription",
+    ): SUBSCRIPTION_ROUTES,
     (
         "GET",
         "/api/v1/documents/{document_type}/{document_id}/notes",

@@ -53,6 +53,18 @@ def vendor_access(
     return cast(TargetProtocol, AuthorizationTarget.organization(scope.org_id))
 
 
+def vendor_number(
+    connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID
+) -> str:
+    row = connection.execute(
+        "SELECT number FROM vendor WHERE org_id = %(org_id)s AND id = %(id)s",
+        {"org_id": scope.org_id, "id": id},
+    ).fetchone()
+    if row is None:
+        raise ProblemError(ErrorCode.NOT_FOUND)
+    return cast(str, row[0])
+
+
 def draft_write(
     connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID, actor: UUID | None
 ) -> None:
@@ -71,7 +83,16 @@ def draft_write(
 def register_access() -> None:
     """Attachments on a vendor use E09-S10's routes; read is vendor.view, write is `draft_write`."""
     register_document_access(
-        DocumentAccess("vendor", "vendor.view", "vendor.edit", vendor_access, None, draft_write)
+        DocumentAccess(
+            "vendor",
+            "vendor.view",
+            "vendor.edit",
+            vendor_access,
+            None,
+            draft_write,
+            page="/vendors/{id}",
+            reference=vendor_number,
+        )
     )
 
 

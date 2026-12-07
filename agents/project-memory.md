@@ -8,9 +8,9 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 | | |
 |---|---|
 | Milestone | **M4 — Full Phase-1 scope** |
-| Stories | 247 / 281 done |
+| Stories | 248 / 281 done |
 | Branch | milestone/M4-phase1-complete |
-| In flight | E15-S06, E17-S05 |
+| In flight | E15-S06 |
 | Blocked | — |
 <!-- STATE:END -->
 

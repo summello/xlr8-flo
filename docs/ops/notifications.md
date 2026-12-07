@@ -16,6 +16,28 @@ its email at once through the outbox with key `<idempotency_key>:<recipient>`.
 Each has a category (the XFN-006 class), a title-case label, the channels it offers, whether it is
 locked (mandatory notices cannot be turned off) and an email template or none.
 
+| Event | Label | Channels |
+|---|---|---|
+| `note.mentioned` | Mentioned in a Note | in-app, email (digest) |
+| `note.added` | New Note on a Followed Document | in-app, email (digest) |
+
+(Earlier events are listed in `catalogue.py`.)
+
+## Mentions and subscriptions (E17-S05, COL-009)
+
+- A note may mention up to 20 **active members of the organization** (`mentions` on
+  `POST .../notes` and `PATCH /notes/{id}`). Anyone else, including another tenant's identity, is
+  one identical 422 `mention_not_member`. Self-mentions and duplicates are dropped. A mentioned
+  member who cannot read the record still gets the document number and a link to `/` (D-25).
+  A person is notified at most once per note, however many edits re-mention them.
+- `PUT|GET|DELETE /api/v1/documents/{type}/{id}/subscription` follows, reads and unfollows. Following
+  needs read access. Every new note on a followed document notifies its followers, except the
+  author and anyone already mentioned; **read access is re-checked at send time** and a follower who
+  lost it hears nothing (their row is kept, so notices resume if access returns).
+- Unfollow is self-scoped (the SQL matches the caller), so a member whose access was revoked can
+  still leave.
+- Notices carry only the label, document number and link; no note text, author or visibility.
+
 ## Content rules (E17-S04, XFN-007)
 
 - **Subject:** `XLR8 FLO: <label>` (`subject_for`); the daily digest uses
@@ -45,7 +67,8 @@ expiry (new) and notification digest.
 
 ## Adding an event
 
-1. Add an `Event(...)` to `CATALOGUE` and set `context_keys`. No migration.
+1. Add an `Event(...)` to `CATALOGUE` and set `context_keys`. No migration. A non-locked event
+   that offers email needs no template (its email is the digest); a locked one does.
 2. If it links to a page not in `LINK_TARGETS`, add the pattern and API route; the page must exist.
 3. Call `notify(...)` from the module that owns the event, inside its transaction, with
    `link_allowed` for a record link; `reference` is a document number or `None`.

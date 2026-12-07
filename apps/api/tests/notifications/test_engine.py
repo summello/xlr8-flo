@@ -126,3 +126,12 @@ def test_rollback_of_the_callers_transaction_leaves_no_row_and_no_email(header_d
         )
         raise RuntimeError("caller fails")
     assert counts(header_db) == (0, 0)
+
+
+def test_catalogue_email_rules_need_a_template_only_for_locked_events():
+    from flo.modules.notifications.catalogue import CATALOGUE
+    from flo.modules.notifications.service import _resolve
+
+    for event in CATALOGUE:
+        assert not event.locked or event.template is not None
+        assert _resolve(event, None).email is ("email" in event.offered)

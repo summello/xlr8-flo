@@ -82,7 +82,9 @@ def _resolve(event: Event, stored: tuple[bool, bool] | None) -> Channels:
     in_app, email = stored if stored is not None else (True, True)
     return Channels(
         in_app=in_app and "in_app" in event.offered,
-        email=email and "email" in event.offered and event.template is not None,
+        email=email
+        and "email" in event.offered
+        and (event.template is not None or not event.locked),
     )
 
 

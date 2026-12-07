@@ -22,7 +22,6 @@ class Event:
     context_keys: frozenset[str] = frozenset()
 
 
-# ponytail: every event added here is in-app only until E17-S03 digests email (Resend 100/day).
 CATALOGUE: tuple[Event, ...] = (
     Event(
         "approval.outcome",
@@ -73,6 +72,8 @@ CATALOGUE: tuple[Event, ...] = (
         IN_APP,
     ),
     Event("requisition.lines_cancelled", "approval", "Lines Cancelled: No Priced Quote", IN_APP),
+    Event("note.mentioned", "collaboration", "Mentioned in a Note", BOTH),
+    Event("note.added", "collaboration", "New Note on a Followed Document", BOTH),
     Event(
         "security.password_reset",
         "security",

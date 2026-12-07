@@ -3307,7 +3307,7 @@ epics:
           - COL-009
         dep:
           - E17-S04
-        st: review
+        st: done
       - id: E17-S06
         t: 'User preferences: locale, timezone, theme, notification settings, grid
           defaults'
