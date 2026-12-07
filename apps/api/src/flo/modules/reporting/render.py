@@ -445,7 +445,7 @@ def _about(pdf: FPDF, section: Section) -> None:
         pdf.multi_cell(pdf.epw - _NAME, _LINE, body, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
 
-def _table(pdf: _Report, section: Section, marks: Marks) -> None:
+def _grid(pdf: _Report, section: Section, marks: Marks) -> None:
     widths = _widths(section.heads, pdf.epw)
     _headings(pdf, section.heads, widths)
     # ponytail: rows are placed with text(), a fifth of cell()'s cost and a tenth of the table
@@ -493,7 +493,7 @@ def render_pdf(data: ExportData) -> bytes:
         if section.title == "About These Figures":
             _about(pdf, section)
         elif section.heads:
-            _table(pdf, section, data.marks)
+            _grid(pdf, section, data.marks)
     return bytes(pdf.output())
 
 
