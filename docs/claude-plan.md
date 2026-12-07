@@ -86,6 +86,7 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-60 | Who downloads a background export | Only the person who requested it, and only while they still hold `report.view` at the report's target when they download; otherwise 404. The file holds rows computed under the requester's own grants. Operator decision, 7 Dec 2026 (E15-S09). |
 | D-61 | Background export retention | A finished export file is kept **7 days**, then deleted automatically; the job then reads `expired` and the person exports again. Operator decision, 7 Dec 2026 (E15-S09). |
 | D-62 | Cancelling a background export | Requester only. A queued export is cancelled at once; a running one stops at its next checkpoint. Audited. Operator decision, 7 Dec 2026 (E15-S09). |
+| D-63 | Publisher reach and default holders (amends D-57) | A `report.publish` holder publishes, edits or retires a shared view only where they also hold `report.view` at the view's target; any other view answers 404 to them (D-58, SEC-008). By default only Organization Administrator holds `report.publish` (USR-006 default-deny); others need a custom role granted at organisation level. Operator decision, 7 Dec 2026 (E15-S16). |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
