@@ -700,7 +700,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E22-S14** The unit list follows the list-scope rule: a unit-scoped grant lists its units | E22 | security | S | USR-003, ACC-004, ACC-008 | ~~E22-S13~~, ~~E11-S05~~ |
 | ✅ | **E22-S15** Unit-scoped grants reach the requisition lookups and out-of-office delegation | E22 | security | M | USR-003, ACC-004, ACC-008 | ~~E22-S14~~, ~~E09-S02~~ |
 
-#### M4 — Full Phase-1 scope · 37/45 done
+#### M4 — Full Phase-1 scope · 38/45 done
 
 > Assets, reporting, custom fields, search and notifications. Completes requirements.md Phase 1.
 
@@ -748,7 +748,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | 👀 | **E17-S05** Mentions and subscriptions without exposing unauthorized records | E17 | engine | M | COL-009 | ~~E17-S04~~ |
 | ✅ | **E17-S06** User preferences: locale, timezone, theme, notification settings, grid defaults | E17 | crud | M | AUTH-001, UX-007, XFN-003 | ~~E04-S04~~ |
 | ✅ | **E17-S07** Contextual field help and tooltips across every screen | E17 | ui | M | XFN-008, UX-010 | ~~E04-S04~~ |
-| 👀 | **E17-S08** Role-based onboarding tour, skippable, plus quick-start documentation | E17 | ui | M | UX-009, UX-010, SUP-005 | ~~E17-S07~~ |
+| ✅ | **E17-S08** Role-based onboarding tour, skippable, plus quick-start documentation | E17 | ui | M | UX-009, UX-010, SUP-005 | ~~E17-S07~~ |
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
@@ -775,7 +775,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E19-S06** Free-tier headroom monitors with 60/80/90 percent alerts and degradation behaviour | E19 | engine | M | OPS-001, OPS-004, OPS-005, OBS-002 | E19-S05 |
 | ⬜ | **E19-S07** Business monitors: stuck approvals, balance drift, expiring documents, failed transmissions | E19 | engine | M | OBS-003, OBS-004, OBS-005 | E19-S06 |
 | ⬜ | **E19-S08** Performance baseline at reference load; cold start measured separately | E19 | test | L | PERF-001, PERF-002, PERF-003, PERF-006, OPS-006 | E19-S07 |
-| ⬜ | **E19-S09** WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation | E19 | test | L | A11Y-001, A11Y-007, A11Y-011, A11Y-012, ACC-008 | E17-S08 |
+| ⬜ | **E19-S09** WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation | E19 | test | L | A11Y-001, A11Y-007, A11Y-011, A11Y-012, ACC-008 | ~~E17-S08~~ |
 | ⬜ | **E20-S01** Terms of Service, Privacy Policy, subprocessor list, DPA template | E20 | docs | M | LEG-001, LEG-002, LEG-003 | E19-S02 |
 | ⬜ | **E20-S02** Public status page and incident notification commitment | E20 | chore | M | SUP-003, LEG-004 | E19-S07 |
 | ⬜ | **E20-S03** Correlation id surfaced in user errors; in-app feedback capture | E20 | ui | M | SUP-001, SUP-002, OBS-006 | ~~E03-S03~~ |

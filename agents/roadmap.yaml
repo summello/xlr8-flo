@@ -3346,7 +3346,7 @@ epics:
           - SUP-005
         dep:
           - E17-S07
-        st: review
+        st: done
       - id: E17-S09
         t: Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026)
         k: ui

@@ -1,11 +1,14 @@
 import { CheckCircle } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { writeHeaders, organizationName, type Organizations, type Session } from './api';
 import { formatDateTime } from '../../lib/format';
-export default function AccountMenu({ navigate }: {
+export default function AccountMenu({ navigate, onOpenTour }: {
     navigate: (href: string) => void;
+    onOpenTour: (returnFocusTo: HTMLElement | null) => void;
 }) {
+    const menuRef = useRef<HTMLDetailsElement>(null);
+    const summaryRef = useRef<HTMLElement>(null);
     const [organizations, setOrganizations] = useState<Organizations | null>(null);
     const [sessions, setSessions] = useState<Session[] | null>(null);
     const [error, setError] = useState('');
@@ -79,5 +82,5 @@ export default function AccountMenu({ navigate }: {
             setBusy(false);
         }
     }
-    return <details className="account-menu"><summary>Account menu</summary><div className="account-panel">{organizations && <section aria-label="Your organizations">{organizations.items.map(item => <button key={item.org_id} disabled={busy || item.org_id === organizations.current_org_id} onClick={() => void switchOrganization(item.org_id)}>{organizationName(item)}{item.org_id === organizations.current_org_id && <><CheckCircle aria-hidden="true"/> Current organization</>}</button>)}</section>}<a href="/approvals/availability" onClick={event => { event.preventDefault(); navigate('/approvals/availability'); }}>Approval Availability</a><button disabled={busy} onClick={() => void list()}>Sessions</button><button disabled={busy} onClick={() => void logout()}>Sign out</button>{error && <p role="alert">{error}</p>}{sessions && <section aria-label="Sessions"><h2>Sessions</h2>{sessions.length === 0 ? <p>No active sessions.</p> : <ul>{sessions.map(session => <li key={session.id}>{session.user_agent} · Last seen {formatDateTime(session.last_seen_at)}{session.current && ' · Current session'}<button disabled={busy} onClick={() => void revoke(session.id, session.current)}>Revoke</button></li>)}</ul>}</section>}</div></details>;
+    return <details className="account-menu" ref={menuRef}><summary ref={summaryRef}>Account menu</summary><div className="account-panel">{organizations && <section aria-label="Your organizations">{organizations.items.map(item => <button key={item.org_id} disabled={busy || item.org_id === organizations.current_org_id} onClick={() => void switchOrganization(item.org_id)}>{organizationName(item)}{item.org_id === organizations.current_org_id && <><CheckCircle aria-hidden="true"/> Current organization</>}</button>)}</section>}<button onClick={() => { if (menuRef.current) menuRef.current.open = false; onOpenTour(summaryRef.current); }}>Take the tour</button><a href="/approvals/availability" onClick={event => { event.preventDefault(); navigate('/approvals/availability'); }}>Approval Availability</a><button disabled={busy} onClick={() => void list()}>Sessions</button><button disabled={busy} onClick={() => void logout()}>Sign out</button>{error && <p role="alert">{error}</p>}{sessions && <section aria-label="Sessions"><h2>Sessions</h2>{sessions.length === 0 ? <p>No active sessions.</p> : <ul>{sessions.map(session => <li key={session.id}>{session.user_agent} · Last seen {formatDateTime(session.last_seen_at)}{session.current && ' · Current session'}<button disabled={busy} onClick={() => void revoke(session.id, session.current)}>Revoke</button></li>)}</ul>}</section>}</div></details>;
 }

@@ -1767,6 +1767,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/onboarding-tour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Onboarding Tour
+         * @description Tour steps for what the caller holds in the session's organization; display only.
+         */
+        get: operations["get_onboarding_tour_api_v1_me_onboarding_tour_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notes/{id}": {
         parameters: {
             query?: never;
@@ -6758,6 +6778,11 @@ export interface components {
             /** Locale */
             locale: string | null;
             /**
+             * Onboarding Tour
+             * @enum {string}
+             */
+            onboarding_tour: "pending" | "dismissed" | "completed";
+            /**
              * Theme
              * @enum {string}
              */
@@ -9578,6 +9603,11 @@ export interface components {
             /** Version Number */
             version_number: number;
         };
+        /** OnboardingTour */
+        OnboardingTour: {
+            /** Steps */
+            steps: ("welcome" | "terms" | "request" | "approve" | "plan" | "source" | "order" | "administer" | "finish")[];
+        };
         Order: number;
         /** OrgAddressClose */
         OrgAddressClose: {
@@ -10894,6 +10924,12 @@ export interface components {
             display_name?: string | null;
             /** Locale */
             locale?: string | null;
+            /**
+             * Onboarding Tour
+             * @default dismissed
+             * @enum {string}
+             */
+            onboarding_tour?: "dismissed" | "completed";
             /**
              * Theme
              * @default system
@@ -18949,6 +18985,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferenceRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_onboarding_tour_api_v1_me_onboarding_tour_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingTour"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

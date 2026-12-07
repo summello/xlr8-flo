@@ -95,6 +95,9 @@ LISTDOCS = (
     "test_counts_and_documents_filter_routes_conceal_foreign_tenants"
 )
 GRID_PREFS = "identity/test_preferences.py::test_grid_preferences_roundtrip_validation_and_csrf"
+ONBOARDING_TOUR = (
+    "identity/test_onboarding.py::test_onboarding_tour_steps_follow_grants_and_organization"
+)
 CUSTOM_FIELD_ROUTES = (
     "customfields/test_definitions.py::test_custom_field_routes_conceal_foreign_tenants"
 )
@@ -107,6 +110,7 @@ STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
 FIFO_ROUTES = "assets/test_stock_fifo.py::test_fifo_routes_conceal_foreign_tenants"
 COUNT_ROUTES = "assets/test_stock_counts.py::test_count_routes_conceal_foreign_tenants"
 COVERED = {
+    ("GET", "/api/v1/me/onboarding-tour"): ONBOARDING_TOUR,
     ("GET", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
     ("PUT", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
     ("POST", "/api/v1/notifications/{id}/read"): (

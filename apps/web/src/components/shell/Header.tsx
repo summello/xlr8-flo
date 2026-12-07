@@ -11,6 +11,7 @@ type HeaderProps = {
   onNavigate: (href: string) => void;
   onOpenCommandMenu: () => void;
   onOpenMobileNavigation: () => void;
+  onOpenTour: (returnFocusTo: HTMLElement | null) => void;
 };
 
 export default function Header({
@@ -19,6 +20,7 @@ export default function Header({
   onNavigate,
   onOpenCommandMenu,
   onOpenMobileNavigation,
+  onOpenTour,
 }: HeaderProps) {
   return (
     <header aria-label="Application header" className="app-header">
@@ -37,7 +39,7 @@ export default function Header({
         <span>Search or run a command</span>
         <kbd aria-label="Command K or Control K">⌘K</kbd>
       </button>
-      <AccountMenu navigate={onNavigate} />
+      <AccountMenu navigate={onNavigate} onOpenTour={onOpenTour} />
     </header>
   );
 }

@@ -39,6 +39,8 @@ from flo.modules.identity.models import (
 from flo.modules.identity.models import (
     role_code as role_code,
 )
+from flo.modules.identity.onboarding import TOUR_PERMISSIONS as TOUR_PERMISSIONS
+from flo.modules.identity.onboarding import tour_steps as tour_steps
 from flo.modules.identity.resolver import (
     AuthorizationConnection as AuthorizationConnection,
 )
@@ -936,7 +938,15 @@ def names_by_id(
     }
 
 
-_PROFILE_COLUMNS = ("email", "display_name", "locale", "time_zone", "theme", "row_version")
+_PROFILE_COLUMNS = (
+    "email",
+    "display_name",
+    "locale",
+    "time_zone",
+    "theme",
+    "onboarding_tour",
+    "row_version",
+)
 _PROFILE_SQL = "SELECT " + ",".join(_PROFILE_COLUMNS) + " FROM identity "
 
 
@@ -944,7 +954,7 @@ def read_profile(connection: IdentityAuthorizationConnection, identity_id: UUID)
     row = connection.execute(_PROFILE_SQL + "WHERE id=%(id)s", {"id": identity_id}).fetchone()
     if row is None:
         raise ProblemError(ErrorCode.NOT_FOUND)
-    email, display_name, locale, time_zone, theme, version = (
+    email, display_name, locale, time_zone, theme, tour, version = (
         _value(row, i, n) for i, n in enumerate(_PROFILE_COLUMNS)
     )
     return Profile(
@@ -953,6 +963,7 @@ def read_profile(connection: IdentityAuthorizationConnection, identity_id: UUID)
         locale=cast(str | None, locale),
         time_zone=cast(str | None, time_zone),
         theme=cast(Literal["light", "dark", "system"], theme),
+        onboarding_tour=cast(Literal["pending", "dismissed", "completed"], tour),
         version=cast(int, version),
     )
 
@@ -966,7 +977,11 @@ def update_profile(
 ) -> Profile:
     """Set the caller's own profile fields (convention O); `changes` holds only the fields
     sent. The identity is global, so the audit row is written in the session's organization."""
-    fields = tuple(f for f in ("display_name", "locale", "time_zone", "theme") if f in changes)
+    fields = tuple(
+        f
+        for f in ("display_name", "locale", "time_zone", "theme", "onboarding_tour")
+        if f in changes
+    )
     if not fields:
         raise ProblemError(ErrorCode.BAD_REQUEST, detail="Send at least one profile field.")
     if if_match is None:

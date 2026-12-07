@@ -152,6 +152,19 @@ def permits(request: Request, permission: str, target: AuthorizationTarget) -> b
         return resolver.check(user_id, permission, target).allowed
 
 
+def held(request: Request, permissions: Iterable[str]) -> frozenset[str]:
+    """The permissions held at any scope in the session's organization, one resolver context.
+
+    Shapes what a page offers; never authorizes an action."""
+    user_id = _identity_id(request)
+    try:
+        scope = current_scope()
+    except TenantScopeMissing as exc:
+        raise ProblemError(ErrorCode.UNAUTHORIZED) from exc
+    with _factory(request)(scope) as resolver:
+        return frozenset(c for c in permissions if resolver.granted_scopes(user_id, c))
+
+
 def _decide(request: Request, permission: str, target: AuthorizationTarget) -> AuthorizationContext:
     user_id = _identity_id(request)
     try:

@@ -641,6 +641,7 @@ class CurrentIdentityResponse(BaseModel):
     locale: str | None
     time_zone: str | None
     theme: Literal["light", "dark", "system"]
+    onboarding_tour: Literal["pending", "dismissed", "completed"]
 
 
 def _current_identity(
@@ -654,6 +655,7 @@ def _current_identity(
         locale=profile.locale,
         time_zone=profile.time_zone,
         theme=profile.theme,
+        onboarding_tour=profile.onboarding_tour,
     )
 
 

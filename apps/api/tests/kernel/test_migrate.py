@@ -216,6 +216,7 @@ def test_real_migration_chain_validates_with_the_metadata_gap() -> None:
         "20261203_0122",
         "20261203_0123",
         "20261203_0125",
+        "20261203_0126",
     ]
     assert revisions[5].down_revision == "20260825_0005"
 
@@ -3834,6 +3835,49 @@ def test_user_preferences_roundtrip_keeps_identity_and_drops_preferences(empty_d
             assert (
                 conn.execute(
                     "SELECT email, display_name, row_version FROM identity WHERE id=%s", (actor,)
+                ).fetchone()
+                == before
+            )
+
+
+def test_onboarding_tour_roundtrip_keeps_identity_and_enforces_the_check(empty_database):
+    import importlib.util
+
+    from tests.org.test_bootstrap import admin_id, create
+
+    revisions = migrate.discover_migrations(MIGRATIONS)
+    path = next(MIGRATIONS.glob("*_onboarding_tour.py"))
+    spec = importlib.util.spec_from_file_location("onboarding_tour_migration", path)
+    mig = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mig)
+    migrate.apply_migrations([r for r in revisions if r.revision < mig.revision], empty_database)
+    with psycopg.connect(empty_database, autocommit=True) as conn:
+        create(conn)
+        actor = admin_id(conn)
+        before = conn.execute(
+            "SELECT email, display_name, theme, row_version FROM identity WHERE id=%s", (actor,)
+        ).fetchone()
+        for _ in range(2):
+            mig.upgrade(conn)
+            assert conn.execute(
+                "SELECT email, display_name, theme, row_version, onboarding_tour "
+                "FROM identity WHERE id=%s",
+                (actor,),
+            ).fetchone() == (*before, "pending")
+            with pytest.raises(psycopg.errors.CheckViolation):
+                conn.execute("UPDATE identity SET onboarding_tour='later'")
+            mig.downgrade(conn)
+            assert conn.execute(
+                "SELECT count(*) FROM information_schema.columns WHERE table_name='identity' "
+                "AND column_name='onboarding_tour'"
+            ).fetchone() == (0,)
+            assert conn.execute(
+                "SELECT count(*) FROM pg_constraint WHERE conname='identity_onboarding_tour_valid'"
+            ).fetchone() == (0,)
+            assert (
+                conn.execute(
+                    "SELECT email, display_name, theme, row_version FROM identity WHERE id=%s",
+                    (actor,),
                 ).fetchone()
                 == before
             )

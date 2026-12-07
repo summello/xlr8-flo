@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from flo.modules.identity.models import ScopeType
+from flo.modules.identity.onboarding import TourStep
 
 
 class InvitationCreate(BaseModel):
@@ -81,6 +82,7 @@ class ProfileUpdate(BaseModel):
     locale: str | None = None
     time_zone: str | None = None
     theme: Literal["light", "dark", "system"] = "system"
+    onboarding_tour: Literal["dismissed", "completed"] = "dismissed"
 
     @model_validator(mode="after")
     def at_least_one(self) -> Self:
@@ -122,6 +124,13 @@ class ProfileUpdate(BaseModel):
     def theme_not_null(cls, value: object) -> object:
         if value is None:
             raise ValueError("Choose light, dark or system.")
+        return value
+
+    @field_validator("onboarding_tour", mode="before")
+    @classmethod
+    def tour_not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("Choose dismissed or completed.")
         return value
 
     def changes(self) -> dict[str, str | None]:
@@ -166,4 +175,9 @@ class Profile(BaseModel):
     locale: str | None = None
     time_zone: str | None = None
     theme: Literal["light", "dark", "system"] = "system"
+    onboarding_tour: Literal["pending", "dismissed", "completed"] = "pending"
     version: int
+
+
+class OnboardingTour(BaseModel):
+    steps: list[TourStep]

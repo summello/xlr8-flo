@@ -5330,6 +5330,15 @@
             ],
             "title": "Locale"
           },
+          "onboarding_tour": {
+            "enum": [
+              "pending",
+              "dismissed",
+              "completed"
+            ],
+            "title": "Onboarding Tour",
+            "type": "string"
+          },
           "theme": {
             "enum": [
               "light",
@@ -5357,7 +5366,8 @@
           "display_name",
           "locale",
           "time_zone",
-          "theme"
+          "theme",
+          "onboarding_tour"
         ],
         "title": "CurrentIdentityResponse",
         "type": "object"
@@ -13424,6 +13434,33 @@
         "title": "OnboardingRead",
         "type": "object"
       },
+      "OnboardingTour": {
+        "properties": {
+          "steps": {
+            "items": {
+              "enum": [
+                "welcome",
+                "terms",
+                "request",
+                "approve",
+                "plan",
+                "source",
+                "order",
+                "administer",
+                "finish"
+              ],
+              "type": "string"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "title": "OnboardingTour",
+        "type": "object"
+      },
       "Order": {
         "maximum": 10000.0,
         "minimum": 0.0,
@@ -16969,6 +17006,15 @@
               }
             ],
             "title": "Locale"
+          },
+          "onboarding_tour": {
+            "default": "dismissed",
+            "enum": [
+              "dismissed",
+              "completed"
+            ],
+            "title": "Onboarding Tour",
+            "type": "string"
           },
           "theme": {
             "default": "system",
@@ -35184,6 +35230,66 @@
         "summary": "Set Preference Route",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/api/v1/me/onboarding-tour": {
+      "get": {
+        "description": "Tour steps for what the caller holds in the session's organization; display only.",
+        "operationId": "get_onboarding_tour_api_v1_me_onboarding_tour_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingTour"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Get Onboarding Tour",
+        "tags": [
+          "preferences"
         ]
       }
     },

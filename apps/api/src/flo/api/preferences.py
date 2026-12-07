@@ -2,17 +2,19 @@
 
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Request
 
 from flo.api.org import Connection
-from flo.kernel.authz import require_member
+from flo.kernel.authz import held, require_member
 from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import current_scope
-from flo.modules.identity.schemas import GridPreferences, GridPreferencesRead
+from flo.modules.identity.schemas import GridPreferences, GridPreferencesRead, OnboardingTour
 from flo.modules.identity.service import (
+    TOUR_PERMISSIONS,
     IdentityAuthorizationConnection,
     grid_preference_get,
     grid_preference_put,
+    tour_steps,
 )
 
 router = APIRouter(prefix="/api/v1/me", tags=["preferences"])
@@ -44,3 +46,11 @@ def put_grid_preferences(
         cast(IdentityAuthorizationConnection, connection), current_scope(), user, grid_id, body
     )
     return GridPreferencesRead(grid_id=grid_id, preferences=saved)
+
+
+@router.get("/onboarding-tour", response_model=OnboardingTour)
+def get_onboarding_tour(
+    request: Request, user: Annotated[IdentityId, Depends(require_member())]
+) -> OnboardingTour:
+    """Tour steps for what the caller holds in the session's organization; display only."""
+    return OnboardingTour(steps=tour_steps(held(request, TOUR_PERMISSIONS)))

@@ -11577,6 +11577,72 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E17-S08",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 2,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "e519f844-af37-482a-84b4-6490c23afdb1",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E17-S08",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a24ec3-02c3-70d0-9a01-e7b50f8fd96c",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added a per-person onboarding_tour state on identity (migration 0126, PATCH /me), a role-shaped GET /api/v1/me/onboarding-tour built on a new kernel authz held(), a skippable Radix tour dialog opened from AppShell on pending and replayable from the Account menu, and docs/ops/quick-start.md with a test gate.",
+      "title": "Role-based onboarding tour, skippable, plus quick-start documentation",
+      "durations": {
+        "wall_s": 17036,
+        "author_s": 2701,
+        "review_s": {
+          "codex-a": 386,
+          "opus": 620
+        },
+        "gate_s": 567
+      }
     }
   ]
 }
