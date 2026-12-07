@@ -266,6 +266,16 @@ def test_pdf_never_cuts_a_date_kind_or_amount():
         assert whole in text, whole
 
 
+def test_a_null_figure_of_either_unit_says_no_budget_in_every_format():
+    report = data()
+    nulls = [value.model_copy(update={"value": None}) for value in report.values]
+    report = export.ExportData(**{**report.__dict__, "values": nulls})
+    assert render.render_html(report).decode().count(">No budget allocated</td>") == len(nulls)
+    assert "".join(pdf_text(report)).count("No budget allocated") == len(nulls)
+    figures = table(sheets(render.render_xlsx(report))["Key Figures"], "Figure")
+    assert [(r["Value"], r["Unit"]) for r in figures] == [("", "No budget allocated")] * len(nulls)
+
+
 def test_names_are_inert():
     hostile = "<script>alert(1)</script>"
     formula = '=HYPERLINK("http://x","y")'

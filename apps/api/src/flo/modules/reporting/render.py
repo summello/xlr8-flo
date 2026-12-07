@@ -295,9 +295,8 @@ def sections(data: ExportData) -> list[Section]:
 
 
 def _shown(cell: Amount, marks: Marks) -> str:
-    if cell.ratio:
-        return percent(cell.value, marks)
-    assert cell.value is not None
+    if cell.ratio or cell.value is None:
+        return percent(cell.value, marks)  # a null figure of either unit: "No budget allocated"
     return money(cell.value, cell.currency, marks)
 
 
@@ -520,8 +519,10 @@ def render_xlsx(data: ExportData) -> bytes:
             for row, shown in zip(body, section.rows, strict=True):
                 figure = shown[1]
                 assert isinstance(figure, Amount)
-                if figure.ratio:
-                    row[2] = "No budget allocated" if figure.value is None else "ratio"
+                if figure.value is None:
+                    row[2] = "No budget allocated"
+                elif figure.ratio:
+                    row[2] = "ratio"
         if heads:
             rows += [list(heads), *body]
         name = "Movement" if section.title == "Movement Over Time" else section.title
