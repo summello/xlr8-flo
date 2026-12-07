@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import ExportBar from "../../components/reporting/ExportBar";
 import KpiRow from "../../components/reporting/KpiRow";
 import NodeTables, { Link, type Node } from "../../components/reporting/NodeTables";
 import TrendChart from "../../components/reporting/TrendChart";
@@ -29,6 +30,7 @@ export default function ReportingDashboard({ target, navigate }: { target: Targe
     : denied === 404 ? "This report is not available. It does not exist, or you do not have access to it."
     : `Your role does not include reporting for this ${target.kind}.`}</p></div>;
   return <div className="dashboard">
+    <ExportBar target={target} view={view} />
     {!organization && <header className="dashboard-record">
       {node && "unit" in node && <><h2>{node.unit.code} {node.unit.name}</h2><Link href={node.unit.parent_id ? `/reporting/units/${node.unit.parent_id}` : "/reporting"} navigate={navigate}>Up</Link></>}
       {node && "project" in node && <><h2>{node.project.number} {node.project.name}</h2><Link href={`/projects/${node.project.id}/dashboard`} navigate={navigate}>Project dashboard</Link></>}

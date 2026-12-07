@@ -43250,6 +43250,223 @@
         ]
       }
     },
+    "/api/v1/reporting/export": {
+      "get": {
+        "operationId": "export_report_api_v1_reporting_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "enum": [
+                "html",
+                "pdf",
+                "xlsx"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unit_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grain",
+            "required": false,
+            "schema": {
+              "default": "month",
+              "enum": [
+                "year",
+                "quarter",
+                "fiscal_period",
+                "month",
+                "week"
+              ],
+              "title": "Grain",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "fiscal_year",
+              "enum": [
+                "mtd",
+                "qtd",
+                "ytd",
+                "fiscal_year",
+                "range"
+              ],
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "time_zone",
+            "required": false,
+            "schema": {
+              "default": "UTC",
+              "title": "Time Zone",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "decimal_mark",
+            "required": false,
+            "schema": {
+              "default": ".",
+              "enum": [
+                ".",
+                ","
+              ],
+              "title": "Decimal Mark",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_mark",
+            "required": false,
+            "schema": {
+              "default": ",",
+              "enum": [
+                ",",
+                ".",
+                " ",
+                "\u00a0",
+                "\u202f",
+                "'",
+                "\u2019",
+                ""
+              ],
+              "title": "Group Mark",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+              "text/html": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Export Report",
+        "tags": [
+          "reporting"
+        ]
+      }
+    },
     "/api/v1/reporting/kpis/": {
       "get": {
         "operationId": "list_kpis_api_v1_reporting_kpis__get",

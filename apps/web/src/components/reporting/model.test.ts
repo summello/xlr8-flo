@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatDate, formatDateTime, formatMonth } from "../../lib/format";
-import { GRAINS, PERIODS, bucketDates, bucketLabel, freshness, readView, series, writeView, type ChartPeriod, type Grain, type TimeBucket } from "./model";
+import { GRAINS, PERIODS, bucketDates, bucketLabel, exportQuery, freshness, readView, series, writeView, type ChartPeriod, type Grain, type TimeBucket } from "./model";
 
 const bucket: TimeBucket = { starts_on: "2026-04-01", ends_on: "2026-04-30", fiscal_year: 2027, number: 1, allocated: "0.0000", reserved: "0.0000", committed: "0.0000", actual: "0.0000", available: "0.0000" };
 
@@ -41,5 +41,34 @@ describe("reporting model", () => {
       expect(written.includes("to=")).toBe(period === "range");
       expect(readView(written)).toEqual(period === "range" ? view : { grain, period, cursor: "next" });
     }
+  });
+});
+
+describe("export query", () => {
+  const prefs = { locale: "en-GB", timeZone: "Asia/Kolkata" };
+  const view = { grain: "quarter", period: "range", from: "2026-04-01", to: "2026-09-30", cursor: "page-2" } as const;
+
+  it("carries the target and the page's filters, never the cursor", () => {
+    expect(exportQuery({ kind: "organization" }, view, "pdf", prefs)).toStrictEqual({ format: "pdf", grain: "quarter", period: "range", from: "2026-04-01", to: "2026-09-30", time_zone: "Asia/Kolkata", decimal_mark: ".", group_mark: "," });
+    expect(exportQuery({ kind: "unit", id: "u" }, view, "html", prefs)).toMatchObject({ unit_id: "u", format: "html" });
+    expect(exportQuery({ kind: "project", id: "p" }, view, "xlsx", prefs)).toMatchObject({ project_id: "p" });
+    const monthly = exportQuery({ kind: "organization" }, { ...view, period: "fiscal_year" }, "pdf", prefs);
+    expect(monthly).not.toHaveProperty("from");
+    expect(monthly).not.toHaveProperty("to");
+    expect(monthly).not.toHaveProperty("cursor");
+  });
+
+  it("sends the reader's marks, falling back outside the allowed set", () => {
+    const marks = (locale: string) => {
+      const { decimal_mark, group_mark } = exportQuery({ kind: "organization" }, view, "pdf", { ...prefs, locale });
+      return [decimal_mark, group_mark];
+    };
+    expect(marks("de-DE")).toEqual([",", "."]);
+    expect(marks("fr-FR")).toEqual([",", "\u202f"]);
+    expect(marks("ar-EG")).toEqual([".", ","]);
+  });
+
+  it("uses the browser's zone when none is chosen", () => {
+    expect(exportQuery({ kind: "organization" }, view, "pdf", { locale: null, timeZone: null }).time_zone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 });

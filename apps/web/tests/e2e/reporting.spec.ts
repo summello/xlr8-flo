@@ -4,7 +4,7 @@ import { formatDate, formatMonth } from "../../src/lib/format";
 import { formatMoney } from "../../src/lib/money";
 import { stubDashboard } from "./dashboard-fixture";
 import { projectId } from "./projects-fixture";
-import { at, buId, kpiValues, months, rate, reportProjectId, stubReporting, whole } from "./reporting-fixture";
+import { at, buId, exportDetail, kpiValues, months, rate, reportProjectId, stubReporting, whole } from "./reporting-fixture";
 
 const buckets = ["allocated", "reserved", "committed", "actual", "available"] as const;
 const chart = (page: Page) => page.getByRole("figure", { name: "Movement Over Time" });
@@ -279,3 +279,83 @@ test("the project dashboard chart skips a child whose balance is not served", as
   await page.goto(`/projects/${projectId}/dashboard`);
   await expect(page.getByText("No child project budgets to compare.")).toBeVisible();
 });
+
+const exportGroup = (page: Page) => page.getByRole("group", { name: "Export" });
+const exports = (fixture: Awaited<ReturnType<typeof stubReporting>>) => fixture.requests.filter(request => request.path === "/api/v1/reporting/export");
+
+for (const [label, format, route, kind, extra] of [
+  ["PDF", "pdf", "/reporting", "organization", {}],
+  ["HTML", "html", `/reporting/units/${buId}`, "unit", { unit_id: buId }],
+  ["Excel", "xlsx", `/reporting/projects/${reportProjectId}`, "project", { project_id: reportProjectId }],
+] as const) {
+  test(`export ${label} downloads the ${kind} report with the filters shown`, async ({ page }) => {
+    const fixture = await stubReporting(page);
+    await page.goto(`${route}?grain=quarter&period=range&from=2026-04-01&to=2026-09-30&cursor=page-2`);
+    const download = page.waitForEvent("download");
+    await exportGroup(page).getByRole("button", { name: label }).click();
+    const filename = `xlr8flo-${kind}-report-2026-12-07.${format}`;
+    expect((await download).suggestedFilename()).toBe(filename);
+    await expect(exportGroup(page).getByRole("status").filter({ hasText: "Downloaded" })).toHaveText(`Downloaded ${filename}.`);
+    expect(exports(fixture)).toHaveLength(1);
+    const query = Object.fromEntries(exports(fixture)[0]!.query);
+    const { time_zone, decimal_mark, group_mark, ...rest } = query;
+    expect(rest).toEqual({ format, grain: "quarter", period: "range", from: "2026-04-01", to: "2026-09-30", ...extra });
+    expect([typeof time_zone, decimal_mark, group_mark]).toEqual(["string", ".", ","]);
+  });
+}
+
+test("export error keeps the server detail and the button retries", async ({ page }) => {
+  const fixture = await stubReporting(page, { exportError: true });
+  let downloads = 0; page.on("download", () => { downloads += 1; });
+  await page.goto("/reporting");
+  const excel = exportGroup(page).getByRole("button", { name: "Excel" });
+  await excel.click();
+  await expect(exportGroup(page).getByRole("alert")).toHaveText(`${exportDetail} Your entries and loaded data are preserved. Correct the issue or retry.`);
+  await excel.click();
+  await expect.poll(() => exports(fixture).length).toBe(2);
+  expect(downloads).toBe(0);
+});
+
+test("export busy: marked, never disabled, one request", async ({ page }) => {
+  const fixture = await stubReporting(page, { exportDelayMs: 600 }); await page.goto("/reporting");
+  const pdf = exportGroup(page).getByRole("button", { name: "PDF" });
+  const download = page.waitForEvent("download");
+  await pdf.click();
+  await expect(pdf).toHaveAttribute("aria-busy", "true");
+  await expect(pdf).toBeEnabled();
+  await expect(exportGroup(page)).toContainText("Preparing the PDF export.");
+  await pdf.click();
+  await download;
+  expect(exports(fixture)).toHaveLength(1);
+});
+
+test("a denied page offers no export", async ({ page }) => {
+  await stubReporting(page, { denyDefinitions: true }); await page.goto("/reporting");
+  await expect(page.getByText("needs a reporting grant for the whole organisation")).toBeVisible();
+  await expect(exportGroup(page)).toHaveCount(0);
+});
+
+test("keyboard only: export a PDF and keep focus", async ({ page }) => {
+  await stubReporting(page, { exportDelayMs: 200 }); await page.goto("/reporting");
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  const pdf = exportGroup(page).getByRole("button", { name: "PDF" });
+  await tabTo(page, pdf);
+  const download = page.waitForEvent("download");
+  await page.keyboard.press("Enter");
+  await expect(pdf).toBeFocused();
+  await download;
+  await expect(exportGroup(page)).toContainText("Downloaded");
+  await expect(pdf).toBeFocused();
+  expect(await pdf.evaluate(node => node.matches(":focus-visible") && getComputedStyle(node).outlineStyle !== "none")).toBe(true);
+});
+
+for (const theme of ["light", "dark"]) for (const state of ["idle", "error", "help"] as const) {
+  test(`export ${state} passes axe in ${theme}`, async ({ page }) => {
+    await stubReporting(page, { exportError: state === "error" }); await page.addInitScript(value => localStorage.setItem("xlr8flo.theme", value), theme);
+    await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto("/reporting");
+    await expect(page.locator(".reporting-tables table").first()).toBeVisible();
+    if (state === "error") { await exportGroup(page).getByRole("button", { name: "PDF" }).click(); await expect(exportGroup(page).getByRole("alert")).toBeVisible(); }
+    if (state === "help") { await page.getByRole("button", { name: "About Export" }).click(); await expect(page.locator(".help-bubble").getByRole("status")).toBeVisible(); }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}

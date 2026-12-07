@@ -3019,6 +3019,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Report */
+        get: operations["export_report_api_v1_reporting_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reporting/kpis/": {
         parameters: {
             query?: never;
@@ -23065,6 +23082,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DrillUnitNode"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    export_report_api_v1_reporting_export_get: {
+        parameters: {
+            query: {
+                format: "html" | "pdf" | "xlsx";
+                unit_id?: string | null;
+                project_id?: string | null;
+                grain?: "year" | "quarter" | "fiscal_period" | "month" | "week";
+                period?: "mtd" | "qtd" | "ytd" | "fiscal_year" | "range";
+                from?: string | null;
+                to?: string | null;
+                time_zone?: string;
+                decimal_mark?: "." | ",";
+                group_mark?: "," | "." | " " | " " | " " | "'" | "’" | "";
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "text/html": unknown;
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */
