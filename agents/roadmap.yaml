@@ -3125,6 +3125,7 @@ epics:
         s: M
         tags:
           - auth
+          - migration
           - ui
         reqs:
           - RPT-008
