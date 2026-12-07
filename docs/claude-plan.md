@@ -733,7 +733,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E15-S12** Refuse deleting a project whose balance is non-zero (D-44) | E16 | crud | S | PROJ-010, RPT-002 | ~~E15-S03~~ |
 | ✅ | **E15-S13** Project children, tree and balance roll-up count only sub-projects the caller can see | E16 | api | S | SEC-008, RPT-012 | ~~E15-S03~~ |
 | ⬜ | **E15-S14** Operational dashboards and configurable home dashboard (split from E15-S06, 7 Dec 2026) | E16 | ui | L | RPT-005, XFN-004, RPT-013 | ~~E15-S06~~, E15-S15 |
-| ⬜ | **E15-S15** KPI definitions for any report.view holder (D-55) and the 'Your projects' scope=mine on KPI values and time series (D-56) | E16 | api | S | RPT-001, RPT-005 | ~~E15-S01~~, ~~E15-S05~~ |
+| 🔨 | **E15-S15** KPI definitions for any report.view holder (D-55) and the 'Your projects' scope=mine on KPI values and time series (D-56) | E16 | api | S | RPT-001, RPT-005 | ~~E15-S01~~, ~~E15-S05~~ |
 | ✅ | **E16-S01** Field definitions: types, scope, effective dates, order, permissions, retirement | E16 | engine | L | CUS-001, CUS-002, CUS-003, CUS-010 | ~~E05-S03~~ |
 | ✅ | **E16-S02** JSONB values with GIN index; generated column plus btree for searchable fields | E16 | migration | L | CUS-009, D-12 | ~~E16-S01~~ |
 | ✅ | **E16-S03** Field-level authorization, export and log exclusion for sensitive fields | E16 | security | M | CUS-008, AUD-006, IMP-010 | ~~E16-S02~~, ~~E02-S05~~ |
