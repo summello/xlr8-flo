@@ -3040,7 +3040,7 @@ epics:
         dep:
           - E15-S08
           - E03-S06
-        st: todo
+        st: in_progress
       - id: E15-S10
         t: Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026)
         k: crud
