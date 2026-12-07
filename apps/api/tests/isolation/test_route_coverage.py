@@ -26,7 +26,7 @@ from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import suppressions_router
-from flo.api.reporting import drill_router, time_router
+from flo.api.reporting import drill_router, export_router, time_router
 from flo.api.reporting import router as kpi_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.sourcing import router as sourcing_router
@@ -594,6 +594,7 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/reporting/export"): "reporting/test_export.py::test_foreign_tenant_is_404",
     ("GET", "/api/v1/reporting/time-series"): (
         "reporting/test_time_series.py::test_foreign_tenant_is_404"
     ),
@@ -941,6 +942,7 @@ COVERED = {
 NO_PATH_ID_ROUTES = {
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),
+    ("GET", "/api/v1/reporting/export"),  # unit_id/project_id arrive as query parameters
 }
 
 
@@ -995,6 +997,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 fixed_assets_router,
                 drill_router,
                 time_router,
+                export_router,
                 kpi_router,
             )
             | NO_PATH_ID_ROUTES,

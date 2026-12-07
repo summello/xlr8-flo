@@ -13,6 +13,7 @@ export const TERMS = {
   this_requisition: { term: "This Requisition", text: "The amount this requisition would reserve against the project." },
   report_grain: { term: "Grain", text: "How the period is divided: fiscal years, fiscal quarters, fiscal periods, calendar months or ISO weeks (Monday to Sunday)." },
   report_period: { term: "Period", text: "Which dates the chart covers. Quarters and years follow the organisation's fiscal calendar." },
+  report_export: { term: "Export", text: "Downloads this report with the filters shown: HTML to read or print, PDF with page numbers, Excel with exact amounts. Each file states its scope, filters, generation time, time zone and currency." },
   grid_filter: { term: "Filter", text: "Narrows the list to rows that match the text you enter. Apply it to update the list." },
   saved_view: { term: "Saved view", text: "A saved set of filters, sorting and columns you can switch back to." },
   view_name: { term: "View name", text: "A short name for the current filters, sorting and columns, so you can find the view later." },

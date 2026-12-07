@@ -58,3 +58,12 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - KPI cards are live; the "Movement Over Time" chart reads the daily summary and shows its status.
 - Organisation and unit figures are in the base currency at today's rate; a project is in its own currency.
 - Unit and project tables are by currency, not converted. Periods may not add up to the whole period (D-52).
+
+## Exports
+
+- **Export** (HTML, PDF, Excel) sits at the top of each report page, with the page's grain, period and dates. It needs the page's own `report.view` grant; the organisation export needs it at the organisation.
+- One database snapshot per file: figures and tables are live at the generation time; "Movement Over Time" prints the summary's as-of.
+- Every row is included, up to 5,000 table rows (`export_too_large` above that; E15-S09 lifts it). Export a unit or project report instead.
+- Nothing is stored server-side; each download writes one `report.export` audit row. Custom fields are never included.
+- Dates are ISO 8601; numbers use the reader's decimal and group marks (three-digit grouping); Excel holds exact numeric amounts.
+

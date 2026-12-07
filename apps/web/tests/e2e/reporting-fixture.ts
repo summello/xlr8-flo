@@ -34,7 +34,8 @@ const ou: Schemas["DrillUnit"] = { id: ouId, parent_id: buId, code: "OPS", name:
 const projectRow: Schemas["DrillProject"] = { id: reportProjectId, number: "PRJ-0007", name: "Plant renewal", status: "active", totals: [total] };
 const subRow: Schemas["DrillProject"] = { id: subProjectId, number: "PRJ-0008", name: "Cooling", status: "active", totals: [total] };
 
-export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean };
+export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; exportError?: boolean; exportDelayMs?: number };
+export const exportDetail = "Set the organisation base currency first.";
 export type Logged = { path: string; query: URLSearchParams; start: number; end: number };
 export const at = "2026-12-07T06:00:00Z";
 
@@ -51,15 +52,22 @@ export async function stubReporting(page: Page, options: Options = {}) {
     const problem = (status: number, detail: string, field?: string) => send({ status, detail, title: "Request failed", type: "about:blank", correlation_id: "fixture", errors: field ? [{ field, message: detail }] : null }, status);
     const projectScope = query.has("project_id") || path.includes("/drill/projects/");
     const unitScope = query.has("unit_id") || path.includes("/drill/units/");
+    const scope = () => (projectScope ? "project" : unitScope ? "unit" : "organization");
+    if (path === "/api/v1/reporting/export") {
+      if (state.exportDelayMs) await new Promise(resolve => setTimeout(resolve, state.exportDelayMs));
+      if (state.exportError) return problem(409, exportDetail);
+      const filename = `xlr8flo-${scope()}-report-2026-12-07.${query.get("format")}`;
+      return route.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "Content-Disposition": `attachment; filename="${filename}"` }, body: "report" });
+    }
     if (state.unitError && unitScope) return problem(state.unitError, "Unit report refused.");
     const fx = projectScope ? [] : [rate];
-    const scope = { kind: projectScope ? "project" : unitScope ? "unit" : "organization", id: query.get("project_id") ?? query.get("unit_id") };
+    const target = { kind: scope(), id: query.get("project_id") ?? query.get("unit_id") };
     if (path === "/api/v1/reporting/kpis/") return state.denyDefinitions ? problem(403, "You do not have permission.") : send(definitions);
     const code = /\/kpis\/([^/]+)\/values$/.exec(path)?.[1];
     if (code) {
       if (code === state.denyCode) return problem(403, "You do not have permission.");
       if (state.baseUnset) return problem(409, "Set the organisation base currency first.");
-      return send({ code, version: 1, scope, period: "life", range: null, as_of: "2026-12-07", currency: "USD", value: kpiValues[code], fx, refresh: "live", refreshed_at: at });
+      return send({ code, version: 1, scope: target, period: "life", range: null, as_of: "2026-12-07", currency: "USD", value: kpiValues[code], fx, refresh: "live", refreshed_at: at });
     }
     if (path === "/api/v1/reporting/time-series") {
       if (state.baseUnset) return problem(409, "Set the organisation base currency first.");
@@ -69,7 +77,7 @@ export async function stubReporting(page: Page, options: Options = {}) {
       const status = state.status ?? "current";
       const buckets = status === "never" ? [] : grain === "range" ? [whole] : state.weeks ? weekly : grain === "quarter" ? quarters : months;
       const when = status === "never" ? null : at;
-      return send({ scope, grain, period: query.get("period"), range: { from: "2026-04-01", to: "2027-03-31" }, as_of: "2026-12-07", currency: "USD", buckets, fx,
+      return send({ scope: target, grain, period: query.get("period"), range: { from: "2026-04-01", to: "2027-03-31" }, as_of: "2026-12-07", currency: "USD", buckets, fx,
         summary: { summary: "ledger_day", status: status === "failed" ? "current" : status, as_of: when, refreshed_at: when, last_attempt_at: when, last_attempt: status === "never" ? null : status === "failed" ? "failed" : "ok" } });
     }
     const cursor = query.get("cursor");

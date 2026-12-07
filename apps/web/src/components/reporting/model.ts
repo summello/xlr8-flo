@@ -1,5 +1,6 @@
-import type { components } from "../../api/generated/schema";
+import type { components, operations } from "../../api/generated/schema";
 import { formatDate, formatDateTime, formatMonth } from "../../lib/format";
+import type { FormatPreferences } from "../../lib/preferences";
 
 export type Target = { kind: "organization" } | { kind: "unit"; id: string } | { kind: "project"; id: string };
 type TimeSeries = components["schemas"]["TimeSeriesRead"];
@@ -65,4 +66,26 @@ export function writeView(view: View): string {
   }
   if (view.cursor) query.set("cursor", view.cursor);
   return `?${query}`;
+}
+
+type ExportParams = operations["export_report_api_v1_reporting_export_get"]["parameters"]["query"];
+export type ExportFormat = ExportParams["format"];
+const GROUP_MARKS: readonly string[] = [",", ".", " ", "\u00a0", "\u202f", "'", "\u2019", ""] satisfies NonNullable<ExportParams["group_mark"]>[];
+
+/** The page's filters and the marks and zone the reader already sees; never the table cursor. */
+export function exportQuery(target: Target, view: View, format: ExportFormat, prefs: FormatPreferences): ExportParams {
+  const parts = new Intl.NumberFormat(prefs.locale ?? undefined).formatToParts(1234567.5);
+  const mark = (type: "decimal" | "group") => parts.find((part) => part.type === type)?.value ?? "";
+  const decimal = mark("decimal") === "," ? "," : ".";
+  const found = GROUP_MARKS.includes(mark("group")) ? mark("group") : ",";
+  return {
+    format,
+    ...targetQuery(target.kind, target.kind === "organization" ? undefined : target.id),
+    grain: view.grain,
+    period: view.period,
+    ...(view.period === "range" ? { from: view.from, to: view.to } : {}),
+    time_zone: prefs.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    decimal_mark: decimal,
+    group_mark: (found === decimal ? "" : found) as ExportParams["group_mark"],
+  };
 }

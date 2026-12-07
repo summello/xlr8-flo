@@ -19,6 +19,13 @@ from flo.modules.reporting.drill import documents as documents
 from flo.modules.reporting.drill import organization as organization
 from flo.modules.reporting.drill import project as project
 from flo.modules.reporting.drill import unit as unit
+from flo.modules.reporting.export import MAX_EXPORT_ROWS as MAX_EXPORT_ROWS
+from flo.modules.reporting.export import ChartPeriod as ChartPeriod
+from flo.modules.reporting.export import ExportView as ExportView
+from flo.modules.reporting.export import Format as Format
+from flo.modules.reporting.export import Grain as Grain
+from flo.modules.reporting.export import Marks as Marks
+from flo.modules.reporting.export import export_report as export_report
 from flo.modules.reporting.kpis import REGISTRY
 from flo.modules.reporting.schemas import KpiFx, KpiRange, KpiScope, KpiValueRead, ScopeKind
 from flo.modules.reporting.summaries import JOB_KIND as JOB_KIND

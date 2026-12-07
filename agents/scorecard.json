@@ -11892,6 +11892,63 @@
         },
         "gate_s": 319
       }
+    },
+    {
+      "story": "E15-S08",
+      "kind": "engine",
+      "size": "L",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "b6f4be7a-89fd-4ad9-81fa-2efbcc5e689c",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S08",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a250d9-9a75-7401-b436-59814650a959",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Executive, unit and project reports now export to HTML, PDF and Excel from the dashboard's own reads in one snapshot, with a context header and one audit row per download.",
+      "title": "Export to HTML, PDF and Excel with context header, reconciling to the dashboard",
+      "durations": {
+        "wall_s": 9810,
+        "author_s": 6839,
+        "review_s": {
+          "codex-a": 193
+        },
+        "gate_s": 0
+      }
     }
   ]
 }
