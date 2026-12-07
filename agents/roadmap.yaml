@@ -3010,7 +3010,7 @@ epics:
           - XFN-003
         dep:
           - E15-S06
-        st: todo
+        st: in_progress
       - id: E15-S08
         t: Export to HTML, PDF and Excel with context header, reconciling to the
           dashboard
