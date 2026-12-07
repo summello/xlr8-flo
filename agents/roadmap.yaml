@@ -3328,6 +3328,7 @@ epics:
         s: M
         tags:
           - ui
+          - migration
         reqs:
           - UX-009
           - UX-010

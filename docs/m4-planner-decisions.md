@@ -201,6 +201,7 @@ out to the vendor. At this point, we freeze the conversion."
 | T20 | E17-S04's COL-009 question split into placeholder E17-S10 so §1–5 can start | Business/authorization rule kept out of the worker's path |
 | T21 | E16-S02: projection table + pg_trgm in the same database (see 1.2), no runtime DDL | Transactions, tenancy and Neon limits |
 | T18 | Pre-flights never run in parallel (shared `.scratch/preflight-wt`); queued behind any running one | Two runs corrupt the shared checkout |
+| T65 | E17-S08 re-tagged `ui` + `migration`, overruling the packet's planner note: it adds an `identity` column **and** a `held()` helper in `kernel/authz.py`, which every protected request imports; a Sonnet author reviewed only by qwen is too thin for an authz-module edit. E16-S09 packet committed; its MASTER §7.1 `--tag-weight: 450` amendment stays in the story (the contrast test fails on the tip if MASTER gains a token before `tokens.css` does). E15-S06 and E16-S06 packets handed to Claude A | Opus review on anything touching `kernel/authz.py`; MASTER and `tokens.css` change in one commit |
 
 ## 3. Business decisions waiting for the operator (each is its own story)
 
