@@ -19,6 +19,7 @@ from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
 from flo.kernel.money import quantize
+from flo.kernel.pdf import Report
 from flo.kernel.xlsx import Cell, write_xlsx
 from flo.modules.reporting.schemas import DrillOrganization, DrillUnit, DrillUnitNode
 
@@ -363,72 +364,20 @@ _DATE = 18.0
 _PERIOD = 20.0
 
 
-class _CharWidths(dict[str, float]):
-    def __init__(self, pdf: FPDF) -> None:
-        super().__init__()
-        self.pdf = pdf
-
-    def __missing__(self, char: str) -> float:
-        self[char] = width = self.pdf.get_string_width(char)
-        return width
-
-
-class _Report(FPDF):
-    def __init__(self, title: str) -> None:
-        super().__init__(unit="mm", format="A4", orientation="L")
-        self.report = title
-        self._widths = _CharWidths(self)
-
-    def width(self, text: str) -> float:
-        """Width at the table size (8 pt): the font is unshaped, so characters simply add up."""
-        return sum(map(self._widths.__getitem__, text))
-
-    def fit(self, text: str, width: float) -> str:
-        text = " ".join(text.split())
-        room = width - 2 * self.c_margin
-        if self.width(text) <= room:
-            return text
-        used = self._widths["…"]
-        for end, char in enumerate(text):
-            used += self._widths[char]
-            if used > room:
-                return text[:end] + "…"
-        return text
-
-    def footer(self) -> None:
-        self.set_y(-15)
-        self.set_font(_FONT, "", 8)
-        page = f" · Page {self.page_no()} of {{nb}}"
-        title = self.fit(self.report, self.epw - self.width(page))
-        self.cell(0, _LINE, title + page, align="C")
-
-
-def _widths(heads: tuple[str, ...], epw: float) -> list[float]:
-    if heads[0] == "Figure":
-        return [_NAME, (epw - _NAME - _NARROW) / 5, _NARROW]
-    known = {
-        "Name": _NAME,
-        "Period": _PERIOD,
-        "Starts": _DATE,
-        "Ends": _DATE,
-        "Currency": _NARROW,
-        "Kind": _KIND,
-    }
-    share = (epw - sum(known.get(h, 0.0) for h in heads)) / len(_AMOUNT_HEADS)
-    return [known.get(h, share) for h in heads]
+_KNOWN = {
+    "Name": _NAME,
+    "Period": _PERIOD,
+    "Starts": _DATE,
+    "Ends": _DATE,
+    "Currency": _NARROW,
+    "Kind": _KIND,
+}
+_RIGHT = (*_AMOUNT_HEADS, "Value")
 
 
 def _block(pdf: FPDF, size: int, text: str) -> None:
     pdf.set_font(_FONT, "", size)
     pdf.multi_cell(0, size * 0.5, text, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-
-
-def _headings(pdf: FPDF, heads: tuple[str, ...], widths: Sequence[float]) -> None:
-    pdf.set_font(_FONT, "", 8)
-    for head, width in zip(heads, widths, strict=True):
-        align = "R" if head in (*_AMOUNT_HEADS, "Value") else "L"
-        pdf.cell(width, _LINE, head, border="B", align=align)
-    pdf.ln(_LINE)
 
 
 def _about(pdf: FPDF, section: Section) -> None:
@@ -444,15 +393,20 @@ def _about(pdf: FPDF, section: Section) -> None:
         pdf.multi_cell(pdf.epw - _NAME, _LINE, body, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
 
-def _grid(pdf: _Report, section: Section, marks: Marks) -> None:
-    widths = _widths(section.heads, pdf.epw)
-    _headings(pdf, section.heads, widths)
+def _grid(pdf: Report, section: Section, marks: Marks) -> None:
+    heads = section.heads
+    if heads[0] == "Figure":
+        widths = [_NAME, (pdf.epw - _NAME - _NARROW) / 5, _NARROW]
+    else:
+        share = (pdf.epw - sum(_KNOWN.get(h, 0.0) for h in heads)) / len(_AMOUNT_HEADS)
+        widths = [_KNOWN.get(h, share) for h in heads]
+    pdf.headings(heads, widths, _RIGHT)
     # ponytail: rows are placed with text(), a fifth of cell()'s cost and a tenth of the table
     # helper's (5,000 rows in about a second); E15-S09 owns anything larger.
     for row in section.rows:
         if pdf.will_page_break(_LINE):
             pdf.add_page()
-            _headings(pdf, section.heads, widths)
+            pdf.headings(heads, widths, _RIGHT)
         x, baseline = pdf.l_margin, pdf.y + 0.5 * _LINE + 0.3 * pdf.font_size
         for cell, width in zip(row, widths, strict=True):
             if isinstance(cell, Amount) or cell == "No budget yet":
@@ -466,7 +420,7 @@ def _grid(pdf: _Report, section: Section, marks: Marks) -> None:
 
 
 def render_pdf(data: ExportData) -> bytes:
-    pdf = _Report(data.title)
+    pdf = Report(data.title, _FONT, _LINE)
     pdf.alias_nb_pages()
     pdf.set_creation_date(data.generated_at)
     pdf.set_title(data.title)
