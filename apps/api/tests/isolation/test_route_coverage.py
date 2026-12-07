@@ -27,6 +27,7 @@ from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import suppressions_router
 from flo.api.reporting import drill_router, time_router
+from flo.api.reporting import router as kpi_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.sourcing import router as sourcing_router
 from flo.api.vendor_questionnaires import router as vendor_questionnaires_router
@@ -614,6 +615,12 @@ COVERED = {
     ("GET", "/api/v1/reporting/kpis/"): (
         "reporting/test_kpi_values.py::test_authorization_by_role_and_scope"
     ),
+    ("GET", "/api/v1/reporting/kpis/{code}/mine"): (
+        "reporting/test_row_authorization.py::test_my_scope_stays_in_the_session_tenant"
+    ),
+    ("GET", "/api/v1/reporting/time-series/mine"): (
+        "reporting/test_row_authorization.py::test_my_scope_stays_in_the_session_tenant"
+    ),
     ("GET", "/api/v1/reporting/kpis/{code}/values"): (
         "reporting/test_kpi_values.py::test_foreign_tenant_unit_and_project_are_404"
     ),
@@ -988,6 +995,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 fixed_assets_router,
                 drill_router,
                 time_router,
+                kpi_router,
             )
             | NO_PATH_ID_ROUTES,
             COVERED,

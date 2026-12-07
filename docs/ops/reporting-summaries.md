@@ -28,6 +28,10 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - Figures cover only the projects the reader may see (`report.view`; `ledger.read` for the budget
   summary), filtered in the query when read. No refresh is needed after a grant change.
 - Organisation figures need an organisation-level grant.
+- Any `report.view` grant, at any scope, reads the KPI names and definitions
+  (`GET /api/v1/reporting/kpis/`).
+- "Your projects" (`GET /api/v1/reporting/kpis/{code}/mine`, `/api/v1/reporting/time-series/mine`)
+  is open to any `report.view` holder and covers exactly the projects that grant reaches.
 - Summary status and as-of time are organisation-wide freshness metadata.
 - Vendor tax/banking data and custom-field values never appear in reports.
 

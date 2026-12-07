@@ -20,7 +20,7 @@ from flo.modules.reporting.drill import organization as organization
 from flo.modules.reporting.drill import project as project
 from flo.modules.reporting.drill import unit as unit
 from flo.modules.reporting.kpis import REGISTRY
-from flo.modules.reporting.schemas import KpiFx, KpiRange, KpiScope, KpiValueRead
+from flo.modules.reporting.schemas import KpiFx, KpiRange, KpiScope, KpiValueRead, ScopeKind
 from flo.modules.reporting.summaries import JOB_KIND as JOB_KIND
 from flo.modules.reporting.summaries import enqueue_due as enqueue_due
 from flo.modules.reporting.summaries import job_handler as job_handler
@@ -40,6 +40,11 @@ def _derive(code: str, b: dict[str, Decimal]) -> str | None:
     if code == "budget.utilization":
         return consumption_ratio(b["allocated"], consumed)
     return format(b[code.removeprefix("budget.")], ".4f")
+
+
+def _basis(kind: ScopeKind) -> ScopeKind:
+    # "Your projects" reads on the organization's time basis; TIME_BASIS is version-locked.
+    return "organization" if kind == "mine" else kind
 
 
 def _organization_buckets(
@@ -87,7 +92,7 @@ def values(
     if unknown:
         raise ProblemError(ErrorCode.NOT_FOUND)
     for code in codes:
-        supported = REGISTRY[code].time_basis[target.kind]
+        supported = REGISTRY[code].time_basis[_basis(target.kind)]
         if period not in supported:
             raise ProblemError(
                 ErrorCode.VALIDATION_FAILED,

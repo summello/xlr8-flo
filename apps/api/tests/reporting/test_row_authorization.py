@@ -352,3 +352,111 @@ def test_summary_status_is_not_served_below_organization_level(world):
             return await browser.get("/api/v1/reporting/summaries")
 
     assert asyncio.run(read()).status_code == 403
+
+
+# "Your projects" (D-56)
+
+MINE = {"kind": "mine", "id": None}
+VALUES = "/api/v1/reporting/kpis/{}/mine"
+SERIES = "/api/v1/reporting/time-series"
+LIFE = {"grain": "range", "period": "life"}
+MINE_VALUES = [(VALUES.format(f"budget.{b}"), {}) for b in ("allocated", "reserved", "actual")]
+
+
+def reads_as(w, role, target, calls, after_login=lambda: None):
+    """Give the MFA-verified admin exactly one role (or none), then GET each (path, params)."""
+    db = w.db
+
+    async def reads():
+        async with client(app) as browser:
+            await login(browser)
+            with tenant_transaction(db[0], Scope(db[1])):
+                db[0].execute(
+                    "DELETE FROM user_role WHERE user_id=%s AND org_id=%s", (db[3], db[1])
+                )
+            if role is not None:
+                w.identity.grant_role(db[3], w.roles[role].id, target)
+            after_login()
+            return [await browser.get(path, params=params) for path, params in calls]
+
+    return asyncio.run(reads())
+
+
+def mine_values(responses):
+    assert [r.status_code for r in responses] == [200] * 3, [r.text for r in responses]
+    assert [r.json()["scope"] for r in responses] == [MINE] * 3
+    return tuple(r.json()["value"] for r in responses)
+
+
+def bucket_sums(response):
+    assert response.status_code == 200, response.text
+    assert response.json()["scope"] == MINE
+    [bucket] = response.json()["buckets"]
+    return tuple(bucket[b] for b in ("allocated", "reserved", "actual"))
+
+
+@pytest.mark.parametrize(
+    ("target", "names"),
+    [
+        (lambda w: bu(w.bu_a), ("PA", "SA")),
+        (lambda w: on_project(w.SA), ("SA",)),
+        (lambda w: AuthorizationTarget.organization(w.db[1]), ("PA", "SA", "PB")),
+    ],
+    ids=["unit", "sub-project", "organization"],
+)
+def test_my_scope_covers_exactly_the_grant(world, target, names):
+    w = world
+    other = {"unit_id": str(w.bu_b.id)}  # not a parameter of these routes: ignored
+    calls = MINE_VALUES + [(path, other) for path, _ in MINE_VALUES]
+    calls += [(f"{SERIES}/mine", LIFE | other)]
+    responses = reads_as(w, "executive-viewer", target(w), calls)
+    assert mine_values(responses[:3]) == expected(*names)
+    assert mine_values(responses[3:6]) == expected(*names)
+    assert bucket_sums(responses[6]) == expected(*names)
+
+
+def test_my_series_equals_the_organization_series_for_an_organization_holder(world):
+    w = world
+    ytd = {"grain": "range", "period": "ytd"}
+    calls = [(f"{SERIES}/mine", ytd), (SERIES, ytd)]
+    target = AuthorizationTarget.organization(w.db[1])
+    mine, organization = reads_as(w, "executive-viewer", target, calls)
+    assert mine.status_code == organization.status_code == 200, mine.text
+    assert mine.json() == organization.json() | {"scope": MINE}
+
+
+def test_my_scope_refusals_and_unchanged_organization_guards(world):
+    w = world
+    calls = [
+        (VALUES.format("budget.nope"), {}),
+        (VALUES.format("budget.allocated"), {"period": "ytd"}),
+        ("/api/v1/reporting/kpis/budget.allocated/values", {}),
+        (SERIES, LIFE),
+    ]
+    unknown, ytd, values, series = reads_as(w, "executive-viewer", bu(w.bu_a), calls)
+    assert unknown.status_code == 404
+    assert ytd.status_code == 422, ytd.text
+    assert ytd.json()["checks"]["problem"] == "unsupported_period"
+    assert (values.status_code, series.status_code) == (403, 403)  # D-35
+
+
+@pytest.mark.parametrize("role", ["requestor", None])
+def test_my_scope_needs_a_report_view_grant(world, role):
+    calls = [MINE_VALUES[0], (f"{SERIES}/mine", LIFE)]
+    responses = reads_as(world, role, bu(world.bu_a), calls)
+    assert [r.status_code for r in responses] == [403, 403], [r.text for r in responses]
+
+
+def test_my_scope_stays_in_the_session_tenant(world):
+    w = world
+
+    def grant_in_the_other_organization():
+        other = IdentityAuthorizationService(w.db[0], Scope(w.db[2]), w.db[3])
+        roles = {str(code): role for code, role in other.seed_baseline_roles().items()}
+        target = AuthorizationTarget(ScopeType.BU, w.PX.bu_id)
+        other.grant_role(w.db[3], roles["executive-viewer"].id, target)
+
+    calls = MINE_VALUES + [(f"{SERIES}/mine", LIFE)]
+    responses = reads_as(w, "executive-viewer", bu(w.bu_a), calls, grant_in_the_other_organization)
+    assert mine_values(responses[:3]) == expected("PA", "SA")
+    assert bucket_sums(responses[3]) == expected("PA", "SA")

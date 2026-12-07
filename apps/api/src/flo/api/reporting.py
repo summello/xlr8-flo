@@ -50,10 +50,10 @@ def values_target(
 
 
 @router.get("/", response_model=list[KpiDefinitionRead])
-def list_kpis(
-    context: Annotated[AuthorizationContext, Depends(require("report.view", organization_target))],
-    audience: Audience | None = None,
-) -> list[KpiDefinitionRead]:
+def list_kpis(granted: Granted, audience: Audience | None = None) -> list[KpiDefinitionRead]:
+    # Definitions are code constants, no tenant data: any report.view grant reads them (D-55).
+    if not granted:
+        raise ProblemError(ErrorCode.FORBIDDEN)
     return [
         KpiDefinitionRead.model_validate({**k.__dict__, "audiences": sorted(k.audiences)})
         for _, k in sorted(REGISTRY.items())
@@ -84,6 +84,43 @@ def read_kpi_value(
     return service.values(
         connection, current_scope(), [code], target, period, as_of, start, end, granted=granted
     )[0]
+
+
+# "Your projects" (D-56): its own paths, because the guard differs from the organization's.
+@router.get("/{code}/mine", response_model=KpiValueRead)
+def read_my_kpi_value(
+    code: str,
+    connection: Connection,
+    granted: Granted,
+    period: Period = "life",
+    as_of: date | None = None,
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+) -> KpiValueRead:
+    if not granted:
+        raise ProblemError(ErrorCode.FORBIDDEN)
+    target = KpiScope(kind="mine", id=None)
+    return service.values(
+        connection, current_scope(), [code], target, period, as_of, start, end, granted=granted
+    )[0]
+
+
+@time_router.get("/mine", response_model=TimeSeriesRead)
+def read_my_time_series(
+    connection: Connection,
+    granted: Granted,
+    grain: TimeGrain,
+    period: Period,
+    as_of: date | None = None,
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+) -> TimeSeriesRead:
+    if not granted:
+        raise ProblemError(ErrorCode.FORBIDDEN)
+    target = KpiScope(kind="mine", id=None)
+    return service.time_series(
+        connection, current_scope(), target, grain, period, as_of, start, end, granted=granted
+    )
 
 
 @time_router.get("", response_model=TimeSeriesRead)

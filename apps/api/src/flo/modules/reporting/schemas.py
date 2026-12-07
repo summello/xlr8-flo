@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from flo.modules.budget.service import Period, SummaryCurrency
 
-ScopeKind = Literal["organization", "unit", "project"]
+ScopeKind = Literal["organization", "unit", "project", "mine"]
 
 
 class KpiDefinitionRead(BaseModel):

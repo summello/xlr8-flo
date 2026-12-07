@@ -3117,7 +3117,7 @@ epics:
         dep:
           - E15-S01
           - E15-S05
-        st: review
+        st: done
       - id: E15-S16
         t: "Governed shared dashboard views: report.publish (D-57), audience by report.view at the target (D-58), one-way audited retire (D-59)"
         k: api
