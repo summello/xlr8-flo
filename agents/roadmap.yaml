@@ -3107,7 +3107,7 @@ epics:
           - E15-S06
           - E15-S15
           - E15-S07
-        st: in_progress
+        st: review
       - id: E15-S15
         t: "KPI definitions for any report.view holder (D-55) and the 'Your projects' scope=mine on KPI values and time series (D-56)"
         k: api
@@ -3133,7 +3133,7 @@ epics:
           - RPT-008
         dep:
           - E15-S07
-        st: todo
+        st: in_progress
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'
@@ -3272,7 +3272,7 @@ epics:
         dep:
           - E16-S07
           - E15-S07
-        st: todo
+        st: in_progress
       - id: E16-S12
         t: "Custom fields in the project grid: columns, server-side filters, saved views (split from E16-S06, 7 Dec 2026)"
         k: ui
