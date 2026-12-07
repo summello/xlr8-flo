@@ -3030,7 +3030,9 @@ epics:
         t: Async long reports and bulk exports with progress and notification
         k: engine
         s: M
-        tags: []
+        tags:
+          - auth
+          - migration
         reqs:
           - RPT-011
           - IMP-012
