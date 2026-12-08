@@ -285,11 +285,7 @@ def test_weeks_are_iso_monday_to_sunday(world):
 
 @pytest.mark.parametrize(("grain", "period", "start", "end"), WINDOWS)
 def test_buckets_cover_the_window_in_order_without_gaps(world, grain, period, start, end):
-    r = (
-        read(world, grain=grain, period=period, start=None, end=None)
-        if False
-        else series(world, organization_grant(world), ORG, grain, period, AS_OF, start, end)
-    )
+    r = series(world, organization_grant(world), ORG, grain, period, AS_OF, start, end)
     lower, upper = bounds(world.db[0], Scope(world.db[1]), period, AS_OF, start, end)
     assert r.buckets[0].starts_on == lower and r.buckets[-1].ends_on == upper
     assert (r.range.start, r.range.end) == (lower, upper)

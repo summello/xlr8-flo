@@ -116,7 +116,7 @@ test("hover opens the rest, the pointer can reach it, leaving closes it", async 
   await open(page);
   const button = page.getByRole("button", { name: "+4 more tags" });
   await button.hover();
-  const popover = page.locator("#" + (await button.getAttribute("aria-controls"))!.replace(/:/g, "\\:"));
+  const popover = page.locator(`[id="${(await button.getAttribute("aria-controls"))!}"]`);
   await expect(popover).toBeVisible();
   await expect(popover.evaluate((el) => el.matches(":popover-open"))).resolves.toBe(true);
   await expect(popover.locator(".tag")).toHaveText(["Regulatory", "Phase 2 Deferred", "High", "Évaluation"]);
@@ -135,7 +135,7 @@ test("the open popover is not clipped by the scrolling table", async ({ page }) 
   await open(page);
   const button = page.getByRole("button", { name: "+4 more tags" });
   await button.hover();
-  const popover = page.locator("#" + (await button.getAttribute("aria-controls"))!.replace(/:/g, "\\:"));
+  const popover = page.locator(`[id="${(await button.getAttribute("aria-controls"))!}"]`);
   await expect(popover).toBeVisible();
   const scroller = (await page.getByTestId("tag-gallery-scroller").boundingBox())!;
   const p = (await popover.boundingBox())!;

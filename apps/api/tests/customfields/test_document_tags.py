@@ -124,7 +124,7 @@ def test_scope_applicability_and_ownership_of_tags(db):
     child = unit(db, "OU", parent)
     sibling = unit(db, "SIB")
     scoped, (a,) = group(db, "Scoped", "a", unit_id=parent)
-    other, (b,) = group(db, "Other", "b")
+    other, _ = group(db, "Other", "b")
     vendors, (v,) = group(db, "Vendors", "v", document_types=["vendor"])
     refused(db, uuid4(), {scoped: [a]}, "group_closed")
     refused(db, uuid4(), {scoped: [a]}, "group_closed", unit_id=sibling)

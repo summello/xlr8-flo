@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { bearer, stubInvitation } from "../a11y/invitation-fixture";
-import { evidence, clear, inboxRow, poId as evidencePoId, poRow, stubApprovals } from "./approvals-fixture";
+import { evidence, clear, inboxRow, poRow, stubApprovals } from "./approvals-fixture";
 import { stubDashboard } from "./dashboard-fixture";
 import { keyboardFocus } from "./helpers";
 import { poId, stubPo } from "./po-screens-fixture";
