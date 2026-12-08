@@ -3298,7 +3298,7 @@ epics:
         dep:
           - E16-S10
           - E15-S16
-        st: todo
+        st: in_progress
 
   - id: E17
     name: Search, notifications & preferences
