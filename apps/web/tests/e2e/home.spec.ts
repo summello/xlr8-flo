@@ -174,7 +174,7 @@ test("/reporting/mine reads the mine routes, has no export or unit tables, and s
   await expect(page.locator(".dashboard-export")).toHaveCount(0);
   await page.getByText("About these figures").click();
   await expect(page.locator(".reporting-about section").first()).toContainText("Life to date");
-  expect(fixture.requests.every(r => r.path === "/api/v1/reporting/kpis/" || r.path.endsWith("/mine"))).toBe(true);
+  expect(fixture.requests.every(r => r.path === "/api/v1/reporting/kpis/" || r.path === "/api/v1/reporting/dimensions" || r.path.endsWith("/mine"))).toBe(true);
 });
 
 test("a view saved on /reporting/mine points back there", async ({ page }) => {

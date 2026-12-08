@@ -32,7 +32,7 @@ function Trend({ view, hidden, id, onSettled, onEmpty, navigate }: Report & { vi
   const settled = useCallback(() => onSettled(id), [id, onSettled]);
   const empty = useCallback(() => onEmpty(id), [id, onEmpty]);
   return <section hidden={hidden}>
-    <TrendChart target={view.target} view={{ grain: view.grain, period: view.period, from: view.from, to: view.to }} title={view.name}
+    <TrendChart target={view.target} view={{ grain: view.grain, period: view.period, from: view.from, to: view.to, tags: view.tags, noValue: view.noValue }} title={view.name}
       onView={next => navigate(reportViewHref({ ...view, ...next }))} onEmpty={empty} onSettled={settled} />
     <Link href={reportViewHref(view)} navigate={navigate}>Open report</Link>
   </section>;

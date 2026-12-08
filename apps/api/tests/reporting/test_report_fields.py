@@ -85,7 +85,8 @@ CLASSES = {
     **every(
         "SharedViewRead",
         "rows",
-        "id name unit_id project_id grain period from_date to_date status version",
+        "id name unit_id project_id grain period from_date to_date status version "
+        "tag_ids no_value_ids",
     ),
     **every("SharedViewList", "rows", "views"),
     # the caller's own report.publish at the organization; every write re-checks it
@@ -93,7 +94,7 @@ CLASSES = {
     **every(
         "SharedViewWrite",
         "request",
-        "name unit_id project_id grain period from_date to_date",
+        "name unit_id project_id grain period from_date to_date tag_ids no_value_ids",
     ),
     # a person's own export row: requester only, and the file re-checks report.view (D-60)
     **every("ReportExportRead", "record", "id file_name size_bytes rows"),

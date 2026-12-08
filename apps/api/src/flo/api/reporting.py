@@ -418,10 +418,11 @@ def publish_shared_view(
     context: PublishContext,
     connection: Connection,
     response: Response,
+    granted: Granted,
 ) -> SharedViewRead:
     _readable_target(request, connection, body)
     shared = service.SharedViewService(connection, current_scope(), context.user_id)
-    return _etag(response, shared.publish(body))
+    return _etag(response, shared.publish(body, granted))
 
 
 @shared_views_router.put("/{id}", response_model=SharedViewRead)

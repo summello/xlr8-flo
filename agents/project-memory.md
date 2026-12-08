@@ -7,10 +7,10 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 
 | | |
 |---|---|
-| Milestone | **M4 — Full Phase-1 scope** |
-| Stories | 257 / 285 done |
-| Branch | milestone/M4-phase1-complete |
-| In flight | E16-S13 |
+| Milestone | **M5 — Customer-ready** |
+| Stories | 258 / 285 done |
+| Branch | milestone/M5-customer-ready |
+| In flight | — |
 | Blocked | — |
 <!-- STATE:END -->
 

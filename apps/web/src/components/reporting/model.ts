@@ -42,7 +42,11 @@ export function freshness(summary: components["schemas"]["SummaryStatus"]): { to
   return { tone: "current", text: asOf };
 }
 
-export type View = { grain: Grain; period: ChartPeriod; from?: string; to?: string; cursor?: string };
+/** `tags`, `noValue` and `by` are label ids (TAG-007, TAG-016); an empty list is omitted, never `[]`. */
+export type View = { grain: Grain; period: ChartPeriod; from?: string; to?: string; cursor?: string; tags?: string[]; noValue?: string[]; by?: string };
+
+export const isId = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f-]{36}$/.test(value);
+const ids = (values: string[]) => [...new Set(values.filter(isId))].sort();
 
 export function readView(search: string): View {
   const query = new URLSearchParams(search);
@@ -57,6 +61,10 @@ export function readView(search: string): View {
     if (from) view.from = from;
     if (to) view.to = to;
   }
+  const tags = ids(query.getAll("tag")), noValue = ids(query.getAll("no_value")), by = query.get("by");
+  if (tags.length) view.tags = tags;
+  if (noValue.length) view.noValue = noValue;
+  if (isId(by)) view.by = by;
   const cursor = query.get("cursor");
   if (cursor) view.cursor = cursor;
   return view;
@@ -68,6 +76,9 @@ export function writeView(view: View): string {
     if (view.from) query.set("from", view.from);
     if (view.to) query.set("to", view.to);
   }
+  for (const id of view.tags ?? []) query.append("tag", id);
+  for (const id of view.noValue ?? []) query.append("no_value", id);
+  if (view.by) query.set("by", view.by);
   if (view.cursor) query.set("cursor", view.cursor);
   return `?${query}`;
 }
@@ -88,6 +99,8 @@ export function exportQuery(target: Exclude<Target, { kind: "mine" }>, view: Vie
     grain: view.grain,
     period: view.period,
     ...(view.period === "range" ? { from: view.from, to: view.to } : {}),
+    ...(target.kind !== "project" && view.tags?.length ? { tag: view.tags } : {}),
+    ...(target.kind !== "project" && view.noValue?.length ? { no_value: view.noValue } : {}),
     time_zone: prefs.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     decimal_mark: decimal,
     group_mark: (found === decimal ? "" : found) as ExportParams["group_mark"],

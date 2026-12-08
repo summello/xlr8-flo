@@ -214,9 +214,16 @@ class SharedViewWrite(BaseModel):
     period: ViewPeriod
     from_date: date | None = None
     to_date: date | None = None
+    tag_ids: Annotated[list[UUID], Field(max_length=10)] = []
+    no_value_ids: Annotated[list[UUID], Field(max_length=5)] = []
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
+        # Sorted and unique: stable audit diffs and equality.
+        self.tag_ids = sorted(set(self.tag_ids))
+        self.no_value_ids = sorted(set(self.no_value_ids))
+        if self.project_id is not None and (self.tag_ids or self.no_value_ids):
+            raise ValueError("Tag filters apply to organisation and unit views.")
         if self.unit_id is not None and self.project_id is not None:
             raise ValueError("Choose a unit or a project, not both.")
         if self.period == "range":
@@ -236,6 +243,8 @@ class SharedViewRead(BaseModel):
     period: ViewPeriod
     from_date: date | None
     to_date: date | None
+    tag_ids: list[UUID]
+    no_value_ids: list[UUID]
     status: Literal["published", "retired"]
     version: int
 

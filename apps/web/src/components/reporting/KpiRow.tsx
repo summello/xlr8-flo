@@ -5,6 +5,7 @@ import { formatDate, formatDateTime, formatNumber } from "../../lib/format";
 import KeyValue from "../help/KeyValue";
 import { failure, label } from "../projects/api";
 import Money from "../ui/Money";
+import type { FilterQuery } from "./filters";
 import { BUCKETS, PERIODS, basisKind, targetQuery, type Target } from "./model";
 import PanelError from "./PanelError";
 
@@ -13,15 +14,17 @@ type Card = { definition: Definition; value: components["schemas"]["KpiValueRead
 
 const rank = (code: string) => { const i = BUCKETS.findIndex(bucket => code === `budget.${bucket}`); return i < 0 ? BUCKETS.length : i; };
 
-export default function KpiRow({ target, audience = "executive", label: name = "Key figures", onDenied, onEmpty, onSettled }: {
-  target: Target; audience?: "executive" | "operational"; label?: string; onDenied?: () => void; onEmpty?: () => void; onSettled: () => void;
+export default function KpiRow({ target, audience = "executive", label: name = "Key figures", filters, onDenied, onEmpty, onSettled }: {
+  target: Target; audience?: "executive" | "operational"; label?: string; filters?: FilterQuery; onDenied?: () => void; onEmpty?: () => void; onSettled: () => void;
 }) {
   const kind = target.kind, id = "id" in target ? target.id : undefined;
   const [cards, setCards] = useState<Card[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const filterKey = JSON.stringify(filters ?? {});
   useEffect(() => {
     let live = true;
+    const filter = JSON.parse(filterKey) as FilterQuery;
     // G2: a 403 or 404 leaves the figure out; only other failures are errors.
     const load = async () => {
       const definitions = await apiClient.GET("/api/v1/reporting/kpis/", { params: { query: { audience } } });
@@ -32,8 +35,8 @@ export default function KpiRow({ target, audience = "executive", label: name = "
       }
       const ordered = [...definitions.data].sort((a, b) => rank(a.code) - rank(b.code));
       const values = await Promise.allSettled(ordered.map(({ code }) => kind === "mine"
-        ? apiClient.GET("/api/v1/reporting/kpis/{code}/mine", { params: { path: { code }, query: { period: "life" } } })
-        : apiClient.GET("/api/v1/reporting/kpis/{code}/values", { params: { path: { code }, query: { ...targetQuery(kind, id), period: "life" } } })));
+        ? apiClient.GET("/api/v1/reporting/kpis/{code}/mine", { params: { path: { code }, query: { period: "life", ...filter } } })
+        : apiClient.GET("/api/v1/reporting/kpis/{code}/values", { params: { path: { code }, query: { ...targetQuery(kind, id), period: "life", ...filter } } })));
       let problem: string | null = null;
       const shown: Card[] = [];
       values.forEach((result, i) => {
@@ -51,7 +54,7 @@ export default function KpiRow({ target, audience = "executive", label: name = "
       onSettled();
     });
     return () => { live = false; };
-  }, [kind, id, audience, attempt, onDenied, onEmpty, onSettled]);
+  }, [kind, id, audience, filterKey, attempt, onDenied, onEmpty, onSettled]);
 
   if (!cards && !error) return <div className="dashboard-kpis" data-count={6} aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <div className="dashboard-kpi-skeleton" key={i} />)}</div>;
   if (!error && !cards?.length) return null;

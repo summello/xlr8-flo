@@ -82,6 +82,10 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - A whole project tree follows its top-level project's tags (D-66).
 - Filters `tag=` (at most 10) and `no_value=` (at most 5) apply to organisation, unit and "Your projects" reports, not to one project.
 - Exports list the filters, and unit and project tables add one column per dimension with each project's own tags.
+- On screen the **Filters** panel writes `tag=` and `no_value=` to the address; **Break down by** writes `by=` and shows no total.
+- Personal and shared saved views keep the filters (not the breakdown axis).
+- While filtered, a too-large export offers no background run, which cannot carry filters.
+- A filter the reader cannot use shows an error on each panel; **Remove unavailable filters** drops it from the address.
 
 ## Home dashboard and Your projects
 

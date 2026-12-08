@@ -25,7 +25,17 @@ describe("saved report views", () => {
     ["badly formed date", { ...project, to: "07/12/2026" }],
     ["missing name", { ...org, name: undefined }],
     ["empty name", { ...org, name: "" }],
+    ["11 tags", { ...unit, tags: Array(11).fill(uuid) }],
+    ["6 no-value groups", { ...unit, noValue: Array(6).fill(uuid) }],
+    ["a non-id tag", { ...unit, tags: ["x"] }],
+    ["tags on a project", { ...project, tags: [uuid] }],
   ])("rejects %s", (_, value) => expect(isReportView(value)).toBe(false));
+
+  it("keeps a filtered unit view and writes its filters", () => {
+    const filtered: ReportView = { ...unit, tags: [uuid], noValue: [uuid] };
+    expect(isReportView(filtered)).toBe(true);
+    expect(reportViewHref(filtered)).toBe(`/reporting/units/${uuid}?grain=quarter&period=ytd&tag=${uuid}&no_value=${uuid}`);
+  });
 
   it("builds the href from the target and never carries a cursor", () => {
     expect(reportViewHref(org)).toBe("/reporting?grain=month&period=fiscal_year");

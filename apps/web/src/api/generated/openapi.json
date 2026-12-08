@@ -22818,6 +22818,14 @@
             "title": "Name",
             "type": "string"
           },
+          "no_value_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "No Value Ids",
+            "type": "array"
+          },
           "period": {
             "enum": [
               "mtd",
@@ -22848,6 +22856,14 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "tag_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Tag Ids",
+            "type": "array"
           },
           "to_date": {
             "anyOf": [
@@ -22887,6 +22903,8 @@
           "period",
           "from_date",
           "to_date",
+          "tag_ids",
+          "no_value_ids",
           "status",
           "version"
         ],
@@ -22926,6 +22944,16 @@
             "title": "Name",
             "type": "string"
           },
+          "no_value_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "No Value Ids",
+            "type": "array"
+          },
           "period": {
             "enum": [
               "mtd",
@@ -22948,6 +22976,16 @@
               }
             ],
             "title": "Project Id"
+          },
+          "tag_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Tag Ids",
+            "type": "array"
           },
           "to_date": {
             "anyOf": [

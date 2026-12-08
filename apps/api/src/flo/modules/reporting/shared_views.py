@@ -14,10 +14,21 @@ from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.customfields.service import matching_roots
 from flo.modules.reporting.schemas import SharedViewRead, SharedViewWrite
 from flo.modules.vendors.schemas import conflict, expected_version, stale
 
-FIELDS = ("name", "unit_id", "project_id", "grain", "period", "from_date", "to_date")
+FIELDS = (
+    "name",
+    "unit_id",
+    "project_id",
+    "grain",
+    "period",
+    "from_date",
+    "to_date",
+    "tag_ids",
+    "no_value_ids",
+)
 _COLUMNS = ("id", *FIELDS, "status", "version")
 _SELECT = f"SELECT {', '.join(_COLUMNS)} FROM shared_view WHERE org_id = %(org_id)s"  # noqa: S608
 # D-58: the one visibility rule, for the list and for the locked read behind edit and retire.
@@ -72,7 +83,8 @@ class SharedViewService:
                 _view_params(granted),
             )
 
-    def publish(self, body: SharedViewWrite) -> SharedViewRead:
+    def publish(self, body: SharedViewWrite, granted: GrantedScopes) -> SharedViewRead:
+        self._check_filter(body, granted)
         id = uuid4()
         values = body.model_dump()
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
@@ -89,6 +101,7 @@ class SharedViewService:
         self, id: UUID, body: SharedViewWrite, if_match: str | None, granted: GrantedScopes
     ) -> SharedViewRead:
         expected = expected_version(if_match, "shared view")
+        self._check_filter(body, granted)
         values = body.model_dump()
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             before = self._locked(id, granted)
@@ -134,6 +147,11 @@ class SharedViewService:
                 {"status": "retired", "version": before.version + 1},
             )
             return self._read(id)
+
+    def _check_filter(self, body: SharedViewWrite, granted: GrantedScopes) -> None:
+        # The check every filtered report read makes (E16-S10 P4/P6); its answer is not needed.
+        if body.tag_ids or body.no_value_ids:
+            matching_roots(self.connection, self.scope, granted, body.tag_ids, body.no_value_ids)
 
     def _locked(self, id: UUID, granted: GrantedScopes) -> SharedViewRead:
         # D-63: a view the caller cannot read does not exist for them.

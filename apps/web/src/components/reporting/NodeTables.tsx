@@ -6,13 +6,14 @@ import BarChart from "../dashboard/BarChart";
 import { failure, label, type ProjectStatus } from "../projects/api";
 import StatusPill from "../status/StatusPill";
 import Money from "../ui/Money";
+import type { FilterQuery } from "./filters";
 import { BUCKETS, type Target } from "./model";
 import PanelError from "./PanelError";
 
 type Schemas = components["schemas"];
 export type Node = Schemas["DrillOrganization"] | Schemas["DrillUnitNode"] | Schemas["DrillProjectNode"];
 type Total = Schemas["SummaryCurrency"];
-type Row = { id: string; head: ReactNode; before: [string, ReactNode][]; totals: Total[] };
+export type Row = { id: string; head: ReactNode; before: [string, ReactNode][]; totals: Total[] };
 const ROWS = 50;
 
 export function Link({ href, navigate, children }: { href: string; navigate: (href: string) => void; children: ReactNode }) {
@@ -20,7 +21,7 @@ export function Link({ href, navigate, children }: { href: string; navigate: (hr
 }
 
 /** One `<tr>` per (record, currency); amounts are as served, never summed or converted. */
-function Amounts({ title, head, before, rows, children }: { title: string; head: string; before: string[]; rows: Row[]; children?: ReactNode }) {
+export function Amounts({ title, head, before, rows, children }: { title: string; head: string; before: string[]; rows: Row[]; children?: ReactNode }) {
   return <div><table className="reporting-table"><caption>{title}</caption>
     <thead><tr><th>{head}</th>{before.map(name => <th key={name}>{name}</th>)}<th>Currency</th>{BUCKETS.map(name => <th key={name}>{label(name)}</th>)}</tr></thead>
     <tbody>{rows.flatMap(row => (row.totals.length ? row.totals : [null]).map(total => <tr key={`${row.id}-${total?.currency}`}>
@@ -32,8 +33,8 @@ function Amounts({ title, head, before, rows, children }: { title: string; head:
   </table>{!rows.length && <p>Nothing to show.</p>}{children}</div>;
 }
 
-export default function NodeTables({ target, cursor, navigate, onCursor, onNode, onDenied }: {
-  target: Exclude<Target, { kind: "mine" }>; cursor?: string; navigate: (href: string) => void; onCursor: (cursor: string | undefined, replace?: boolean) => void;
+export default function NodeTables({ target, cursor, filters, navigate, onCursor, onNode, onDenied }: {
+  target: Exclude<Target, { kind: "mine" }>; cursor?: string; filters?: FilterQuery; navigate: (href: string) => void; onCursor: (cursor: string | undefined, replace?: boolean) => void;
   onNode: (node: Node) => void; onDenied: (status: 403 | 404) => void;
 }) {
   const kind = target.kind, id = target.kind === "organization" ? "" : target.id;
@@ -42,12 +43,14 @@ export default function NodeTables({ target, cursor, navigate, onCursor, onNode,
   const [notice, setNotice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [childPage, setChildPage] = useState(0);
+  const filterKey = JSON.stringify(filters ?? {});
   useEffect(() => {
     let live = true;
     const query = { cursor, page_size: ROWS };
-    const request = kind === "unit" ? apiClient.GET("/api/v1/reporting/drill/units/{unit_id}", { params: { path: { unit_id: id }, query } })
+    const filtered = { ...query, ...(JSON.parse(filterKey) as FilterQuery) };
+    const request = kind === "unit" ? apiClient.GET("/api/v1/reporting/drill/units/{unit_id}", { params: { path: { unit_id: id }, query: filtered } })
       : kind === "project" ? apiClient.GET("/api/v1/reporting/drill/projects/{project_id}", { params: { path: { project_id: id }, query } })
-      : apiClient.GET("/api/v1/reporting/drill", { params: { query } });
+      : apiClient.GET("/api/v1/reporting/drill", { params: { query: filtered } });
     void request.then(result => {
       if (!live) return;
       setError(null);
@@ -58,7 +61,7 @@ export default function NodeTables({ target, cursor, navigate, onCursor, onNode,
       else setError(failure(result.error, "Loading the table"));
     }).catch(() => { if (live) setError(failure(undefined, "Loading the table")); });
     return () => { live = false; };
-  }, [kind, id, cursor, attempt, onCursor, onNode, onDenied]);
+  }, [kind, id, cursor, filterKey, attempt, onCursor, onNode, onDenied]);
 
   const unitRow = (unit: Schemas["DrillUnit"]): Row => ({
     id: unit.id,

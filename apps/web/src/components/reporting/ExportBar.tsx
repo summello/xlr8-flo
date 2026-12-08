@@ -5,6 +5,7 @@ import { writeHeaders } from "../../features/auth/api";
 import { formatPreferences } from "../../lib/preferences";
 import HelpTip from "../help/HelpTip";
 import { failure } from "../projects/api";
+import { hasFilters } from "./filters";
 import { exportQuery, saveDownload, type ExportFormat, type Target, type View } from "./model";
 import { Link } from "./NodeTables";
 
@@ -49,7 +50,8 @@ export default function ExportBar({ target, view, navigate }: { target: Exclude<
   }
 
   async function runInBackground(format: ExportFormat) {
-    if (running.current) return;
+    // P6: a background export takes no filter, so it would run unfiltered (IMP-010).
+    if (running.current || hasFilters(view)) return;
     running.current = true;
     setError("");
     try {
@@ -79,8 +81,12 @@ export default function ExportBar({ target, view, navigate }: { target: Exclude<
     <p role="status" ref={statusLine} tabIndex={-1}>{status}</p>
     {queued && <Link href="/reporting/exports" navigate={navigate}>View your exports</Link>}
     {tooLarge && <div role="alert">
-      <p>This report is too large to download now. Run it in the background and we will notify you when it is ready.</p>
-      <button type="button" onClick={() => void runInBackground(tooLarge)}>Run in background</button>
+      {hasFilters(view)
+        ? <p>This filtered report is too large to download now. Background exports do not carry label filters, so narrow the period or the filters, or clear the filters to run the whole report in the background.</p>
+        : <>
+          <p>This report is too large to download now. Run it in the background and we will notify you when it is ready.</p>
+          <button type="button" onClick={() => void runInBackground(tooLarge)}>Run in background</button>
+        </>}
     </div>}
     {error && <div role="alert"><p>{error}</p></div>}
   </div>;

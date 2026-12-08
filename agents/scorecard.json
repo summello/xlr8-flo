@@ -12263,6 +12263,72 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E16-S13",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "migration",
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "b7e7f799-acd2-403d-896a-e6dfc1b9233e",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S13",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2546c-a1cc-7b21-ad91-60224033881a",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Organisation, unit and Your projects reports can now be filtered by label and broken down by a label group, with no total row. Personal and shared saved views keep the filter (migration 0133).",
+      "title": "Reporting tag filter facet, breakdown table and filtered saved views (split from E16-S10, 7 Dec 2026)",
+      "durations": {
+        "wall_s": 6906,
+        "author_s": 4528,
+        "review_s": {
+          "codex-a": 463,
+          "opus": 1377
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

@@ -44,6 +44,28 @@ describe("reporting model", () => {
   });
 });
 
+describe("label filters in the view", () => {
+  const a = "aaaaaaaa-0000-4000-8000-000000000001", b = "bbbbbbbb-0000-4000-8000-000000000002";
+
+  it("round trips, sorted, de-duplicated and only ids", () => {
+    const view = readView(`?tag=${b}&tag=${a}&tag=${b}&tag=x&no_value=${a}&by=${b}`);
+    expect(view).toStrictEqual({ grain: "month", period: "fiscal_year", tags: [a, b], noValue: [a], by: b });
+    expect(writeView({ ...view, cursor: "c" })).toBe(`?grain=month&period=fiscal_year&tag=${a}&tag=${b}&no_value=${a}&by=${b}&cursor=c`);
+    expect(readView("")).toStrictEqual({ grain: "month", period: "fiscal_year" });
+  });
+
+  it("exports the filters, never for a project and never empty", () => {
+    const prefs = { locale: "en-GB", timeZone: "UTC" };
+    const view = { grain: "month", period: "ytd", tags: [a], noValue: [b] } as const;
+    const filtered = { ...view, tags: [...view.tags], noValue: [...view.noValue] };
+    expect(exportQuery({ kind: "organization" }, filtered, "pdf", prefs)).toMatchObject({ tag: [a], no_value: [b] });
+    for (const out of [exportQuery({ kind: "project", id: "p" }, filtered, "pdf", prefs), exportQuery({ kind: "organization" }, { grain: "month", period: "ytd", tags: [] }, "pdf", prefs)]) {
+      expect(out).not.toHaveProperty("tag");
+      expect(out).not.toHaveProperty("no_value");
+    }
+  });
+});
+
 describe("export query", () => {
   const prefs = { locale: "en-GB", timeZone: "Asia/Kolkata" };
   const view = { grain: "quarter", period: "range", from: "2026-04-01", to: "2026-09-30", cursor: "page-2" } as const;

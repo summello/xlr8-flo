@@ -117,7 +117,11 @@
 .reporting-table td .project-money { flex-wrap: wrap; }
 .reporting-table tfoot { font-weight: var(--weight-heading); }
 .reporting-tables { display: grid; gap: var(--space-6); min-width: 0; }
-.reporting-about summary { min-height: var(--touch-target); display: flex; align-items: center; cursor: pointer; }
+.reporting-about summary, .reporting-filters summary { min-height: var(--touch-target); display: flex; align-items: center; cursor: pointer; }
+.reporting-filters fieldset { max-height: calc(var(--row-h) * 12); overflow: auto; }
+.reporting-filters label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); }
+.dashboard .reporting-filters input { min-height: auto; }
+.reporting-filters form, .reporting-breakdown { display: grid; gap: var(--space-3); }
 .reporting-about section { padding-block: var(--space-3); border-bottom: thin solid var(--border); overflow-wrap: anywhere; }
 @container (min-width: 760px) and (max-width: 1099px) {
   .dashboard-kpis[data-count="6"] > * { grid-column: span 2; }

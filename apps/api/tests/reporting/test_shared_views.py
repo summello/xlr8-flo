@@ -15,6 +15,7 @@ from flo.modules.org.schemas import OrgUnitCreate
 from flo.modules.reporting.schemas import SharedViewWrite
 from flo.modules.reporting.service import SharedViewService
 from tests.isolation.test_real_sessions import client, headers, login
+from tests.reporting.test_dimensions import make_group
 from tests.reporting.test_row_authorization import bootstrap_db as bootstrap_db
 from tests.reporting.test_row_authorization import bu, granted, on_project
 from tests.reporting.test_row_authorization import empty_database as empty_database
@@ -52,7 +53,7 @@ def definition(name="Board pack", **changes):
 def seed(w, name, org=None, **target):
     """Publish through the service, as the tenant's administrator."""
     service = SharedViewService(w.db[0], Scope(org or w.db[1]), w.db[3])
-    return service.publish(SharedViewWrite(**definition(name, **target)))
+    return service.publish(SharedViewWrite(**definition(name, **target)), granted(w, w.db[3]))
 
 
 def custom_role(w, code, *permissions):
@@ -266,7 +267,14 @@ def test_publish_audits_once_and_replays(world):
     assert sql(w.db, "SELECT created_by FROM shared_view") == [(w.db[3],)]
     [(action, before, after)] = audits(w)
     assert (action, before) == ("shared_view.publish", None)
-    assert after == {**body, "unit_id": None, "project_id": None, "status": "published"}
+    assert after == {
+        **body,
+        "unit_id": None,
+        "project_id": None,
+        "tag_ids": [],
+        "no_value_ids": [],
+        "status": "published",
+    }
 
 
 def test_update_needs_the_current_version_and_audits_only_changes(world):
@@ -345,3 +353,61 @@ def test_shared_view_routes_conceal_foreign_tenants(world):
 
     asyncio.run(scenario())
     assert views(w) == before
+
+
+def test_a_filtered_view_is_stored_sorted_unique_and_audited_by_field(world):
+    w = world
+    funding, tags = make_group(w, "Funding Source", ("Grant", "Loan"))
+    risk, _ = make_group(w, "Risk Tier", ("High",), selection="single")
+    ids = sorted(str(i) for i in tags.values())
+    body = definition(tag_ids=[ids[1], ids[0], ids[1]], no_value_ids=[str(risk.id)] * 2)
+
+    async def scenario():
+        async with signed_in() as browser:
+            made = await send(browser, "POST", body=body)
+            assert made.status_code == 201, made.text
+            empty = await send(browser, "POST", body=definition("Plain"))
+            assert empty.status_code == 201, empty.text
+            listed = (await browser.get(URL)).json()["views"]
+            changed = definition(tag_ids=[ids[0]], no_value_ids=[str(risk.id)])
+            updated = await send(browser, "PUT", f"/{made.json()['id']}", changed, "1")
+            assert updated.status_code == 200, updated.text
+            return listed
+
+    listed = asyncio.run(scenario())
+    filters = {v["name"]: (v["tag_ids"], v["no_value_ids"]) for v in listed}
+    assert filters == {"Board pack": (ids, [str(risk.id)]), "Plain": ([], [])}
+    assert audits(w, "shared_view.update") == [
+        ("shared_view.update", {"tag_ids": ids}, {"tag_ids": [ids[0]]})
+    ]
+
+
+def test_filters_the_publisher_cannot_use_write_nothing(world):
+    """SEC-008, TEN-010: unknown, foreign, non-reportable and hidden ids get one answer."""
+    w = world
+    _, theirs = make_group(w, "Theirs", ("X",), org=w.db[2])
+    _, private = make_group(w, "Private", ("P",), reportable=False)
+    _, scoped = make_group(w, "Unit B", ("B",), unit_id=w.bu_b.id)
+    _, mine = make_group(w, "Mine", ("M",))
+    role = custom_role(w, "publisher", "report.publish")
+    refused = [uuid4(), *theirs.values(), *private.values(), *scoped.values()]
+    unit = str(w.bu_a.id)
+
+    async def scenario():
+        async with signed_in() as browser:
+            only(w, (role, organization(w)), ("project-manager", bu(w.bu_a)))
+            post = lambda **extra: send(browser, "POST", body=definition(unit_id=unit, **extra))  # noqa: E731
+            answers = [await post(tag_ids=[str(i)]) for i in refused]
+            answers.append(await post(no_value_ids=[str(uuid4())]))
+            for response in answers:
+                problem(response, 422, "not_reportable")
+            assert len({r.json()["detail"] for r in answers}) == 1
+            assert (await post(tag_ids=[str(uuid4()) for _ in range(11)])).status_code == 422
+            tagged = [str(i) for i in mine.values()]
+            project = definition(project_id=str(w.PA.id), tag_ids=tagged)
+            assert (await send(browser, "POST", body=project)).status_code == 422
+            return answers
+
+    asyncio.run(scenario())
+    assert views(w) == []
+    assert audits(w) == []

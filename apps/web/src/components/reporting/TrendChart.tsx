@@ -8,6 +8,7 @@ import HelpTip from "../help/HelpTip";
 import { failure, label } from "../projects/api";
 import ReqField from "../requisitions/ReqField";
 import Money from "../ui/Money";
+import { filterQuery, type FilterQuery } from "./filters";
 import { BUCKETS, GRAINS, PERIODS, bucketDates, bucketLabel, freshness, series, targetQuery, type Bucket, type ChartPeriod, type Grain, type Target, type TimeBucket, type View } from "./model";
 import PanelError from "./PanelError";
 
@@ -39,9 +40,11 @@ export default function TrendChart({ target, view, title, onView, onDenied, onEm
   const [form, setForm] = useState(fresh);
   if (form.key !== key) setForm(fresh);
 
+  const filterKey = JSON.stringify(filterQuery(target, view));
   useEffect(() => {
     let live = true;
-    const query = (value: Grain | "range") => ({ ...targetQuery(kind, targetId), grain: value, period, ...(period === "range" ? { from, to } : {}) });
+    const filter = JSON.parse(filterKey) as FilterQuery;
+    const query = (value: Grain | "range") => ({ ...targetQuery(kind, targetId), grain: value, period, ...(period === "range" ? { from, to } : {}), ...filter });
     const read = (value: Grain | "range") => kind === "mine"
       ? apiClient.GET("/api/v1/reporting/time-series/mine", { params: { query: query(value) } })
       : apiClient.GET("/api/v1/reporting/time-series", { params: { query: query(value) } });
@@ -58,7 +61,7 @@ export default function TrendChart({ target, view, title, onView, onDenied, onEm
       onSettled();
     }).catch(() => { if (live) { setError(failure(undefined, "Loading movement over time")); onSettled(); } });
     return () => { live = false; };
-  }, [kind, targetId, grain, period, from, to, attempt, onDenied, onEmpty, onSettled]);
+  }, [kind, targetId, grain, period, from, to, filterKey, attempt, onDenied, onEmpty, onSettled]);
 
   if (absent) return null;
   const status = data && freshness(data.main.summary);

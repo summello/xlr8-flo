@@ -38,8 +38,8 @@ export default function ReportViews({ target, navigate }: { target: Target; navi
       setError(NOT_LOADED);
       return false;
     }
-    const { grain, period, from, to } = readView(window.location.search);
-    const view: ReportView = { id: crypto.randomUUID(), name, target, grain, period, ...(from ? { from } : {}), ...(to ? { to } : {}) };
+    const { grain, period, from, to, tags, noValue } = readView(window.location.search);
+    const view: ReportView = { id: crypto.randomUUID(), name, target, grain, period, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(target.kind !== "project" && tags ? { tags } : {}), ...(target.kind !== "project" && noValue ? { noValue } : {}) };
     // A hand-edited URL can hold dates that would be dropped on the next load.
     if (!isReportView(view)) {
       setError(NOT_SAVED);

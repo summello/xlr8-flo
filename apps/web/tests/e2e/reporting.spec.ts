@@ -542,7 +542,7 @@ test("shared views: publish sends the current cut", async ({ page, baseURL }) =>
   await expect(sharedPicker(page).locator("option")).toHaveText(["Choose a shared view", "Board pack"]);
   await expect(sharedName(page)).toHaveValue("");
   await expect(page.getByText("Published “Board pack”. Everyone who can read this report now finds it under Shared view.")).toBeVisible();
-  expect(fixture.sharedWrites).toEqual([{ method: "POST", path: "/api/v1/reporting/shared-views", body: { name: "Board pack", unit_id: null, project_id: null, grain: "quarter", period: "fiscal_year", from_date: null, to_date: null }, key: expect.stringMatching(/^[0-9a-f-]{36}$/), ifMatch: undefined, csrf: "test-csrf" }]);
+  expect(fixture.sharedWrites).toEqual([{ method: "POST", path: "/api/v1/reporting/shared-views", body: { name: "Board pack", unit_id: null, project_id: null, grain: "quarter", period: "fiscal_year", from_date: null, to_date: null, tag_ids: [], no_value_ids: [] }, key: expect.stringMatching(/^[0-9a-f-]{36}$/), ifMatch: undefined, csrf: "test-csrf" }]);
 });
 
 test("shared views: a publish retry replays after 503 and not after 422", async ({ page }) => {
@@ -578,7 +578,7 @@ test("shared views: update re-points the selected view, and a conflict reloads",
   await sharedPicker(page).selectOption({ label: "Infra weekly" });
   await button(page, "Update").click();
   await expect(page.getByText("Updated “Infra weekly” to this report's settings.")).toBeVisible();
-  expect(fixture.sharedWrites).toEqual([expect.objectContaining({ method: "PUT", path: "/api/v1/reporting/shared-views/s-unit", ifMatch: "3", body: { name: "Infra weekly", unit_id: buId, project_id: null, grain: "month", period: "ytd", from_date: null, to_date: null } })]);
+  expect(fixture.sharedWrites).toEqual([expect.objectContaining({ method: "PUT", path: "/api/v1/reporting/shared-views/s-unit", ifMatch: "3", body: { name: "Infra weekly", unit_id: buId, project_id: null, grain: "month", period: "ytd", from_date: null, to_date: null, tag_ids: [], no_value_ids: [] } })]);
   const reads = fixture.sharedReads;
   fixture.sharedWriteStatus = 409;
   await button(page, "Update").click();

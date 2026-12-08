@@ -13104,6 +13104,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** No Value Ids */
+            no_value_ids: string[];
             /**
              * Period
              * @enum {string}
@@ -13116,6 +13118,8 @@ export interface components {
              * @enum {string}
              */
             status: "published" | "retired";
+            /** Tag Ids */
+            tag_ids: string[];
             /** To Date */
             to_date: string | null;
             /** Unit Id */
@@ -13138,12 +13142,22 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * No Value Ids
+             * @default []
+             */
+            no_value_ids?: string[];
+            /**
              * Period
              * @enum {string}
              */
             period: "mtd" | "qtd" | "ytd" | "fiscal_year" | "range";
             /** Project Id */
             project_id?: string | null;
+            /**
+             * Tag Ids
+             * @default []
+             */
+            tag_ids?: string[];
             /** To Date */
             to_date?: string | null;
             /** Unit Id */

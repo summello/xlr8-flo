@@ -35,7 +35,15 @@ const projectRow: Schemas["DrillProject"] = { id: reportProjectId, number: "PRJ-
 const subRow: Schemas["DrillProject"] = { id: subProjectId, number: "PRJ-0008", name: "Cooling", status: "active", totals: [total] };
 
 export type SharedWrite = { method: string; path: string; body: Record<string, unknown> | null; key: string | undefined; ifMatch: string | undefined; csrf: string | undefined };
-export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number; shared?: unknown[]; canPublish?: boolean; sharedError?: boolean; sharedWriteStatus?: number; home?: unknown[]; homePutError?: boolean; denyValues?: boolean; tooLarge?: boolean; queueError?: boolean; exports?: Schemas["ReportExportRead"][]; exportsError?: boolean };
+export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number; shared?: unknown[]; canPublish?: boolean; sharedError?: boolean; sharedWriteStatus?: number; home?: unknown[]; homePutError?: boolean; denyValues?: boolean; tooLarge?: boolean; queueError?: boolean; exports?: Schemas["ReportExportRead"][]; exportsError?: boolean; dimensions?: Schemas["ReportDimensionRead"][]; dimensionsDelayMs?: number; notReportable?: boolean };
+export const notReportableDetail = "Filter on a reporting dimension you can see.";
+const labelId = (n: number) => `bbbbbbbb-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
+export const fundingId = labelId(1), riskId = labelId(2), grantId = labelId(11), loanId = labelId(12), oldId = labelId(13), highId = labelId(21), lowId = labelId(22), unknownId = labelId(99);
+const dimensionTag = (id: string, name: string, retired = false) => ({ id, name, retired });
+export const dimensions: Schemas["ReportDimensionRead"][] = [
+  { id: fundingId, name: "Funding Source", selection: "multi", tags: [dimensionTag(grantId, "Grant"), dimensionTag(loanId, "Loan"), dimensionTag(oldId, "Old", true)] },
+  { id: riskId, name: "Risk Tier", selection: "single", tags: [dimensionTag(highId, "High"), dimensionTag(lowId, "Low")] },
+];
 export const tooManyDetail = "You already have 3 exports running. Wait for one to finish or cancel one.";
 const exportId = (n: number) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
 export const exportRow = (n: number, status: Schemas["ReportExportRead"]["status"], extra: Partial<Schemas["ReportExportRead"]> = {}): Schemas["ReportExportRead"] => ({
@@ -100,6 +108,16 @@ export async function stubReporting(page: Page, options: Options = {}) {
       if (state.tooLarge) return send({ status: 422, detail: "This report has more than 5,000 rows.", title: "Request failed", type: "about:blank", correlation_id: "fixture", checks: { problem: "export_too_large" } }, 422);
       const filename = `xlr8flo-${scope()}-report-2026-12-07.${query.get("format")}`;
       return route.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "Content-Disposition": `attachment; filename="${filename}"` }, body: "report" });
+    }
+    if (state.notReportable && query.has("tag")) return send({ status: 422, detail: notReportableDetail, title: "Request failed", type: "about:blank", correlation_id: "fixture", checks: { problem: "not_reportable" } }, 422);
+    if (path === "/api/v1/reporting/dimensions") {
+      if (state.dimensionsDelayMs) await new Promise(resolve => setTimeout(resolve, state.dimensionsDelayMs));
+      return send(state.dimensions ?? []);
+    }
+    if (path === "/api/v1/reporting/breakdown" || path === "/api/v1/reporting/breakdown/mine") {
+      const group = (state.dimensions ?? []).find(item => item.id === query.get("group_id"))!;
+      const rows = [...group.tags.map(({ id, name, retired }) => ({ tag_id: id, name, retired, trees: 1, totals: [total] })), { tag_id: null, name: "(No value)", retired: false, trees: 2, totals: [] }];
+      return send({ group, scope: { kind: scope(), id: query.get("unit_id") }, overlapping: group.selection === "multi", rows, refreshed_at: at, refresh: "live" });
     }
     if (state.unitError && unitScope) return problem(state.unitError, "Unit report refused.");
     const fx = projectScope ? [] : [rate];
