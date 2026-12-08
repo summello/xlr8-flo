@@ -3,6 +3,7 @@ import { internalJobRequest, tickJobs } from "../../../infra/cron-worker/jobs-ti
 const API_PREFIX = "/api";
 const ORIGIN_SECRET_HEADER = "X-FLO-Origin-Secret";
 const EMAIL_WEBHOOK_PATH = "/api/v1/webhooks/email";
+const HEALTH_PATHS = new Set(["/healthz", "/readyz"]);
 
 export interface WorkerEnvironment {
   CLOUD_RUN_ORIGIN: string;
@@ -46,8 +47,14 @@ export function cloudRunRequest(request: Request, environment: WorkerEnvironment
   const isEmailWebhook = request.method === "POST" && incoming.pathname === EMAIL_WEBHOOK_PATH;
   incoming.protocol = origin.protocol;
   incoming.host = origin.host;
-  incoming.pathname = incoming.pathname.slice(API_PREFIX.length) || "/";
+  // The API's routes live under /api/v1 (the dev proxy forwards /api unchanged); only the
+  // health probes sit at the root of the Cloud Run service, so only they lose the prefix.
+  // Stripping every path sent /api/v1/... to /v1/... and 404'd the whole app in production.
+  const unprefixed = incoming.pathname.slice(API_PREFIX.length) || "/";
+  incoming.pathname = HEALTH_PATHS.has(unprefixed) ? unprefixed : incoming.pathname;
   if (
+    unprefixed === "/internal" ||
+    unprefixed.startsWith("/internal/") ||
     incoming.pathname === "/internal" ||
     incoming.pathname.startsWith("/internal/")
   ) {
