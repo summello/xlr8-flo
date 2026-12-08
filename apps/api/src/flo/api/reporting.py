@@ -24,10 +24,12 @@ from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import current_scope
 from flo.kernel.xlsx import XLSX_TYPE
 from flo.modules.budget.service import Period
+from flo.modules.customfields import service as customfields
 from flo.modules.identity.models import AuthorizationContext
 from flo.modules.reporting import service
 from flo.modules.reporting.kpis import REGISTRY, Audience
 from flo.modules.reporting.schemas import (
+    BreakdownRead,
     DrillDocumentPage,
     DrillOrganization,
     DrillProjectNode,
@@ -52,11 +54,39 @@ time_router = APIRouter(prefix="/api/v1/reporting/time-series", tags=["reporting
 export_router = APIRouter(prefix="/api/v1/reporting/export", tags=["reporting"])
 shared_views_router = APIRouter(prefix="/api/v1/reporting/shared-views", tags=["reporting"])
 
+dimensions_router = APIRouter(prefix="/api/v1/reporting/dimensions", tags=["reporting"])
+breakdown_router = APIRouter(prefix="/api/v1/reporting/breakdown", tags=["reporting"])
 exports_router = APIRouter(prefix="/api/v1/reporting/exports", tags=["reporting"])
 
 GroupMark = Literal[",", ".", " ", "\u00a0", "\u202f", "'", "\u2019", ""]
 PageSize = Annotated[int, Query(ge=1, le=50)]
 Granted = Annotated[GrantedScopes, Depends(require_granted("report.view"))]
+TagFilter = Annotated[list[UUID] | None, Query()]
+
+
+def filtered_granted(
+    request: Request,
+    connection: Connection,
+    granted: Granted,
+    tag: TagFilter = None,
+    no_value: TagFilter = None,
+) -> GrantedScopes:
+    # An empty grant stays as it is, so the route's own 403 still answers.
+    if not (tag or no_value) or not granted:
+        return granted
+    if request.query_params.get("project_id") is not None:  # read, never declared
+        raise ProblemError(
+            ErrorCode.VALIDATION_FAILED,
+            detail="Tag filters apply to organisation, unit and Your projects reports.",
+            checks={"problem": "filter_not_applicable"},
+        )
+    roots = customfields.matching_roots(
+        connection, current_scope(), granted, tag or [], no_value or []
+    )
+    return service.narrow(connection, current_scope(), granted, roots or frozenset())
+
+
+Filtered = Annotated[GrantedScopes, Depends(filtered_granted)]
 
 
 def values_target(
@@ -86,7 +116,7 @@ def read_kpi_value(
     code: str,
     context: Annotated[AuthorizationContext, Depends(require("report.view", values_target))],
     connection: Connection,
-    granted: Annotated[GrantedScopes, Depends(require_granted("report.view"))],
+    granted: Filtered,
     unit_id: UUID | None = None,
     project_id: UUID | None = None,
     period: Period = "life",
@@ -112,6 +142,7 @@ def read_my_kpi_value(
     code: str,
     connection: Connection,
     granted: Granted,
+    filtered: Filtered,
     period: Period = "life",
     as_of: date | None = None,
     start: Annotated[date | None, Query(alias="from")] = None,
@@ -121,7 +152,7 @@ def read_my_kpi_value(
         raise ProblemError(ErrorCode.FORBIDDEN)
     target = KpiScope(kind="mine", id=None)
     return service.values(
-        connection, current_scope(), [code], target, period, as_of, start, end, granted=granted
+        connection, current_scope(), [code], target, period, as_of, start, end, granted=filtered
     )[0]
 
 
@@ -129,6 +160,7 @@ def read_my_kpi_value(
 def read_my_time_series(
     connection: Connection,
     granted: Granted,
+    filtered: Filtered,
     grain: TimeGrain,
     period: Period,
     as_of: date | None = None,
@@ -139,7 +171,7 @@ def read_my_time_series(
         raise ProblemError(ErrorCode.FORBIDDEN)
     target = KpiScope(kind="mine", id=None)
     return service.time_series(
-        connection, current_scope(), target, grain, period, as_of, start, end, granted=granted
+        connection, current_scope(), target, grain, period, as_of, start, end, granted=filtered
     )
 
 
@@ -147,7 +179,7 @@ def read_my_time_series(
 def read_time_series(
     context: Annotated[AuthorizationContext, Depends(require("report.view", values_target))],
     connection: Connection,
-    granted: Granted,
+    granted: Filtered,
     grain: TimeGrain,
     period: Period,
     unit_id: UUID | None = None,
@@ -192,7 +224,7 @@ def drill_unit_target(unit_id: UUID, connection: Connection) -> TargetProtocol:
 def drill_organization(
     context: Annotated[AuthorizationContext, Depends(require("report.view", organization_target))],
     connection: Connection,
-    granted: Granted,
+    granted: Filtered,
     cursor: str | None = None,
     page_size: PageSize = 50,
 ) -> DrillOrganization:
@@ -204,7 +236,7 @@ def drill_unit(
     unit_id: UUID,
     context: Annotated[AuthorizationContext, Depends(require("report.view", drill_unit_target))],
     connection: Connection,
-    granted: Granted,
+    granted: Filtered,
     cursor: str | None = None,
     page_size: PageSize = 50,
 ) -> DrillUnitNode:
@@ -264,7 +296,7 @@ def _kpi_scope(unit_id: UUID | None, project_id: UUID | None) -> KpiScope:
 def export_report(
     context: Annotated[AuthorizationContext, Depends(require("report.view", values_target))],
     connection: Connection,
-    granted: Granted,
+    granted: Filtered,
     fmt: Annotated[service.Format, Query(alias="format")],
     unit_id: UUID | None = None,
     project_id: UUID | None = None,
@@ -275,6 +307,8 @@ def export_report(
     time_zone: str = "UTC",
     decimal_mark: Literal[".", ","] = ".",
     group_mark: GroupMark = ",",
+    tag: TagFilter = None,
+    no_value: TagFilter = None,
 ) -> Response:
     file = service.export_report(
         connection,
@@ -286,6 +320,9 @@ def export_report(
         time_zone,
         service.Marks(decimal_mark, group_mark),
         granted=granted,
+        filters=service.filter_labels(
+            connection, current_scope(), granted, tag or [], no_value or []
+        ),
     )
     return _download(file)
 
@@ -298,6 +335,50 @@ def _download(file: service.ExportFile) -> Response:
             "Content-Disposition": f'attachment; filename="{file.filename}"',
             "Cache-Control": "no-store",
         },
+    )
+
+
+@dimensions_router.get("", response_model=list[customfields.ReportDimensionRead])
+def list_dimensions(
+    connection: Connection, granted: Granted
+) -> list[customfields.ReportDimensionRead]:
+    if not granted:
+        raise ProblemError(ErrorCode.FORBIDDEN)
+    return customfields.reportable_groups(connection, current_scope(), granted)
+
+
+@breakdown_router.get("", response_model=BreakdownRead)
+def read_breakdown(
+    group_id: UUID,
+    context: Annotated[AuthorizationContext, Depends(require("report.view", summary_target))],
+    connection: Connection,
+    caller: Granted,
+    granted: Filtered,
+    unit_id: UUID | None = None,
+) -> BreakdownRead:
+    return service.breakdown(
+        connection,
+        current_scope(),
+        group_id,
+        _kpi_scope(unit_id, None),
+        granted=granted,
+        caller=caller,
+    )
+
+
+@breakdown_router.get("/mine", response_model=BreakdownRead)
+def read_my_breakdown(
+    group_id: UUID, connection: Connection, caller: Granted, granted: Filtered
+) -> BreakdownRead:
+    if not caller:
+        raise ProblemError(ErrorCode.FORBIDDEN)
+    return service.breakdown(
+        connection,
+        current_scope(),
+        group_id,
+        KpiScope(kind="mine", id=None),
+        granted=granted,
+        caller=caller,
     )
 
 

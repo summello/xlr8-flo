@@ -2951,6 +2951,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Breakdown */
+        get: operations["read_breakdown_api_v1_reporting_breakdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/breakdown/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read My Breakdown */
+        get: operations["read_my_breakdown_api_v1_reporting_breakdown_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/dimensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dimensions */
+        get: operations["list_dimensions_api_v1_reporting_dimensions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reporting/drill": {
         parameters: {
             query?: never;
@@ -6360,6 +6411,41 @@ export interface components {
             /** Total */
             total: string;
         };
+        /**
+         * BreakdownRead
+         * @description No total field: rows may overlap (D-64).
+         */
+        BreakdownRead: {
+            group: components["schemas"]["ReportDimensionRead"];
+            /** Overlapping */
+            overlapping: boolean;
+            /**
+             * Refresh
+             * @constant
+             */
+            refresh: "live";
+            /**
+             * Refreshed At
+             * Format: date-time
+             */
+            refreshed_at: string;
+            /** Rows */
+            rows: components["schemas"]["BreakdownRow"][];
+            scope: components["schemas"]["KpiScope"];
+        };
+        /** BreakdownRow */
+        BreakdownRow: {
+            /** Name */
+            name: string;
+            /** Retired */
+            retired: boolean;
+            /** Tag Id */
+            tag_id: string | null;
+            /** Totals */
+            totals: components["schemas"]["SummaryCurrency"][];
+            /** Trees */
+            trees: number;
+        };
         /** BudgetChangeRequestRead */
         BudgetChangeRequestRead: {
             /** Amount */
@@ -7203,6 +7289,18 @@ export interface components {
             code: string;
             /** Reason */
             reason: string;
+        };
+        /** DimensionTag */
+        DimensionTag: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Retired */
+            retired: boolean;
         };
         /** DisableCreate */
         DisableCreate: {
@@ -11646,6 +11744,26 @@ export interface components {
             unit_price?: string | null;
             /** Uom Code */
             uom_code?: string | null;
+        };
+        /**
+         * ReportDimensionRead
+         * @description A reportable label group: a filter facet, breakdown axis and export column (TAG-007).
+         */
+        ReportDimensionRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Selection
+             * @enum {string}
+             */
+            selection: "single" | "multi";
+            /** Tags */
+            tags: components["schemas"]["DimensionTag"][];
         };
         /** ReportExportProgress */
         ReportExportProgress: {
@@ -23264,11 +23382,142 @@ export interface operations {
             };
         };
     };
+    read_breakdown_api_v1_reporting_breakdown_get: {
+        parameters: {
+            query: {
+                group_id: string;
+                unit_id?: string | null;
+                tag?: string[] | null;
+                no_value?: string[] | null;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakdownRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_my_breakdown_api_v1_reporting_breakdown_mine_get: {
+        parameters: {
+            query: {
+                group_id: string;
+                tag?: string[] | null;
+                no_value?: string[] | null;
+            };
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakdownRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_dimensions_api_v1_reporting_dimensions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDimensionRead"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     drill_organization_api_v1_reporting_drill_get: {
         parameters: {
             query?: {
                 cursor?: string | null;
                 page_size?: number;
+                tag?: string[] | null;
+                no_value?: string[] | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -23402,6 +23651,8 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 page_size?: number;
+                tag?: string[] | null;
+                no_value?: string[] | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -23455,6 +23706,8 @@ export interface operations {
                 time_zone?: string;
                 decimal_mark?: "." | ",";
                 group_mark?: "," | "." | " " | " " | " " | "'" | "’" | "";
+                tag?: string[] | null;
+                no_value?: string[] | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -23756,6 +24009,8 @@ export interface operations {
                 as_of?: string | null;
                 from?: string | null;
                 to?: string | null;
+                tag?: string[] | null;
+                no_value?: string[] | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -23805,6 +24060,8 @@ export interface operations {
                 as_of?: string | null;
                 from?: string | null;
                 to?: string | null;
+                tag?: string[] | null;
+                no_value?: string[] | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -24069,6 +24326,8 @@ export interface operations {
                 as_of?: string | null;
                 from?: string | null;
                 to?: string | null;
+                tag?: string[] | null;
+                no_value?: string[] | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;
@@ -24115,6 +24374,8 @@ export interface operations {
                 as_of?: string | null;
                 from?: string | null;
                 to?: string | null;
+                tag?: string[] | null;
+                no_value?: string[] | null;
             };
             header?: {
                 "X-FLO-Origin-Secret"?: string | null;

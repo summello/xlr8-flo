@@ -18,8 +18,11 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.labels import (
     LabelService,
     export_tags,
+    matching_roots,
     missing_required,
+    not_reportable,
     read_tags,
+    reportable_groups,
     set_tags,
 )
 from flo.modules.customfields.models import EDITABLE, DefinitionRepository
@@ -45,6 +48,7 @@ from flo.modules.customfields.schemas import (
     FieldPermits,
     FormField,
     ImportField,
+    ReportDimensionRead,
     RulePublish,
     RuleVersionRead,
 )
@@ -94,6 +98,7 @@ __all__ = [
     "FormField",
     "ImportField",
     "LabelService",
+    "ReportDimensionRead",
     "RulePublish",
     "RuleVersionRead",
     "active_rules",
@@ -112,11 +117,14 @@ __all__ = [
     "grid_fields",
     "grid_values",
     "import_fields",
+    "matching_roots",
     "missing_required",
+    "not_reportable",
     "propagate",
     "publish",
     "read_tags",
     "read_values",
+    "reportable_groups",
     "retire_rule",
     "rule_versions",
     "set_tags",

@@ -300,3 +300,18 @@ class RuleVersionRead(BaseModel):
 class ImportField(NamedTuple):
     definition: FieldDefinitionRead
     refused: str | None  # None | "field_sensitive" | "field_restricted" | "field_computed"
+
+
+class DimensionTag(BaseModel):
+    id: UUID
+    name: str
+    retired: bool
+
+
+class ReportDimensionRead(BaseModel):
+    """A reportable label group: a filter facet, breakdown axis and export column (TAG-007)."""
+
+    id: UUID
+    name: str
+    selection: Literal["single", "multi"]
+    tags: list[DimensionTag]  # retired included, ordered lower(name)

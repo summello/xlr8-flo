@@ -28,6 +28,7 @@ from flo.kernel.logging import correlation_context
 from flo.kernel.ports.storage import Storage, opaque_storage_key
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.budget.service import bounds
 from flo.modules.identity.service import AuthorizationTarget, ScopeType
 from flo.modules.notifications.service import notify
 from flo.modules.org.service import OrgService
@@ -125,6 +126,9 @@ def request_export(
     marks: Marks,
 ) -> ReportExportRead:
     check_request(time_zone, marks)
+    if view.period == "range":
+        # The sync export's 422, now: the job would only fail later, holding a queue place.
+        bounds(conn, scope, view.period, date.today(), view.start, view.end)
     export_id = uuid4()
     with _tx(conn, scope):
         exports = _Exports(conn, scope)

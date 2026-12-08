@@ -25,6 +25,7 @@ from flo.modules.reporting.background import list_exports as list_exports
 from flo.modules.reporting.background import open_export as open_export
 from flo.modules.reporting.background import purge_job_handler as purge_job_handler
 from flo.modules.reporting.background import request_export as request_export
+from flo.modules.reporting.breakdown import breakdown as breakdown
 from flo.modules.reporting.drill import documents as documents
 from flo.modules.reporting.drill import organization as organization
 from flo.modules.reporting.drill import project as project
@@ -37,6 +38,8 @@ from flo.modules.reporting.export import Format as Format
 from flo.modules.reporting.export import Grain as Grain
 from flo.modules.reporting.export import Marks as Marks
 from flo.modules.reporting.export import export_report as export_report
+from flo.modules.reporting.filters import filter_labels as filter_labels
+from flo.modules.reporting.filters import narrow as narrow
 from flo.modules.reporting.kpis import REGISTRY
 from flo.modules.reporting.schemas import KpiFx, KpiRange, KpiScope, KpiValueRead, ScopeKind
 from flo.modules.reporting.shared_views import SharedViewService as SharedViewService

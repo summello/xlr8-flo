@@ -74,6 +74,15 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - Dates are ISO 8601; numbers use the reader's decimal and group marks (three-digit grouping); Excel holds exact numeric amounts.
 
 
+## Reporting dimensions
+
+- A label group is a dimension when it is reportable, applies to projects and is not retired; restricted groups cannot be reportable.
+- `GET /reporting/breakdown?group_id=` (or `/breakdown/mine`): a project under two tags is counted in both rows, so no total is given (D-64).
+- Projects with no tag in the group form "(No value)"; `no_value=<group>` filters to them (D-65).
+- A whole project tree follows its top-level project's tags (D-66).
+- Filters `tag=` (at most 10) and `no_value=` (at most 5) apply to organisation, unit and "Your projects" reports, not to one project.
+- Exports list the filters, and unit and project tables add one column per dimension with each project's own tags.
+
 ## Home dashboard and Your projects
 
 - The home page (`/`) layout is personal, per organisation, stored with grid preferences (`user_grid_preference`, `grid_id = dashboard.home`), at most 8 cards.

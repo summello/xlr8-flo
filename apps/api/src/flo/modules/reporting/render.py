@@ -13,6 +13,7 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from importlib.resources import files
 from typing import TYPE_CHECKING
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fpdf import FPDF
@@ -157,7 +158,8 @@ def context_lines(data: ExportData) -> list[tuple[str, str]]:
             "Filters",
             f"Grain: {_GRAINS[data.view.grain]}. Period: {_PERIODS[data.view.period]}, "
             f"{window.start.isoformat()} to {window.end.isoformat()}. "
-            "Every row of each table is included.",
+            "Every row of each table is included."
+            + "".join(f"; {label}" for label in data.filters),
         ),
         ("Generated", local_time(data.generated_at, data.zone)),
         ("Time zone", f"{data.zone}. Dates are calendar days; times are shown in this zone."),
@@ -213,13 +215,24 @@ def _tables(data: ExportData) -> list[Section]:
                 ("Each business unit counts its own projects. Operating units are separate rows.",),
             )
         ]
-    projects = [r for p in node.rows for r in _balances(f"{p.number} {p.name}", p.totals)]
+    heads = (*heads, *(d.name for d in data.dimensions))
+
+    def tagged(
+        project_id: UUID | None, rows: list[tuple[str | Amount, ...]]
+    ) -> list[tuple[str | Amount, ...]]:
+        held = data.row_tags.get(project_id, {}) if project_id else {}
+        cells = tuple("; ".join(held.get(d.id, ())) for d in data.dimensions)
+        return [(*row, *cells) for row in rows]
+
+    projects = [
+        r for p in node.rows for r in tagged(p.id, _balances(f"{p.number} {p.name}", p.totals))
+    ]
     if isinstance(node, DrillUnitNode):
         return [
             Section(
                 "Projects",
                 heads,
-                projects + _total_rows("Business unit total", node.unit.totals),
+                projects + tagged(None, _total_rows("Business unit total", node.unit.totals)),
             ),
             Section(
                 "Child Units",
@@ -230,11 +243,11 @@ def _tables(data: ExportData) -> list[Section]:
         ]
     own = _balances(f"{node.project.number} {node.project.name}", node.own)
     return [
-        Section("This Project", heads, own),
+        Section("This Project", heads, tagged(node.project.id, own)),
         Section(
             "Sub-Projects",
             heads,
-            projects + _total_rows("Project total", node.project.totals),
+            projects + tagged(None, _total_rows("Project total", node.project.totals)),
         ),
     ]
 
@@ -398,7 +411,11 @@ def _grid(pdf: Report, section: Section, marks: Marks) -> None:
     if heads[0] == "Figure":
         widths = [_NAME, (pdf.epw - _NAME - _NARROW) / 5, _NARROW]
     else:
-        share = (pdf.epw - sum(_KNOWN.get(h, 0.0) for h in heads)) / len(_AMOUNT_HEADS)
+        # amounts and tag columns share the rest. ponytail: many dimensions squeeze (and cut)
+        # PDF columns; a second tag table if a tenant has more than about four.
+        share = (pdf.epw - sum(_KNOWN.get(h, 0.0) for h in heads)) / sum(
+            h not in _KNOWN for h in heads
+        )
         widths = [_KNOWN.get(h, share) for h in heads]
     pdf.headings(heads, widths, _RIGHT)
     # ponytail: rows are placed with text(), a fifth of cell()'s cost and a tenth of the table

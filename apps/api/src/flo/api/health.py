@@ -44,6 +44,8 @@ from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import sending_domain_router, suppressions_router
+from flo.api.reporting import breakdown_router as reporting_breakdown_router
+from flo.api.reporting import dimensions_router as reporting_dimensions_router
 from flo.api.reporting import drill_router as reporting_drill_router
 from flo.api.reporting import export_router as reporting_export_router
 from flo.api.reporting import exports_router as reporting_exports_router
@@ -153,6 +155,8 @@ app.include_router(reporting_summaries_router)
 app.include_router(reporting_drill_router)
 app.include_router(reporting_time_router)
 app.include_router(reporting_export_router)
+app.include_router(reporting_dimensions_router)
+app.include_router(reporting_breakdown_router)
 app.include_router(reporting_shared_views_router)
 app.include_router(reporting_exports_router)
 app.include_router(search_router)

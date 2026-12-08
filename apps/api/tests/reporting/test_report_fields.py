@@ -6,7 +6,15 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from flo.modules.budget import service as budget
-from flo.modules.reporting import drill, export, schemas, service, summaries, timeseries
+from flo.modules.reporting import (
+    breakdown,
+    drill,
+    export,
+    schemas,
+    service,
+    summaries,
+    timeseries,
+)
 
 
 def every(model: str, kind: str, fields: str) -> dict[str, str]:
@@ -18,6 +26,8 @@ def every(model: str, kind: str, fields: str) -> dict[str, str]:
 # here; one needing a guard other than the row filter names that guard in the same change.
 # record: a document's identity, guarded by that document's own view permission
 # (requisition.view, purchase_order.view), as its own read route is (E15-S04 D4).
+# dimension: a label group and its tags, guarded by customfields.reportable_groups over the
+# caller's report.view grant (E16-S10 P4).
 CLASSES = {
     **every("KpiValueRead", "rows", "value fx"),
     **every("KpiValueRead", "definition", "code version currency"),
@@ -64,6 +74,12 @@ CLASSES = {
     **every("TimeBucket", "rows", "allocated reserved committed actual available"),
     # derived from the request and the fiscal calendar; no row value
     **every("TimeBucket", "request", "starts_on ends_on fiscal_year number"),
+    **every("BreakdownRow", "rows", "tag_id name retired trees totals"),
+    **every("BreakdownRead", "rows", "rows"),
+    **every("BreakdownRead", "dimension", "group"),
+    **every("BreakdownRead", "definition", "overlapping"),
+    **every("BreakdownRead", "request", "scope"),
+    **every("BreakdownRead", "status", "refresh refreshed_at"),
     # E15-S16: a shared view is a pointer with no figure. The list and the locked read are filtered
     # by report.view at the view's target (shared_views._VISIBLE, D-58).
     **every(
@@ -127,6 +143,7 @@ def test_no_unfiltered_reporting_read():
             drill.project,
             drill.documents,
             export.export_report,
+            breakdown.breakdown,
             export.build_export,
         )
     ] + [(drill.documents, "requisitions"), (drill.documents, "purchase_orders")]

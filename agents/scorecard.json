@@ -12198,6 +12198,71 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E16-S10",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "800ef164-ee81-4a6a-93bf-36fcc969e588",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E16-S10",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a253e0-8527-7820-b294-fc4fcd7c73f6",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Reportable label groups now filter every organisation, unit and Your projects report, give a breakdown route with no total, and add tag columns to exports. API and regenerated client only; screens are E16-S13.",
+      "title": "Reportable groups become group-by axis, filter facet and export column automatically",
+      "durations": {
+        "wall_s": 38460,
+        "author_s": 9816,
+        "review_s": {
+          "codex-a": 197,
+          "opus": 937
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

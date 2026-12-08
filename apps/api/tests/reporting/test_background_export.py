@@ -206,10 +206,14 @@ def test_bad_zone_and_marks_are_refused_as_the_sync_export_refuses_them(tree):
             for key, bad in (
                 ("z", {"time_zone": "Mars/Base"}),
                 ("m", {"decimal_mark": ",", "group_mark": ","}),
+                ("i", {"period": "range", "from": "2026-05-02", "to": "2026-05-01"}),
+                ("o", {"period": "range", "from": "2026-05-02"}),
             )
         ]
 
-    assert [r.status_code for r in session(w, scenario)] == [422, 422]
+    responses = session(w, scenario)
+    assert [r.status_code for r in responses] == [422] * 4
+    assert [r.json()["errors"][0]["field"] for r in responses[2:]] == ["range", "range"]
     assert count(w, "report_export") == 0
 
 

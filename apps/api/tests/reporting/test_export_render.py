@@ -5,6 +5,7 @@ import io
 import re
 import time
 import zipfile
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from html.parser import HTMLParser
 from uuid import uuid4
@@ -13,6 +14,7 @@ import pytest
 from pypdf import PdfReader
 
 from flo.modules.budget.service import SummaryCurrency
+from flo.modules.customfields.service import ReportDimensionRead
 from flo.modules.reporting import export, render
 from flo.modules.reporting.kpis import REGISTRY
 from flo.modules.reporting.schemas import (
@@ -340,3 +342,31 @@ def test_within_budget_at_the_ceiling(name):
     started = time.perf_counter()
     assert getattr(render, name)(report)
     assert time.perf_counter() - started < 3
+
+
+def test_filters_extend_the_filter_line_and_dimensions_add_columns():
+    group = ReportDimensionRead(id=uuid4(), name="Funding Source", selection="multi", tags=[])
+    row = DrillProject(id=uuid4(), number="P-1", name="Alpha", status="active", totals=[balance()])
+    node = DrillUnitNode(
+        unit=unit_row(),
+        units=[],
+        rows=[row],
+        next_cursor=None,
+        refresh="live",
+        refreshed_at=AT,
+    )
+    report = replace(
+        data(node=node),
+        filters=["Funding Source: Grant"],
+        dimensions=[group],
+        row_tags={row.id: {group.id: ["=Grant", "Loan"]}},
+    )
+    assert dict(render.context_lines(report))["Filters"].endswith(
+        "included.; Funding Source: Grant"
+    )
+    book = sheets(render.render_xlsx(report))
+    first, total = table(book["Projects"], "Name")
+    assert (first["Funding Source"], total["Funding Source"]) == ("=Grant; Loan", "")
+    assert "Funding Source" not in book["Child Units"][-1]
+    for fmt, text in all_text(report).items():
+        assert squeeze("=Grant; Loan") in text, fmt

@@ -1,7 +1,7 @@
 """One report, one snapshot, one audit row (E15-S08): the dashboard's own reads, then a render."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from functools import cache
 from typing import Literal, cast
@@ -18,6 +18,7 @@ from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.kernel.xlsx import XLSX_TYPE
+from flo.modules.customfields import service as customfields
 from flo.modules.org.service import OrgService
 from flo.modules.reporting import drill, render
 from flo.modules.reporting.kpis import REGISTRY, KpiDefinition
@@ -80,6 +81,10 @@ class ExportData:
     series: TimeSeriesRead
     whole: TimeSeriesRead  # grain=range: the whole-period bucket, never summed here (D-52)
     node: Node
+    filters: Sequence[str] = ()  # tag filters already applied to every read
+    dimensions: Sequence[customfields.ReportDimensionRead] = ()
+    # project id -> dimension id -> the project's own tag names
+    row_tags: Mapping[UUID, Mapping[UUID, list[str]]] = field(default_factory=dict)
 
 
 @cache
@@ -123,6 +128,7 @@ def export_report(
     marks: Marks,
     *,
     granted: GrantedScopes,
+    filters: Sequence[str] = (),
 ) -> ExportFile:
     file, _ = build_export(
         conn,
@@ -136,6 +142,7 @@ def export_report(
         granted=granted,
         max_rows=MAX_EXPORT_ROWS,
         audit=True,
+        filters=filters,
     )
     return file
 
@@ -184,6 +191,7 @@ def build_export(
     granted: GrantedScopes,
     max_rows: int,
     audit: bool,
+    filters: Sequence[str] = (),
 ) -> tuple[ExportFile, int]:
     """One REPEATABLE READ snapshot, read and rendered; returns the file and its row count."""
     check_request(time_zone, marks)
@@ -194,6 +202,7 @@ def build_export(
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         with tenant_transaction(cast(RlsSession, conn), scope):
             data = _read(conn, scope, target, view, time_zone, marks, granted, max_rows)
+            data = replace(data, filters=filters)
             rows = table_row_count(data.node)
             if data.node.next_cursor is not None or rows > max_rows:
                 detail = (
@@ -255,7 +264,25 @@ def _read(
         node = drill.project(conn, scope, target.id, None, max_rows, granted=granted)
         name = f"{node.project.number} {node.project.name}"
         title, subject = f"Project Report — {name}", f"Project {name}"
+    dimensions: list[customfields.ReportDimensionRead] = []
+    row_tags: dict[UUID, dict[UUID, list[str]]] = {}
+    if not isinstance(node, DrillOrganization):  # unit rows hold no tags
+        dimensions = customfields.reportable_groups(conn, scope, granted)
+        ids = [row.id for row in node.rows]
+        if isinstance(node, DrillProjectNode):
+            ids.append(node.project.id)
+        # ponytail: one tag read per project row (at most MAX_EXPORT_ROWS); batch it in
+        # customfields if a large unit export gets slow.
+        for project_id in ids if dimensions else []:
+            held = row_tags.setdefault(project_id, {})
+            # a reportable group is never restricted, so no permission is ever asked
+            for tag in customfields.export_tags(
+                conn, scope, "project", project_id, lambda _: False
+            ):
+                held.setdefault(tag.group_id, []).append(tag.tag_name)
     return ExportData(
+        dimensions=dimensions,
+        row_tags=row_tags,
         title=title,
         subject=subject,
         organization=OrgService(conn, scope).display_name(),

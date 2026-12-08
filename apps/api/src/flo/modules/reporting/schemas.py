@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from flo.modules.budget.service import Period, SummaryCurrency
+from flo.modules.customfields.service import ReportDimensionRead
 
 ScopeKind = Literal["organization", "unit", "project", "mine"]
 
@@ -177,6 +178,25 @@ class DrillDocumentPage(BaseModel):
     next_cursor: str | None
     refresh: Literal["live"]
     refreshed_at: datetime
+
+
+class BreakdownRow(BaseModel):
+    tag_id: UUID | None  # null: the "(No value)" row (D-65)
+    name: str
+    retired: bool
+    trees: int  # top-level projects counted in this row
+    totals: list[SummaryCurrency]
+
+
+class BreakdownRead(BaseModel):
+    """No total field: rows may overlap (D-64)."""
+
+    group: ReportDimensionRead
+    scope: KpiScope
+    overlapping: bool
+    rows: list[BreakdownRow]
+    refreshed_at: datetime
+    refresh: Literal["live"]
 
 
 ViewGrain = Literal["year", "quarter", "fiscal_period", "month", "week"]  # TimeGrain minus "range"

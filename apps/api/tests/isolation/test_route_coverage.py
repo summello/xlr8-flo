@@ -27,6 +27,8 @@ from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import suppressions_router
 from flo.api.reporting import (
+    breakdown_router,
+    dimensions_router,
     drill_router,
     export_router,
     exports_router,
@@ -606,6 +608,15 @@ COVERED = {
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
     ("GET", "/api/v1/reporting/export"): "reporting/test_export.py::test_foreign_tenant_is_404",
+    ("GET", "/api/v1/reporting/dimensions"): (
+        "reporting/test_dimensions.py::test_labels_never_cross_the_tenant"
+    ),
+    ("GET", "/api/v1/reporting/breakdown"): (
+        "reporting/test_dimensions.py::test_labels_never_cross_the_tenant"
+    ),
+    ("GET", "/api/v1/reporting/breakdown/mine"): (
+        "reporting/test_dimensions.py::test_labels_never_cross_the_tenant"
+    ),
     ("POST", "/api/v1/reporting/exports"): (
         "reporting/test_background_export.py::test_foreign_tenant_cannot_request"
     ),
@@ -969,6 +980,9 @@ NO_PATH_ID_ROUTES = {
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),
     ("GET", "/api/v1/reporting/export"),  # unit_id/project_id arrive as query parameters
+    ("GET", "/api/v1/reporting/dimensions"),  # returns tenant labels
+    ("GET", "/api/v1/reporting/breakdown"),  # group_id/unit_id arrive as query parameters
+    ("GET", "/api/v1/reporting/breakdown/mine"),
     ("GET", "/api/v1/reporting/shared-views"),
     ("POST", "/api/v1/reporting/shared-views"),  # unit_id/project_id arrive in the body
     ("POST", "/api/v1/reporting/exports"),  # unit_id/project_id arrive in the body
@@ -1030,6 +1044,8 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 export_router,
                 exports_router,
                 kpi_router,
+                dimensions_router,
+                breakdown_router,
                 shared_views_router,
             )
             | NO_PATH_ID_ROUTES,

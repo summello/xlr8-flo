@@ -4,7 +4,7 @@ Other modules import these through `customfields.service`. Lock order: a definit
 group then tag; `set_tags` locks document, then groups, then tags.
 """
 
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
 from datetime import UTC, datetime
 from functools import cache
@@ -23,6 +23,7 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.models import GROUP_EDITABLE, LabelRepository
 from flo.modules.customfields.schemas import (
     TAG_DOCUMENT_TYPES,
+    DimensionTag,
     DocumentTagRead,
     LabelGroupCreate,
     LabelGroupPatch,
@@ -30,6 +31,7 @@ from flo.modules.customfields.schemas import (
     LabelTagCreate,
     LabelTagPatch,
     LabelTagRead,
+    ReportDimensionRead,
 )
 from flo.modules.customfields.validation import bad, check_unit, visible
 from flo.modules.identity.service import is_permission_code
@@ -504,3 +506,89 @@ def missing_required(
         )
         held = {row["group_id"] for row in repo.held(document_type, document_id)}
     return sorted(cast(UUID, row["id"]) for row in required if row["id"] not in held)
+
+
+def reportable_groups(
+    connection: Connection, scope: Scope, granted: GrantedScopes
+) -> list[ReportDimensionRead]:
+    """Project reporting dimensions the `report.view` grant shows (TAG-007). A reportable group
+    is never sensitive or read-restricted (table rule, E16-S07 Decision 8)."""
+    if not granted:
+        return []
+    repo = LabelRepository(connection, scope)
+    with _tx(connection, scope):
+        rows = [
+            row
+            for row in repo.groups(
+                "AND reportable AND retired_at IS NULL AND 'project' = ANY(document_types) "
+                "ORDER BY lower(name)"
+            )
+            if visible(row, granted)
+        ]
+        tags = repo.tags(
+            "AND group_id = ANY(%(ids)s) ORDER BY lower(name)", {"ids": [r["id"] for r in rows]}
+        )
+    return [
+        ReportDimensionRead.model_validate(
+            row
+            | {
+                "tags": [
+                    DimensionTag.model_validate(tag | {"retired": tag["retired_at"] is not None})
+                    for tag in tags
+                    if tag["group_id"] == row["id"]
+                ]
+            }
+        )
+        for row in rows
+    ]
+
+
+def matching_roots(
+    connection: Connection,
+    scope: Scope,
+    granted: GrantedScopes,
+    tags: Sequence[UUID],
+    no_value: Sequence[UUID],
+) -> frozenset[UUID] | None:
+    """Top-level projects matching the filter: any tag within a group, every group (D-66)."""
+    if len(tags) > 10 or len(no_value) > 5:
+        raise ProblemError(
+            ErrorCode.VALIDATION_FAILED,
+            detail="Filter on at most 10 tags and 5 groups without a value.",
+            checks={"problem": "too_many_filters"},
+        )
+    if not tags and not no_value:
+        return None
+    with _tx(connection, scope):
+        dimensions = reportable_groups(connection, scope, granted)
+        group_of = {tag.id: group.id for group in dimensions for tag in group.tags}
+        # One answer for every refusal, so nothing about hidden labels is learned (SEC-008).
+        if not set(tags) <= group_of.keys() or not set(no_value) <= {g.id for g in dimensions}:
+            raise not_reportable()
+        held = (
+            "SELECT {} FROM document_tag d WHERE d.org_id = p.org_id "
+            "AND d.document_type = 'project' AND d.document_id = p.id "
+        )
+        rows = connection.execute(
+            "SELECT p.id FROM project p WHERE p.org_id = %(org_id)s "
+            "AND p.parent_id IS NULL AND p.status <> 'deleted' "
+            f"AND ({held.format('count(DISTINCT d.group_id)')}"  # noqa: S608
+            "AND d.tag_id = ANY(%(tags)s::uuid[])) = %(groups)s "
+            f"AND NOT EXISTS ({held.format('1')}AND d.group_id = ANY(%(no_value)s::uuid[]))",
+            LabelRepository(connection, scope).scoped_params(
+                {
+                    "tags": list(tags),
+                    "groups": len({group_of[tag] for tag in tags}),
+                    "no_value": list(no_value),
+                }
+            ),
+        ).fetchall()
+    return frozenset(cast(UUID, row[0]) for row in rows)
+
+
+def not_reportable() -> ProblemError:
+    return ProblemError(
+        ErrorCode.VALIDATION_FAILED,
+        detail="Filter on a reporting dimension you can see.",
+        checks={"problem": "not_reportable"},
+    )
