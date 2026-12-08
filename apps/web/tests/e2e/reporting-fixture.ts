@@ -34,14 +34,20 @@ const ou: Schemas["DrillUnit"] = { id: ouId, parent_id: buId, code: "OPS", name:
 const projectRow: Schemas["DrillProject"] = { id: reportProjectId, number: "PRJ-0007", name: "Plant renewal", status: "active", totals: [total] };
 const subRow: Schemas["DrillProject"] = { id: subProjectId, number: "PRJ-0008", name: "Cooling", status: "active", totals: [total] };
 
-export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number };
+export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number; tooLarge?: boolean; queueError?: boolean; exports?: Schemas["ReportExportRead"][]; exportsError?: boolean };
+export const tooManyDetail = "You already have 3 exports running. Wait for one to finish or cancel one.";
+const exportId = (n: number) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
+export const exportRow = (n: number, status: Schemas["ReportExportRead"]["status"], extra: Partial<Schemas["ReportExportRead"]> = {}): Schemas["ReportExportRead"] => ({
+  id: exportId(n), format: "xlsx", target: { kind: "organization", id: null }, request: { grain: "month", period: "fiscal_year", from: null, to: null }, status, progress: null,
+  file_name: status === "done" ? "xlr8flo-organization-report-2026-12-07.xlsx" : null, size_bytes: null, rows: null, error: null, created_at: "2026-12-07T06:00:00Z", finished_at: null, expires_at: null, ...extra,
+});
 export const exportDetail = "Set the organisation base currency first.";
 export type Logged = { path: string; query: URLSearchParams; start: number; end: number };
 export const at = "2026-12-07T06:00:00Z";
 
 export async function stubReporting(page: Page, options: Options = {}) {
   await stubProjects(page);
-  const state = { ...options, views: options.views ?? [], requests: [] as Logged[], puts: [] as { views: unknown[]; csrf: string | undefined }[], writes: [] as string[] };
+  const state = { ...options, views: options.views ?? [], requests: [] as Logged[], puts: [] as { views: unknown[]; csrf: string | undefined }[], writes: [] as string[], posts: [] as { path: string; body: unknown; key: string | undefined }[] };
   page.on("request", request => {
     const { pathname } = new URL(request.url());
     if (request.method() !== "GET" && pathname.startsWith("/api/v1/")) state.writes.push(`${request.method()} ${pathname}`);
@@ -65,9 +71,23 @@ export async function stubReporting(page: Page, options: Options = {}) {
     const projectScope = query.has("project_id") || path.includes("/drill/projects/");
     const unitScope = query.has("unit_id") || path.includes("/drill/units/");
     const scope = () => (projectScope ? "project" : unitScope ? "unit" : "organization");
+    if (path.startsWith("/api/v1/reporting/exports")) {
+      if (route.request().method() === "POST") {
+        state.posts.push({ path, body: route.request().postDataJSON(), key: route.request().headers()["idempotency-key"] });
+        if (state.exportDelayMs) await new Promise(resolve => setTimeout(resolve, state.exportDelayMs));
+        if (state.queueError) return problem(409, tooManyDetail);
+        const id = /exports\/([^/]+)\/cancel$/.exec(path)?.[1];
+        const held = state.exports?.find(row => row.id === id);
+        if (!id) return send(exportRow(0, "queued"), 202);
+        return send({ ...held!, status: held!.status === "queued" ? "cancelled" : "running" }, 202);
+      }
+      if (path.endsWith("/file")) return route.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "Content-Disposition": 'attachment; filename="stored.xlsx"' }, body: "report" });
+      return state.exportsError ? problem(503, "The service is unavailable.") : send(state.exports ?? []);
+    }
     if (path === "/api/v1/reporting/export") {
       if (state.exportDelayMs) await new Promise(resolve => setTimeout(resolve, state.exportDelayMs));
       if (state.exportError) return problem(409, exportDetail);
+      if (state.tooLarge) return send({ status: 422, detail: "This report has more than 5,000 rows.", title: "Request failed", type: "about:blank", correlation_id: "fixture", checks: { problem: "export_too_large" } }, 422);
       const filename = `xlr8flo-${scope()}-report-2026-12-07.${query.get("format")}`;
       return route.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "Content-Disposition": `attachment; filename="${filename}"` }, body: "report" });
     }

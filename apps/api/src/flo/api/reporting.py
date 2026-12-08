@@ -4,14 +4,23 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
 
 from flo.api.admin_users import organization_target
 from flo.api.budget import project_target, summary_target
+from flo.api.imports import StoragePort
 from flo.api.org import Connection
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
-from flo.kernel.authz import GrantedScopes, require, require_granted
+from flo.kernel.authz import (
+    GrantedScopes,
+    permits,
+    require,
+    require_granted,
+    require_member,
+)
 from flo.kernel.errors import ErrorCode, ProblemError
+from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import current_scope
 from flo.kernel.xlsx import XLSX_TYPE
 from flo.modules.budget.service import Period
@@ -26,6 +35,7 @@ from flo.modules.reporting.schemas import (
     KpiDefinitionRead,
     KpiScope,
     KpiValueRead,
+    ReportExportRead,
     SummaryStatus,
     TimeGrain,
     TimeSeriesRead,
@@ -37,6 +47,8 @@ drill_router = APIRouter(prefix="/api/v1/reporting/drill", tags=["reporting"])
 time_router = APIRouter(prefix="/api/v1/reporting/time-series", tags=["reporting"])
 
 export_router = APIRouter(prefix="/api/v1/reporting/export", tags=["reporting"])
+
+exports_router = APIRouter(prefix="/api/v1/reporting/exports", tags=["reporting"])
 
 GroupMark = Literal[",", ".", " ", "\u00a0", "\u202f", "'", "\u2019", ""]
 PageSize = Annotated[int, Query(ge=1, le=50)]
@@ -271,6 +283,10 @@ def export_report(
         service.Marks(decimal_mark, group_mark),
         granted=granted,
     )
+    return _download(file)
+
+
+def _download(file: service.ExportFile) -> Response:
     return Response(
         file.data,
         media_type=file.media_type,
@@ -279,3 +295,86 @@ def export_report(
             "Cache-Control": "no-store",
         },
     )
+
+
+class ReportExportRequest(BaseModel):
+    """The same choices as ``GET /reporting/export``, in the body so idempotency hashes them."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    format: service.Format
+    unit_id: UUID | None = None
+    project_id: UUID | None = None
+    grain: service.Grain = "month"
+    period: service.ChartPeriod = "fiscal_year"
+    start: date | None = Field(default=None, alias="from")
+    end: date | None = Field(default=None, alias="to")
+    time_zone: str = "UTC"
+    decimal_mark: Literal[".", ","] = "."
+    group_mark: GroupMark = ","
+
+
+def export_body_target(body: ReportExportRequest, connection: Connection) -> TargetProtocol:
+    return values_target(connection, unit_id=body.unit_id, project_id=body.project_id)
+
+
+Member = Annotated[IdentityId, Depends(require_member())]
+
+
+@exports_router.post("", status_code=202, response_model=ReportExportRead)
+def request_export(
+    body: ReportExportRequest,
+    context: Annotated[AuthorizationContext, Depends(require("report.view", export_body_target))],
+    connection: Connection,
+) -> ReportExportRead:
+    return service.request_export(
+        connection,
+        current_scope(),
+        context.user_id,
+        _kpi_scope(body.unit_id, body.project_id),
+        service.ExportView(body.grain, body.period, body.start, body.end),
+        body.format,
+        body.time_zone,
+        service.Marks(body.decimal_mark, body.group_mark),
+    )
+
+
+@exports_router.get("", response_model=list[ReportExportRead])
+def list_exports(user: Member, connection: Connection) -> list[ReportExportRead]:
+    return service.list_exports(connection, current_scope(), user)
+
+
+@exports_router.get("/{id}", response_model=ReportExportRead)
+def read_export(id: UUID, user: Member, connection: Connection) -> ReportExportRead:
+    return service.get_export(connection, current_scope(), user, id)
+
+
+@exports_router.post("/{id}/cancel", status_code=202, response_model=ReportExportRead)
+def cancel_export(id: UUID, user: Member, connection: Connection) -> ReportExportRead:
+    return service.cancel_export(connection, current_scope(), user, id)
+
+
+@exports_router.get(
+    "/{id}/file",
+    response_class=Response,
+    responses={200: {"content": {"text/html": {}, "application/pdf": {}, XLSX_TYPE: {}}}},
+)
+def download_export(
+    id: UUID, request: Request, user: Member, connection: Connection, storage: StoragePort
+) -> Response:
+    row = service.get_export(connection, current_scope(), user, id)
+    # A deleted unit or project raises 404 here, as the report itself would.
+    target = values_target(
+        connection,
+        unit_id=row.target.id if row.target.kind == "unit" else None,
+        project_id=row.target.id if row.target.kind == "project" else None,
+    )
+    file = service.open_export(
+        connection,
+        current_scope(),
+        user,
+        id,
+        can_view=lambda _: permits(request, "report.view", target),
+        storage=storage,
+    )
+    return _download(file)

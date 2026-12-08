@@ -22,6 +22,7 @@ SAMPLES = [
     f"/vendors/{ID}",
     "/projects",
     "/approvals",
+    "/reporting/exports",
     "/",
 ]
 BAD = [

@@ -4,7 +4,7 @@ import { formatDate, formatMonth } from "../../src/lib/format";
 import { formatMoney } from "../../src/lib/money";
 import { stubDashboard } from "./dashboard-fixture";
 import { projectId } from "./projects-fixture";
-import { at, buId, exportDetail, kpiValues, months, rate, reportProjectId, stubReporting, whole } from "./reporting-fixture";
+import { at, buId, exportDetail, exportRow, kpiValues, months, rate, reportProjectId, stubReporting, tooManyDetail, whole } from "./reporting-fixture";
 
 const buckets = ["allocated", "reserved", "committed", "actual", "available"] as const;
 const chart = (page: Page) => page.getByRole("figure", { name: "Movement Over Time" });
@@ -481,6 +481,100 @@ for (const theme of ["light", "dark"]) for (const state of ["idle", "error", "he
     await expect(page.locator(".reporting-tables table").first()).toBeVisible();
     if (state === "error") { await exportGroup(page).getByRole("button", { name: "PDF" }).click(); await expect(exportGroup(page).getByRole("alert")).toBeVisible(); }
     if (state === "help") { await page.getByRole("button", { name: "About Export" }).click(); await expect(page.locator(".help-bubble").getByRole("status")).toBeVisible(); }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
+
+const progress = { current: 1, total: 3, message: "Reading figures" };
+const exportsTable = (page: Page) => page.getByRole("table", { name: "Your exports" });
+const everyStatus = () => [
+  exportRow(1, "queued"), exportRow(2, "running", { progress }), exportRow(3, "done"),
+  exportRow(4, "failed", { error: "The export could not be built. Try again." }), exportRow(5, "cancelled"), exportRow(6, "expired"),
+];
+
+test("a report too large to download is queued once, with the page's parameters", async ({ page }) => {
+  const fixture = await stubReporting(page, { tooLarge: true }); await page.goto("/reporting?grain=quarter&period=ytd");
+  await exportGroup(page).getByRole("button", { name: "Excel" }).click();
+  await expect(exportGroup(page).getByRole("alert")).toContainText("This report is too large to download now. Run it in the background and we will notify you when it is ready.");
+  await exportGroup(page).getByRole("button", { name: "Run in background" }).click();
+  await expect(exportGroup(page).getByRole("status").filter({ hasText: "Export queued. It starts within 15 minutes." })).toBeFocused();
+  expect(fixture.posts).toHaveLength(1);
+  expect(fixture.posts[0]!.body).toEqual(Object.fromEntries(exports(fixture)[0]!.query));
+  expect(fixture.posts[0]!.key).toMatch(/^[0-9a-f-]{36}$/);
+  await exportGroup(page).getByRole("link", { name: "View your exports" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your exports" })).toBeVisible();
+});
+
+test("a refused background export says why and the button stays usable", async ({ page }) => {
+  await stubReporting(page, { tooLarge: true, queueError: true, exportDelayMs: 600 }); await page.goto("/reporting");
+  await exportGroup(page).getByRole("button", { name: "PDF" }).click();
+  const run = exportGroup(page).getByRole("button", { name: "Run in background" });
+  await run.click();
+  expect(await run.isDisabled()).toBe(false); // in flight: buttons here are never disabled
+  await expect(exportGroup(page).getByText(tooManyDetail, { exact: true })).toBeVisible();
+  await expect(run).toBeEnabled();
+});
+
+test("your exports shows every status in words with an icon, and downloads a ready one", async ({ page }) => {
+  await stubReporting(page, { exports: everyStatus() }); await page.goto("/reporting/exports");
+  const rows = exportsTable(page).locator("tbody tr");
+  await expect(rows).toHaveCount(6);
+  for (const [i, text] of ["Queued", "Running", "Ready", "Failed", "Cancelled", "Expired after 7 days"].entries()) {
+    await expect(rows.nth(i).locator("td").nth(2)).toContainText(text);
+    await expect(rows.nth(i).locator("td").nth(2).locator("svg")).toHaveCount(1);
+  }
+  await expect(rows.nth(1)).toContainText("Reading figures, 1 of 3");
+  await expect(rows.nth(3)).toContainText("The export could not be built. Try again.");
+  const download = page.waitForEvent("download");
+  await rows.nth(2).getByRole("button", { name: /^Download/ }).click();
+  expect((await download).suggestedFilename()).toBe("stored.xlsx");
+});
+
+test("cancelling a running export shows Cancelling", async ({ page }) => {
+  const fixture = await stubReporting(page, { exports: [exportRow(2, "running", { progress })] }); await page.goto("/reporting/exports");
+  await page.getByRole("button", { name: /^Cancel/ }).click();
+  await expect(exportsTable(page)).toContainText("Cancelling…");
+  expect(fixture.posts.map(post => post.path)).toEqual([`/api/v1/reporting/exports/${exportRow(2, "running").id}/cancel`]);
+});
+
+test("keyboard only: cancel an export and keep focus on its action cell", async ({ page }) => {
+  await stubReporting(page, { exports: [exportRow(1, "queued")] }); await page.goto("/reporting/exports");
+  const cancel = page.getByRole("button", { name: /^Cancel/ });
+  await expect(cancel).toBeVisible();
+  for (let i = 0; i < 60 && !(await cancel.evaluate(node => node === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(exportsTable(page)).toContainText("Cancelled");
+  await expect(exportsTable(page).locator("tbody td").last()).toBeFocused();
+});
+
+test("your exports polls each minute while one is open, then stops", async ({ page }) => {
+  await page.clock.install();
+  const fixture = await stubReporting(page, { exports: [exportRow(2, "running", { progress })] }); await page.goto("/reporting/exports");
+  const lists = () => fixture.requests.filter(request => request.path === "/api/v1/reporting/exports").length;
+  await expect(exportsTable(page)).toContainText("Running");
+  const first = lists();
+  fixture.exports = [exportRow(2, "done")];
+  await page.clock.runFor(61_000);
+  await expect(exportsTable(page)).toContainText("Ready");
+  expect(lists()).toBe(first + 1);
+  await page.clock.runFor(180_000);
+  expect(lists()).toBe(first + 1);
+});
+
+test("your exports has an empty state and an error state with Retry", async ({ page }) => {
+  const fixture = await stubReporting(page, { exportsError: true }); await page.goto("/reporting/exports");
+  await expect(page.getByRole("alert")).toContainText("The service is unavailable.");
+  fixture.exportsError = false;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("No exports yet. Large reports you run in the background appear here.")).toBeVisible();
+});
+
+for (const theme of ["light", "dark"]) {
+  test(`your exports with rows passes axe in ${theme}`, async ({ page }) => {
+    await stubReporting(page, { exports: everyStatus() }); await page.addInitScript(value => localStorage.setItem("xlr8flo.theme", value), theme);
+    await page.goto("/reporting/exports");
+    await expect(exportsTable(page)).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }

@@ -22,6 +22,7 @@ import ProjectDetail from "./projects/detail";
 import Dashboard from "./projects/dashboard";
 import BudgetOverview from "./budget";
 import ReportingDashboard from "./reporting";
+import ReportExports from "./reporting/exports";
 import ApprovalInbox from "./approvals/inbox";
 import ApprovalAvailability from "./approvals/availability";
 import RequisitionList from "./requisitions/list";
@@ -146,6 +147,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     hierarchy: [ORGANIZATION, ["/reporting", "Reporting"]],
     phase: "plan",
     title: "Executive Dashboard",
+  },
+  "/reporting/exports": {
+    activeHref: "/reporting",
+    description: "Reports you ran in the background.",
+    hierarchy: [ORGANIZATION, ["/reporting", "Reporting"], ["/reporting/exports", "Your exports"]],
+    phase: "plan",
+    title: "Your exports",
   },
   "/requisitions": {
     activeHref: "/requisitions",
@@ -537,6 +545,7 @@ export default function RootRoute() {
       {shellRoute.path === "/approvals/availability" ? <ApprovalAvailability navigate={navigate} /> : undefined}
       {shellRoute.path === "/budget" ? <BudgetOverview key={window.location.search} navigate={navigate} /> : undefined}
       {shellRoute.path === "/reporting" ? <ReportingDashboard key="reporting" target={{ kind: "organization" }} navigate={navigate} /> : undefined}
+      {shellRoute.path === "/reporting/exports" ? <ReportExports /> : undefined}
       {reportingUnitId ? <ReportingDashboard key={reportingUnitId} target={{ kind: "unit", id: reportingUnitId }} navigate={navigate} /> : undefined}
       {reportingProjectId ? <ReportingDashboard key={reportingProjectId} target={{ kind: "project", id: reportingProjectId }} navigate={navigate} /> : undefined}
       {shellRoute.path === "/admin/approval-workflows" ? <WorkflowList navigate={navigate} /> : undefined}

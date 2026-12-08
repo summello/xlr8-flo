@@ -32,7 +32,7 @@ for (const theme of ["light", "dark"] as const) {
       if (route === "/vendors") await stubVendors(page);
       if (route.startsWith("/approvals")) await stubApprovals(page);
       if (route.startsWith("/requisitions")) await stubRequisitions(page);
-      if (route === "/reporting") await stubReporting(page);
+      if (route.startsWith("/reporting")) await stubReporting(page);
       await page.goto(route);
       await page.locator(".app-shell").waitFor();
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

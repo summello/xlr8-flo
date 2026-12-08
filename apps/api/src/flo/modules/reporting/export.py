@@ -38,7 +38,7 @@ Grain = Literal["year", "quarter", "fiscal_period", "month", "week"]
 ChartPeriod = Literal["mtd", "qtd", "ytd", "fiscal_year", "range"]
 Node = DrillOrganization | DrillUnitNode | DrillProjectNode
 
-_MEDIA: dict[Format, str] = {"html": "text/html", "pdf": "application/pdf", "xlsx": XLSX_TYPE}
+MEDIA: dict[Format, str] = {"html": "text/html", "pdf": "application/pdf", "xlsx": XLSX_TYPE}
 _ORDER = tuple(f"budget.{b}" for b in ("allocated", "reserved", "committed", "actual", "available"))
 
 
@@ -61,6 +61,7 @@ class ExportFile:
     data: bytes
     media_type: str
     filename: str
+    window: tuple[str, str]  # the resolved date range, as the audit row records it
 
 
 @dataclass(frozen=True)
@@ -104,6 +105,13 @@ def _invalid(field: str, message: str) -> ProblemError:
     )
 
 
+def check_request(time_zone: str, marks: Marks) -> None:
+    if time_zone not in _zones():
+        raise _invalid("time_zone", "Use an IANA time zone name, for example Europe/Berlin.")
+    if marks.decimal == marks.group:
+        raise _invalid("group_mark", "The group mark must differ from the decimal mark.")
+
+
 def export_report(
     conn: psycopg.Connection[tuple[object, ...]],
     scope: Scope,
@@ -116,21 +124,80 @@ def export_report(
     *,
     granted: GrantedScopes,
 ) -> ExportFile:
-    if time_zone not in _zones():
-        raise _invalid("time_zone", "Use an IANA time zone name, for example Europe/Berlin.")
-    if marks.decimal == marks.group:
-        raise _invalid("group_mark", "The group mark must differ from the decimal mark.")
+    file, _ = build_export(
+        conn,
+        scope,
+        actor_id,
+        target,
+        view,
+        fmt,
+        time_zone,
+        marks,
+        granted=granted,
+        max_rows=MAX_EXPORT_ROWS,
+        audit=True,
+    )
+    return file
+
+
+def audit_export(
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    actor_id: UUID,
+    target: KpiScope,
+    fmt: Format,
+    view: ExportView,
+    window: tuple[str, str],
+    rows: int,
+    extra: dict[str, object] | None = None,
+) -> None:
+    audit_event(
+        cast(AuditConnection, conn),
+        scope,
+        actor=AuditActor(ActorKind.USER, actor_id),
+        action="report.export",
+        target_type="report",
+        target_id=target.id,
+        after={
+            "format": fmt,
+            "scope": target.kind,
+            "grain": view.grain,
+            "period": view.period,
+            "from": window[0],
+            "to": window[1],
+            "rows": rows,
+            **(extra or {}),
+        },
+    )
+
+
+def build_export(
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    actor_id: UUID,
+    target: KpiScope,
+    view: ExportView,
+    fmt: Format,
+    time_zone: str,
+    marks: Marks,
+    *,
+    granted: GrantedScopes,
+    max_rows: int,
+    audit: bool,
+) -> tuple[ExportFile, int]:
+    """One REPEATABLE READ snapshot, read and rendered; returns the file and its row count."""
+    check_request(time_zone, marks)
     # The guards' reads are finished; SET TRANSACTION must open the export's own transaction.
     if conn.info.transaction_status != TransactionStatus.IDLE:
         conn.commit()
     with conn.transaction():
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         with tenant_transaction(cast(RlsSession, conn), scope):
-            data = _read(conn, scope, target, view, time_zone, marks, granted)
+            data = _read(conn, scope, target, view, time_zone, marks, granted, max_rows)
             rows = table_row_count(data.node)
-            if data.node.next_cursor is not None or rows > MAX_EXPORT_ROWS:
+            if data.node.next_cursor is not None or rows > max_rows:
                 detail = (
-                    "This report has more than 5,000 rows, too many to export at once. "
+                    f"This report has more than {max_rows:,} rows, too many to export at once. "
                     "Export a business unit or a project report instead."
                 )
                 raise ProblemError(
@@ -144,25 +211,12 @@ def export_report(
                 "xlsx": render.render_xlsx,
             }[fmt]
             content = renderer(data)
-            audit_event(
-                cast(AuditConnection, conn),
-                scope,
-                actor=AuditActor(ActorKind.USER, actor_id),
-                action="report.export",
-                target_type="report",
-                target_id=target.id,
-                after={
-                    "format": fmt,
-                    "scope": target.kind,
-                    "grain": view.grain,
-                    "period": view.period,
-                    "from": str(data.series.range.start),
-                    "to": str(data.series.range.end),
-                    "rows": rows,
-                },
-            )
+            window = (str(data.series.range.start), str(data.series.range.end))
+            if audit:
+                audit_export(conn, scope, actor_id, target, fmt, view, window, rows)
     day = data.generated_at.astimezone(ZoneInfo(time_zone)).date()
-    return ExportFile(content, _MEDIA[fmt], f"xlr8flo-{target.kind}-report-{day}.{fmt}")
+    name = f"xlr8flo-{target.kind}-report-{day}.{fmt}"
+    return ExportFile(content, MEDIA[fmt], name, window), rows
 
 
 def _read(
@@ -173,6 +227,7 @@ def _read(
     time_zone: str,
     marks: Marks,
     granted: GrantedScopes,
+    max_rows: int,
 ) -> ExportData:
     from flo.modules.reporting import service  # service re-exports this module
 
@@ -189,15 +244,15 @@ def _read(
     whole = time_series(conn, scope, target, "range", *window, granted=granted)
     node: Node
     if target.id is None:
-        node = drill.organization(conn, scope, None, MAX_EXPORT_ROWS, granted=granted)
+        node = drill.organization(conn, scope, None, max_rows, granted=granted)
         title, subject = "Executive Report", "Whole organisation"
     elif target.kind == "unit":
-        node = drill.unit(conn, scope, target.id, None, MAX_EXPORT_ROWS, granted=granted)
+        node = drill.unit(conn, scope, target.id, None, max_rows, granted=granted)
         name = f"{node.unit.code} {node.unit.name}"
         noun = "Business unit" if node.unit.kind == "bu" else "Operating unit"
         title, subject = f"Business Unit Report — {name}", f"{noun} {name}"
     else:
-        node = drill.project(conn, scope, target.id, None, MAX_EXPORT_ROWS, granted=granted)
+        node = drill.project(conn, scope, target.id, None, max_rows, granted=granted)
         name = f"{node.project.number} {node.project.name}"
         title, subject = f"Project Report — {name}", f"Project {name}"
     return ExportData(

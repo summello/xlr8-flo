@@ -35,7 +35,7 @@ def test_list_defaults_put_persists_and_audits(header_db):
         async with client(app) as browser:
             await login(browser, email="a@example.test", enroll=False)
             listed = (await browser.get(URL)).json()["items"]
-            assert len(listed) == 12 and listed[0]["event"] == "approval.outcome"
+            assert len(listed) == 14 and listed[0]["event"] == "approval.outcome"
             by = {i["event"]: i for i in listed}
             assert (by["approval.outcome"]["in_app"], by["approval.outcome"]["email"]) == (
                 True,

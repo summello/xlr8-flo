@@ -358,11 +358,20 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
         with psycopg.connect(database_url) as due:
             rfq_lifecycle.enqueue_due(due)  # each tick: RFQs past their deadline close this minute
             reporting.enqueue_due(due)  # only organizations whose summary is behind the ledger
+            reporting.enqueue_purge_due(due)  # export files past their seven days
         jobs = JobRunner(
             cast(RunnerConnection, connection),
             {
                 "budget-reconcile": job_handler(lambda: psycopg.connect(database_url)),
                 reporting.JOB_KIND: reporting.job_handler(lambda: psycopg.connect(database_url)),
+                reporting.EXPORT_JOB_KIND: reporting.export_job_handler(
+                    lambda: psycopg.connect(database_url),
+                    cast(PermissionResolverFactory, production_authorization_resolver),
+                    lambda: create_storage(settings),
+                ),
+                reporting.PURGE_JOB_KIND: reporting.purge_job_handler(
+                    lambda: psycopg.connect(database_url), lambda: create_storage(settings)
+                ),
                 "approval.reminders": reminders_job_handler(lambda: psycopg.connect(database_url)),
                 DOMAIN_CHECK_JOB: _domain_check_job(settings),
                 rfq_lifecycle.JOB_KIND: rfq_lifecycle.job_handler(

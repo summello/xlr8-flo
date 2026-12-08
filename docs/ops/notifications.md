@@ -59,6 +59,7 @@ locked (mandatory notices cannot be turned off) and an email template or none.
 | `/vendors/{id}` | `GET /api/v1/vendors/{id}` |
 | `/projects` | `GET /api/v1/projects` |
 | `/approvals` | `GET /api/v1/approvals/tasks` |
+| `/reporting/exports` | `GET /api/v1/reporting/exports` |
 | `/` | none (any signed-in member) |
 
 **Operator step:** after merge, republish the Resend templates from `apps/api/templates/email/`:

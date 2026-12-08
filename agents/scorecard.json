@@ -12006,6 +12006,72 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E15-S09",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "auth",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "6e1db82e-80b1-4643-982f-0d1952a2d15c",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a252dc-bff8-78b1-b5a4-7520c891bca9",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Reports over 5,000 rows can now be run as a background export (up to 50,000), with progress, cancel, an in-app notice, requester-only download and 7-day retention.",
+      "title": "Async long reports and bulk exports with progress and notification",
+      "durations": {
+        "wall_s": 29870,
+        "author_s": 10911,
+        "review_s": {
+          "codex-a": 261,
+          "opus": 1809
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

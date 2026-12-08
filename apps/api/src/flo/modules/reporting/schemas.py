@@ -177,3 +177,36 @@ class DrillDocumentPage(BaseModel):
     next_cursor: str | None
     refresh: Literal["live"]
     refreshed_at: datetime
+
+
+class ReportExportView(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    grain: Literal["year", "quarter", "fiscal_period", "month", "week"]
+    period: Literal["mtd", "qtd", "ytd", "fiscal_year", "range"]
+    start: date | None = Field(default=None, alias="from")
+    end: date | None = Field(default=None, alias="to")
+
+
+class ReportExportProgress(BaseModel):
+    current: int
+    total: int
+    message: str
+
+
+class ReportExportRead(BaseModel):
+    """A background export as its requester sees it; never the storage key or job (D-60)."""
+
+    id: UUID
+    format: Literal["html", "pdf", "xlsx"]
+    target: KpiScope
+    request: ReportExportView
+    status: Literal["queued", "running", "done", "failed", "cancelled", "expired"]
+    progress: ReportExportProgress | None
+    file_name: str | None
+    size_bytes: int | None
+    rows: int | None
+    error: str | None
+    created_at: datetime
+    finished_at: datetime | None
+    expires_at: datetime | None

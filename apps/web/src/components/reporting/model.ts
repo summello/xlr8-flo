@@ -89,3 +89,17 @@ export function exportQuery(target: Target, view: View, format: ExportFormat, pr
     group_mark: (found === decimal ? "" : found) as ExportParams["group_mark"],
   };
 }
+
+/** Saves a blob response under the name the server gave it, and returns that name. */
+export function saveDownload(blob: Blob, response: Response, fallback: string): string {
+  const filename = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? fallback;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  return filename;
+}

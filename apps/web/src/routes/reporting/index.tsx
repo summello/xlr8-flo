@@ -32,7 +32,7 @@ export default function ReportingDashboard({ target, navigate }: { target: Targe
     : `Your role does not include reporting for this ${target.kind}.`}</p></div>;
   return <div className="dashboard">
     <ReportViews target={target} navigate={navigate} />
-    <ExportBar target={target} view={view} />
+    <ExportBar target={target} view={view} navigate={navigate} />
     {!organization && <header className="dashboard-record">
       {node && "unit" in node && <><h2>{node.unit.code} {node.unit.name}</h2><Link href={node.unit.parent_id ? `/reporting/units/${node.unit.parent_id}` : "/reporting"} navigate={navigate}>Up</Link></>}
       {node && "project" in node && <><h2>{node.project.number} {node.project.name}</h2><Link href={`/projects/${node.project.id}/dashboard`} navigate={navigate}>Project dashboard</Link></>}

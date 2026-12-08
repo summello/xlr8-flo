@@ -64,6 +64,14 @@ CLASSES = {
     **every("TimeBucket", "rows", "allocated reserved committed actual available"),
     # derived from the request and the fiscal calendar; no row value
     **every("TimeBucket", "request", "starts_on ends_on fiscal_year number"),
+    # a person's own export row: requester only, and the file re-checks report.view (D-60)
+    **every("ReportExportRead", "record", "id file_name size_bytes rows"),
+    **every("ReportExportRead", "request", "format target request"),
+    **every(
+        "ReportExportRead", "status", "status progress error created_at finished_at expires_at"
+    ),
+    **every("ReportExportView", "request", "grain period start end"),
+    **every("ReportExportProgress", "status", "current total message"),
 }
 
 
@@ -104,6 +112,7 @@ def test_no_unfiltered_reporting_read():
             drill.project,
             drill.documents,
             export.export_report,
+            export.build_export,
         )
     ] + [(drill.documents, "requisitions"), (drill.documents, "purchase_orders")]
     for read, name in reads:

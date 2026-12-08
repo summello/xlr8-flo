@@ -66,7 +66,16 @@ the organization's `ledger_day` state row (in the summary state table); the next
 
 - **Export** (HTML, PDF, Excel) sits at the top of each report page, with the page's grain, period and dates. It needs the page's own `report.view` grant; the organisation export needs it at the organisation.
 - One database snapshot per file: figures and tables are live at the generation time; "Movement Over Time" prints the summary's as-of.
-- Every row is included, up to 5,000 table rows (`export_too_large` above that; E15-S09 lifts it). Export a unit or project report instead.
-- Nothing is stored server-side; each download writes one `report.export` audit row. Custom fields are never included.
+- Every row is included, up to 5,000 table rows (`export_too_large` above that; the page then offers a background export).
+- A direct download stores nothing server-side; each download writes one `report.export` audit row. Custom fields are never included.
 - Dates are ISO 8601; numbers use the reader's decimal and group marks (three-digit grouping); Excel holds exact numeric amounts.
 
+
+## Background exports
+
+- Over 5,000 rows, "Run in background" queues the export; the ceiling is 50,000 rows. At most 3 open per person.
+- Jobs run on the 15-minute tick. Files sit in object storage under opaque keys for 7 days; the `report-export-purge` job then deletes them (`expired`).
+- Only the requester lists, cancels or downloads, and downloading needs `report.view` at the report's target at that moment (otherwise 404).
+- A queued export cancels at once; a running one stops at its next checkpoint.
+- In-app notices: `report.export.ready`, `report.export.failed`.
+- Stuck export: find the `job` row by `report_export.job_id`; failures after three attempts are in the dead-letter list. Monitors: `business_monitor=report_export_notice_failed` (failed, but no notice saved) and `report_export_stuck` (could not even be marked failed).
