@@ -4,6 +4,7 @@ import { HOME_LIMIT, loadHome, sameCard, saveHome, type HomeCard } from "../../c
 import KpiRow from "../../components/reporting/KpiRow";
 import NodeTables, { Link, type Node } from "../../components/reporting/NodeTables";
 import ReportViews from "../../components/reporting/ReportViews";
+import SharedViews from "../../components/reporting/SharedViews";
 import TrendChart from "../../components/reporting/TrendChart";
 import { MINE_LABEL, readView, writeView, type Target, type View } from "../../components/reporting/model";
 import "../../styles/projects.css";
@@ -56,6 +57,7 @@ export default function ReportingDashboard({ target, navigate }: { target: Targe
   </div>;
   return <div className="dashboard">
     <ReportViews target={target} navigate={navigate} />
+    {target.kind !== "mine" && <SharedViews target={target} navigate={navigate} />}
     {target.kind !== "mine" && <ExportBar target={target} view={view} navigate={navigate} />}
     {mine && <p>Figures cover only the projects you can read.</p>}
     {!scoped && <header className="dashboard-record">

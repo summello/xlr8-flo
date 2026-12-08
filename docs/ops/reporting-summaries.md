@@ -60,7 +60,10 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - Unit and project tables are by currency, not converted. Periods may not add up to the whole period (D-52).
 - Saved report views are personal, per organisation, stored with grid preferences (`reporting.views`), at most 50 per person.
 - A view keeps the report's target, grain and period only, never figures; opening it shows what the reader's own grants allow.
-- Shared views are not available yet (E15-S16).
+- Shared views are organisation records (`shared_view`), published, updated and retired by holders of `report.publish` at the organisation.
+- Organization Administrator holds it by default; grant others a custom role assigned **at the organisation** (a unit-level assignment authorizes nothing).
+- A reader lists a view, and a publisher changes it, only with `report.view` at its target. Views keep target, grain and period only.
+- Retire is one-way and never deletes. Audit actions: `shared_view.publish`, `shared_view.update`, `shared_view.retire`.
 
 ## Exports
 

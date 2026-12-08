@@ -21,6 +21,8 @@ export const TERMS = {
   report_view: { term: "Saved view", text: "A report you saved: the organisation, business unit or project, and its grain and period. It keeps no figures; opening it shows today's figures you are allowed to see." },
   homeDashboard: { term: "Home dashboard", text: "Your home dashboard shows key figures and saved reports you choose. It is yours alone; changing it changes nothing anyone else sees." },
   report_view_name: { term: "View name", text: "A short name for this report and its grain and period, so you can open it again later." },
+  shared_view: { term: "Shared view", text: "A report an authorised colleague published for everyone who can read it. It keeps no figures; opening it shows the figures you are allowed to see." },
+  shared_view_name: { term: "Shared view name", text: "The name everyone who can read this report sees under Shared view. Publishing keeps this report's organisation, unit or project, grain and period." },
   project: { term: "Project", text: "The capital project this record is charged to. A Project Request has none until it is approved." },
   amount: { term: "Amount", text: "The estimated total of the request's lines, in its currency." },
   status: { term: "Status", text: "Where this record is in its life cycle." },

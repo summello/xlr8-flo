@@ -39,6 +39,7 @@ from flo.modules.reporting.export import Marks as Marks
 from flo.modules.reporting.export import export_report as export_report
 from flo.modules.reporting.kpis import REGISTRY
 from flo.modules.reporting.schemas import KpiFx, KpiRange, KpiScope, KpiValueRead, ScopeKind
+from flo.modules.reporting.shared_views import SharedViewService as SharedViewService
 from flo.modules.reporting.summaries import JOB_KIND as JOB_KIND
 from flo.modules.reporting.summaries import enqueue_due as enqueue_due
 from flo.modules.reporting.summaries import job_handler as job_handler

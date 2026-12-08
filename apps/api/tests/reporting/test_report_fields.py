@@ -64,6 +64,21 @@ CLASSES = {
     **every("TimeBucket", "rows", "allocated reserved committed actual available"),
     # derived from the request and the fiscal calendar; no row value
     **every("TimeBucket", "request", "starts_on ends_on fiscal_year number"),
+    # E15-S16: a shared view is a pointer with no figure. The list and the locked read are filtered
+    # by report.view at the view's target (shared_views._VISIBLE, D-58).
+    **every(
+        "SharedViewRead",
+        "rows",
+        "id name unit_id project_id grain period from_date to_date status version",
+    ),
+    **every("SharedViewList", "rows", "views"),
+    # the caller's own report.publish at the organization; every write re-checks it
+    **every("SharedViewList", "grant", "can_publish"),
+    **every(
+        "SharedViewWrite",
+        "request",
+        "name unit_id project_id grain period from_date to_date",
+    ),
     # a person's own export row: requester only, and the file re-checks report.view (D-60)
     **every("ReportExportRead", "record", "id file_name size_bytes rows"),
     **every("ReportExportRead", "request", "format target request"),

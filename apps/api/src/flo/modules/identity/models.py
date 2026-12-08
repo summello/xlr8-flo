@@ -147,6 +147,7 @@ PERMISSION_CODES: tuple[PermissionCode, ...] = tuple(
         "purchase_order.view",
         "record.read",
         "report.view",
+        "report.publish",
         "stock.adjust.approve",
         "requisition.approve",
         "requisition.submit",

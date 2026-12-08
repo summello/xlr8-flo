@@ -3133,7 +3133,7 @@ epics:
           - RPT-008
         dep:
           - E15-S07
-        st: review
+        st: done
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'

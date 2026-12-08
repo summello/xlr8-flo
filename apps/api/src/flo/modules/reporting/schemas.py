@@ -1,10 +1,10 @@
 """KPI definition and value read models."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from flo.modules.budget.service import Period, SummaryCurrency
 
@@ -177,6 +177,52 @@ class DrillDocumentPage(BaseModel):
     next_cursor: str | None
     refresh: Literal["live"]
     refreshed_at: datetime
+
+
+ViewGrain = Literal["year", "quarter", "fiscal_period", "month", "week"]  # TimeGrain minus "range"
+ViewPeriod = Literal["mtd", "qtd", "ytd", "fiscal_year", "range"]  # budget Period minus "life"
+
+
+class SharedViewWrite(BaseModel):
+    """POST and PUT body: the full definition both times. A pointer to a report, never figures."""
+
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    unit_id: UUID | None = None
+    project_id: UUID | None = None
+    grain: ViewGrain
+    period: ViewPeriod
+    from_date: date | None = None
+    to_date: date | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.unit_id is not None and self.project_id is not None:
+            raise ValueError("Choose a unit or a project, not both.")
+        if self.period == "range":
+            if self.from_date is None or self.to_date is None or self.from_date > self.to_date:
+                raise ValueError("A range needs from_date on or before to_date.")
+        elif self.from_date is not None or self.to_date is not None:
+            raise ValueError("Only a range takes dates.")
+        return self
+
+
+class SharedViewRead(BaseModel):
+    id: UUID
+    name: str
+    unit_id: UUID | None
+    project_id: UUID | None
+    grain: ViewGrain
+    period: ViewPeriod
+    from_date: date | None
+    to_date: date | None
+    status: Literal["published", "retired"]
+    version: int
+
+
+class SharedViewList(BaseModel):
+    views: list[SharedViewRead]
+    can_publish: bool  # shapes the page only; every write is re-authorized (USR-005)
 
 
 class ReportExportView(BaseModel):

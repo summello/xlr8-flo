@@ -12131,6 +12131,73 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E15-S16",
+      "kind": "api",
+      "size": "M",
+      "tags": [
+        "auth",
+        "migration",
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "ea8bccdc-e9b2-43d0-9d88-772b71a0f903",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S16",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25390-770a-7ba0-ad6d-41fa8f542ad5",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Authorised users can now publish, update and permanently retire shared dashboard views on the reporting pages; each reader sees only views whose target they can read, and every change is audited.",
+      "title": "Governed shared dashboard views: report.publish (D-57), audience by report.view at the target (D-58), one-way audited retire (D-59)",
+      "durations": {
+        "wall_s": 33278,
+        "author_s": 22141,
+        "review_s": {
+          "codex-a": 184,
+          "opus": 965
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

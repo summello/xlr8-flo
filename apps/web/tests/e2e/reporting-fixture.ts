@@ -34,7 +34,8 @@ const ou: Schemas["DrillUnit"] = { id: ouId, parent_id: buId, code: "OPS", name:
 const projectRow: Schemas["DrillProject"] = { id: reportProjectId, number: "PRJ-0007", name: "Plant renewal", status: "active", totals: [total] };
 const subRow: Schemas["DrillProject"] = { id: subProjectId, number: "PRJ-0008", name: "Cooling", status: "active", totals: [total] };
 
-export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number; home?: unknown[]; homePutError?: boolean; denyValues?: boolean; tooLarge?: boolean; queueError?: boolean; exports?: Schemas["ReportExportRead"][]; exportsError?: boolean };
+export type SharedWrite = { method: string; path: string; body: Record<string, unknown> | null; key: string | undefined; ifMatch: string | undefined; csrf: string | undefined };
+export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number; shared?: unknown[]; canPublish?: boolean; sharedError?: boolean; sharedWriteStatus?: number; home?: unknown[]; homePutError?: boolean; denyValues?: boolean; tooLarge?: boolean; queueError?: boolean; exports?: Schemas["ReportExportRead"][]; exportsError?: boolean };
 export const tooManyDetail = "You already have 3 exports running. Wait for one to finish or cancel one.";
 const exportId = (n: number) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
 export const exportRow = (n: number, status: Schemas["ReportExportRead"]["status"], extra: Partial<Schemas["ReportExportRead"]> = {}): Schemas["ReportExportRead"] => ({
@@ -47,7 +48,7 @@ export const at = "2026-12-07T06:00:00Z";
 
 export async function stubReporting(page: Page, options: Options = {}) {
   await stubProjects(page);
-  const state = { ...options, views: options.views ?? [], requests: [] as Logged[], puts: [] as { views: unknown[]; csrf: string | undefined }[], writes: [] as string[], homePuts: [] as unknown[][], posts: [] as { path: string; body: unknown; key: string | undefined }[] };
+  const state = { ...options, views: options.views ?? [], requests: [] as Logged[], puts: [] as { views: unknown[]; csrf: string | undefined }[], writes: [] as string[], shared: (options.shared ?? []) as Record<string, unknown>[], sharedWrites: [] as SharedWrite[], sharedReads: 0, homePuts: [] as unknown[][], posts: [] as { path: string; body: unknown; key: string | undefined }[] };
   page.on("request", request => {
     const { pathname } = new URL(request.url());
     if (request.method() !== "GET" && pathname.startsWith("/api/v1/")) state.writes.push(`${request.method()} ${pathname}`);
@@ -128,6 +129,29 @@ export async function stubReporting(page: Page, options: Options = {}) {
     if (path === `/api/v1/reporting/drill/units/${buId}`) return send({ unit: bu, units: [ou], rows: [projectRow], ...paging });
     if (path === `/api/v1/reporting/drill/projects/${reportProjectId}`) return send({ project: projectRow, own: [total], rows: [subRow], ...paging });
     return problem(404, "Not found.");
+  });
+  // Registered after the reporting catch-all: Playwright runs matching routes newest first.
+  await page.route("**/api/v1/reporting/shared-views**", async route => {
+    const request = route.request(), method = request.method(), path = new URL(request.url()).pathname;
+    if (method === "GET") state.sharedReads += 1;
+    else state.sharedWrites.push({ method, path, body: request.postDataJSON() as Record<string, unknown> | null, key: request.headers()["idempotency-key"], ifMatch: request.headers()["if-match"], csrf: request.headers()["x-csrf-token"] });
+    if (state.delayMs) await new Promise(resolve => setTimeout(resolve, state.delayMs));
+    if (method === "GET") return state.sharedError ? route.fulfill({ status: 503, json: { status: 503 } }) : route.fulfill({ json: { views: state.shared.filter(view => view.status === "published"), can_publish: state.canPublish ?? false } });
+    if (state.sharedWriteStatus) {
+      const status = state.sharedWriteStatus; state.sharedWriteStatus = undefined;
+      return route.fulfill({ status, json: { status, detail: "Server says no." } });
+    }
+    if (path === "/api/v1/reporting/shared-views") {
+      const view = { ...state.sharedWrites.at(-1)!.body, id: `shared-${state.sharedWrites.length}`, version: 1, status: "published" };
+      state.shared.push(view);
+      return route.fulfill({ status: 201, json: view });
+    }
+    const id = path.split("/")[5];
+    const index = state.shared.findIndex(view => view.id === id);
+    const current = state.shared[index]!;
+    const next = { ...current, ...(method === "PUT" ? state.sharedWrites.at(-1)!.body : { status: "retired" }), version: (current.version as number) + 1 };
+    state.shared[index] = next;
+    return route.fulfill({ json: next });
   });
   return state;
 }

@@ -4,7 +4,7 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from flo.api.admin_users import organization_target
@@ -36,6 +36,9 @@ from flo.modules.reporting.schemas import (
     KpiScope,
     KpiValueRead,
     ReportExportRead,
+    SharedViewList,
+    SharedViewRead,
+    SharedViewWrite,
     SummaryStatus,
     TimeGrain,
     TimeSeriesRead,
@@ -47,6 +50,7 @@ drill_router = APIRouter(prefix="/api/v1/reporting/drill", tags=["reporting"])
 time_router = APIRouter(prefix="/api/v1/reporting/time-series", tags=["reporting"])
 
 export_router = APIRouter(prefix="/api/v1/reporting/export", tags=["reporting"])
+shared_views_router = APIRouter(prefix="/api/v1/reporting/shared-views", tags=["reporting"])
 
 exports_router = APIRouter(prefix="/api/v1/reporting/exports", tags=["reporting"])
 
@@ -295,6 +299,77 @@ def _download(file: service.ExportFile) -> Response:
             "Cache-Control": "no-store",
         },
     )
+
+
+# Governed shared views (E15-S16). report.publish is checked at the organisation (D-57).
+PublishContext = Annotated[
+    AuthorizationContext, Depends(require("report.publish", organization_target))
+]
+IfMatch = Annotated[str | None, Header(alias="If-Match")]
+
+
+def _readable_target(request: Request, connection: Connection, body: SharedViewWrite) -> None:
+    """D-63: a publisher needs report.view at the target; an unreadable unit or project is 404."""
+    target = values_target(connection, body.unit_id, body.project_id)
+    if not permits(request, "report.view", target):
+        organization = body.unit_id is None and body.project_id is None
+        raise ProblemError(ErrorCode.FORBIDDEN if organization else ErrorCode.NOT_FOUND)
+
+
+def _etag(response: Response, view: SharedViewRead) -> SharedViewRead:
+    response.headers["ETag"] = f'"{view.version}"'
+    return view
+
+
+@shared_views_router.get("", response_model=SharedViewList)
+def list_shared_views(request: Request, connection: Connection, granted: Granted) -> SharedViewList:
+    shared = service.SharedViewService(connection, current_scope(), granted.user_id)
+    return SharedViewList(
+        views=shared.list(granted) if granted else [],
+        can_publish=permits(request, "report.publish", organization_target()),
+    )
+
+
+@shared_views_router.post("", status_code=201, response_model=SharedViewRead)
+def publish_shared_view(
+    body: SharedViewWrite,
+    request: Request,
+    context: PublishContext,
+    connection: Connection,
+    response: Response,
+) -> SharedViewRead:
+    _readable_target(request, connection, body)
+    shared = service.SharedViewService(connection, current_scope(), context.user_id)
+    return _etag(response, shared.publish(body))
+
+
+@shared_views_router.put("/{id}", response_model=SharedViewRead)
+def update_shared_view(
+    id: UUID,
+    body: SharedViewWrite,
+    request: Request,
+    context: PublishContext,
+    connection: Connection,
+    granted: Granted,
+    response: Response,
+    if_match: IfMatch = None,
+) -> SharedViewRead:
+    _readable_target(request, connection, body)
+    shared = service.SharedViewService(connection, current_scope(), context.user_id)
+    return _etag(response, shared.update(id, body, if_match, granted))
+
+
+@shared_views_router.post("/{id}/retire", response_model=SharedViewRead)
+def retire_shared_view(
+    id: UUID,
+    context: PublishContext,
+    connection: Connection,
+    granted: Granted,
+    response: Response,
+    if_match: IfMatch = None,
+) -> SharedViewRead:
+    shared = service.SharedViewService(connection, current_scope(), context.user_id)
+    return _etag(response, shared.retire(id, if_match, granted))
 
 
 class ReportExportRequest(BaseModel):

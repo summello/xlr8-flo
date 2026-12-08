@@ -26,7 +26,13 @@ from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import suppressions_router
-from flo.api.reporting import drill_router, export_router, exports_router, time_router
+from flo.api.reporting import (
+    drill_router,
+    export_router,
+    exports_router,
+    shared_views_router,
+    time_router,
+)
 from flo.api.reporting import router as kpi_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.sourcing import router as sourcing_router
@@ -107,6 +113,7 @@ CUSTOM_FIELD_ROUTES = (
 )
 RULE_ROUTES = "customfields/test_rules_api.py::test_rule_routes_conceal_foreign_tenants"
 LABEL_ROUTES = "customfields/test_labels.py::test_label_routes_conceal_foreign_tenants"
+SHARED_VIEWS = "reporting/test_shared_views.py::test_shared_view_routes_conceal_foreign_tenants"
 WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
 ASSET_ROUTES = "assets/test_fixed_assets.py::test_asset_routes_conceal_foreign_tenants"
 FROM_PO_ROUTES = "assets/test_assets_from_po.py::test_from_po_routes_conceal_foreign_tenants"
@@ -117,6 +124,10 @@ SUBSCRIPTION_ROUTES = (
     "collaboration/test_subscriptions.py::test_subscription_routes_foreign_tenant_is_404"
 )
 COVERED = {
+    ("PUT", "/api/v1/reporting/shared-views/{id}"): SHARED_VIEWS,
+    ("POST", "/api/v1/reporting/shared-views/{id}/retire"): SHARED_VIEWS,
+    ("GET", "/api/v1/reporting/shared-views"): SHARED_VIEWS,
+    ("POST", "/api/v1/reporting/shared-views"): SHARED_VIEWS,
     ("GET", "/api/v1/me/onboarding-tour"): ONBOARDING_TOUR,
     ("GET", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
     ("PUT", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
@@ -958,6 +969,8 @@ NO_PATH_ID_ROUTES = {
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),
     ("GET", "/api/v1/reporting/export"),  # unit_id/project_id arrive as query parameters
+    ("GET", "/api/v1/reporting/shared-views"),
+    ("POST", "/api/v1/reporting/shared-views"),  # unit_id/project_id arrive in the body
     ("POST", "/api/v1/reporting/exports"),  # unit_id/project_id arrive in the body
     ("GET", "/api/v1/reporting/exports"),  # the caller's own rows
 }
@@ -1017,6 +1030,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 export_router,
                 exports_router,
                 kpi_router,
+                shared_views_router,
             )
             | NO_PATH_ID_ROUTES,
             COVERED,
@@ -1054,6 +1068,7 @@ def test_gate_fails_on_an_uncovered_route_and_on_a_dangling_reference() -> None:
             labels_router,
             assets_router,
             fixed_assets_router,
+            shared_views_router,
         )
         | widget
     )

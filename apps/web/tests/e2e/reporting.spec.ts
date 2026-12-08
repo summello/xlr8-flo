@@ -486,6 +486,229 @@ for (const theme of ["light", "dark"]) for (const state of ["idle", "error", "he
   });
 }
 
+// Governed shared views (E15-S16).
+const sharedView = (changes: Record<string, unknown> = {}) => ({ id: "s-org", name: "Org board pack", unit_id: null, project_id: null, grain: "month", period: "fiscal_year", from_date: null, to_date: null, status: "published", version: 1, ...changes });
+const unitShared = () => sharedView({ id: "s-unit", name: "Infra weekly", unit_id: buId, grain: "week", version: 3 });
+const sharedPicker = (page: Page) => page.getByRole("combobox", { name: "Shared view" });
+const sharedName = (page: Page) => page.getByRole("textbox", { name: "Shared view name" });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const NO_SELECTION = "Choose a shared view first. Your report is unchanged.";
+
+async function withCsrf(page: Page, baseURL: string | undefined, options: Parameters<typeof stubReporting>[1]) {
+  await page.context().addCookies([{ name: "flo_csrf", value: "test-csrf", url: baseURL! }]);
+  return stubReporting(page, options);
+}
+
+test("shared views: a reader opens one and has no publisher controls", async ({ page }) => {
+  const fixture = await stubReporting(page, { shared: [unitShared(), sharedView()] }); await page.goto("/reporting");
+  await expect(sharedPicker(page).locator("option")).toHaveText(["Choose a shared view", "Infra weekly", "Org board pack"]);
+  await expect(sharedName(page)).toHaveCount(0);
+  for (const name of ["Publish view", "Update", "Retire"]) await expect(button(page, name)).toHaveCount(0);
+  await sharedPicker(page).selectOption({ label: "Infra weekly" });
+  await expect(page).toHaveURL(/\/reporting$/);
+  await button(page, "Open").click();
+  await expect(page).toHaveURL(new RegExp(`/reporting/units/${buId}\\?grain=week&period=fiscal_year$`));
+  await expect(page.getByRole("table", { name: "Projects" })).toBeVisible();
+  expect(fixture.requests.some(r => r.path.endsWith("/time-series") && r.query.get("unit_id") === buId && r.query.get("grain") === "week")).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/reporting$/);
+  expect(fixture.writes).toEqual([]);
+});
+
+test("shared views: open, update and retire with nothing selected only explain", async ({ page }) => {
+  const fixture = await stubReporting(page, { shared: [sharedView()], canPublish: true }); await page.goto("/reporting");
+  await expect(sharedName(page)).toBeVisible();
+  for (const name of ["Open", "Update", "Retire"]) {
+    await button(page, name).click();
+    await expect(page.getByRole("alert")).toHaveText(NO_SELECTION);
+  }
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/reporting$/);
+  expect(fixture.writes).toEqual([]);
+});
+
+test("shared views: a malformed view is dropped", async ({ page }) => {
+  await stubReporting(page, { shared: [sharedView(), sharedView({ id: "x", grain: "range" }), sharedView({ id: "y", unit_id: buId, project_id: reportProjectId })] });
+  await page.goto("/reporting");
+  await expect(sharedPicker(page).locator("option")).toHaveText(["Choose a shared view", "Org board pack"]);
+});
+
+test("shared views: publish sends the current cut", async ({ page, baseURL }) => {
+  const fixture = await withCsrf(page, baseURL, { canPublish: true }); await page.goto("/reporting?cursor=page-2");
+  await expect(sharedPicker(page).locator("option")).toHaveText(["No shared views yet"]);
+  await chart(page).getByLabel("Grain", { exact: true }).selectOption("quarter");
+  await sharedName(page).fill("Board pack");
+  await button(page, "Publish view").click();
+  await expect(sharedPicker(page).locator("option")).toHaveText(["Choose a shared view", "Board pack"]);
+  await expect(sharedName(page)).toHaveValue("");
+  await expect(page.getByText("Published “Board pack”. Everyone who can read this report now finds it under Shared view.")).toBeVisible();
+  expect(fixture.sharedWrites).toEqual([{ method: "POST", path: "/api/v1/reporting/shared-views", body: { name: "Board pack", unit_id: null, project_id: null, grain: "quarter", period: "fiscal_year", from_date: null, to_date: null }, key: expect.stringMatching(/^[0-9a-f-]{36}$/), ifMatch: undefined, csrf: "test-csrf" }]);
+});
+
+test("shared views: a publish retry replays after 503 and not after 422", async ({ page }) => {
+  const fixture = await stubReporting(page, { canPublish: true, sharedWriteStatus: 503 }); await page.goto("/reporting");
+  await sharedName(page).fill("Board pack");
+  await button(page, "Publish view").click();
+  await expect(page.getByRole("alert")).toContainText("Server says no. Your entries and loaded data are kept.");
+  await expect(sharedName(page)).toHaveValue("Board pack");
+  await expect(sharedPicker(page).locator("option")).toHaveCount(1);
+  await button(page, "Publish view").click();
+  await expect(sharedPicker(page).locator("option")).toHaveCount(2);
+  expect(fixture.sharedWrites[1]!.key).toBe(fixture.sharedWrites[0]!.key);
+  fixture.sharedWriteStatus = 422;
+  await sharedName(page).fill("Second");
+  await button(page, "Publish view").click();
+  await expect(page.getByRole("alert")).toContainText("Server says no.");
+  await button(page, "Publish view").click();
+  await expect(sharedPicker(page).locator("option")).toHaveCount(3);
+  expect(fixture.sharedWrites[3]!.key).not.toBe(fixture.sharedWrites[2]!.key);
+});
+
+test("shared views: an empty name is a field error", async ({ page }) => {
+  const fixture = await stubReporting(page, { canPublish: true }); await page.goto("/reporting");
+  await button(page, "Publish view").click();
+  await expect(page.getByRole("alert")).toHaveText("Name the shared view before publishing it. Your current report settings are preserved.");
+  await expect(sharedName(page)).toHaveAttribute("aria-invalid", "true");
+  expect(fixture.sharedWrites).toEqual([]);
+});
+
+test("shared views: update re-points the selected view, and a conflict reloads", async ({ page }) => {
+  const fixture = await stubReporting(page, { shared: [unitShared()], canPublish: true });
+  await page.goto(`/reporting/units/${buId}?grain=month&period=ytd`);
+  await sharedPicker(page).selectOption({ label: "Infra weekly" });
+  await button(page, "Update").click();
+  await expect(page.getByText("Updated “Infra weekly” to this report's settings.")).toBeVisible();
+  expect(fixture.sharedWrites).toEqual([expect.objectContaining({ method: "PUT", path: "/api/v1/reporting/shared-views/s-unit", ifMatch: "3", body: { name: "Infra weekly", unit_id: buId, project_id: null, grain: "month", period: "ytd", from_date: null, to_date: null } })]);
+  const reads = fixture.sharedReads;
+  fixture.sharedWriteStatus = 409;
+  await button(page, "Update").click();
+  await expect(page.getByRole("alert")).toContainText("Server says no.");
+  await expect.poll(() => fixture.sharedReads).toBe(reads + 1);
+  await expect(sharedPicker(page)).toHaveValue("s-unit");
+});
+
+test("shared views: retire asks first and keeps the key on Try Again", async ({ page }) => {
+  const fixture = await stubReporting(page, { shared: [sharedView(), unitShared()], canPublish: true }); await page.goto("/reporting");
+  await sharedPicker(page).selectOption({ label: "Infra weekly" });
+  await button(page, "Retire").click();
+  const dialog = page.getByRole("alertdialog", { name: "Retire shared view?" });
+  await expect(dialog.getByRole("button", { name: "Keep view" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(button(page, "Retire")).toBeFocused();
+  expect(fixture.sharedWrites).toEqual([]);
+  fixture.sharedWriteStatus = 503;
+  await button(page, "Retire").click();
+  await dialog.getByRole("button", { name: "Retire view" }).click();
+  const failed = page.getByRole("alertdialog", { name: "Not retired" });
+  await expect(failed).toContainText("Nothing changed. Server says no.");
+  await failed.getByRole("button", { name: "Try Again" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByText("Retired “Infra weekly”.")).toBeVisible();
+  await expect(sharedPicker(page).locator("option")).toHaveText(["Choose a shared view", "Org board pack"]);
+  await expect(sharedPicker(page)).toHaveValue("");
+  await expect(button(page, "Retire")).toBeFocused();
+  expect(fixture.sharedWrites).toHaveLength(2);
+  expect(fixture.sharedWrites[1]).toEqual(expect.objectContaining({ method: "POST", path: "/api/v1/reporting/shared-views/s-unit/retire", ifMatch: "3", key: fixture.sharedWrites[0]!.key }));
+  expect(fixture.sharedWrites[0]!.key).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+test("shared views: a failed load leaves the report, and Retry restores focus", async ({ page }) => {
+  const fixture = await stubReporting(page, { shared: [sharedView()], sharedError: true }); await page.goto("/reporting");
+  await expect(page.getByRole("alert")).toHaveText("Shared views could not be loaded. Your report is unaffected.");
+  await expect(picker(page)).toBeVisible();
+  await expect(page.locator(".dashboard-kpi")).toHaveCount(6);
+  fixture.sharedError = false;
+  await button(page, "Retry").click();
+  await expect(sharedPicker(page).locator("option")).toHaveText(["Choose a shared view", "Org board pack"]);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(sharedPicker(page)).toBeFocused();
+});
+
+test("shared views: keyboard only open as a reader", async ({ page }) => {
+  await stubReporting(page, { shared: [unitShared()] }); await page.goto("/reporting");
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await tabTo(page, sharedPicker(page));
+  await page.keyboard.press("I");
+  await expect(sharedPicker(page)).toHaveValue("s-unit");
+  await tabTo(page, button(page, "Open"));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/reporting/units/${buId}`));
+});
+
+test("shared views: keyboard only publish and retire", async ({ page }) => {
+  const fixture = await stubReporting(page, { shared: [unitShared()], canPublish: true }); await page.goto("/reporting");
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await tabTo(page, sharedName(page));
+  await page.keyboard.type("Mine");
+  await page.keyboard.press("Enter");
+  await expect(sharedPicker(page).locator("option")).toHaveCount(3);
+  await page.reload();
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await tabTo(page, sharedPicker(page));
+  await page.keyboard.press("I");
+  await expect(sharedPicker(page)).toHaveValue("s-unit");
+  await tabTo(page, button(page, "Retire"));
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Keep view")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Retire view")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Retired “Infra weekly”.")).toBeVisible();
+  await expect(button(page, "Retire")).toBeFocused();
+  expect(fixture.sharedWrites.map(write => write.method)).toEqual(["POST", "POST"]);
+});
+
+for (const theme of ["light", "dark"]) for (const state of ["publisher", "retire dialog", "load error"] as const) {
+  test(`shared views ${state} passes axe in ${theme} with reduced motion`, async ({ page }) => {
+    await stubReporting(page, state === "load error" ? { sharedError: true } : { shared: [sharedView(), unitShared()], canPublish: true });
+    await page.addInitScript(value => localStorage.setItem("xlr8flo.theme", value), theme);
+    await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto("/reporting");
+    await expect(page.locator(".reporting-tables table").first()).toBeVisible();
+    if (state === "load error") await expect(button(page, "Retry")).toBeVisible();
+    else await sharedPicker(page).selectOption({ label: "Infra weekly" });
+    if (state === "retire dialog") {
+      await button(page, "Retire").click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
+
+for (const width of [375, 768, 1024, 1440]) test(`shared views publisher responsive ${width}`, async ({ page }) => {
+  await stubReporting(page, { shared: [sharedView(), unitShared()], canPublish: true });
+  await page.setViewportSize({ width, height: 900 }); await page.goto("/reporting");
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await expect(sharedName(page)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (width < 1024) {
+    const heights = await page.locator(".dashboard :is(button, select, input)").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height).filter(height => height > 0));
+    expect(heights.filter(height => height < 43.99)).toEqual([]);
+  }
+});
+
+test("shared views: the publisher controls arrive without shifting the layout", async ({ page }) => {
+  await stubReporting(page, { shared: [sharedView(), unitShared()], canPublish: true, delayMs: 500 });
+  // The list lands after the rest of the page has painted, so anything it inserts is a visible shift.
+  await page.route("**/api/v1/reporting/shared-views", async route => { await new Promise(resolve => setTimeout(resolve, 2500)); await route.fallback(); });
+  await page.addInitScript(() => {
+    const state = window as unknown as { shift: number };
+    state.shift = 0;
+    new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
+        if (!shift.hadRecentInput) state.shift += shift.value;
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/reporting");
+  // Mounted before its GET settles. A late insert of one toolbar row scores under 0.1, so CLS alone would not catch it.
+  await expect(sharedPicker(page).locator("option")).toHaveText(["Loading shared views…"], { timeout: 2000 });
+  await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
+  await expect(sharedName(page)).toBeVisible();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThan(0.1);
+});
 const progress = { current: 1, total: 3, message: "Reading figures" };
 const exportsTable = (page: Page) => page.getByRole("table", { name: "Your exports" });
 const everyStatus = () => [

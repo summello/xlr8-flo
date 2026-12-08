@@ -62,6 +62,7 @@ EXPECTED_PERMISSIONS = {
     "purchase_order.view",
     "record.read",
     "report.view",
+    "report.publish",
     "stock.adjust.approve",
     "requisition.approve",
     "requisition.submit",
@@ -154,3 +155,12 @@ def test_permission_codes_fail_closed_on_noncanonical_values(value: str) -> None
 def test_authorization_target_requires_complete_record_context() -> None:
     with pytest.raises(ValueError, match="supplied together"):
         AuthorizationTarget(ScopeType.PROJECT, uuid4(), record_type="requisition")
+
+
+def test_only_the_organization_administrator_holds_report_publish() -> None:
+    holders = {
+        str(role)
+        for role, permissions in BASELINE_ROLE_PERMISSIONS.items()
+        if "report.publish" in permissions
+    }
+    assert holders == {"organization-administrator"}

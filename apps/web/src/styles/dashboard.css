@@ -6,6 +6,7 @@
   min-width: 0;
   color: var(--fg);
 }
+.reporting-shared-views .grid-view-save { flex-wrap: wrap; }
 .dashboard-export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .dashboard a { color: var(--fg); text-decoration: underline; }
 .dashboard button, .dashboard select { min-height: var(--touch-target); padding: var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius-control); color: var(--fg); background: var(--surface); }
