@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("Cloudflare API proxy", () => {
-  it("strips /api while preserving the request and query", async () => {
+  it("strips /api from a health probe while preserving the request and query", async () => {
     const request = new Request(
       "https://xlr8flo.summello.com/api/healthz?probe=edge",
       {
@@ -39,6 +39,17 @@ describe("Cloudflare API proxy", () => {
       environment.ORIGIN_SHARED_SECRET,
     );
     await expect(upstream.text()).resolves.toBe("probe");
+  });
+
+  it("forwards /api/v1 routes with their prefix; only health probes lose /api", () => {
+    // plant: strip /api from every path again -> the API answers 404 for every /api/v1 route
+    expect(new URL(cloudRunRequest(new Request("https://xlr8flo.summello.com/api/v1/auth/sessions?x=1"), environment).url).pathname + "?x=1")
+      .toBe("/api/v1/auth/sessions?x=1");
+    expect(new URL(cloudRunRequest(new Request("https://xlr8flo.summello.com/api/v1/webhooks/email", { method: "POST", body: "{}" }), environment).url).pathname)
+      .toBe("/api/v1/webhooks/email");
+    expect(new URL(cloudRunRequest(new Request("https://xlr8flo.summello.com/api/readyz"), environment).url).pathname).toBe("/readyz");
+    expect(new URL(cloudRunRequest(new Request("https://xlr8flo.summello.com/api/healthz"), environment).url).pathname).toBe("/healthz");
+    expect(new URL(cloudRunRequest(new Request("https://xlr8flo.summello.com/api"), environment).url).pathname).toBe("/api");
   });
 
   it("makes the email webhook take part in CSRF and idempotency, and nothing else", async () => {
