@@ -9,6 +9,7 @@ export const ROUTE_PATHS = [
   "/projects/new",
   "/budget",
   "/reporting",
+  "/reporting/mine",
   "/reporting/exports",
   "/requisitions",
   "/requisitions/new",

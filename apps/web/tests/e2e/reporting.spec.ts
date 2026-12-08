@@ -144,6 +144,7 @@ test("no organisation grant: the sentence, no card and no skeleton", async ({ pa
   await expect(page.getByText("needs a reporting grant for the whole organisation")).toBeVisible();
   await expect(page.locator(".dashboard-kpi, .dashboard-kpi-skeleton")).toHaveCount(0);
   await expect(page.locator(".dashboard svg, .dashboard table")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "See figures for your projects" })).toHaveAttribute("href", "/reporting/mine");
 });
 
 for (const [status, sentence] of [[404, "This report is not available. It does not exist, or you do not have access to it."], [403, "Your role does not include reporting for this unit."]] as const) {

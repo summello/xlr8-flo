@@ -11,9 +11,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isText = (value: unknown) => typeof value === "string" && value !== "";
 const isKey = (table: object, value: unknown) => typeof value === "string" && Object.hasOwn(table, value);
 
-function isTarget(value: unknown): boolean {
+export function isTarget(value: unknown): value is Target {
   if (!isRecord(value)) return false;
-  if (value.kind === "organization") return !("id" in value);
+  if (value.kind === "organization" || value.kind === "mine") return !("id" in value);
   // Same character class as the reporting route patterns in routes/__root.tsx.
   return (value.kind === "unit" || value.kind === "project") && typeof value.id === "string" && /^[0-9a-f-]{36}$/.test(value.id);
 }
@@ -24,7 +24,7 @@ export function isReportView(value: unknown): value is ReportView {
   return isText(value.id) && isText(value.name) && isTarget(value.target) && isKey(GRAINS, value.grain) && isKey(PERIODS, value.period) && isDate(value.from) && isDate(value.to);
 }
 
-const pathFor = (target: Target) => (target.kind === "organization" ? "/reporting" : `/reporting/${target.kind}s/${target.id}`);
+export const pathFor = (target: Target) => ("id" in target ? `/reporting/${target.kind}s/${target.id}` : target.kind === "mine" ? "/reporting/mine" : "/reporting");
 
 export const reportViewHref = ({ target, grain, period, from, to }: ReportView): string => pathFor(target) + writeView({ grain, period, from, to });
 

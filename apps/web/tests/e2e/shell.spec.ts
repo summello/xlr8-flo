@@ -7,7 +7,8 @@ async function openCommandMenu(page: Page) {
 }
 
 test("skip link is first, keyboard-visible, and jumps to main", async ({ page }) => {
-  await page.goto("/");
+  // E15-S14: "/" is now Home with its own controls; this needs a page with nothing focusable in main.
+  await page.goto("/organization");
   await page.locator(".app-shell").waitFor();
   // E13-S33: the shell focuses main on arrival; restart keyboard navigation from the top of the document.
   await expect(page.getByRole("main")).toBeFocused();
@@ -170,7 +171,8 @@ test("Escape closes only the topmost layer and restores focus at each level", as
 for (const width of [375, 768, 1024, 1440]) {
   test(`shell is responsive without horizontal page scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    // E15-S14: "/" is Home with two crumbs; this case measures the three-level trail.
+    await page.goto("/projects");
     await page.locator(".app-shell").waitFor();
 
     const dimensions = await page.evaluate(() => ({
@@ -205,7 +207,7 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 test("greyscale leaves active navigation text and a non-colour indicator", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   await page.locator(".app-shell").waitFor();
   await page.locator("html").evaluate((root) => {
     root.style.filter = "grayscale(1)";

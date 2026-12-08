@@ -2,7 +2,11 @@ import type { components, operations } from "../../api/generated/schema";
 import { formatDate, formatDateTime, formatMonth } from "../../lib/format";
 import type { FormatPreferences } from "../../lib/preferences";
 
-export type Target = { kind: "organization" } | { kind: "unit"; id: string } | { kind: "project"; id: string };
+export type Target = { kind: "organization" } | { kind: "mine" } | { kind: "unit"; id: string } | { kind: "project"; id: string };
+/** D-35: the label for the figures covering only what the reader can read. */
+export const MINE_LABEL = "Your projects";
+/** "mine" reads the organisation row of a definition's `time_basis`. */
+export const basisKind = (kind: Target["kind"]) => (kind === "mine" ? "organization" : kind);
 type TimeSeries = components["schemas"]["TimeSeriesRead"];
 export type TimeBucket = components["schemas"]["TimeBucket"];
 export type Grain = Exclude<TimeSeries["grain"], "range">;
@@ -73,7 +77,7 @@ export type ExportFormat = ExportParams["format"];
 const GROUP_MARKS: readonly string[] = [",", ".", " ", "\u00a0", "\u202f", "'", "\u2019", ""] satisfies NonNullable<ExportParams["group_mark"]>[];
 
 /** The page's filters and the marks and zone the reader already sees; never the table cursor. */
-export function exportQuery(target: Target, view: View, format: ExportFormat, prefs: FormatPreferences): ExportParams {
+export function exportQuery(target: Exclude<Target, { kind: "mine" }>, view: View, format: ExportFormat, prefs: FormatPreferences): ExportParams {
   const parts = new Intl.NumberFormat(prefs.locale ?? undefined).formatToParts(1234567.5);
   const mark = (type: "decimal" | "group") => parts.find((part) => part.type === type)?.value ?? "";
   const decimal = mark("decimal") === "," ? "," : ".";

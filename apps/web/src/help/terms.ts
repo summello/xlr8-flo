@@ -19,6 +19,7 @@ export const TERMS = {
   saved_view: { term: "Saved view", text: "A saved set of filters, sorting and columns you can switch back to." },
   view_name: { term: "View name", text: "A short name for the current filters, sorting and columns, so you can find the view later." },
   report_view: { term: "Saved view", text: "A report you saved: the organisation, business unit or project, and its grain and period. It keeps no figures; opening it shows today's figures you are allowed to see." },
+  homeDashboard: { term: "Home dashboard", text: "Your home dashboard shows key figures and saved reports you choose. It is yours alone; changing it changes nothing anyone else sees." },
   report_view_name: { term: "View name", text: "A short name for this report and its grain and period, so you can open it again later." },
   project: { term: "Project", text: "The capital project this record is charged to. A Project Request has none until it is approved." },
   amount: { term: "Amount", text: "The estimated total of the request's lines, in its currency." },

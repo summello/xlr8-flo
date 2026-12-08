@@ -11,7 +11,7 @@ import { Link } from "./NodeTables";
 const FORMATS = [["html", "HTML", FileHtml], ["pdf", "PDF", FilePdf], ["xlsx", "Excel", FileXls]] as const;
 
 /** Downloads the report with the filters on screen. Buttons are never disabled, so focus stays put. */
-export default function ExportBar({ target, view, navigate }: { target: Target; view: View; navigate: (href: string) => void }) {
+export default function ExportBar({ target, view, navigate }: { target: Exclude<Target, { kind: "mine" }>; view: View; navigate: (href: string) => void }) {
   const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");

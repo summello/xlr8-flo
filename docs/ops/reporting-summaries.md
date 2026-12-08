@@ -71,6 +71,13 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - Dates are ISO 8601; numbers use the reader's decimal and group marks (three-digit grouping); Excel holds exact numeric amounts.
 
 
+## Home dashboard and Your projects
+
+- The home page (`/`) layout is personal, per organisation, stored with grid preferences (`user_grid_preference`, `grid_id = dashboard.home`), at most 8 cards.
+- A card is either the key figures of a scope (your projects, organisation, business unit or project) or one of your saved report views. It stores no figures.
+- A card the reader may not see is left out; **Customise** lists it as not available so it can be removed.
+- **Your projects** (`/reporting/mine`, needs `report.view` anywhere) covers only the projects the reader can read (D-35, D-56). It has no export and no drill tables.
+
 ## Background exports
 
 - Over 5,000 rows, "Run in background" queues the export; the ceiling is 50,000 rows. At most 3 open per person.

@@ -19,9 +19,11 @@ const TONE_ICONS = { current: <CheckCircle {...icon} />, stale: <Clock {...icon}
 const strokes = (bucket: Bucket) => ({ stroke: `var(--chart-${series(bucket)})`, strokeDasharray: `var(--chart-${series(bucket)}-stroke)` });
 const moved = (bucket: TimeBucket, name: Bucket) => scaled(bucket[name]) !== 0n;
 
-export default function TrendChart({ target, view, onView, onDenied, onSettled }: { target: Target; view: View; onView: (view: View) => void; onDenied?: () => void; onSettled: () => void }) {
+export default function TrendChart({ target, view, title, onView, onDenied, onEmpty, onSettled }: {
+  target: Target; view: View; title?: string; onView: (view: View) => void; onDenied?: () => void; onEmpty?: () => void; onSettled: () => void;
+}) {
   const id = useId();
-  const kind = target.kind, targetId = target.kind === "organization" ? undefined : target.id;
+  const kind = target.kind, targetId = "id" in target ? target.id : undefined;
   const { grain, period, from, to } = view;
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,12 +42,15 @@ export default function TrendChart({ target, view, onView, onDenied, onSettled }
   useEffect(() => {
     let live = true;
     const query = (value: Grain | "range") => ({ ...targetQuery(kind, targetId), grain: value, period, ...(period === "range" ? { from, to } : {}) });
-    void Promise.all([grain, "range" as const].map(value => apiClient.GET("/api/v1/reporting/time-series", { params: { query: query(value) } }))).then(([main, whole]) => {
+    const read = (value: Grain | "range") => kind === "mine"
+      ? apiClient.GET("/api/v1/reporting/time-series/mine", { params: { query: query(value) } })
+      : apiClient.GET("/api/v1/reporting/time-series", { params: { query: query(value) } });
+    void Promise.all([grain, "range" as const].map(read)).then(([main, whole]) => {
       if (!live) return;
       const bad = [main!, whole!].find(result => !result.data);
       setFieldError(null); setError(null); setAbsent(false);
       if (!bad) { setData({ main: main!.data!, whole: whole!.data! }); setActive(0); setPage(0); }
-      else if ([403, 404].includes(bad.response.status)) { setData(null); setAbsent(true); if (bad.response.status === 403) onDenied?.(); }
+      else if ([403, 404].includes(bad.response.status)) { setData(null); setAbsent(true); if (bad.response.status === 403) onDenied?.(); onEmpty?.(); }
       else {
         const field = bad.error?.errors?.find(item => item.field === "range" || item.field === "period");
         if (field) setFieldError(field.message); else setError(failure(bad.error, "Loading movement over time"));
@@ -53,7 +58,7 @@ export default function TrendChart({ target, view, onView, onDenied, onSettled }
       onSettled();
     }).catch(() => { if (live) { setError(failure(undefined, "Loading movement over time")); onSettled(); } });
     return () => { live = false; };
-  }, [kind, targetId, grain, period, from, to, attempt, onDenied, onSettled]);
+  }, [kind, targetId, grain, period, from, to, attempt, onDenied, onEmpty, onSettled]);
 
   if (absent) return null;
   const status = data && freshness(data.main.summary);
@@ -77,7 +82,7 @@ export default function TrendChart({ target, view, onView, onDenied, onSettled }
 
   return <figure className="dashboard-card reporting-plot" tabIndex={-1} aria-labelledby={`${id}-title`}>
     <figcaption>
-      <h2 id={`${id}-title`}>Movement Over Time</h2>
+      <h2 id={`${id}-title`}>{title ?? "Movement Over Time"}</h2>
       <p id={`${id}-summary`}>{currency && <>{currency}; movements in each period, by effective date. </>}{buckets.length > 0 && (largest ? <>Largest actual movement: {bucketLabel(data!.main.grain, largest)}, <Money value={largest.actual} currency={currency!} />.</> : any ? "No actual movements in this period." : "No movements in this period.")}</p>
       {kind === "project" && <p>This project's own movements. Sub-projects are listed below and reported on their own pages.</p>}
     </figcaption>
@@ -117,7 +122,7 @@ export default function TrendChart({ target, view, onView, onDenied, onSettled }
         <button type="button" onClick={() => setActive(n => Math.min(buckets.length - 1, n + 1))}>Next period</button>
       </div>
       <p role="status" className="dashboard-tooltip">{bucketLabel(data!.main.grain, current)} · {bucketDates(current)}: {shown.map(name => <span key={name}>{label(name)}: <Money value={current[name]} currency={currency!} /> </span>)}</p>
-      <div className="dashboard-plot" role="region" aria-label="Movement over time table" tabIndex={0}><table className="reporting-table"><caption>Movement over time data</caption>
+      <div className="dashboard-plot" role="region" aria-label={title ? `${title}, table` : "Movement over time table"} tabIndex={0}><table className="reporting-table"><caption>Movement over time data</caption>
         <thead><tr><th>Period</th><th>Dates</th>{BUCKETS.map(name => <th key={name}>{label(name)}</th>)}</tr></thead>
         <tbody>{buckets.slice(first, first + ROWS).map(bucket => <tr key={`${bucket.starts_on}-${bucket.ends_on}`}><th scope="row">{bucketLabel(data!.main.grain, bucket)}</th><td data-label="Dates">{bucketDates(bucket)}</td>{cells(bucket)}</tr>)}</tbody>
         {total && <tfoot><tr><th scope="row">{bucketLabel("range", total)}</th><td data-label="Dates">{bucketDates(total)}</td>{cells(total)}</tr></tfoot>}

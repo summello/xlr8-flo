@@ -22,6 +22,8 @@ import ProjectDetail from "./projects/detail";
 import Dashboard from "./projects/dashboard";
 import BudgetOverview from "./budget";
 import ReportingDashboard from "./reporting";
+import Home from "./home";
+import { MINE_LABEL } from "../components/reporting/model";
 import ReportExports from "./reporting/exports";
 import ApprovalInbox from "./approvals/inbox";
 import ApprovalAvailability from "./approvals/availability";
@@ -97,11 +99,11 @@ const ADMIN_USER_PATH = /^\/admin\/users\/([^/]+)$/;
 
 const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/": {
-    activeHref: "/projects",
-    description: "Choose a lifecycle module or press Command K or Control K to move anywhere.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, ["/projects", "Projects"]],
+    activeHref: "/",
+    description: "Your key figures and saved reports. Choose Customise to change what shows here.",
+    hierarchy: [ORGANIZATION, ["/", "Home"]],
     phase: "plan",
-    title: "Projects",
+    title: "Home",
   },
   "/organization": {
     activeHref: "/organization",
@@ -147,6 +149,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     hierarchy: [ORGANIZATION, ["/reporting", "Reporting"]],
     phase: "plan",
     title: "Executive Dashboard",
+  },
+  "/reporting/mine": {
+    activeHref: "/reporting",
+    description: "Key figures and movement for the projects you can read.",
+    hierarchy: [ORGANIZATION, ["/reporting", "Reporting"], ["/reporting/mine", MINE_LABEL]],
+    phase: "plan",
+    title: MINE_LABEL,
   },
   "/reporting/exports": {
     activeHref: "/reporting",
@@ -545,6 +554,8 @@ export default function RootRoute() {
       {shellRoute.path === "/approvals/availability" ? <ApprovalAvailability navigate={navigate} /> : undefined}
       {shellRoute.path === "/budget" ? <BudgetOverview key={window.location.search} navigate={navigate} /> : undefined}
       {shellRoute.path === "/reporting" ? <ReportingDashboard key="reporting" target={{ kind: "organization" }} navigate={navigate} /> : undefined}
+      {shellRoute.path === "/" ? <Home navigate={navigate} /> : undefined}
+      {shellRoute.path === "/reporting/mine" ? <ReportingDashboard key="reporting-mine" target={{ kind: "mine" }} navigate={navigate} /> : undefined}
       {shellRoute.path === "/reporting/exports" ? <ReportExports /> : undefined}
       {reportingUnitId ? <ReportingDashboard key={reportingUnitId} target={{ kind: "unit", id: reportingUnitId }} navigate={navigate} /> : undefined}
       {reportingProjectId ? <ReportingDashboard key={reportingProjectId} target={{ kind: "project", id: reportingProjectId }} navigate={navigate} /> : undefined}

@@ -34,7 +34,7 @@ const ou: Schemas["DrillUnit"] = { id: ouId, parent_id: buId, code: "OPS", name:
 const projectRow: Schemas["DrillProject"] = { id: reportProjectId, number: "PRJ-0007", name: "Plant renewal", status: "active", totals: [total] };
 const subRow: Schemas["DrillProject"] = { id: subProjectId, number: "PRJ-0008", name: "Cooling", status: "active", totals: [total] };
 
-export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number; tooLarge?: boolean; queueError?: boolean; exports?: Schemas["ReportExportRead"][]; exportsError?: boolean };
+export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "current" | "stale" | "failed" | "never"; unitError?: 403 | 404; baseUnset?: boolean; delayMs?: number; weeks?: boolean; views?: unknown[]; viewsError?: boolean; putError?: boolean; exportError?: boolean; exportDelayMs?: number; home?: unknown[]; homePutError?: boolean; denyValues?: boolean; tooLarge?: boolean; queueError?: boolean; exports?: Schemas["ReportExportRead"][]; exportsError?: boolean };
 export const tooManyDetail = "You already have 3 exports running. Wait for one to finish or cancel one.";
 const exportId = (n: number) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
 export const exportRow = (n: number, status: Schemas["ReportExportRead"]["status"], extra: Partial<Schemas["ReportExportRead"]> = {}): Schemas["ReportExportRead"] => ({
@@ -47,7 +47,7 @@ export const at = "2026-12-07T06:00:00Z";
 
 export async function stubReporting(page: Page, options: Options = {}) {
   await stubProjects(page);
-  const state = { ...options, views: options.views ?? [], requests: [] as Logged[], puts: [] as { views: unknown[]; csrf: string | undefined }[], writes: [] as string[], posts: [] as { path: string; body: unknown; key: string | undefined }[] };
+  const state = { ...options, views: options.views ?? [], requests: [] as Logged[], puts: [] as { views: unknown[]; csrf: string | undefined }[], writes: [] as string[], homePuts: [] as unknown[][], posts: [] as { path: string; body: unknown; key: string | undefined }[] };
   page.on("request", request => {
     const { pathname } = new URL(request.url());
     if (request.method() !== "GET" && pathname.startsWith("/api/v1/")) state.writes.push(`${request.method()} ${pathname}`);
@@ -59,6 +59,15 @@ export async function stubReporting(page: Page, options: Options = {}) {
     if (put ? state.putError : state.viewsError) return route.fulfill({ status: 503, json: { status: 503 } });
     if (put) state.views = state.puts.at(-1)!.views;
     return route.fulfill({ json: { grid_id: "reporting.views", preferences: { density: "comfortable", views: state.views }, stored: state.views.length > 0 } });
+  });
+  await page.route("**/api/v1/me/grid-preferences/dashboard.home", async route => {
+    if (route.request().method() === "PUT") {
+      const body = (route.request().postDataJSON() as { views: unknown[] }).views;
+      state.homePuts.push(body);
+      if (state.homePutError) return route.fulfill({ status: 500, json: { status: 500 } });
+      state.home = body;
+    }
+    return route.fulfill({ json: { grid_id: "dashboard.home", preferences: { density: "comfortable", views: state.home ?? [] }, stored: state.home !== undefined } });
   });
   await page.route("**/api/v1/reporting/**", async route => {
     const url = new URL(route.request().url()); const path = url.pathname; const query = url.searchParams;
@@ -95,13 +104,13 @@ export async function stubReporting(page: Page, options: Options = {}) {
     const fx = projectScope ? [] : [rate];
     const target = { kind: scope(), id: query.get("project_id") ?? query.get("unit_id") };
     if (path === "/api/v1/reporting/kpis/") return state.denyDefinitions ? problem(403, "You do not have permission.") : send(definitions);
-    const code = /\/kpis\/([^/]+)\/values$/.exec(path)?.[1];
+    const code = /\/kpis\/([^/]+)\/(?:values|mine)$/.exec(path)?.[1];
     if (code) {
-      if (code === state.denyCode) return problem(403, "You do not have permission.");
+      if (code === state.denyCode || (state.denyValues && path.endsWith("/values"))) return problem(403, "You do not have permission.");
       if (state.baseUnset) return problem(409, "Set the organisation base currency first.");
       return send({ code, version: 1, scope: target, period: "life", range: null, as_of: "2026-12-07", currency: "USD", value: kpiValues[code], fx, refresh: "live", refreshed_at: at });
     }
-    if (path === "/api/v1/reporting/time-series") {
+    if (path === "/api/v1/reporting/time-series" || path === "/api/v1/reporting/time-series/mine") {
       if (state.baseUnset) return problem(409, "Set the organisation base currency first.");
       const grain = query.get("grain") as Schemas["TimeSeriesRead"]["grain"];
       const from = query.get("from"), to = query.get("to");

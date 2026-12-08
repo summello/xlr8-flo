@@ -12072,6 +12072,65 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E15-S14",
+      "kind": "ui",
+      "size": "L",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 4
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 4,
+          "findings": 3,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "e25c335e-6bd4-43d2-b220-6674e1fff6e9",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m4run-E15-S14",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25343-f9d2-79e3-b9a8-80b98db55b3b",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Home page at / now holds up to 8 personal cards (key figures or saved report views), and /reporting/mine shows figures for the projects you can read. Web only; all packet plants were seen to fail.",
+      "title": "Operational dashboards and configurable home dashboard (split from E15-S06, 7 Dec 2026)",
+      "durations": {
+        "wall_s": 31968,
+        "author_s": 4351,
+        "review_s": {
+          "codex-a": 399
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

@@ -33,7 +33,7 @@ function Amounts({ title, head, before, rows, children }: { title: string; head:
 }
 
 export default function NodeTables({ target, cursor, navigate, onCursor, onNode, onDenied }: {
-  target: Target; cursor?: string; navigate: (href: string) => void; onCursor: (cursor: string | undefined, replace?: boolean) => void;
+  target: Exclude<Target, { kind: "mine" }>; cursor?: string; navigate: (href: string) => void; onCursor: (cursor: string | undefined, replace?: boolean) => void;
   onNode: (node: Node) => void; onDenied: (status: 403 | 404) => void;
 }) {
   const kind = target.kind, id = target.kind === "organization" ? "" : target.id;

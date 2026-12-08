@@ -320,7 +320,8 @@ test("reduced transparency removes grain and makes every glass role opaque", asy
 for (const theme of ["light", "dark"] as const) {
   test(`keyboard focus remains visible and unclipped in ${theme} material`, async ({ page }) => {
     await selectTheme(page, theme);
-    await page.goto("/");
+    // E15-S14: "/" is now Home with its own controls; this needs a page with nothing focusable in main.
+    await page.goto("/organization");
     await page.locator(".app-shell").waitFor();
 
     const assertKeyboardFocus = async (label: string) => {
@@ -393,7 +394,8 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }) => {
     await selectTheme(page, theme);
-    await page.goto("/");
+    // E15-S14: "/" is now Home with its own controls; this needs a page with nothing focusable in main.
+    await page.goto("/organization");
     await page.locator(".app-shell").waitFor();
     await page.addStyleTag({
       content: `
