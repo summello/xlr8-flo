@@ -28,7 +28,12 @@ export const searchPageHref = (query: string) => `/search?q=${encodeURIComponent
 
 export function searchNotice({ state, retryAfter }: RecordSearch): string | null {
   if (state === "loading") return "Searching records…";
-  if (state === "throttled") return `Too many searches. Try again in ${retryAfter} s.`;
+  if (state === "throttled") {
+    // Retry-After may be absent or an HTTP date; only a positive number of seconds is shown.
+    return retryAfter !== undefined && Number.isFinite(retryAfter) && retryAfter > 0
+      ? `Too many searches. Try again in ${retryAfter} s.`
+      : "Too many searches. Try again shortly.";
+  }
   if (state === "error") return "Record search is unavailable. Actions and navigation still work.";
   return null;
 }

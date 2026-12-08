@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   createRecordSearch,
   SEARCH_ROUTES,
+  searchNotice,
   type RecordSearch,
   type SearchType,
 } from "./useRecordSearch";
@@ -101,4 +102,11 @@ describe("search routes", () => {
   ])("sends a %s hit to its detail route", (type, name) => {
     expect(pattern(name).exec(SEARCH_ROUTES[type](id))?.[1]).toBe(id);
   });
+});
+
+it("throttle notice never shows NaN when Retry-After is missing or not a number", () => {
+  expect(searchNotice({ state: "throttled", retryAfter: 17 })).toBe("Too many searches. Try again in 17 s.");
+  expect(searchNotice({ state: "throttled", retryAfter: Number.NaN })).toBe("Too many searches. Try again shortly.");
+  expect(searchNotice({ state: "throttled", retryAfter: 0 })).toBe("Too many searches. Try again shortly.");
+  expect(searchNotice({ state: "throttled" })).toBe("Too many searches. Try again shortly.");
 });
