@@ -234,6 +234,8 @@ out to the vendor. At this point, we freeze the conversion."
 
 | T91 | M4 escape found while writing E24-S03 (9 Dec): no route or screen applies tags to a document. E16-S07's packet built `set_tags`/`read_tags`/`missing_required` and asked for a wiring story "after E16-S09" (its follow-up 1); none was registered, and no M4 review caught it, so label groups and tag reporting shipped with nothing to tag. Registered E24-S07 (API: GET/PUT document tags for the five types, required groups at submit; `auth`, gated) and E24-S08 (UI: editor and swatches on five detail screens). E24-S03 narrowed to the reporting facet and breakdown. |
 
+| T92 | M5 pre-flight closures (9 Dec): E19-S05 passed on record after its fresh Opus-B pre-flight raised one finding (RLS bypass on the drill's superuser connection) whose fix it prescribed, applied verbatim; E24-S04 passed on record after its Codex re-run's one finding (the packet misstated `ROUND_DOWN` helpers as half-up) was corrected in text only. Both are wording corrections that change no behaviour, so no further run was spent. E24-S05, E24-S06 and E18-S01 passed outright. |
+
 ## 3. Business decisions waiting for the operator (each is its own story)
 
 | Story | Question | Planner recommendation |
