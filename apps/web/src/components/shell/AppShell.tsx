@@ -184,6 +184,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
           onOpenCommandMenu={openCommandMenu}
           onOpenMobileNavigation={() => setMobileNavigationOpen(true)}
           onOpenTour={openTour}
+          routePath={route.path}
         />
         <main aria-labelledby="page-title" id="main-content" ref={mainRef} tabIndex={-1}>
           <div className="page-heading">

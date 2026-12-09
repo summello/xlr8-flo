@@ -24,6 +24,7 @@ export const ROUTE_PATHS = [
   "/purchase-orders/new",
   "/assets",
   "/search",
+  "/notifications",
   "/help/keyboard",
   "/views/archive",
   "/_dev/status-gallery",

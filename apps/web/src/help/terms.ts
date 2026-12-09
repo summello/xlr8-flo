@@ -131,6 +131,7 @@ export const TERMS = {
   invite_role: { term: "Your Role", text: "The role you will hold. It decides what you can see and do." },
   invite_access: { term: "Access", text: "Which business units or projects your role applies to." },
   invite_expires: { term: "Expires", text: "After this date the invitation can no longer be accepted." },
+  notifications: { term: "Notifications", text: "Approvals, due dates and other updates addressed to you. Opening one marks it read and takes you to the record." },
 } as const satisfies Record<string, { term: string; text: string }>;
 
 export type HelpTermId = keyof typeof TERMS;
