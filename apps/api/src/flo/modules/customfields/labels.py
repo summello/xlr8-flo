@@ -359,6 +359,28 @@ def export_tags(
     ]
 
 
+def export_tags_many(
+    connection: Connection,
+    scope: Scope,
+    document_type: str,
+    document_ids: Sequence[UUID],
+    permits: Permits,
+) -> dict[UUID, list[DocumentTagRead]]:
+    """`export_tags` for many documents in one query; every id is a key."""
+    _check_type(document_type)
+    permits = cache(permits)
+    with _tx(connection, scope):
+        held = LabelRepository(connection, scope).held_many(document_type, document_ids)
+    return {
+        document_id: [
+            DocumentTagRead.model_validate(row)
+            for row in held.get(document_id, [])
+            if not row["sensitive"] and _readable(row, permits)
+        ]
+        for document_id in document_ids
+    }
+
+
 def _refuse(group_id: UUID, message: str, problem: str) -> ProblemError:
     return bad(f"tags.{group_id}", message, problem)
 

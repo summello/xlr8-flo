@@ -12447,6 +12447,63 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E24-S05",
+      "kind": "chore",
+      "size": "S",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "9696f0df-913e-4c41-ad54-599a7264960a",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25b67-a9c0-7252-8f28-6d9eab355d9c",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "The export now reads every project row's tags with one held_many query instead of one query per row; output is unchanged. Tests compare it to the per-row read and count the queries.",
+      "title": "Batch the export's per-row tag read (one query for all project rows)",
+      "durations": {
+        "wall_s": 4398,
+        "author_s": 1850,
+        "review_s": {
+          "codex-a": 361
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

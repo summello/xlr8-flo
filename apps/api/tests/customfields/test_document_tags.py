@@ -4,15 +4,18 @@ import time
 from collections import Counter
 from uuid import UUID, uuid4
 
+import psycopg
 import pytest
 
 from flo.kernel.audit import ActorKind, AuditActor
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.rls import tenant_transaction
+from flo.modules.customfields.models import LabelRepository
 from flo.modules.customfields.schemas import LabelGroupCreate, LabelTagCreate
 from flo.modules.customfields.service import (
     LabelService,
     export_tags,
+    export_tags_many,
     missing_required,
     read_tags,
     set_tags,
@@ -289,3 +292,37 @@ def test_concurrent_writes_on_one_document_keep_single_select(db):
             time.sleep(0.05)
     worker.finish()
     assert db.rows("SELECT tag_id FROM document_tag WHERE group_id = %s", (one,)) == [(b,)]
+
+
+def test_export_tags_many_equals_the_per_document_read_in_one_query(db, monkeypatch):
+    open_group, (a, b) = group(db, "Open", "a", "b", selection="multi")
+    secret, (s1,) = group(db, "Secret", "s1", sensitive=True)
+    ids = [uuid4() for _ in range(50)]
+    for index, document in enumerate(ids[:-1]):  # the last holds nothing
+        put(db, document, {open_group: [a, b] if index % 2 else [b], secret: [s1]})
+    scope = db.scope()
+
+    statements: list[str] = []
+
+    class Recording(psycopg.Cursor):
+        def execute(self, query, *args, **kwargs):
+            statements.append(str(query))
+            return super().execute(query, *args, **kwargs)
+
+    monkeypatch.setattr(db.connection, "cursor_factory", Recording)
+    many = export_tags_many(db.connection, scope, "requisition", ids, allow)
+    monkeypatch.undo()
+    assert len([q for q in statements if "document_tag" in q]) == 1, statements
+    assert set(many) == set(ids)
+    assert not many[ids[-1]]
+    for document in ids:
+        assert many[document] == export_tags(db.connection, scope, "requisition", document, allow)
+    assert all(t.group_name == "Open" for tags in many.values() for t in tags)
+
+
+def test_held_many_with_no_ids_issues_no_query(db):
+    class Refuses:
+        def execute(self, *args, **kwargs):
+            raise AssertionError("a query ran")
+
+    assert LabelRepository(Refuses(), db.scope()).held_many("requisition", []) == {}

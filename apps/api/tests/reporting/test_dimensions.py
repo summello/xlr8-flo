@@ -390,16 +390,16 @@ def test_exports_list_the_filter_and_a_column_per_dimension(labelled):
 def test_row_tags_are_read_in_the_export_snapshot(labelled, monkeypatch):
     w = labelled
     seen = []
-    original = customfields.export_tags
+    original = customfields.export_tags_many
 
     def spy(connection, *args):
         seen.append(connection.execute("SHOW transaction_isolation").fetchone()[0])
         return original(connection, *args)
 
-    monkeypatch.setattr(customfields, "export_tags", spy)
+    monkeypatch.setattr(customfields, "export_tags_many", spy)
     monkeypatch.setattr(render, "render_html", lambda _: b"")
     run(w, KpiScope(kind="unit", id=w.bu_a.id), fmt="html")
-    assert seen and set(seen) == {"repeatable read"}
+    assert seen == ["repeatable read"]  # one batched read for every row, in the snapshot
 
 
 def test_labels_never_cross_the_tenant(labelled):

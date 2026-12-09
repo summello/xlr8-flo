@@ -18,6 +18,7 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.labels import (
     LabelService,
     export_tags,
+    export_tags_many,
     matching_roots,
     missing_required,
     not_reportable,
@@ -108,6 +109,7 @@ __all__ = [
     "copy_values",
     "definitions_for",
     "export_tags",
+    "export_tags_many",
     "export_values",
     "filter_documents",
     "find_documents",
