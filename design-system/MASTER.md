@@ -613,7 +613,6 @@ Every chart: legend near the plot and interactive, tooltips on hover **and** key
 - the action bar says `Required fields are still empty` or `All required fields complete`, derived with `:has()`.
 Submit and Save **stay enabled**: an incomplete form is refused with a summary (focus moves to it, one `Category: link` item per problem, typed input kept) and the server enforces every required field independently. The tag is `aria-hidden`; assistive technology gets `required`. A lint gate fails any tag whose control is not required and any required control without a tag.
 
-**Checkbox and radio.** *(Approved by the operator 9 Dec 2026, DECISIONS 271.)* Native controls take `accent-color: var(--fg)`, the Primary fill (§7.13), in both themes, never the browser's own accent. A disabled control keeps the browser's disabled rendering; when a disabled control carries meaning (a locked setting), words beside it say so (`Always On`), never the control's look alone (A11Y-004).
 
 ### 7.12 Ancestry trace (signature moment 3, built)
 
