@@ -18,6 +18,7 @@
 .nb-badge { font-variant-numeric: tabular-nums; }
 .nb-pop .pop-h { border-bottom: 0; }
 .nb-list, .nl-list { list-style: none; margin: 0; padding: 0; }
+.nb-pop .nb-list { max-height: 60vh; overflow-y: auto; }   /* a short window scrolls the list, never the footer */
 .nb-item { color: var(--fg); align-items: flex-start; }
 .nb-dot, .nb-nodot { flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: var(--radius-pill); }
 .nb-dot { background: var(--fg); }
