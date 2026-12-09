@@ -12329,6 +12329,65 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E24-S03",
+      "kind": "ui",
+      "size": "S",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "773e811c-072d-4b12-8a60-5d0d98fd1121",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25a89-8f08-7d51-8752-eb207fd450d1",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Carried label_tag.swatch to the reporting API (DimensionTag, BreakdownRow; null for the (No value) row) and rendered <Tag> in the filter facet and breakdown row heads; client regenerated.",
+      "title": "Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08)",
+      "durations": {
+        "wall_s": 3556,
+        "author_s": 2777,
+        "review_s": {
+          "codex-a": 405
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

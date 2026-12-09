@@ -160,6 +160,7 @@ def test_dimensions_list_only_visible_reportable_project_groups(labelled):
         ("Loan", True),
     ]
     assert requestor[0].status_code == 403
+    assert all(t["swatch"] for t in everything[1]["tags"])
     # a retired tag still held by a root keeps its row, flagged
     assert by_name(breakdown)["Loan"]["retired"] is True
 
@@ -229,6 +230,12 @@ def test_breakdown_rows_overlap_and_have_no_total(labelled):
         ("(No value)", 1),
     ]
     assert body["rows"][-1]["tag_id"] is None
+    # E24-S03: a tag row carries its stored swatch; "(No value)" carries none
+    dimension = {t["id"]: t["swatch"] for t in body["group"]["tags"]}
+    assert [r["swatch"] for r in body["rows"][:-1]] == [
+        dimension[r["tag_id"]] for r in body["rows"][:-1]
+    ]
+    assert body["rows"][-1]["swatch"] is None
     assert (body["overlapping"], tier["overlapping"]) == (True, False)
     assert "total" not in body and "totals" not in body
     assert money(by_name(body)["(No value)"]["totals"])["USD"][0] == Decimal(allocated("PC"))

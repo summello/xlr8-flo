@@ -305,6 +305,7 @@ class ImportField(NamedTuple):
 class DimensionTag(BaseModel):
     id: UUID
     name: str
+    swatch: TagSwatch
     retired: bool
 
 

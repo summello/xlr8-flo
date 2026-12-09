@@ -4,6 +4,7 @@ import type { components } from "../../api/generated/schema";
 import { formatDateTime } from "../../lib/format";
 import HelpTip from "../help/HelpTip";
 import { failure } from "../projects/api";
+import Tag from "../tags/Tag";
 import { filterQuery, type Dimension, type FilterQuery } from "./filters";
 import { writeView, type Target, type View } from "./model";
 import { Amounts } from "./NodeTables";
@@ -53,7 +54,7 @@ export default function Breakdown({ target, view, dimensions, navigate }: {
     {by && data && <>
       {/* ponytail: unpaged, one row per tag of one group; add cursor/page_size to /breakdown if a group passes 200 tags. */}
       <Amounts title={`By ${data.group.name}`} head="Tag" before={["Top-level projects"]} rows={data.rows.map(row => ({
-        id: row.tag_id ?? "none", head: row.retired ? `${row.name} (retired)` : row.name, before: [["Top-level projects", row.trees]], totals: row.totals,
+        id: row.tag_id ?? "none", head: row.swatch ? <><Tag name={row.name} swatch={row.swatch} />{row.retired && " (retired)"}</> : row.name, before: [["Top-level projects", row.trees]], totals: row.totals,
       }))} />
       {data.overlapping && <p>A project with several tags is counted under each; rows may overlap.</p>}
       <p>Sub-projects follow their top-level project's tags. Amounts are by currency, not converted.</p>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import HelpTip from "../help/HelpTip";
 import { failure } from "../projects/api";
+import Tag from "../tags/Tag";
 import { checkDraft, filterLabels, type Dimension, type Draft } from "./filters";
 import { writeView, type View } from "./model";
 import PanelError from "./PanelError";
@@ -63,7 +64,7 @@ export default function FilterFacet({ view, dimensions, retry, navigate }: {
           {problem && <p className="grid-field-error" id={errorId}>{problem.message}</p>}
           {group.tags.filter(tag => !tag.retired || draft.tags.includes(tag.id) || view.tags?.includes(tag.id)).map(tag => <label key={tag.id}>
             <input type="checkbox" checked={draft.tags.includes(tag.id)} onChange={() => set({ tags: toggle(draft.tags, tag.id) })} />
-            {tag.retired ? `${tag.name} (retired)` : tag.name}
+            <Tag name={tag.name} swatch={tag.swatch} />{tag.retired && " (retired)"}
           </label>)}
           <label><input type="checkbox" value={group.id} checked={draft.noValue.includes(group.id)} onChange={() => set({ noValue: toggle(draft.noValue, group.id) })} />(No value)</label>
         </fieldset>;

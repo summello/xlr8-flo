@@ -6439,6 +6439,7 @@ export interface components {
             name: string;
             /** Retired */
             retired: boolean;
+            swatch: components["schemas"]["TagSwatch"] | null;
             /** Tag Id */
             tag_id: string | null;
             /** Totals */
@@ -7301,6 +7302,7 @@ export interface components {
             name: string;
             /** Retired */
             retired: boolean;
+            swatch: components["schemas"]["TagSwatch"];
         };
         /** DisableCreate */
         DisableCreate: {

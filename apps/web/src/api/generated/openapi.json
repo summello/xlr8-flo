@@ -3514,6 +3514,16 @@
             "title": "Retired",
             "type": "boolean"
           },
+          "swatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TagSwatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tag_id": {
             "anyOf": [
               {
@@ -3542,6 +3552,7 @@
           "tag_id",
           "name",
           "retired",
+          "swatch",
           "trees",
           "totals"
         ],
@@ -6045,11 +6056,15 @@
           "retired": {
             "title": "Retired",
             "type": "boolean"
+          },
+          "swatch": {
+            "$ref": "#/components/schemas/TagSwatch"
           }
         },
         "required": [
           "id",
           "name",
+          "swatch",
           "retired"
         ],
         "title": "DimensionTag",

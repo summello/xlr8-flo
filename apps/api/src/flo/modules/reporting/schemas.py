@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from flo.modules.budget.service import Period, SummaryCurrency
+from flo.modules.customfields.schemas import TagSwatch
 from flo.modules.customfields.service import ReportDimensionRead
 
 ScopeKind = Literal["organization", "unit", "project", "mine"]
@@ -184,6 +185,7 @@ class BreakdownRow(BaseModel):
     tag_id: UUID | None  # null: the "(No value)" row (D-65)
     name: str
     retired: bool
+    swatch: TagSwatch | None  # null: the "(No value)" row
     trees: int  # top-level projects counted in this row
     totals: list[SummaryCurrency]
 
