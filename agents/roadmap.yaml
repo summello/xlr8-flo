@@ -3640,7 +3640,7 @@ epics:
           - TAG-014
         dep:
           - E16-S07
-        st: todo
+        st: in_progress
       - id: E24-S08
         t: "Tags on documents, UI: tag editor and swatches on the five detail screens"
         k: ui
