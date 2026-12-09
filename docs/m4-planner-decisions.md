@@ -230,6 +230,8 @@ out to the vendor. At this point, we freeze the conversion."
 
 | T89 | E24-S01: the unread count refreshes on mount, route change and tab-visible (≤ once per 60 s), never on a timer: a polling tab left open overnight would keep Neon compute awake and burn the free quota (Nov 2026 outage). E24-S01/S02 have no canvas boards; packets specify layout from MASTER components, flagged to the operator. |
 
+| T90 | E18-S01 pre-flight (codex-b fail 5, re-run fail 4, all real): a withdrawn tenant is made inert at the session gate — `SessionStore.authenticate` requires the session's `organization_code` row to exist (that table has no RLS) — instead of racing cleanup against session issuance and invitation acceptance; open job/outbox rows are locked `FOR UPDATE` before the in-flight check; P4 locks the identity row. Business list gains stock_movement, stock_count, budget_change_request, approval_instance. Finishing on a fresh Opus-B pre-flight (two Codex runs did not converge, per discipline). |
+
 ## 3. Business decisions waiting for the operator (each is its own story)
 
 | Story | Question | Planner recommendation |
