@@ -3822,6 +3822,7 @@ epics:
         s: M
         tags:
           - ui
+          - migration
         reqs:
           - SUP-001
           - SUP-002
