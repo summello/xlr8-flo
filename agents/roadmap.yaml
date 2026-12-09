@@ -3594,7 +3594,7 @@ epics:
         dep:
           - E16-S09
           - E16-S13
-        st: todo
+        st: in_progress
       - id: E24-S04
         t: "Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors)"
         k: chore
