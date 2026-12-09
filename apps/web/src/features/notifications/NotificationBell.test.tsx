@@ -58,9 +58,11 @@ describe("row (P2)", () => {
     expect(html).not.toContain("Unread");
     expect(html).not.toContain('class="notification-dot"');
   });
-  it("an unsafe link is never an href", () => {
+  it("an unsafe link is a button with no href at all", () => {
     const html = renderToStaticMarkup(<NotificationRow item={{ ...item(null), link: "//evil.example" }} onOpen={() => {}} />);
     expect(html).not.toContain("evil.example");
+    expect(html).not.toContain("href=");
+    expect(html).toContain("<button");
   });
 });
 

@@ -35,33 +35,45 @@ export function MarkAllFailed() {
 
 export function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (item: NotificationItem) => void }) {
   const unread = item.read_at === null;
+  const body = (
+    <>
+      <span className="notification-dot-slot">
+        {unread && (
+          <>
+            <span aria-hidden="true" className="notification-dot" />
+            <span className="visually-hidden">Unread</span>
+          </>
+        )}
+      </span>
+      <span className="notification-text">
+        <span className={unread ? "notification-title notification-unread" : "notification-title"}>{item.title}</span>
+        {item.reference && <span className="notification-meta">{item.reference}</span>}
+        <time className="notification-meta" dateTime={item.created_at}>
+          {formatDateTime(item.created_at)}
+        </time>
+      </span>
+    </>
+  );
   return (
     <li>
-      <a
-        className="notification-row"
-        href={safeLink(item.link) ? item.link : "/notifications"}
-        onClick={(event) => {
-          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          onOpen(item);
-        }}
-      >
-        <span className="notification-dot-slot">
-          {unread && (
-            <>
-              <span aria-hidden="true" className="notification-dot" />
-              <span className="visually-hidden">Unread</span>
-            </>
-          )}
-        </span>
-        <span className="notification-text">
-          <span className={unread ? "notification-title notification-unread" : "notification-title"}>{item.title}</span>
-          {item.reference && <span className="notification-meta">{item.reference}</span>}
-          <time className="notification-meta" dateTime={item.created_at}>
-            {formatDateTime(item.created_at)}
-          </time>
-        </span>
-      </a>
+      {safeLink(item.link) ? (
+        <a
+          className="notification-row"
+          href={item.link}
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onOpen(item);
+          }}
+        >
+          {body}
+        </a>
+      ) : (
+        // An unsafe link has no browser navigation target at all: the row only marks read.
+        <button className="notification-row" onClick={() => onOpen(item)} type="button">
+          {body}
+        </button>
+      )}
     </li>
   );
 }

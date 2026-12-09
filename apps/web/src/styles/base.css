@@ -891,6 +891,7 @@
 .notification-panel h2 { font-size: var(--text-heading); font-weight: var(--weight-heading); }
 .notification-list { display: grid; gap: var(--space-1); }
 .notification-row { display: grid; grid-template-columns: var(--space-3) minmax(0, 1fr); gap: var(--space-2); align-items: start; min-height: var(--touch-target); padding: var(--space-2); border-radius: var(--radius-control); text-decoration: none; }
+button.notification-row { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .notification-row:hover { background: var(--sunken); }
 .notification-dot-slot { padding-top: var(--space-1); }
 .notification-dot { display: block; width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--fg); }
@@ -910,7 +911,7 @@
 .notification-card { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .notification-toolbar-end { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
 .notification-bell :focus-visible, .notification-page :focus-visible { outline: 2px solid var(--ring); outline-offset: var(--space-1); }
-.notification-bell button:not(.icon-button), .notification-page button:not([role="tab"]) { min-height: var(--touch-target); padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); color: var(--fg); cursor: pointer; }
+.notification-bell button:not(.icon-button):not(.notification-row), .notification-page button:not([role="tab"]):not(.notification-row) { min-height: var(--touch-target); padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); color: var(--fg); cursor: pointer; }
 .notification-bell button:disabled, .notification-page button:disabled { color: var(--fg-muted); cursor: not-allowed; }
 .notification-footer a, .notification-toolbar a { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .notification-bell *, .notification-page * { transition: none; animation: none; } }

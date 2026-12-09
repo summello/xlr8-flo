@@ -12,7 +12,7 @@ test("happy path: badge, panel, mark all, View All", async ({ page }) => {
   await expect(bell).toBeVisible();
   await bell.click();
   const panel = page.getByRole("region", { name: "Notifications" });
-  await expect(panel.getByRole("link")).toHaveCount(4); // three rows + View All
+  await expect(panel.getByRole("link")).toHaveCount(3); // two safe rows + View All; the unsafe row is a button
   await expect(panel.getByText("Unread")).toHaveCount(2);
   await panel.getByRole("button", { name: "Mark All as Read" }).click();
   expect(seen.posts.at(-1)!.url).toContain("/notifications/read-all");
@@ -54,7 +54,9 @@ test("an unsafe link marks read but does not navigate", async ({ page }) => {
   await page.goto("/organization");
   await page.locator(".app-shell").waitFor();
   await page.getByRole("button", { name: /^Notifications/ }).click();
-  await page.getByRole("link", { name: /Approval requested 2/ }).click();
+  const row = page.getByRole("button", { name: /Approval requested 2/ });
+  await expect(row).toHaveAttribute("type", "button");
+  await row.click({ modifiers: ["Shift"] });
   await expect(page).toHaveURL(/\/organization$/);
   expect(seen.posts.some((p) => p.url.includes("/read"))).toBe(true);
 });
