@@ -228,6 +228,8 @@ out to the vendor. At this point, we freeze the conversion."
 
 | T88 | E19-S05: backups run as a scheduled GitHub Actions workflow (pg_dump from the direct Neon endpoint, `age`-encrypted, separate `flo-backups` bucket and token, R2 lifecycle rules for 30-day dailies / 365-day monthlies), not inside Cloud Run, keeping pg_dump and backup credentials out of the API image. The monthly drill restores into an ephemeral `postgres:17` container (no Neon compute) and commits evidence to branch `ops/restore-drills`, since `main` takes no direct push. Operator setup (bucket, token, age key, service account) follows the merge. |
 
+| T89 | E24-S01: the unread count refreshes on mount, route change and tab-visible (≤ once per 60 s), never on a timer: a polling tab left open overnight would keep Neon compute awake and burn the free quota (Nov 2026 outage). E24-S01/S02 have no canvas boards; packets specify layout from MASTER components, flagged to the operator. |
+
 ## 3. Business decisions waiting for the operator (each is its own story)
 
 | Story | Question | Planner recommendation |
