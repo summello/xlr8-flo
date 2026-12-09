@@ -232,6 +232,8 @@ out to the vendor. At this point, we freeze the conversion."
 
 | T90 | E18-S01 pre-flight (codex-b fail 5, re-run fail 4, all real): a withdrawn tenant is made inert at the session gate — `SessionStore.authenticate` requires the session's `organization_code` row to exist (that table has no RLS) — instead of racing cleanup against session issuance and invitation acceptance; open job/outbox rows are locked `FOR UPDATE` before the in-flight check; P4 locks the identity row. Business list gains stock_movement, stock_count, budget_change_request, approval_instance. Finishing on a fresh Opus-B pre-flight (two Codex runs did not converge, per discipline). |
 
+| T91 | M4 escape found while writing E24-S03 (9 Dec): no route or screen applies tags to a document. E16-S07's packet built `set_tags`/`read_tags`/`missing_required` and asked for a wiring story "after E16-S09" (its follow-up 1); none was registered, and no M4 review caught it, so label groups and tag reporting shipped with nothing to tag. Registered E24-S07 (API: GET/PUT document tags for the five types, required groups at submit; `auth`, gated) and E24-S08 (UI: editor and swatches on five detail screens). E24-S03 narrowed to the reporting facet and breakdown. |
+
 ## 3. Business decisions waiting for the operator (each is its own story)
 
 | Story | Question | Planner recommendation |

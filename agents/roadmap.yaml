@@ -3463,7 +3463,7 @@ epics:
           - E17-S02
         st: todo
       - id: E24-S03
-        t: "Tag swatches on production screens: reporting filter facet, breakdown rows, project detail"
+        t: "Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08)"
         k: ui
         s: S
         tags:
@@ -3505,6 +3505,34 @@ epics:
           - SEC-007
         dep:
           - E04-S02
+        st: todo
+      - id: E24-S07
+        t: "Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4)"
+        k: api
+        s: M
+        tags:
+          - auth
+        reqs:
+          - TAG-004
+          - TAG-006
+          - TAG-013
+          - TAG-014
+        dep:
+          - E16-S07
+        st: todo
+      - id: E24-S08
+        t: "Tags on documents, UI: tag editor and swatches on the five detail screens"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - TAG-004
+          - TAG-012
+          - TAG-015
+        dep:
+          - E24-S07
+          - E16-S09
         st: todo
   - id: E18
     name: Tenancy & commercial
