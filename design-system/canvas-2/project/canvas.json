@@ -913,6 +913,206 @@
       "w": 1440,
       "x": 0,
       "y": 31895
+    },
+    "Notifications.dc.html": {
+      "expand": "fill",
+      "h": 1635,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Notifications, 1440",
+      "w": 1440,
+      "x": 0,
+      "y": 480
+    },
+    "NotifW375.dc.html": {
+      "expand": "fill",
+      "h": 1930,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Notifications, 375",
+      "w": 375,
+      "x": 1520,
+      "y": 480
+    },
+    "NotifPanel.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Bell Panel Open, 12 Unread",
+      "w": 1440,
+      "x": 1975,
+      "y": 480
+    },
+    "NotifPanelEmpty.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Bell Panel, Empty",
+      "w": 1440,
+      "x": 3495,
+      "y": 480
+    },
+    "NotifPanelError.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Bell Panel, Load Failure",
+      "w": 1440,
+      "x": 5015,
+      "y": 480
+    },
+    "NotifPanelMarkFail.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Bell Panel, Mark All Failure",
+      "w": 1440,
+      "x": 6535,
+      "y": 480
+    },
+    "NotifLoading.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Notifications, Loading",
+      "w": 1440,
+      "x": 0,
+      "y": 2570
+    },
+    "NotifEmpty.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Notifications, Empty",
+      "w": 1440,
+      "x": 1520,
+      "y": 2570
+    },
+    "NotifEmptyUnread.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Notifications, Unread Empty",
+      "w": 1440,
+      "x": 3040,
+      "y": 2570
+    },
+    "NotifError.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Notifications, Load Failure",
+      "w": 1440,
+      "x": 4560,
+      "y": 2570
+    },
+    "Preferences.dc.html": {
+      "expand": "fill",
+      "h": 1651,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, 1440",
+      "w": 1440,
+      "x": 0,
+      "y": 3630
+    },
+    "PrefW1920.dc.html": {
+      "expand": "fill",
+      "h": 1651,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, 1920",
+      "w": 1920,
+      "x": 1520,
+      "y": 3630
+    },
+    "PrefW1024.dc.html": {
+      "expand": "fill",
+      "h": 1651,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, 1024",
+      "w": 1024,
+      "x": 3520,
+      "y": 3630
+    },
+    "PrefW768.dc.html": {
+      "expand": "fill",
+      "h": 1736,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, 768",
+      "w": 768,
+      "x": 4624,
+      "y": 3630
+    },
+    "PrefW375.dc.html": {
+      "expand": "fill",
+      "h": 1860,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, 375",
+      "w": 375,
+      "x": 5472,
+      "y": 3630
+    },
+    "PrefSaved.dc.html": {
+      "expand": "fill",
+      "h": 1651,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, Saved",
+      "w": 1440,
+      "x": 0,
+      "y": 5650
+    },
+    "PrefConflict.dc.html": {
+      "expand": "fill",
+      "h": 1715,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, Changed in Another Tab",
+      "w": 1440,
+      "x": 1520,
+      "y": 5650
+    },
+    "PrefPartial.dc.html": {
+      "expand": "fill",
+      "h": 1758,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, Partly Saved",
+      "w": 1440,
+      "x": 3040,
+      "y": 5650
+    },
+    "PrefInvalid.dc.html": {
+      "expand": "fill",
+      "h": 1765,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, Field Error",
+      "w": 1440,
+      "x": 4560,
+      "y": 5650
+    },
+    "PrefUnlisted.dc.html": {
+      "expand": "fill",
+      "h": 1651,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Your Preferences, Unlisted Locale",
+      "w": 1440,
+      "x": 6080,
+      "y": 5650
     }
   },
   "order": [
@@ -1002,7 +1202,27 @@
     "VenQuestError.dc.html",
     "VenQuestPartial.dc.html",
     "VenQuestWeights.dc.html",
-    "VenQuestPublish.dc.html"
+    "VenQuestPublish.dc.html",
+    "Notifications.dc.html",
+    "NotifW375.dc.html",
+    "NotifPanel.dc.html",
+    "NotifPanelEmpty.dc.html",
+    "NotifPanelError.dc.html",
+    "NotifPanelMarkFail.dc.html",
+    "NotifLoading.dc.html",
+    "NotifEmpty.dc.html",
+    "NotifEmptyUnread.dc.html",
+    "NotifError.dc.html",
+    "Preferences.dc.html",
+    "PrefW1920.dc.html",
+    "PrefW1024.dc.html",
+    "PrefW768.dc.html",
+    "PrefW375.dc.html",
+    "PrefSaved.dc.html",
+    "PrefConflict.dc.html",
+    "PrefPartial.dc.html",
+    "PrefInvalid.dc.html",
+    "PrefUnlisted.dc.html"
   ],
   "notes": {
     "c1": {
@@ -1099,14 +1319,14 @@
       "kind": "title1",
       "maxW": 1800,
       "page": "home-reporting",
-      "text": "Home and Reporting: Registered, Not Drawn Yet",
+      "text": "Home and Reporting: Notifications and Preferences Drawn, the Rest Registered",
       "w": 240,
       "x": 0,
       "y": 0
     },
     "reg-home-reporting-s": {
       "page": "home-reporting",
-      "text": "• Report Builder and Viewer\n• Long Reports and Bulk Exports\n• Saved and Shared Views\n• Global Search Results\n• Notifications and Preferences\n• User Preferences",
+      "text": "• Drawn: Notification Bell, Panel and Page (E24-S01)\n• Drawn: Your Preferences (E24-S02)\n• Report Builder and Viewer\n• Long Reports and Bulk Exports\n• Saved and Shared Views\n• Global Search Results",
       "w": 720,
       "x": 0,
       "y": 260,

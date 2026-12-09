@@ -14,10 +14,11 @@ const onPage = (id) => Object.entries(canvas.boards).filter(([, b]) => b.page ==
 export const emptyPages = (c, hasBrief) => c.pages.filter((p) => !Object.values(c.boards).some((b) => b.page === p.id) && !(hasBrief(p.id) && Object.values(c.notes).some((n) => n.page === p.id))).map((p) => p.id);
 
 test.describe('second canvas', () => {
-  test('eight pages, in module order: the two built ones, then the six registered', () => {
+  test('eight pages, in module order: the two built ones, Home and Reporting in part, then the five registered', () => {
     expect(canvas.pages.map((p) => p.name)).toEqual(['Common Screens', 'Vendors', 'Home and Reporting', 'Organization and Administration', 'Projects and Budget', 'Requisitions and Approvals', 'Assets and Warehouses', 'Cross-Cutting Surfaces']);
     expect(onPage('common-screens')).toHaveLength(27);
     expect(onPage('vendors')).toHaveLength(60);
+    expect(onPage('home-reporting')).toHaveLength(20);
     for (const [f, b] of Object.entries(canvas.boards)) expect(canvas.pages.map((p) => p.id), f).toContain(b.page);
   });
 
