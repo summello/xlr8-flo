@@ -51,7 +51,6 @@ BODY = dict(line_type="item", description="Pump", quantity="3", uom_code="EA", u
 def lines_db(header_db):
     for org in (header_db[1], header_db[2]):
         for kind, code in [
-            ("uom", "EA"),
             ("item_category", "ITEM"),
             ("service_category", "SERVICE"),
         ]:
@@ -61,7 +60,7 @@ def lines_db(header_db):
                     code=code,
                     name=code,
                     effective_from=date(2000, 1, 1),
-                    attributes={"dimension": "count"} if kind == "uom" else {},
+                    attributes={},
                 ),
             )
     return header_db

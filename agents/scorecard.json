@@ -12628,6 +12628,71 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E18-S01",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 4
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 4,
+          "findings": 6,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "9cecdd36-de40-4792-907e-751ac9406587",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25c4c-232f-7633-b800-3b0d4fe1cfb9",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Bootstrap now seeds 8 uom and 4 payment_term rows in its transaction and re-attaches a withdrawn tenant's membership-less administrator; a new operator CLI (modules/org/provisioning.py) withdraws a tenant as a tombstone before first business use, and SessionStore.authenticate rejects sessions whose tenant code row is gone.",
+      "title": "Operator tenant provisioning: idempotent, reversible, seeds admin and master data",
+      "durations": {
+        "wall_s": 47479,
+        "author_s": 12659,
+        "review_s": {
+          "codex-a": 207,
+          "opus": 1231
+        },
+        "gate_s": 619
+      }
     }
   ]
 }

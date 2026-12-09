@@ -222,6 +222,7 @@ def test_real_migration_chain_validates_with_the_metadata_gap() -> None:
         "20261203_0131",
         "20261203_0132",
         "20261203_0133",
+        "20261209_0134",
     ]
     assert revisions[5].down_revision == "20260825_0005"
 
@@ -1128,7 +1129,7 @@ def test_requisition_lines_migration_roundtrip_preserves_lines_and_header(empty_
     from flo.kernel.logging import correlation_context
     from flo.kernel.tenancy.context import Scope
     from flo.kernel.tenancy.rls import tenant_transaction
-    from flo.modules.org.schemas import BaseCurrencyPut, MasterCreate, OrgUnitCreate
+    from flo.modules.org.schemas import BaseCurrencyPut, OrgUnitCreate
     from flo.modules.org.service import OrgService
     from flo.modules.requisitions.schemas import RequisitionCreate
     from flo.modules.requisitions.service import RequisitionService
@@ -1161,15 +1162,7 @@ def test_requisition_lines_migration_roundtrip_preserves_lines_and_header(empty_
             conn.execute("SELECT id,title,estimate,currency,version FROM requisition").fetchall()
             == before
         )
-        org.create_master(
-            "uom",
-            MasterCreate(
-                code="EA",
-                name="Each",
-                effective_from=date(2000, 1, 1),
-                attributes={"dimension": "count"},
-            ),
-        )
+        # EA is seeded by bootstrap (E18-S01).
         # Written with SQL: the service now also selects columns later revisions add.
         with tenant_transaction(conn, scope):
             conn.execute(
@@ -1215,7 +1208,7 @@ def test_catalogue_migration_roundtrip_preserves_items_events_and_lines(empty_da
     from flo.kernel.logging import correlation_context
     from flo.kernel.tenancy.context import Scope
     from flo.kernel.tenancy.rls import tenant_transaction
-    from flo.modules.org.schemas import BaseCurrencyPut, MasterCreate, OrgUnitCreate
+    from flo.modules.org.schemas import BaseCurrencyPut, OrgUnitCreate
     from flo.modules.org.service import OrgService
     from flo.modules.requisitions.catalogue import record_event
     from flo.modules.requisitions.lines import LineService
@@ -1237,15 +1230,7 @@ def test_catalogue_migration_roundtrip_preserves_items_events_and_lines(empty_da
         org = OrgService(conn, scope, actor)
         org.set_base_currency(BaseCurrencyPut(currency="USD"))
         bu = org.create_unit(OrgUnitCreate(code="BU", name="BU", kind="bu"))
-        org.create_master(
-            "uom",
-            MasterCreate(
-                code="EA",
-                name="Each",
-                effective_from=date(2000, 1, 1),
-                attributes={"dimension": "count"},
-            ),
-        )
+        # EA is seeded by bootstrap (E18-S01).
         conn.execute("ALTER TABLE identity ADD COLUMN IF NOT EXISTS display_name text")  # E22-S07
         row = legacy_draft(
             lambda: RequisitionService(conn, scope, actor, settings(conn)).create(

@@ -91,7 +91,7 @@ def test_master_lookups_omit_inactive_and_not_yet_effective(lines_db):
             org.update_master("ledger_account", record.id, MasterPatch(active=False))
     values = [r.value for r in lookups(db).options("ledger_account", "", None, 50).rows]
     assert "LIVE" in values and "OFF" not in values and "LATER" not in values
-    assert [r.value for r in lookups(db).options("uom", "EA", None, 5).rows] == ["EA"]
+    assert [r.value for r in lookups(db).options("uom", "EA", None, 5).rows] == ["EA"]  # seeded
 
 
 def test_delivery_address_lookup_is_ship_to_of_the_unit_and_ancestors(lines_db):
@@ -138,7 +138,7 @@ def test_unknown_kind_422_and_route_reachable(lines_db):
             await login(browser)
             ok = await browser.get("/api/v1/requisitions/lookups/uom")
             assert ok.status_code == 200, ok.text
-            assert [r["value"] for r in ok.json()["rows"]] == ["EA"]
+            assert "EA" in [r["value"] for r in ok.json()["rows"]]  # seeded by bootstrap
             assert (await browser.get("/api/v1/requisitions/lookups/vendor")).status_code == 422
             foreign = await browser.get(
                 "/api/v1/requisitions/lookups/delivery_address",

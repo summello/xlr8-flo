@@ -123,7 +123,14 @@ def test_master_data_inactive_expired_future_unknown_and_closed_delivery(lines_d
     ledger = org.assert_usable("ledger_account", "L", today())
     uom = org.assert_usable("uom", "EA", today())
     org.update_master("ledger_account", ledger.id, MasterPatch(active=False))
-    org.update_master("uom", uom.id, MasterPatch(effective_to=today() - timedelta(days=1)))
+    # The seeded EA starts today, so move its start back before ending it yesterday.
+    org.update_master(
+        "uom",
+        uom.id,
+        MasterPatch(
+            effective_from=today() - timedelta(days=5), effective_to=today() - timedelta(days=1)
+        ),
+    )
     change(db, "org_address", address.id, "effective_to=%s", (today() - timedelta(days=1),))
     result = check(db, row)
     assert [(p.field, p.message) for p in result.problems] == [

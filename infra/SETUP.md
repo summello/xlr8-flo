@@ -589,6 +589,20 @@ and enroll MFA before using tenant routes. A repeated code with the original
 administrator is a no-op (exit 0); another administrator exits 3. Invalid code,
 currency or password exits 2. A database failure exits 1 without partial state.
 
+Bootstrap also seeds neutral master data in the same transaction: units of measure `EA`, `HR`, `DAY`,
+`M`, `KG`, `L`, `M2`, `LOT` and payment terms `DUE`, `NET30`, `NET45`, `NET60`. It seeds no tax code,
+account, department or category, and **no approval workflow**: publish one per document type before
+first use (next section, D-M2-21).
+
+A mistyped code is undone before first use with
+`python -m flo.modules.org.provisioning withdraw --org-code CODE --confirm CODE`. It keeps the rows
+(audit is append-only) but frees the code, removes memberships, revokes sessions and invitations, and
+dead-letters queued work. Exit 3 means the tenant already has business records (a project, requisition,
+RFQ, purchase order, ledger entry, vendor, asset, import, stock movement or count, budget change or
+approval); 4 unknown code; 5 work in progress, retry in a few minutes. Bootstrapping the freed code
+again with the same email re-attaches that administrator and keeps the old password ("Forgot password"
+resets it).
+
 ## Publish approval workflows before first use (D-M2-21)
 
 A new tenant has no approval workflow, and the system refuses to act as if it had one. Until an

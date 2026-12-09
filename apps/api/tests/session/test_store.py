@@ -73,6 +73,9 @@ def test_session_membership_resolves_in_one_query(session_database: SessionDatab
         "INSERT INTO identity_membership(identity_id, org_id) VALUES (%s, %s)",
         (database.identity_id, org_id),
     )
+    database.connection.execute(
+        "INSERT INTO organization_code(code, org_id) VALUES ('LIVE', %s)", (org_id,)
+    )
     issued = store(database, MutableClock(START)).issue(database.identity_id, DEVICE)
     queries = []
 

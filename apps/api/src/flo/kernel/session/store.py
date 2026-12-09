@@ -303,6 +303,9 @@ class SessionStore:
                         WHERE identity.id = auth_session.identity_id
                           AND identity.status = 'active'
                    )
+                   AND (auth_session.org_id IS NULL OR EXISTS (
+                       SELECT 1 FROM organization_code c WHERE c.org_id = auth_session.org_id
+                   ))
                 RETURNING {_RETURNING_COLUMNS}
                 )
                 SELECT refreshed.*, refreshed.org_id IS NULL AND
