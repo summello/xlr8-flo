@@ -226,6 +226,8 @@ out to the vendor. At this point, we freeze the conversion."
 | T86 | E18-S01: tenant withdrawal is a tombstone (`organization.withdrawn_at`, code row and memberships deleted, sessions revoked), never a delete, because `audit_log` is append-only and `identity` is `ON DELETE RESTRICT`. "First business transaction" = any row in project, requisition, rfq, purchase_order, ledger_entry, vendor, fixed_asset, import_batch (hand list, `ponytail:` noted). |
 | T87 | E18-S01: re-provisioning reuses a membership-less identity and keeps its password (the person resets via "Forgot password"); an identity with a live membership elsewhere still conflicts. Seeded master data = 8 neutral UoM + 4 payment terms only. |
 
+| T88 | E19-S05: backups run as a scheduled GitHub Actions workflow (pg_dump from the direct Neon endpoint, `age`-encrypted, separate `flo-backups` bucket and token, R2 lifecycle rules for 30-day dailies / 365-day monthlies), not inside Cloud Run, keeping pg_dump and backup credentials out of the API image. The monthly drill restores into an ephemeral `postgres:17` container (no Neon compute) and commits evidence to branch `ops/restore-drills`, since `main` takes no direct push. Operator setup (bucket, token, age key, service account) follows the merge. |
+
 ## 3. Business decisions waiting for the operator (each is its own story)
 
 | Story | Question | Planner recommendation |
