@@ -3626,7 +3626,7 @@ epics:
           - SEC-007
         dep:
           - E04-S02
-        st: todo
+        st: in_progress
       - id: E24-S07
         t: "Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4)"
         k: api
