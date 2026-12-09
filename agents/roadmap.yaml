@@ -3447,7 +3447,7 @@ epics:
           - TEN-002
         dep:
           - E05-S03
-        st: todo
+        st: in_progress
       - id: E18-S02
         t: Self-serve signup with email verification and anti-abuse controls
         k: security
