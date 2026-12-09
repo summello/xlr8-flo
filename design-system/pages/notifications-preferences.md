@@ -56,6 +56,6 @@ for behaviour, copy and API use**; this file says how the screens look. Values c
 
 ## Open
 
-- Checkbox and radio colour is settled: MASTER §7.11 (DECISIONS 271).
+- Checkboxes and radios keep the browser default; no `accent-color` (operator, DECISIONS 271).
 
 - `LockSimple` on the Design System sheet (269).
