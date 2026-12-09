@@ -238,6 +238,8 @@ out to the vendor. At this point, we freeze the conversion."
 
 | T93 | E20-S03: feedback is stored in a tenant-scoped `feedback` table (migration, so the story gains the `migration` tag and Opus review); the operator reads it cross-tenant only through the origin-secret `/internal/feedback` route, with the org code and no person identifier; no email (Resend cap). The route captured is `location.pathname` only. The correlation id is learned once by an `apiClient` response middleware and shown by one `ErrorReference` component inside `ErrorSummary`/`PanelError`, with a static guard for other alert sites. |
 
+| T94 | More passes on record per T92 after a second run's text-only findings: E24-S03 (two test fixtures added to scope), E24-S07 (fresh Opus-B: PO unit is the header `unit_id`; call sites pinned), E20-S03 (feedback rate limit per person per organization, serialized by an advisory lock), E19-S09 (200 % zoom tested as a 640 px viewport since type tokens are px; `pending-manual` status for screen-reader rows). All eleven ready M5 packets now pass. |
+
 ## 3. Business decisions waiting for the operator (each is its own story)
 
 | Story | Question | Planner recommendation |
