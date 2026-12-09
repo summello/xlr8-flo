@@ -3495,6 +3495,17 @@ epics:
         dep:
           - E16-S10
         st: todo
+      - id: E24-S06
+        t: "CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light)"
+        k: chore
+        s: S
+        tags:
+          - security
+        reqs:
+          - SEC-007
+        dep:
+          - E04-S02
+        st: todo
   - id: E18
     name: Tenancy & commercial
     milestone: M5

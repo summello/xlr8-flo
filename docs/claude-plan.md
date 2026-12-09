@@ -768,7 +768,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 0/29 done
+#### M5 — Customer-ready · 0/30 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
@@ -779,6 +779,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E24-S03** Tag swatches on production screens: reporting filter facet, breakdown rows, project detail | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
 | ⬜ | **E24-S04** Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors) | E24 | chore | S | FIN-001 | ~~E14-S07~~ |
 | ⬜ | **E24-S05** Batch the export's per-row tag read (one query for all project rows) | E24 | chore | S | PERF-004 | ~~E16-S10~~ |
+| ⬜ | **E24-S06** CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light) | E24 | chore | S | SEC-007 | ~~E04-S02~~ |
 | ⬜ | **E18-S01** Operator tenant provisioning: idempotent, reversible, seeds admin and master data | E18 | engine | M | TEN-001, TEN-002 | ~~E05-S03~~ |
 | ⬜ | **E18-S02** Self-serve signup with email verification and anti-abuse controls | E18 | security | L | TEN-012, SEC-010, TEN-001 | E18-S01, ~~E02-S03~~ |
 | ⬜ | **E18-S03** MAU metering: distinct authenticated users per rolling 30 days, per tenant and total | E18 | engine | M | TEN-003, OPS-002 | E18-S01 |
