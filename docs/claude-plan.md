@@ -772,7 +772,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 4/32 done
+#### M5 — Customer-ready · 5/32 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
@@ -792,7 +792,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E24-S03** Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08) | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
 | 👀 | **E24-S04** Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors) | E24 | chore | S | FIN-001 | ~~E14-S07~~ |
 | ✅ | **E24-S05** Batch the export's per-row tag read (one query for all project rows) | E24 | chore | S | PERF-004 | ~~E16-S10~~ |
-| 🔨 | **E24-S06** CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light) | E24 | chore | S | SEC-007 | ~~E04-S02~~ |
+| ✅ | **E24-S06** CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light) | E24 | chore | S | SEC-007 | ~~E04-S02~~ |
 | 🔨 | **E24-S07** Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4) | E24 | api | M | TAG-004, TAG-006, TAG-013, TAG-014 | ~~E16-S07~~ |
 | ⬜ | **E24-S08** Tags on documents, UI: tag editor and swatches on the five detail screens | E24 | ui | M | TAG-004, TAG-012, TAG-015 | E24-S07, ~~E16-S09~~ |
 | ⬜ | **E19-S01** Cross-tenant isolation suite covering read, write, search, export and enumeration | E19 | test | L | TEN-010, ACC-004, SEC-008 | E18-S02 |

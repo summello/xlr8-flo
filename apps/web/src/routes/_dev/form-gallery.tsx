@@ -23,6 +23,9 @@ const emailSchema = z
 const passwordSchema = z
   .string()
   .min(1, "Password is required. Enter the current password for your account.");
+// zod probes Function("") for its JIT path; the production CSP reports that as an eval violation.
+z.config({ jitless: true });
+
 const loginSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
