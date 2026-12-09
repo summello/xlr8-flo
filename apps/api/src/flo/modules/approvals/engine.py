@@ -18,7 +18,6 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import AuthorizationTarget, PermissionHoldersResolver
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity import IdentityId
-from flo.kernel.outbox.store import OutboxConnection, OutboxStore
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals import conditions
@@ -44,13 +43,13 @@ from flo.modules.approvals.schemas import (
     WorkflowGraph,
     WorkflowVersionRead,
 )
+from flo.modules.collaboration.service import CollaborationService
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
-    IdentityAuthorizationConnection,
-    emails_by_id,
 )
 from flo.modules.identity.service import AuthorizationTarget as IdentityTarget
+from flo.modules.notifications.service import notify
 
 INSTANCE_FIELDS = (
     "id",
@@ -433,31 +432,49 @@ def _save(repo: WorkflowRepository, instance: Mapping[str, object]) -> None:
     )
 
 
+# Approval types whose page loads exactly the workflow document id: (access key, read permission).
+_RECORD_PAGES = {
+    "requisition": ("requisition", "requisition.view"),
+    "project": ("project", "project.read"),
+    "po": ("purchase_order", "purchase_order.view"),
+}
+
+
+def _may_open(repo: WorkflowRepository, access: tuple[str, str], id: UUID, user: UUID) -> bool:
+    key, permission = access
+    try:
+        target = CollaborationService(repo.connection, repo.scope).document_target(key, id)
+    except ProblemError:  # the record is gone
+        return False
+    resolver = AuthorizationResolver(cast(AuthorizationConnection, repo.connection), repo.scope)
+    return resolver.check(IdentityId(user), permission, target).allowed
+
+
 def notify_outcome(repo: WorkflowRepository, instance: Mapping[str, object]) -> None:
-    """Email the requester the outcome (outbox); shared by decisions and the zero-step path."""
+    """Tell the requester the outcome; shared by decisions and the zero-step path."""
     if instance["status"] not in {"approved", "rejected", "returned"}:
         return
     adapter = adapter_for(str(instance["document_type"]))
-    summary = adapter.summaries(repo.connection, repo.scope, [cast(UUID, instance["document_id"])])[
-        cast(UUID, instance["document_id"])
-    ]
-    emails = emails_by_id(
-        cast(IdentityAuthorizationConnection, repo.connection),
-        [cast(UUID, instance["requester_id"])],
+    document_id = cast(UUID, instance["document_id"])
+    summary = adapter.summaries(repo.connection, repo.scope, [document_id])[document_id]
+    access = _RECORD_PAGES.get(str(instance["document_type"]))
+    notify(
+        repo.connection,
+        repo.scope,
+        event="approval.outcome",
+        recipients=[cast(UUID, instance["requester_id"])],
+        link="/" if access is None else summary.href,
+        link_allowed=None
+        if access is None
+        else lambda user: _may_open(repo, access, document_id, user),
+        reference=summary.number,
+        context={
+            "document_type": instance["document_type"],
+            "number": summary.number,
+            "outcome": instance["status"],
+        },
+        idempotency_key=f"approval:{instance['id']}:{instance['status']}",
     )
-    recipient = emails.get(cast(UUID, instance["requester_id"]))
-    if recipient is not None:
-        OutboxStore(cast(OutboxConnection, repo.connection), repo.scope).add_email(
-            to=recipient,
-            template="approval-outcome-v1",
-            context={
-                "document_type": instance["document_type"],
-                "number": summary.number,
-                "outcome": instance["status"],
-                "link": summary.href,
-            },
-            idempotency_key=f"approval:{instance['id']}:{instance['status']}",
-        )
 
 
 def _outcome(
@@ -570,13 +587,16 @@ def preview_route(
 
 def _business_unit(repo: WorkflowRepository, target: AuthorizationTarget) -> UUID | None:
     row = repo.execute(
-        "WITH RECURSIVE ancestors AS (SELECT scope_type,scope_id,parent_scope_type,parent_scope_id "
-        "FROM authorization_scope WHERE org_id=%(org_id)s AND "
+        "WITH RECURSIVE ancestors AS (SELECT scope_type,scope_id,parent_scope_type,parent_scope_id,"
+        "0 AS depth FROM authorization_scope WHERE org_id=%(org_id)s AND "
         "scope_type='project' AND scope_id=%(id)s "
         "UNION ALL SELECT "
-        "s.scope_type,s.scope_id,s.parent_scope_type,s.parent_scope_id FROM authorization_scope s "
-        "JOIN ancestors a ON s.scope_type=a.parent_scope_type AND s.scope_id=a.parent_scope_id "
-        "WHERE s.org_id=%(org_id)s) SELECT scope_id FROM ancestors WHERE scope_type='bu' LIMIT 1",
+        "s.scope_type,s.scope_id,s.parent_scope_type,s.parent_scope_id,a.depth+1 "
+        "FROM authorization_scope s JOIN ancestors a ON s.scope_type=a.parent_scope_type "
+        "AND s.scope_id=a.parent_scope_id "
+        "WHERE s.org_id=%(org_id)s) SELECT scope_id FROM ancestors WHERE scope_type='bu' "
+        # The nearest unit is the project's own: units above it are ancestors too.
+        "ORDER BY depth LIMIT 1",
         {"id": target.scope_id},
     ).fetchone()
     return cast(UUID, row[0]) if row else None

@@ -45,7 +45,7 @@ def test_create_details_scope_audit_and_status(project_db):
     assert row["owner_id"] == str(db.actor_id)
     assert row["status"] == "draft" and row["version"] == 1
     assert row["number"].endswith("0001")
-    assert set(row) == set(body(bu).model_dump()) - {"budget"} | {
+    assert set(row) == set(body(bu).model_dump()) - {"budget", "custom_fields"} | {
         "requested_budget",
         "id",
         "number",
@@ -175,7 +175,7 @@ def test_parent_currency_users_and_dates_are_validated(project_db):
         role = identity.create_role("member", "Member")
         identity.grant_role(foreign, role.id, AuthorizationTarget.organization(db.org_b))
     for changes, field, label in [
-        ({"currency": "ZZZ"}, "currency", "invalid_project"),
+        ({"currency": "ZZZ"}, "currency", "currency_not_base"),  # D-22 runs first
         ({"owner_id": str(foreign)}, "owner_id", "invalid_project"),
         ({"sponsor_id": str(foreign)}, "sponsor_id", "invalid_project"),
         (

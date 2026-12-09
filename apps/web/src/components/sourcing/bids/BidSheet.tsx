@@ -11,6 +11,7 @@ import { wallClock, type Invitee, type Rfq } from "../api";
 import { isFull, isLate, parseAmount, sentInstant, type AnyBid, type Bid } from "./api";
 import Person from "../../ui/Person";
 import ReplaceForm from "./ReplaceForm";
+import KeyValue from "../../help/KeyValue";
 
 type Props = { rfq: Rfq; invitee: Invitee; bid: AnyBid | undefined; opener: HTMLElement | null; onClose: () => void; onChanged: () => void };
 type Errors = Record<string, string>;
@@ -170,12 +171,12 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
         {message && <p role="alert" className="field-error">{message}</p>}
         {!keying && <div className="bid-readonly">
           {bid && <dl className="vendor-facts">
-            <dt>Status</dt><dd ref={statusValue} tabIndex={-1}>{bid.late ? "Late, Accepted By Override" : bid.status === "draft" ? "Draft" : "Submitted"}</dd>
-            <dt>Vendor Sent It On</dt><dd>{(() => { const w = wallClock(bid.sent_at, zone); return `${w.date} ${w.time} ${zone}`; })()}</dd>
-            <dt>Keyed By Us</dt><dd>{formatDateTime(bid.keyed_at)}</dd>
-            {bid.late && <><dt>Accepted By</dt><dd>{bid.late.accepted_by_email ? <Person name={bid.late.accepted_by_name} email={bid.late.accepted_by_email} /> : "A lead"}, {formatDateTime(bid.late.at)}: {bid.late.reason}</dd></>}
-            {bid.replaced_by_bid_id && <><dt>Replaced By</dt><dd><button type="button" className="bid-link" disabled={busy} onClick={() => void follow(bid.replaced_by_bid_id!)}>Open the replacement bid</button></dd></>}
-            {bid.replaces_bid_id && <><dt>Replaces</dt><dd><button type="button" className="bid-link" disabled={busy} onClick={() => void follow(bid.replaces_bid_id!)}>Open the original bid</button></dd></>}
+            <KeyValue label="Status" help="status"><span ref={statusValue} tabIndex={-1}>{bid.late ? "Late, Accepted By Override" : bid.status === "draft" ? "Draft" : "Submitted"}</span></KeyValue>
+            <KeyValue label="Vendor Sent It On" help="bid_sent_at">{(() => { const w = wallClock(bid.sent_at, zone); return `${w.date} ${w.time} ${zone}`; })()}</KeyValue>
+            <KeyValue label="Keyed By Us" help="bid_keyed_at">{formatDateTime(bid.keyed_at)}</KeyValue>
+            {bid.late && <KeyValue label="Accepted By" help="late_accepted_by">{bid.late.accepted_by_email ? <Person name={bid.late.accepted_by_name} email={bid.late.accepted_by_email} /> : "A lead"}, {formatDateTime(bid.late.at)}: {bid.late.reason}</KeyValue>}
+            {bid.replaced_by_bid_id && <KeyValue label="Replaced By" help="bid_replacement"><button type="button" className="bid-link" disabled={busy} onClick={() => void follow(bid.replaced_by_bid_id!)}>Open the replacement bid</button></KeyValue>}
+            {bid.replaces_bid_id && <KeyValue label="Replaces" help="bid_replacement"><button type="button" className="bid-link" disabled={busy} onClick={() => void follow(bid.replaces_bid_id!)}>Open the original bid</button></KeyValue>}
           </dl>}
           {bid && isFull(bid) ? <FullBid bid={bid} rfq={rfq} /> : <p role="status"><CheckCircle aria-hidden="true" weight="regular" /> {bid?.status === "draft" ? "This draft is still being keyed." : "Received. The figures stay sealed until the bidding stop time."}</p>}
           {bid?.status === "submitted" && !bid.replaced_by_bid_id && (passed ? <p>Bids can no longer be replaced after the bidding stop time.</p> : rfq.can_edit && <ReplaceForm rfq={rfq} bid={bid} onReplaced={next => { switchTo(next); onChanged(); }} />)}
@@ -207,7 +208,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
                 <td data-label="Not Quoted"><input type="checkbox" aria-label={`Line ${l.line_no} not quoted`} checked={!line.quoted} onChange={e => setLines(set(lines, i, { quoted: !e.target.checked }))} /></td>
                 <td data-label="Unit Price">{line.quoted ? <input className="numeric" aria-label={`Unit price, line ${l.line_no} (${currency})`} inputMode="decimal" value={line.price} onChange={e => setLines(set(lines, i, { price: e.target.value }))} aria-invalid={!!bad || undefined} aria-describedby={bad ? `bid-line-error-${i}` : undefined} /> : "—"}</td>
                 <td data-label="Tax">{line.quoted ? <input className="numeric" aria-label={`Tax, line ${l.line_no} (${currency})`} inputMode="decimal" value={line.tax} onChange={e => setLines(set(lines, i, { tax: e.target.value }))} aria-invalid={!!bad || undefined} aria-describedby={bad ? `bid-line-error-${i}` : undefined} /> : "—"}</td>
-                <td data-label="Line Total" className="numeric">{saved?.line_total ? `${formatMoney(saved.line_total, currency, navigator.language)} ${currency}` : "—"}</td>
+                <td data-label="Line Total" className="numeric">{saved?.line_total ? `${formatMoney(saved.line_total, currency)} ${currency}` : "—"}</td>
               </tr>; })}</tbody>
           </table>
           {showTotals && <Totals totals={showTotals} currency={currency} />}
@@ -248,28 +249,28 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
 function Totals({ totals, currency }: { totals: NonNullable<Bid["totals"]>; currency: string }) {
   return <table className="vendor-table bid-totals"><caption className="visually-hidden">Totals, in {currency}</caption>
     <tbody>{([["Lines", totals.lines], ["Tax", totals.tax], ["Freight", totals.freight], ["Total", totals.total]] as const).map(([name, value]) =>
-      <tr key={name}><th scope="row">{name}</th><td className="numeric">{formatMoney(value, currency, navigator.language)} {currency}</td></tr>)}</tbody></table>;
+      <tr key={name}><th scope="row">{name}</th><td className="numeric">{formatMoney(value, currency)} {currency}</td></tr>)}</tbody></table>;
 }
 
 function FullBid({ bid, rfq }: { bid: Bid; rfq: Rfq }) {
   const none = "Not given";
   return <>
     <dl className="vendor-facts">
-      <dt>Currency</dt><dd>{bid.currency}</dd>
-      <dt>Version Answered</dt><dd>Version {bid.rfq_version}</dd>
-      <dt>Evidence</dt><dd>{bid.evidence_attachment_id ? <a href={`/api/v1/attachments/${bid.evidence_attachment_id}/content`} target="_blank" rel="noreferrer">Open the vendor's email or file</a> : none}</dd>
-      <dt>Freight ({bid.currency})</dt><dd className="numeric">{formatMoney(bid.freight, bid.currency, navigator.language)}</dd>
-      <dt>Lead Time</dt><dd>{bid.lead_time_days === null || bid.lead_time_days === undefined ? none : `${bid.lead_time_days} days`}</dd>
-      <dt>Valid Until</dt><dd>{bid.valid_until ? formatDate(bid.valid_until) : none}</dd>
-      <dt>Delivery Terms</dt><dd>{bid.delivery_terms || none}</dd>
-      <dt>Warranty</dt><dd>{bid.warranty || none}</dd>
-      <dt>Exceptions</dt><dd>{bid.exceptions || none}</dd>
+      <KeyValue label="Currency" help="bid_currency">{bid.currency}</KeyValue>
+      <KeyValue label="Version Answered" help="rfq_version_answered">Version {bid.rfq_version}</KeyValue>
+      <KeyValue label="Evidence" help="bid_evidence">{bid.evidence_attachment_id ? <a href={`/api/v1/attachments/${bid.evidence_attachment_id}/content`} target="_blank" rel="noreferrer">Open the vendor's email or file</a> : none}</KeyValue>
+      <KeyValue label={<>Freight ({bid.currency})</>} help="freight" className="numeric">{formatMoney(bid.freight, bid.currency)}</KeyValue>
+      <KeyValue label="Lead Time" help="lead_time">{bid.lead_time_days === null || bid.lead_time_days === undefined ? none : `${bid.lead_time_days} days`}</KeyValue>
+      <KeyValue label="Valid Until" help="valid_until">{bid.valid_until ? formatDate(bid.valid_until) : none}</KeyValue>
+      <KeyValue label="Delivery Terms" help="delivery_terms">{bid.delivery_terms || none}</KeyValue>
+      <KeyValue label="Warranty" help="warranty">{bid.warranty || none}</KeyValue>
+      <KeyValue label="Exceptions" help="bid_exceptions">{bid.exceptions || none}</KeyValue>
     </dl>
     <table className="vendor-table"><caption className="visually-hidden">Lines, in {bid.currency}</caption>
       <thead><tr><th scope="col">Line</th><th scope="col">Unit Price ({bid.currency})</th><th scope="col">Tax ({bid.currency})</th><th scope="col">Line Total ({bid.currency})</th></tr></thead>
       <tbody>{bid.lines.map(l => { const r = rfq.lines.find(x => x.id === l.rfq_line_id); return <tr key={l.rfq_line_id}>
         <th scope="row">{r?.line_no} · {r?.description}</th>
-        {l.quoted ? <><td className="numeric">{formatQuantity(l.unit_price ?? "0")}</td><td className="numeric">{formatQuantity(l.tax)}</td><td className="numeric">{formatMoney(l.line_total ?? "0", bid.currency, navigator.language)}</td></> : <td colSpan={3}>Not Quoted</td>}</tr>; })}</tbody></table>
+        {l.quoted ? <><td className="numeric">{formatQuantity(l.unit_price ?? "0")}</td><td className="numeric">{formatQuantity(l.tax)}</td><td className="numeric">{formatMoney(l.line_total ?? "0", bid.currency)}</td></> : <td colSpan={3}>Not Quoted</td>}</tr>; })}</tbody></table>
     {bid.totals && <Totals totals={bid.totals} currency={bid.currency} />}
     {bid.requirements.length > 0 && <table className="vendor-table"><caption className="visually-hidden">Compliance answers</caption>
       <thead><tr><th scope="col">Requirement</th><th scope="col">Answer</th><th scope="col">Note</th></tr></thead>

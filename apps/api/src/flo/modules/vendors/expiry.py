@@ -11,6 +11,7 @@ import psycopg
 
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import PermissionHoldersResolver
+from flo.kernel.errors import ProblemError
 from flo.kernel.jobs import Job, JobQueue
 from flo.kernel.jobs.queue import JobConnection
 from flo.kernel.logging import correlation_context
@@ -25,9 +26,11 @@ from flo.modules.identity.service import (
     ScopeType,
     emails_by_id,
 )
+from flo.modules.notifications.service import channels_for, email_link, subject_for
 from flo.modules.org.service import today
 from flo.modules.vendors.documents import EXPIRING_DAYS, KIND
 from flo.modules.vendors.models import VendorRepository
+from flo.modules.vendors.service import VendorService
 
 Connection = psycopg.Connection[tuple[object, ...]]
 JOB_KIND = "vendor-document-expiry"
@@ -66,6 +69,19 @@ def _sent_today(repo: VendorRepository, scope: Scope, user: UUID, on: date) -> b
         ).fetchone()
         is not None
     )
+
+
+def _linked(
+    conn: Connection, scope: Scope, user: UUID, item: dict[str, object]
+) -> dict[str, object]:
+    """The item with its vendor link, only if this recipient may open the vendor page."""
+    fields = {k: v for k, v in item.items() if k != "vendor_id"}
+    vendor_id = cast(UUID, item["vendor_id"])
+    try:
+        VendorService(conn, scope, actor_id=user).can_read_request(vendor_id)
+    except ProblemError:
+        return fields
+    return {**fields, "link": email_link(f"/vendors/{vendor_id}")}
 
 
 def run_org(conn: Connection, scope: Scope, *, on: date | None = None) -> int:
@@ -117,6 +133,7 @@ def run_org(conn: Connection, scope: Scope, *, on: date | None = None) -> int:
                 continue  # left unstamped: noticed once a vendor manager exists
             (expired if is_expired else expiring).append(cast(UUID, id))
             item: dict[str, object] = {
+                "vendor_id": vendor_id,
                 "vendor_number": number,
                 "vendor_name": name,
                 "type_code": type_code,
@@ -129,13 +146,18 @@ def run_org(conn: Connection, scope: Scope, *, on: date | None = None) -> int:
         outbox = OutboxStore(cast(OutboxConnection, conn), scope)
         for user, items in per_user.items():
             recipient = emails.get(user)
-            if recipient is None:
-                continue
+            if (
+                recipient is None
+                or not channels_for(conn, scope, user, "vendor_document.expiry").email
+            ):
+                continue  # opted out: the documents are still stamped notified below
             outbox.add_email(
                 to=recipient,
                 template="vendor-document-expiry-v1",
-                context={"items": items},
+                subject=subject_for("vendor_document.expiry"),
+                context={"items": [_linked(conn, scope, user, item) for item in items]},
                 idempotency_key=_digest_key(scope, user, on),
+                priority="digest",
             )
             digests += 1
         if expiring or expired:

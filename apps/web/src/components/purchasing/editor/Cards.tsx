@@ -15,6 +15,7 @@ import type { components } from "../../../api/generated/schema";
 import { address } from "../PoCards";
 import type { Po } from "../api";
 import { BLANK, type Edited, type LineEdit } from "./patch";
+import KeyValue from "../../help/KeyValue";
 
 type Address = components["schemas"]["OrgAddressRead"];
 export type Errors = Record<string, string>;
@@ -42,8 +43,8 @@ export function OrderCard({ po, edited, set, errors }: { po: Po; edited: Edited;
   return <section className="req-card" aria-labelledby="po-order-title">
     <header className="req-card-head"><h2 id="po-order-title">Order</h2></header>
     <dl className="project-facts">
-      <div><dt>Bill To</dt><dd>{address(po.bill_to)}</dd></div>
-      <div><dt>Requisition</dt><dd><a href={`/requisitions/${po.requisition_id}`}>Open the requisition</a></dd></div>
+      <KeyValue label="Bill To" help="bill_to">{address(po.bill_to)}</KeyValue>
+      <KeyValue label="Requisition" help="requisition"><a href={`/requisitions/${po.requisition_id}`}>Open the requisition</a></KeyValue>
     </dl>
     {options.data?.kind === "forbidden"
       ? <p role="status">Ship To choices are unavailable with your access.</p>
@@ -75,10 +76,10 @@ export function VendorCard({ po }: { po: Po }) {
   return <section className="req-card" aria-labelledby="po-vendor-title">
     <header className="req-card-head"><h2 id="po-vendor-title">Vendor</h2></header>
     <dl className="project-facts">
-      <div><dt>Vendor</dt><dd><a href={`/vendors/${po.vendor_id}`}>{name}</a></dd></div>
-      <div><dt>Eligibility</dt><dd>{now.data ? <Eligibility eligibility={now.data} variant="field" />
-        : now.loading && !now.error ? "Checking…" : snapshot?.eligible === false ? "Not eligible when drafted" : "Eligible when drafted"}</dd></div>
-      <div><dt>Send To</dt><dd>{po.recipients.length === 0 ? "—" : po.recipients.map((r, i) => <span key={i} className="req-sub"><Person name={String(r.name)} email={String(r.email)} /></span>)}</dd></div>
+      <KeyValue label="Vendor" help="vendor"><a href={`/vendors/${po.vendor_id}`}>{name}</a></KeyValue>
+      <KeyValue label="Eligibility" help="vendor_eligibility">{now.data ? <Eligibility eligibility={now.data} variant="field" />
+        : now.loading && !now.error ? "Checking…" : snapshot?.eligible === false ? "Not eligible when drafted" : "Eligible when drafted"}</KeyValue>
+      <KeyValue label="Send To" help="send_to">{po.recipients.length === 0 ? "—" : po.recipients.map((r, i) => <span key={i} className="req-sub"><Person name={String(r.name)} email={String(r.email)} /></span>)}</KeyValue>
     </dl>
     {snapshot?.eligible === false && <p className="req-sub">Ordered by override when this draft was created; the reason is in History.</p>}
     <p className="req-sub">The vendor's Service and Delivery contacts, set when the draft was created. The vendor and its recipients cannot change on a draft.</p>
@@ -126,11 +127,11 @@ export function TotalsBar({ po, unsaved }: { po: Po; unsaved: boolean }) {
   const pair = (v: string) => <Money zero="value" value={v} currency={po.currency} />;
   return <section className="req-card" aria-label="Totals">
     <dl className="project-facts po-totals">
-      <div><dt>Price</dt><dd>{pair(po.price_total)}</dd></div>
-      <div><dt>Tax</dt><dd>{pair(po.tax_total)}</dd></div>
-      <div><dt>Freight</dt><dd>{pair(po.freight_total)}</dd></div>
-      <div><dt><strong>Total</strong></dt><dd><strong>{pair(po.total)}</strong></dd></div>
-      {po.currency !== po.converted_currency && <div><dt>Total in {po.converted_currency}</dt><dd><Money zero="value" value={po.total_converted} currency={po.converted_currency} /></dd></div>}
+      <KeyValue label="Price" help="price">{pair(po.price_total)}</KeyValue>
+      <KeyValue label="Tax" help="tax">{pair(po.tax_total)}</KeyValue>
+      <KeyValue label="Freight" help="freight">{pair(po.freight_total)}</KeyValue>
+      <KeyValue label={<><strong>Total</strong></>} help="total"><strong>{pair(po.total)}</strong></KeyValue>
+      {po.currency !== po.converted_currency && <KeyValue label={<>Total in {po.converted_currency}</>} help="total_converted"><Money zero="value" value={po.total_converted} currency={po.converted_currency} /></KeyValue>}
     </dl>
     {unsaved && <p className="req-sub" role="status">Totals update when you save.</p>}
   </section>;

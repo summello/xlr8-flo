@@ -43,7 +43,7 @@ def summarise(setup, amount="1250.5000", number="REQ-00001", title="Press"):
                 title=title,
                 amount=Money(Decimal(amount), "USD") if amount else None,
                 requester_id=db[3],
-                href="/requisitions/1",
+                href=f"/requisitions/{i}",
                 note="Needed by Friday",
             )
             for i in ids

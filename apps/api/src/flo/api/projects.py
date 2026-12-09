@@ -14,6 +14,8 @@ from flo.kernel.config import Settings
 from flo.kernel.tenancy.context import current_scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import start
+from flo.modules.customfields.schemas import FieldDefinitionRead
+from flo.modules.customfields.service import FormField, grid_fields
 from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import OrgService
@@ -27,6 +29,7 @@ from flo.modules.projects.schemas import (
     PhasePatch,
     PhaseRead,
     ProjectCreate,
+    ProjectGridValues,
     ProjectGroup,
     ProjectLookupRows,
     ProjectPage,
@@ -142,14 +145,29 @@ def lookups(
     )
 
 
+@router.get("/custom-fields", response_model=list[FormField])
+def new_project_custom_fields(
+    bu_id: UUID, context: LookupContext, connection: Connection, request: Request
+) -> list[FormField]:
+    """The custom fields open for a project created in this unit; gated on project.create."""
+    target = lookup_target(bu_id, connection)
+    return ProjectService(connection, current_scope(), context.user_id).form_fields_new(
+        bu_id, lambda code: permits(request, code, target)
+    )
+
+
 @router.post("", status_code=201, response_model=ProjectRead, dependencies=[Depends(parent_read)])
 def create_project(
     body: ProjectCreate,
     context: CreateContext,
     connection: Connection,
+    request: Request,
     settings: Annotated[Settings, Depends(get_auth_settings)],
 ) -> ProjectRead:
-    return ProjectService(connection, current_scope(), context.user_id, settings).create(body)
+    target = create_target(body, connection)
+    return ProjectService(connection, current_scope(), context.user_id, settings).create(
+        body, lambda code: permits(request, code, target)
+    )
 
 
 @router.get("", response_model=ProjectPage)
@@ -165,8 +183,10 @@ def list_projects(
     direction: Direction = "asc",
     cursor: str | None = None,
     page_size: Annotated[int, Query(ge=1, le=50)] = 50,
+    cf: Annotated[str | None, Query(max_length=4000)] = None,
 ) -> ProjectPage:
     return ProjectService(connection, current_scope(), granted.user_id).list(
+        cf=cf,
         granted=granted,
         group_by=group_by,
         balances=permits(request, "ledger.read", organization_target()),
@@ -178,6 +198,21 @@ def list_projects(
         cursor=cursor,
         page_size=page_size,
     )
+
+
+# Both registered before "/{id}" so the segment is never parsed as a project id.
+@router.get("/custom-field-columns", response_model=list[FieldDefinitionRead])
+def project_grid_columns(granted: ListScopes, connection: Connection) -> list[FieldDefinitionRead]:
+    return grid_fields(connection, current_scope(), "project") if granted else []
+
+
+@router.get("/custom-field-values", response_model=ProjectGridValues)
+def project_grid_values(
+    ids: Annotated[list[UUID], Query(min_length=1, max_length=50)],
+    granted: ListScopes,
+    connection: Connection,
+) -> ProjectGridValues:
+    return ProjectService(connection, current_scope(), granted.user_id).grid_values(ids, granted)
 
 
 @router.get("/{id}", response_model=ProjectRead)
@@ -210,9 +245,23 @@ def patch_project(
     body: ProjectPatch,
     context: UpdateContext,
     connection: Connection,
+    request: Request,
     version: Annotated[str | None, Header(alias="If-Match")] = None,
 ) -> ProjectRead:
-    return ProjectService(connection, current_scope(), context.user_id).update(id, body, version)
+    target = project_target(id, connection)
+    return ProjectService(connection, current_scope(), context.user_id).update(
+        id, body, version, lambda code: permits(request, code, target)
+    )
+
+
+@router.get("/{id}/custom-fields", response_model=list[FormField])
+def project_custom_fields(
+    id: UUID, context: ReadContext, connection: Connection, request: Request
+) -> list[FormField]:
+    target = project_target(id, connection)
+    return ProjectService(connection, current_scope(), context.user_id).form_fields(
+        id, lambda code: permits(request, code, target)
+    )
 
 
 @router.delete("/{id}", status_code=204)
@@ -241,11 +290,12 @@ def project_children(
     id: UUID,
     context: ReadContext,
     connection: Connection,
+    granted: Annotated[GrantedScopes, Depends(require_granted("project.read"))],
     cursor: str | None = None,
     page_size: Annotated[int, Query(ge=1, le=50)] = 50,
 ) -> ChildrenPage:
     return ProjectService(connection, current_scope(), context.user_id).children(
-        id, cursor, page_size
+        id, cursor, page_size, granted=granted
     )
 
 
@@ -255,13 +305,15 @@ def project_tree(
     context: ReadContext,
     connection: Connection,
     request: Request,
+    granted: Annotated[GrantedScopes, Depends(require_granted("project.read"))],
+    ledger_granted: Annotated[GrantedScopes, Depends(require_granted("ledger.read"))],
     include: Literal["balances"] | None = None,
     max_depth: Annotated[int, Query(ge=1, le=5)] = 5,
 ) -> TreeRead:
     if include == "balances":
         require("ledger.read", project_target)(request, project_target(id, connection))
     return ProjectService(connection, current_scope(), context.user_id).tree(
-        id, max_depth, include == "balances"
+        id, max_depth, include == "balances", granted=granted, ledger_granted=ledger_granted
     )
 
 

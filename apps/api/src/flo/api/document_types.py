@@ -12,6 +12,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import register_document_type
 from flo.modules.budget.approval import BudgetChangeAdapter
+from flo.modules.budget.service import ManualActualAdapter, manual_actual_target, sealed
 from flo.modules.collaboration.service import DocumentAccess, register_document_access
 from flo.modules.identity.service import (
     AuthorizationConnection,
@@ -85,6 +86,7 @@ def po_write(
 def register_document_types() -> None:
     register_document_type(ProjectAdapter())
     register_document_type(BudgetChangeAdapter())
+    register_document_type(ManualActualAdapter())
     register_document_type(RequisitionAdapter())
     register_document_type(ProjectRequestAdapter())
     register_document_type(AwardAdapter())
@@ -92,10 +94,24 @@ def register_document_types() -> None:
     register_document_type(PoChangeAdapter())
     register_open_document_counter(open_document_count)
     register_document_access(
-        DocumentAccess("requisition", "requisition.view", "requisition.edit", requisition_access)
+        DocumentAccess(
+            "requisition",
+            "requisition.view",
+            "requisition.edit",
+            requisition_access,
+            page="/requisitions/{id}",
+            reference=lambda c, s, i: RequisitionService(c, s).get(i).number,
+        )
     )
     register_document_access(
-        DocumentAccess("project", "project.read", "project.update", project_access)
+        DocumentAccess(
+            "project",
+            "project.read",
+            "project.update",
+            project_access,
+            page="/projects/{id}",
+            reference=lambda c, s, i: ProjectService(c, s).get(i).number,
+        )
     )
     register_document_access(
         DocumentAccess(
@@ -105,6 +121,17 @@ def register_document_types() -> None:
             po_access,
             write_authorize=po_write,
             share_authorize=po_write,
+            page="/purchase-orders/{id}",
+            reference=lambda c, s, i: PurchaseOrderService(c, s).get(i).number,
+        )
+    )
+    register_document_access(
+        DocumentAccess(
+            "manual_actual",
+            "ledger.read",
+            "budget.actual.post",
+            manual_actual_target,
+            write_guard=sealed,
         )
     )
     register_vendor_access()

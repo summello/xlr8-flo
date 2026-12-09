@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.modules.org.schemas import CodesRead
@@ -43,7 +43,8 @@ class ProjectCreate(ExternalReference):
     description: str | None = None
     department_code: str
     ledger_account_code: str
-    currency: str
+    # D-22: optional; the organization's base currency is the only one a new project may hold.
+    currency: str | None = None
     planned_start: date | None = None
     planned_end: date | None = None
     owner_id: UUID | None = None
@@ -51,6 +52,7 @@ class ProjectCreate(ExternalReference):
     # E22-S01: the budget asked for and its sponsors; both are required to submit.
     budget: BudgetRequest | None = None
     sponsor_ids: list[UUID] = Field(default_factory=list, max_length=10)
+    custom_fields: dict[str, JsonValue] = Field(default_factory=dict)
 
     @field_validator("sponsor_ids")
     @classmethod
@@ -76,6 +78,8 @@ class ProjectPatch(ExternalReference):
     # Draft only; `budget: null` clears the request, `sponsor_ids` replaces the list.
     budget: BudgetRequest | None = None
     sponsor_ids: list[UUID] | None = Field(default=None, max_length=10)
+    # `null` for a key clears it; values are read through the custom-fields routes.
+    custom_fields: dict[str, JsonValue] | None = None
 
     @field_validator("sponsor_ids")
     @classmethod
@@ -173,6 +177,17 @@ class ProjectPage(BaseModel):
     total: int
     rows: list[ProjectRead]
     next_cursor: str | None
+
+
+class ProjectGridRow(BaseModel):
+    id: UUID
+    values: dict[str, JsonValue]
+
+
+class ProjectGridValues(BaseModel):
+    """Custom field values beside the grid page: ProjectRead itself stays value-free."""
+
+    rows: list[ProjectGridRow]
 
 
 class ProjectRef(BaseModel):

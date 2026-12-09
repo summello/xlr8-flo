@@ -208,6 +208,46 @@ def rate_for(
     )
 
 
+def rate_on_or_before(
+    connection: psycopg.Connection[tuple[object, ...]], from_ccy: str, to_ccy: str, on_date: date
+) -> FxRateRead:
+    """Latest published rate on or before ``on_date`` where both legs exist.
+
+    Same direction as ``rate_for``: ``rate`` is units of ``to_ccy`` per one ``from_ccy``.
+    """
+    validate_currency(from_ccy, "base")
+    validate_currency(to_ccy, "quote")
+    if from_ccy == to_ccy:
+        return FxRateRead(
+            base=from_ccy, quote=to_ccy, rate="1", source="identity", effective_date=on_date
+        )
+    needed = sorted({from_ccy, to_ccy} - {"EUR"})
+    found = connection.execute(
+        """SELECT effective_date FROM fx_rate
+        WHERE base = 'EUR' AND source = %s AND effective_date <= %s AND quote = ANY(%s)
+        GROUP BY effective_date HAVING count(DISTINCT quote) = %s
+        ORDER BY effective_date DESC LIMIT 1""",
+        (SOURCE, on_date, needed, len(needed)),
+    ).fetchone()
+    if found is None:
+        raise FxRateMissing(from_ccy, to_ccy, on_date)
+    effective = cast(date, found[0])
+    legs: dict[str, Decimal] = {"EUR": Decimal(1)}
+    for currency, rate in connection.execute(
+        "SELECT quote, rate FROM fx_rate WHERE base = 'EUR' AND source = %s "
+        "AND effective_date = %s AND quote = ANY(%s)",
+        (SOURCE, effective, needed),
+    ).fetchall():
+        legs[cast(str, currency)] = cast(Decimal, rate)
+    return FxRateRead(
+        base=from_ccy,
+        quote=to_ccy,
+        rate=str(legs[to_ccy] / legs[from_ccy]),
+        source=SOURCE,
+        effective_date=effective,
+    )
+
+
 def convert(
     connection: psycopg.Connection[tuple[object, ...]],
     amount: Decimal,

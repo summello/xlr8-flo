@@ -5,6 +5,7 @@ import { apiClient } from "../../../api/client";
 import type { components } from "../../../api/generated/schema";
 import { qty } from "../../requisitions/model";
 import Money from "../../ui/Money";
+import KeyValue from "../../help/KeyValue";
 
 /** The server's evidence for an award (sourcing module, frozen figures only). Rendered as given; the browser computes nothing. */
 type Json = Record<string, unknown>;
@@ -58,8 +59,8 @@ export default function AwardEvidence({ evidence }: { evidence: Json }) {
     <section aria-labelledby="appr-award-evidence" className="appr-evidence">
       <h3 id="appr-award-evidence">Award Evidence</h3>
       <dl className="appr-facts">
-        <div><dt>Basis</dt><dd>{BASIS[String(evidence.basis)] ?? String(evidence.basis)}</dd></div>
-        {rationale && <div><dt>Rationale</dt><dd>{rationale}</dd></div>}
+        <KeyValue label="Basis" help="award_basis">{BASIS[String(evidence.basis)] ?? String(evidence.basis)}</KeyValue>
+        {rationale && <KeyValue label="Rationale" help="award_rationale">{rationale}</KeyValue>}
       </dl>
 
       <div className="appr-scroll" role="region" aria-label="By Vendor" tabIndex={0}>

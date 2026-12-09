@@ -40,6 +40,7 @@ DocumentType = Literal[
     "award",
     "po",
     "po_change",
+    "manual_actual",
 ]
 VersionStatus = Literal["draft", "published", "superseded", "deleted"]
 
@@ -587,7 +588,7 @@ class DelegationCreate(Contract):
     delegate_id: UUID
     starts_at: datetime
     ends_at: datetime
-    document_types: list[DocumentType] | None = Field(default=None, min_length=1, max_length=9)
+    document_types: list[DocumentType] | None = Field(default=None, min_length=1, max_length=10)
     reason: str = Field(min_length=1, max_length=500)
 
     @model_validator(mode="after")

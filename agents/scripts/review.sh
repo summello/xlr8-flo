@@ -99,12 +99,14 @@ case "$A" in codex|codex-a)
   # (27 Oct 2026: doubled; Codex 0.164.0's code-mode host negotiation adds ~30-100 s to every shell
   # command, so 10/15 min stopped S15, S20 and S08 reviews before a verdict. Halve again once fixed);
   # the reviewer keeps a draft verdict current, so a stopped run still leaves one.
-  CAP=$(python3 -c 'import json,sys; print(1800 if json.load(open(sys.argv[1]))["opus_final"] else 1200)' "$W/task.json")
-  [ -n "$ARGS" ] && CAP=480
+  # 4 Dec 2026: doubled again (re-review 8 -> 25 min). At load ~13 the light check alone overran 8 min,
+  # so every E17-S03/S06 re-review stopped before a verdict and the fleet relaunched it each tick (T40).
+  CAP=$(python3 -c 'import json,sys; print(3000 if json.load(open(sys.argv[1]))["opus_final"] else 2400)' "$W/task.json")
+  [ -n "$ARGS" ] && CAP=1500
   # calls: the packet's budget plus 10-15 (re-review 20, gated 45, ungated 40; 22 Oct: 35 stopped
   # three ungated Codex reviews before they reached the tests)
   CALLS=55
-  [ -n "$ARGS" ] && CALLS=30
+  [ -n "$ARGS" ] && CALLS=45   # 4 Dec 2026: 30 stopped the E14-S04 re-review at 33 calls
   # At most FLO_CODEX_PARALLEL (default 2, operator 15 Oct) Codex reviews at once, and only on
   # independent stories — the planner's call. Unbounded parallel shared the five-hour window and
   # both died at the cap on 13 Oct.

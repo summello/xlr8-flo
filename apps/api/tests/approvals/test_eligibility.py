@@ -144,11 +144,11 @@ def test_permission_eligibility_scope_tree_and_active_tenant(eligibility_tree):
     db, targets, users = tree
     expected = {
         "a": {"org", "bu", "both"},
-        "a1": {"org", "child"},
+        "a1": {"org", "bu", "both", "child"},
         "b": {"org"},
-        "p0": {"org", "child", "project"},
-        "p1": {"org", "child", "project"},
-        "p2": {"org", "child"},
+        "p0": {"org", "bu", "both", "child", "project"},
+        "p1": {"org", "bu", "both", "child", "project"},
+        "p2": {"org", "bu", "both", "child"},
     }
     for target, labels in expected.items():
         result = eligible(tree, target=target)
@@ -222,6 +222,11 @@ def test_requester_separation_of_duty_and_nearest_override(eligibility_tree, rul
     assert users["both"] not in {
         row.user_id
         for row in eligible(eligibility_tree, rule, target="a1", requester=users["both"]).members
+    }
+    # E14-S08: a project under A1 takes A1's setting (True), not its ancestor A's (False).
+    assert users["both"] not in {
+        row.user_id
+        for row in eligible(eligibility_tree, rule, target="p0", requester=users["both"]).members
     }
 
 
@@ -339,7 +344,7 @@ def test_picker_foreign_scope_and_authorization(eligibility_tree):
             assert result.status_code == 200, result.text
             # The bootstrap administrator also holds all approval permissions.
             assert {row["user_id"] for row in result.json()["rows"]} == {
-                str(users[label]) for label in ("org", "child")
+                str(users[label]) for label in ("org", "bu", "both", "child")
             } | {str(db[3])}
             assert (await pick("bu", targets["a"].scope_id, q="BU@")).json()["rows"] == [
                 {"user_id": str(users["bu"]), "email": "bu@example.test", "name": None}
@@ -368,7 +373,7 @@ def test_picker_foreign_scope_and_authorization(eligibility_tree):
     asyncio.run(scenario())
 
 
-def test_parent_bu_grant_does_not_cover_child_unit(eligibility_tree):
+def test_parent_bu_grant_covers_child_unit_and_never_a_sibling(eligibility_tree):
     db, targets, users = eligibility_tree
     auth = IdentityAuthorizationService(db[0], Scope(db[1]), db[3])
     project = uuid4()
@@ -379,7 +384,8 @@ def test_parent_bu_grant_does_not_cover_child_unit(eligibility_tree):
         assert users["bu"] in resolver.holders(
             "requisition.approve", AuthorizationTarget(ScopeType.PROJECT, project)
         )
-        assert users["bu"] not in resolver.holders("requisition.approve", targets["a1"])
+        assert users["bu"] in resolver.holders("requisition.approve", targets["a1"])
+        assert users["child"] not in resolver.holders("requisition.approve", targets["a"])
         assert users["bu"] not in resolver.holders("requisition.approve", targets["b"])
         assert users["child"] in resolver.holders("requisition.approve", targets["a1"])
         assert users["org"] in resolver.holders("requisition.approve", targets["a1"])

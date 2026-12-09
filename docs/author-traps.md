@@ -33,6 +33,9 @@ otherwise wins.
   commit fails CI after you remove it. Use `"A" * 43`.
 - **A migration story appends its revision to `apps/api/tests/kernel/test_migrate.py`**, takes
   the head's date prefix plus the next number, and proves down then up preserves data.
+  Your own migration test must not assert `down_revision` (or find the migration by revision
+  id): parallel lanes re-chain it at merge, and a hardcoded parent fails the gate after review.
+  Load it by file path; `test_migrate.py` already checks the chain.
 - **New routes** go into `apps/api/tests/isolation/test_route_coverage.py::COVERED` with a real
   named foreign-tenant test.
 - **Web:** tokens only, never a value from `design-system/canvas/` or `design-system/canvas-2/`. Wait for mount before a visual

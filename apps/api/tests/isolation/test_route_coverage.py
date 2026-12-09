@@ -9,17 +9,33 @@ from fastapi import APIRouter
 
 from flo.api.admin_users import router as admin_users_router
 from flo.api.approvals import router as approvals_router
+from flo.api.assets import router as assets_router
 from flo.api.auth import router as auth_router
 from flo.api.budget import router as budget_router
 from flo.api.collaboration import router as collaboration_router
+from flo.api.customfields import router as customfields_router
 from flo.api.fiscal import router as fiscal_router
+from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.imports import router as imports_router
 from flo.api.invitations import router as invitations_router
+from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
+from flo.api.notifications import router as notifications_router
 from flo.api.org import router as org_router
+from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import suppressions_router
+from flo.api.reporting import (
+    breakdown_router,
+    dimensions_router,
+    drill_router,
+    export_router,
+    exports_router,
+    shared_views_router,
+    time_router,
+)
+from flo.api.reporting import router as kpi_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.sourcing import router as sourcing_router
 from flo.api.vendor_questionnaires import router as vendor_questionnaires_router
@@ -33,10 +49,18 @@ AMENDMENT_ROUTES = (
     "requisitions/test_amendments.py::"
     "test_routes_conceal_foreign_tenants_and_refuse_view_only_users"
 )
+CUSTOM_FIELD_ROUTES = (
+    "projects/test_custom_fields.py::"
+    "test_custom_field_routes_conceal_foreign_tenants_and_check_permissions"
+)
+GRID_FIELD_ROUTES = (
+    "projects/test_list_custom_fields.py::test_grid_field_routes_conceal_foreign_tenants"
+)
 CODES_ROUTES = (
     "requisitions/test_expired_codes.py::"
     "test_codes_routes_conceal_foreign_tenants_and_need_the_permission"
 )
+ACTUAL_ROUTES = "budget/test_manual_actuals.py::test_manual_actual_routes_conceal_foreign_tenants"
 SOURCING_ROUTES = "sourcing/test_rfq.py::test_rfq_routes_conceal_foreign_tenants"
 CONTENT_ROUTES = "sourcing/test_rfq_content.py::test_rfq_content_routes_conceal_foreign_tenants"
 SCREENS_ROUTES = "sourcing/test_rfq_screens.py::test_screens_routes_conceal_foreign_tenants"
@@ -82,7 +106,63 @@ LISTDOCS = (
     "vendors/test_list_documents.py::"
     "test_counts_and_documents_filter_routes_conceal_foreign_tenants"
 )
+GRID_PREFS = "identity/test_preferences.py::test_grid_preferences_roundtrip_validation_and_csrf"
+ONBOARDING_TOUR = (
+    "identity/test_onboarding.py::test_onboarding_tour_steps_follow_grants_and_organization"
+)
+CUSTOM_FIELD_ROUTES = (
+    "customfields/test_definitions.py::test_custom_field_routes_conceal_foreign_tenants"
+)
+RULE_ROUTES = "customfields/test_rules_api.py::test_rule_routes_conceal_foreign_tenants"
+LABEL_ROUTES = "customfields/test_labels.py::test_label_routes_conceal_foreign_tenants"
+SHARED_VIEWS = "reporting/test_shared_views.py::test_shared_view_routes_conceal_foreign_tenants"
+WAREHOUSE_ROUTES = "assets/test_warehouses.py::test_warehouse_routes_conceal_foreign_tenants"
+ASSET_ROUTES = "assets/test_fixed_assets.py::test_asset_routes_conceal_foreign_tenants"
+FROM_PO_ROUTES = "assets/test_assets_from_po.py::test_from_po_routes_conceal_foreign_tenants"
+STOCK_ROUTES = "assets/test_stock.py::test_stock_routes_conceal_foreign_tenants"
+FIFO_ROUTES = "assets/test_stock_fifo.py::test_fifo_routes_conceal_foreign_tenants"
+COUNT_ROUTES = "assets/test_stock_counts.py::test_count_routes_conceal_foreign_tenants"
+SUBSCRIPTION_ROUTES = (
+    "collaboration/test_subscriptions.py::test_subscription_routes_foreign_tenant_is_404"
+)
 COVERED = {
+    ("PUT", "/api/v1/reporting/shared-views/{id}"): SHARED_VIEWS,
+    ("POST", "/api/v1/reporting/shared-views/{id}/retire"): SHARED_VIEWS,
+    ("GET", "/api/v1/reporting/shared-views"): SHARED_VIEWS,
+    ("POST", "/api/v1/reporting/shared-views"): SHARED_VIEWS,
+    ("GET", "/api/v1/me/onboarding-tour"): ONBOARDING_TOUR,
+    ("GET", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
+    ("PUT", "/api/v1/me/grid-preferences/{grid_id}"): GRID_PREFS,
+    ("POST", "/api/v1/notifications/{id}/read"): (
+        "notifications/test_inbox_routes.py::"
+        "test_user_b_cannot_read_or_mark_user_a_and_foreign_tenant_is_404"
+    ),
+    ("PUT", "/api/v1/me/notification-preferences/{event}"): (
+        "notifications/test_preferences.py::test_preferences_are_per_user_and_never_cross_tenant"
+    ),
+    ("POST", "/api/v1/assets/from-po"): FROM_PO_ROUTES,
+    ("GET", "/api/v1/assets/from-po/{po_id}/lines/{line_no}"): FROM_PO_ROUTES,
+    ("GET", "/api/v1/assets/{id}"): ASSET_ROUTES,
+    ("PATCH", "/api/v1/assets/{id}"): ASSET_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
+    ("PATCH", "/api/v1/warehouses/{id}"): WAREHOUSE_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/locations"): WAREHOUSE_ROUTES,
+    ("PATCH", "/api/v1/warehouses/{id}/locations/{location_id}"): WAREHOUSE_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/receipts"): STOCK_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/transfers"): STOCK_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/disposals"): STOCK_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock"): STOCK_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/counts"): COUNT_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/counts/{count_id}/approve"): COUNT_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/counts/{count_id}/reject"): COUNT_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/counts"): COUNT_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/counts/{count_id}"): COUNT_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/movements"): STOCK_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/valuation"): STOCK_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/assignments"): FIFO_ROUTES,
+    ("POST", "/api/v1/warehouses/{id}/stock/returns"): FIFO_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/assignments"): FIFO_ROUTES,
+    ("GET", "/api/v1/warehouses/{id}/stock/movements/{movement_id}/lineage"): FIFO_ROUTES,
     ("GET", "/api/v1/purchase-orders"): PO_ROUTES,
     ("GET", "/api/v1/purchase-orders/awarded-lines"): PO_ROUTES,
     ("POST", "/api/v1/purchase-orders"): PO_ROUTES,
@@ -107,6 +187,7 @@ COVERED = {
     ("POST", "/api/v1/purchase-orders/{id}/changes/{number}/apply"): PO_ROUTES,
     ("GET", "/api/v1/purchase-orders/{id}/versions"): PO_READ_ROUTES,
     ("GET", "/api/v1/purchase-orders/{id}/history"): PO_READ_ROUTES,
+    ("GET", "/api/v1/purchase-orders/{id}/base-conversions"): PO_READ_ROUTES,
     ("GET", "/api/v1/purchase-orders/{id}/budget-summary"): PO_READ_ROUTES,
     ("GET", "/api/v1/purchase-orders/{id}/ship-to-options"): PO_READ_ROUTES,
     ("GET", "/api/v1/purchase-orders/{id}/transmissions"): TRANSMISSION_ROUTES,
@@ -216,6 +297,10 @@ COVERED = {
     ): "vendors/test_documents.py::test_vendor_document_routes_conceal_foreign_tenants",
     (
         "POST",
+        "/internal/jobs/notification-digest",
+    ): "notifications/test_digest.py::test_internal_digest_trigger_origin_key_and_nonreplay",
+    (
+        "POST",
         "/internal/jobs/vendor-document-expiry",
     ): "vendors/test_documents.py::test_internal_expiry_trigger_origin_key_and_nonreplay",
     (
@@ -268,6 +353,8 @@ COVERED = {
     ): "vendors/test_vendors.py::test_vendor_routes_conceal_foreign_tenants",
     ("POST", "/api/v1/requisitions/{id}/codes"): CODES_ROUTES,
     ("POST", "/api/v1/projects/{id}/codes"): CODES_ROUTES,
+    ("GET", "/api/v1/projects/custom-field-columns"): GRID_FIELD_ROUTES,
+    ("GET", "/api/v1/projects/custom-field-values"): GRID_FIELD_ROUTES,
     (
         "GET",
         "/api/v1/budget/change-requests/{id}",
@@ -384,6 +471,18 @@ COVERED = {
         "GET",
         "/api/v1/workflows/{id}/versions/{version}/validation",
     ): "approvals/test_workflow_definitions.py::test_foreign_tenant_routes_and_authorization",
+    (
+        "GET",
+        "/api/v1/documents/{document_type}/{document_id}/subscription",
+    ): SUBSCRIPTION_ROUTES,
+    (
+        "PUT",
+        "/api/v1/documents/{document_type}/{document_id}/subscription",
+    ): SUBSCRIPTION_ROUTES,
+    (
+        "DELETE",
+        "/api/v1/documents/{document_type}/{document_id}/subscription",
+    ): SUBSCRIPTION_ROUTES,
     (
         "GET",
         "/api/v1/documents/{document_type}/{document_id}/notes",
@@ -508,6 +607,61 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/reporting/export"): "reporting/test_export.py::test_foreign_tenant_is_404",
+    ("GET", "/api/v1/reporting/dimensions"): (
+        "reporting/test_dimensions.py::test_labels_never_cross_the_tenant"
+    ),
+    ("GET", "/api/v1/reporting/breakdown"): (
+        "reporting/test_dimensions.py::test_labels_never_cross_the_tenant"
+    ),
+    ("GET", "/api/v1/reporting/breakdown/mine"): (
+        "reporting/test_dimensions.py::test_labels_never_cross_the_tenant"
+    ),
+    ("POST", "/api/v1/reporting/exports"): (
+        "reporting/test_background_export.py::test_foreign_tenant_cannot_request"
+    ),
+    ("GET", "/api/v1/reporting/exports"): (
+        "reporting/test_background_export.py::test_foreign_tenant_rows_are_invisible"
+    ),
+    ("GET", "/api/v1/reporting/exports/{id}"): (
+        "reporting/test_background_export.py::test_foreign_tenant_rows_are_invisible"
+    ),
+    ("POST", "/api/v1/reporting/exports/{id}/cancel"): (
+        "reporting/test_background_export.py::test_foreign_tenant_rows_are_invisible"
+    ),
+    ("GET", "/api/v1/reporting/exports/{id}/file"): (
+        "reporting/test_background_export.py::test_foreign_tenant_rows_are_invisible"
+    ),
+    ("GET", "/api/v1/reporting/time-series"): (
+        "reporting/test_time_series.py::test_foreign_tenant_is_404"
+    ),
+    ("GET", "/api/v1/reporting/drill"): (
+        "reporting/test_drill.py::test_a_forged_grant_never_crosses_the_tenant"
+    ),
+    ("GET", "/api/v1/reporting/drill/units/{unit_id}"): (
+        "reporting/test_drill.py::test_foreign_tenant_routes_are_404"
+    ),
+    ("GET", "/api/v1/reporting/drill/projects/{project_id}"): (
+        "reporting/test_drill.py::test_foreign_tenant_routes_are_404"
+    ),
+    ("GET", "/api/v1/reporting/drill/projects/{project_id}/documents"): (
+        "reporting/test_drill.py::test_foreign_tenant_routes_are_404"
+    ),
+    ("GET", "/api/v1/reporting/summaries"): (
+        "reporting/test_summaries.py::test_summaries_route_roles_and_foreign_tenant"
+    ),
+    ("GET", "/api/v1/reporting/kpis/"): (
+        "reporting/test_kpi_values.py::test_authorization_by_role_and_scope"
+    ),
+    ("GET", "/api/v1/reporting/kpis/{code}/mine"): (
+        "reporting/test_row_authorization.py::test_my_scope_stays_in_the_session_tenant"
+    ),
+    ("GET", "/api/v1/reporting/time-series/mine"): (
+        "reporting/test_row_authorization.py::test_my_scope_stays_in_the_session_tenant"
+    ),
+    ("GET", "/api/v1/reporting/kpis/{code}/values"): (
+        "reporting/test_kpi_values.py::test_foreign_tenant_unit_and_project_are_404"
+    ),
     (
         "POST",
         "/api/v1/imports/{id}/cancel",
@@ -606,6 +760,10 @@ COVERED = {
         "/api/v1/org/base-currency",
     ): "org/test_fx.py::test_base_currency_set_repeat_lock_and_foreign_org",
     (
+        "GET",
+        "/api/v1/org/base-currency",
+    ): "org/test_fx.py::test_base_currency_read_needs_a_unit_level_project_create_grant",
+    (
         "POST",
         "/internal/jobs/fx-ingest",
     ): "org/test_fx.py::test_internal_fx_production_stack_repeats_failures_and_guards",
@@ -686,6 +844,9 @@ COVERED = {
     ("DELETE", "/api/v1/projects/{id}"): (
         "requisitions/test_soft_delete.py::test_foreign_tenant_delete_routes_are_404"
     ),
+    ("POST", "/api/v1/projects/{project_id}/budget/actuals"): ACTUAL_ROUTES,
+    ("GET", "/api/v1/budget/manual-actuals/{id}"): ACTUAL_ROUTES,
+    ("POST", "/api/v1/budget/manual-actuals/{id}/reversal"): ACTUAL_ROUTES,
     ("DELETE", "/api/v1/budget/change-requests/{id}"): (
         "budget/test_change_requests.py::test_change_request_foreign_tenant"
     ),
@@ -697,6 +858,14 @@ COVERED = {
         "GET",
         "/api/v1/projects/lookups/{kind}",
     ): "projects/test_project_budget.py::test_lookup_gated_scoped_searchable",
+    (
+        "GET",
+        "/api/v1/projects/custom-fields",
+    ): CUSTOM_FIELD_ROUTES,
+    (
+        "GET",
+        "/api/v1/projects/{id}/custom-fields",
+    ): CUSTOM_FIELD_ROUTES,
     ("GET", "/api/v1/projects"): "projects/test_projects.py::test_list_tenant_isolation",
     ("GET", "/api/v1/projects/{id}"): "projects/test_projects.py::test_get_foreign_project",
     ("PATCH", "/api/v1/projects/{id}"): "projects/test_projects.py::test_patch_foreign_project",
@@ -773,6 +942,51 @@ COVERED = {
         "PATCH",
         "/api/v1/projects/{id}/milestones/{mid}",
     ): "projects/test_schedule.py::test_schedule_foreign_tenant_routes",
+    **{
+        (method, path): CUSTOM_FIELD_ROUTES
+        for method, path in (
+            ("GET", "/api/v1/custom-fields"),
+            ("POST", "/api/v1/custom-fields"),
+            ("GET", "/api/v1/custom-fields/{id}"),
+            ("PATCH", "/api/v1/custom-fields/{id}"),
+            ("POST", "/api/v1/custom-fields/{id}/retire"),
+        )
+    },
+    **{
+        (method, path): RULE_ROUTES
+        for method, path in (
+            ("GET", "/api/v1/custom-fields/{id}/rule"),
+            ("POST", "/api/v1/custom-fields/{id}/rule"),
+            ("POST", "/api/v1/custom-fields/{id}/rule/retire"),
+        )
+    },
+    **{
+        (method, path): LABEL_ROUTES
+        for method, path in (
+            ("GET", "/api/v1/label-groups/{id}"),
+            ("PATCH", "/api/v1/label-groups/{id}"),
+            ("POST", "/api/v1/label-groups/{id}/retire"),
+            ("POST", "/api/v1/label-groups/{id}/tags"),
+            ("PATCH", "/api/v1/label-groups/{id}/tags/{tag_id}"),
+            ("POST", "/api/v1/label-groups/{id}/tags/{tag_id}/retire"),
+        )
+    },
+}
+
+
+# Routes that take ids or return tenant records without a path parameter, which the gate below
+# would not otherwise see.
+NO_PATH_ID_ROUTES = {
+    ("GET", "/api/v1/projects/custom-field-columns"),
+    ("GET", "/api/v1/projects/custom-field-values"),
+    ("GET", "/api/v1/reporting/export"),  # unit_id/project_id arrive as query parameters
+    ("GET", "/api/v1/reporting/dimensions"),  # returns tenant labels
+    ("GET", "/api/v1/reporting/breakdown"),  # group_id/unit_id arrive as query parameters
+    ("GET", "/api/v1/reporting/breakdown/mine"),
+    ("GET", "/api/v1/reporting/shared-views"),
+    ("POST", "/api/v1/reporting/shared-views"),  # unit_id/project_id arrive in the body
+    ("POST", "/api/v1/reporting/exports"),  # unit_id/project_id arrive in the body
+    ("GET", "/api/v1/reporting/exports"),  # the caller's own rows
 }
 
 
@@ -803,6 +1017,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
             id_routes(
                 admin_users_router,
                 auth_router,
+                preferences_router,
                 org_router,
                 master_router,
                 fiscal_router,
@@ -819,7 +1034,21 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 purchasing_router,
                 suppressions_router,
                 collaboration_router,
-            ),
+                customfields_router,
+                labels_router,
+                notifications_router,
+                assets_router,
+                fixed_assets_router,
+                drill_router,
+                time_router,
+                export_router,
+                exports_router,
+                kpi_router,
+                dimensions_router,
+                breakdown_router,
+                shared_views_router,
+            )
+            | NO_PATH_ID_ROUTES,
             COVERED,
         )
         == []
@@ -834,6 +1063,7 @@ def test_gate_fails_on_an_uncovered_route_and_on_a_dangling_reference() -> None:
         id_routes(
             admin_users_router,
             auth_router,
+            preferences_router,
             org_router,
             master_router,
             fiscal_router,
@@ -850,6 +1080,11 @@ def test_gate_fails_on_an_uncovered_route_and_on_a_dangling_reference() -> None:
             purchasing_router,
             suppressions_router,
             collaboration_router,
+            customfields_router,
+            labels_router,
+            assets_router,
+            fixed_assets_router,
+            shared_views_router,
         )
         | widget
     )

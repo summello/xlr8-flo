@@ -347,3 +347,19 @@ def test_decimal_consumption_ratio(allocated, consumed, expected):
     from flo.modules.budget.queries import consumption_ratio
 
     assert consumption_ratio(Decimal(allocated), Decimal(consumed)) == expected
+
+
+def test_ledger_source_filters_narrow_independently(query_db):
+    db = query_db
+    row = project(db)
+    entry = post(db, row)
+    assert entry.source_id is None
+    for params, found in [
+        ({"source_type": entry.source_type}, [entry.id]),
+        ({"source_type": "purchase_order"}, []),
+        ({"source_id": "00000000-0000-0000-0000-000000000001"}, []),
+    ]:
+        result = get(db, row, "ledger", params)
+        assert result.status_code == 200, result.text
+        assert [e["id"] for e in result.json()["entries"]] == found, params
+    assert get(db, row, "ledger", {"source_type": "nope"}).status_code == 422

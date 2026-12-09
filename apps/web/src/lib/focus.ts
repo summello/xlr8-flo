@@ -12,8 +12,14 @@ export function restoreFocus(target: HTMLElement | null): void {
 }
 
 /** Focus a target once the DOM has it (E13-S33): the control that held focus is gone, so never leave it on the body. */
-export function focusSoon(target: () => HTMLElement | null | undefined): void {
-  requestAnimationFrame(() => target()?.focus());
+export function focusSoon(target: () => HTMLElement | null | undefined, frames = 10): void {
+  // A state set after an await commits on React's scheduler, which can land after the next frame under load:
+  // retry until the target is in the DOM (bounded, so a target that never renders costs ten frames).
+  requestAnimationFrame(() => {
+    const el = target();
+    if (el) el.focus();
+    else if (frames > 1) focusSoon(target, frames - 1);
+  });
 }
 
 export function useFocusOnRouteChange(

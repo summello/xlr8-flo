@@ -11,9 +11,9 @@ export const project: components["schemas"]["ProjectRead"] = {
   version: 1, created_at: "2026-10-01T00:00:00Z", allocated: "1234.5000", available: "-0.0050", can_edit: true,
 };
 export type Fixture = Awaited<ReturnType<typeof stubProjects>>;
-export async function stubProjects(page: Page, settings: { total?: number; rows?: components["schemas"]["ProjectRead"][]; transitions?: components["schemas"]["TransitionAvailable"][] } = {}) {
+export async function stubProjects(page: Page, settings: { total?: number; rows?: components["schemas"]["ProjectRead"][]; transitions?: components["schemas"]["TransitionAvailable"][]; customFields?: components["schemas"]["FieldDefinitionRead"][]; customValues?: components["schemas"]["ProjectGridValues"]["rows"] } = {}) {
   const state = {
-    actor: firstActor, row: { ...project }, created: false, failCreate: false, failDelete: false, stale: false, overrideDenied: false,
+    actor: firstActor, row: { ...project }, created: false, failCreate: false, failDelete: false, refuseFilters: false, stale: false, overrideDenied: false,
     requests: [] as { path: string; method: string; query: URLSearchParams; body: Record<string, unknown> | null; headers: Record<string, string> }[],
     phases: [] as components["schemas"]["PhaseRead"][], milestones: [] as components["schemas"]["MilestoneRead"][], risks: [] as components["schemas"]["RiskRead"][],
     fail: new Set<string>(),
@@ -39,6 +39,7 @@ export async function stubProjects(page: Page, settings: { total?: number; rows?
     if (path === `/api/v1/org/units/${unitId}`) return send(unit);
     if (path === "/api/v1/master/currency") return send([{ code: "USD", exponent: 2 }, { code: "JPY", exponent: 0 }]);
     if (path.startsWith("/api/v1/master/")) return send({ rows: [{ id: unitId, code: path.endsWith("department") ? "D" : "L", name: "Master code", active: true }], next_cursor: null });
+    if (path === "/api/v1/projects/custom-fields" || path === `/api/v1/projects/${projectId}/custom-fields`) return send([]);
     if (path === "/api/v1/projects/lookups/people") {
       const people = [{ value: firstActor, label: "Maker Person" }, { value: secondActor, label: "Approver Person", note: "approver@example.test" }, ...Array.from({ length: 10 }, (_, i) => ({ value: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, label: `Extra Person ${i}` }))];
       const q = (url.searchParams.get("q") ?? "").toLowerCase();
@@ -50,7 +51,13 @@ export async function stubProjects(page: Page, settings: { total?: number; rows?
       state.row = { ...state.row, ...body } as typeof state.row; state.created = true;
       return send(state.row, 201);
     }
+    if (path === "/api/v1/projects/custom-field-columns") return send(settings.customFields ?? []);
+    if (path === "/api/v1/projects/custom-field-values") {
+      const ids = url.searchParams.getAll("ids");
+      return send({ rows: (settings.customValues ?? []).filter(r => ids.includes(r.id)) });
+    }
     if (path === "/api/v1/projects") {
+      if (state.refuseFilters && url.searchParams.has("cf")) return problem("secret cannot be used to filter this list.", 422, { problem: "not_filterable" });
       const total = settings.total ?? settings.rows?.length ?? 1;
       const offset = Number(url.searchParams.get("cursor") ?? "0");
       let rows = settings.rows ?? (settings.total ? Array.from({ length: Math.min(50, total - offset) }, (_, i) => ({ ...state.row, id: `00000000-0000-4000-8000-${String(offset + i).padStart(12, "0")}`, number: `PRJ-${String(offset + i).padStart(5, "0")}`, name: `Project ${offset + i}` })) : [state.row]);
@@ -76,6 +83,7 @@ export async function stubProjects(page: Page, settings: { total?: number; rows?
       state.row = { ...state.row, status: body?.to as typeof state.row.status, version: state.row.version + 1 };
       return send(state.row);
     }
+    if (path.endsWith("/org/base-currency")) return send({ currency: "USD" });
     if (path.endsWith("/balance")) return send({ project_id: projectId, currency: "USD", allocated: "1234.5000", reserved: "100.0000", committed: "200.0000", actual: "300.0000", available: "634.5000", consumption_pct: "48.60", variance: "0.0000", reconciles: true, as_of: "2026-10-01T00:00:00Z", range: { from: null, to: null } });
     for (const kind of ["phases", "milestones", "risks"] as const) {
       if (!path.includes(`/${kind}`)) continue;

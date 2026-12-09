@@ -205,6 +205,8 @@ A user never has to compare hues to know which is which.
 
 Every one measures **≥5.9:1 light** and **≥7.5:1 dark** on its own tint. If a tenant expresses no preference, the swatch is assigned deterministically by hashing the tag name — so *Strategic* is the same colour for everyone, forever, without anyone choosing.
 
+**The tag itself has no tint (§7.2).** Its label, dot and outline are the swatch's text colour on whatever ground the tag sits on. On `--canvas`, `--sunken`, `--surface` and `--raised` every swatch measures **≥6.1:1 light** (lowest `green` on `--sunken`, 6.12) and **≥7.5:1 dark** (lowest `rose` on `--raised`, 7.57), so the label clears 4.5:1 and the outline and dot clear 3:1 on every ground. `contrast.test.ts` enforces 4.5:1 for each swatch on each of the four grounds, in both themes.
+
 ```ts
 const swatch = (name: string) => TAG_SWATCHES[hash(name) % TAG_SWATCHES.length]
 ```
@@ -516,6 +518,7 @@ number:
 --tag-gap:        6px;
 --tag-dot:        6px;
 --tag-remove:    12px;
+--tag-weight:   450;     /* §7.2 label weight, lighter than the pill's 560 */
 ```
 
 Vocabulary from the §2.3 map. Icon always. Never author-coloured. Never a bare dot. In a grid, the status column is fixed-width and left-aligned so the eye can scan a single ragged edge.
@@ -529,6 +532,8 @@ Vocabulary from the §2.3 map. Icon always. Never author-coloured. Never a bare 
 ```
 
 Swatch from the §2.4 set. **Never an icon** — the icon is what makes a status a status. Grid rows show max 3 plus `+n`.
+
+The label weight is `--tag-weight` (§7.1). Label, dot and 1px outline are all the swatch colour (`currentColor`); the tag has no tint, so its contrast is the §2.4 on-ground measurement, not the on-tint one.
 
 Filter chips render as `GroupName: TagName` so two groups may share a tag name without ambiguity.
 

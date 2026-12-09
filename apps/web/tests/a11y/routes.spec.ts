@@ -9,6 +9,7 @@ import { stubApprovals } from "../e2e/approvals-fixture";
 import { instanceId, requisition, reqId, reservation, stubRequisitions } from "../e2e/requisitions-fixture";
 import { amendmentRead, quantityChange, stubChanges } from "../e2e/requisition-changes-fixture";
 import { stubDashboard } from "../e2e/dashboard-fixture";
+import { stubReporting } from "../e2e/reporting-fixture";
 import { projectId } from "../e2e/projects-fixture";
 import { ROUTE_PATHS } from "../../src/routes/route-paths";
 
@@ -31,6 +32,7 @@ for (const theme of ["light", "dark"] as const) {
       if (route === "/vendors") await stubVendors(page);
       if (route.startsWith("/approvals")) await stubApprovals(page);
       if (route.startsWith("/requisitions")) await stubRequisitions(page);
+      if (route === "/" || route.startsWith("/reporting")) await stubReporting(page);
       await page.goto(route);
       await page.locator(".app-shell").waitFor();
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -43,7 +45,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.locator("tr[data-grid-row]").first()).toBeVisible();
       }
 
-      if (route === "/budget" || route.endsWith("/dashboard")) await expect(page.locator(".dashboard-kpi").first()).toBeVisible();
+      if (route === "/budget" || route === "/" || (route.startsWith("/reporting") && route !== "/reporting/exports") || route.endsWith("/dashboard")) await expect(page.locator(".dashboard-kpi").first()).toBeVisible();
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     });

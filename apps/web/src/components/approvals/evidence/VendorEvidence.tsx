@@ -1,4 +1,5 @@
 import Signal from "../../ui/Signal";
+import KeyValue from "../../help/KeyValue";
 
 /** The server's evidence for a vendor change (vendors module, masked before it leaves). Rendered as given. */
 type Json = Record<string, unknown>;
@@ -38,19 +39,19 @@ export default function VendorEvidence({ evidence }: { evidence: Json }) {
         </details>
       )}
       <dl className="appr-facts">
-        {reason && <div><dt>Reason</dt><dd>{reason}</dd></div>}
+        {reason && <KeyValue label="Reason" help="vendor_change_reason">{reason}</KeyValue>}
         {kind === "create" && matches.map((m) => (
-          <div key={m.field}><dt>Duplicate {m.field.replace("identifiers.", "")}</dt>
-            <dd><a className="appr-link" href={`/vendors/${m.vendor_id}`}>{m.vendor_number} {m.trading_name}</a> <span className="appr-meta">{m.masked_value}</span></dd></div>
+          <KeyValue key={m.field} label={<>Duplicate {m.field.replace("identifiers.", "")}</>} help="duplicate_match">
+            <a className="appr-link" href={`/vendors/${m.vendor_id}`}>{m.vendor_number} {m.trading_name}</a> <span className="appr-meta">{m.masked_value}</span></KeyValue>
         ))}
-        {kind === "create" && typeof payload.override_reason === "string" && <div><dt>Override reason</dt><dd>{payload.override_reason}</dd></div>}
+        {kind === "create" && typeof payload.override_reason === "string" && <KeyValue label="Override reason" help="override_reason">{payload.override_reason}</KeyValue>}
         {kind === "availability" && <>
-          <div><dt>Now</dt><dd>{String(evidence.current_availability)}, units: {units(evidence.current_units)}</dd></div>
-          <div><dt>Requested</dt><dd>{String(payload.availability)}, units: {units(evidence.new_units)}</dd></div>
+          <KeyValue label="Now" help="availability_now">{String(evidence.current_availability)}, units: {units(evidence.current_units)}</KeyValue>
+          <KeyValue label="Requested" help="availability_requested">{String(payload.availability)}, units: {units(evidence.new_units)}</KeyValue>
         </>}
         {kind !== "create" && <>
-          <div><dt>Open RFQs</dt><dd>{String(evidence.open_rfqs ?? 0)}</dd></div>
-          <div><dt>Issued purchase orders</dt><dd>{String(evidence.issued_purchase_orders ?? 0)}</dd></div>
+          <KeyValue label="Open RFQs" help="open_rfqs">{String(evidence.open_rfqs ?? 0)}</KeyValue>
+          <KeyValue label="Issued purchase orders" help="issued_pos">{String(evidence.issued_purchase_orders ?? 0)}</KeyValue>
         </>}
       </dl>
       {kind === "create" && docs.length > 0 && (

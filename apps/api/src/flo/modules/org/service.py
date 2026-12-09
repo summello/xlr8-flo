@@ -28,11 +28,14 @@ from flo.modules.identity.service import (
 from flo.modules.org.fiscal import FiscalPeriod
 from flo.modules.org.fiscal import FiscalService as FiscalService
 from flo.modules.org.fiscal import PeriodClosed as PeriodClosed
+from flo.modules.org.fiscal import fiscal_year_of as fiscal_year_of
+from flo.modules.org.fiscal import year_periods as year_periods
 from flo.modules.org.fx import Conversion as Conversion
 from flo.modules.org.fx import FxRateMissing as FxRateMissing
 from flo.modules.org.fx import assert_single_currency as assert_single_currency
 from flo.modules.org.fx import convert as convert
 from flo.modules.org.fx import rate_for as rate_for
+from flo.modules.org.fx import rate_on_or_before as rate_on_or_before
 from flo.modules.org.fx import status as fx_status
 from flo.modules.org.fx import validate_currency
 from flo.modules.org.master_kinds import (
@@ -77,17 +80,21 @@ __all__ = [
     "assert_single_currency",
     "convert",
     "rate_for",
+    "rate_on_or_before",
     "fx_status",
     "FiscalService",
     "MasterCodeUnusable",
     "NumberingService",
     "OrgService",
+    "fiscal_year_of",
+    "year_periods",
     "PeriodClosed",
     "assert_postable",
     "assert_usable",
     "codes_read",
     "create_organization",
     "known_key",
+    "known_kind",
     "list_currencies",
     "period_for",
     "range_for",
@@ -95,6 +102,7 @@ __all__ = [
     "unit_by_code",
     "unit_chain",
     "valid_value",
+    "validate_currency",
     "validate_master_dates",
 ]
 
@@ -136,6 +144,16 @@ class OrgService:
         self.repo = OrgRepository(connection, scope)
         self.actor_id = actor_id
 
+    def display_name(self) -> str:
+        """The name the organization chooser shows; unlocked."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            row = self.repo.execute(
+                "SELECT display_name FROM organization_code WHERE org_id = %(org_id)s"
+            ).fetchone()
+        if row is None:
+            raise ProblemError(ErrorCode.NOT_FOUND)
+        return cast(str, row[0])
+
     def set_tenant_label(self, label: str | None) -> str | None:
         label = validate_tenant_label(label)
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
@@ -157,6 +175,11 @@ class OrgService:
                     {"tenant_label": label},
                 )
         return label
+
+    def base_currency(self) -> str | None:
+        """Unlocked read, so a KPI never queues behind ``set_base_currency``."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            return self.repo.base_currency(lock=False)
 
     def set_base_currency(self, body: BaseCurrencyPut) -> BaseCurrencyPut:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
@@ -265,7 +288,10 @@ class OrgService:
                     checks={"problem": "duplicate_code"},
                 )
             register_business_unit_scope(
-                cast(IdentityAuthorizationConnection, self.connection), self.scope, unit_id
+                cast(IdentityAuthorizationConnection, self.connection),
+                self.scope,
+                unit_id,
+                body.parent_id,
             )
             row = self._unit(unit_id)
             self._audit("org_unit.create", unit_id, None, row)

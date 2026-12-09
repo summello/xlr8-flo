@@ -160,6 +160,12 @@ def test_a_void_verdict_is_retried_once_per_commit_then_asks_the_operator() -> N
     assert F.verdict_state(None, None, "s1", attempts=5) == "missing"
     # a usable verdict is untouched by the counter
     assert F.verdict_state({"verdict": "approve"}, "s1", "s1", attempts=3) == "approve"
+    # a draft approval left at the time cap without tests is void, not an approval
+    draft = {"verdict": "approve", "ran_tests": False}
+    assert F.verdict_state(draft, "s1", "s1", attempts=1, capped=True) == "missing"
+    assert F.verdict_state(draft, "s1", "s1", attempts=2, capped=True) == "malformed"
+    tested = {**draft, "ran_tests": True}
+    assert F.verdict_state(tested, "s1", "s1", attempts=1, capped=True) == "approve"
 
 
 def test_a_delta_carries_only_when_empty_or_all_generated_client() -> None:
@@ -167,6 +173,62 @@ def test_a_delta_carries_only_when_empty_or_all_generated_client() -> None:
     assert F.carryable(["apps/web/src/api/generated/types.ts", "apps/web/src/api/generated/a/b.ts"])
     assert not F.carryable(["apps/web/src/api/generated/types.ts", "apps/api/src/flo/x.py"])
     assert not F.carryable(["apps/web/src/api/generatedx.ts"])
+
+
+RECHAIN = """diff --git a/migrations/20261203_0104_x.py b/migrations/20261203_0110_x.py
+similarity index 98%
+rename from migrations/20261203_0104_x.py
+rename to migrations/20261203_0110_x.py
+--- a/migrations/20261203_0104_x.py
++++ b/migrations/20261203_0110_x.py
+@@ -4,3 +4,3 @@
+-revision = "20261203_0104"
+-down_revision = "20261203_0103"
++revision = "20261203_0110"
++down_revision = "20261203_0108"
+diff --git a/apps/api/tests/kernel/test_migrate.py b/apps/api/tests/kernel/test_migrate.py
+--- a/apps/api/tests/kernel/test_migrate.py
++++ b/apps/api/tests/kernel/test_migrate.py
+@@ -200,3 +200,5 @@
+         "20261203_0103",
+-        "20261203_0104",
++        "20261203_0107",
++        "20261203_0108",
++        "20261203_0110",
+diff --git a/apps/api/tests/authz/test_x.py b/apps/api/tests/authz/test_x.py
+--- a/apps/api/tests/authz/test_x.py
++++ b/apps/api/tests/authz/test_x.py
+@@ -35 +35 @@
+-MIGRATION = "20261203_0104"
++MIGRATION = "20261203_0110"
+diff --git a/apps/api/src/flo/modules/other/service.py b/apps/api/src/flo/modules/other/service.py
+--- a/apps/api/src/flo/modules/other/service.py
++++ b/apps/api/src/flo/modules/other/service.py
+@@ -1 +1 @@
+-old = 1
++new = 2
+"""
+STORY = {
+    "migrations/20261203_0110_x.py",
+    "apps/api/tests/kernel/test_migrate.py",
+    "apps/api/tests/authz/test_x.py",
+}
+
+
+def test_a_migration_rechain_carries_and_nothing_else_does() -> None:
+    # D-40: rename, revision lines, ids in tests; the milestone's own file is not judged
+    assert F.rechain_only(RECHAIN, STORY)
+    # plant: a code line in a story file
+    code = RECHAIN.replace('+MIGRATION = "20261203_0110"', "+MIGRATION = other()")
+    assert not F.rechain_only(code, STORY)
+    # plant: the milestone's changed file counted as the story's
+    assert not F.rechain_only(RECHAIN, STORY | {"apps/api/src/flo/modules/other/service.py"})
+    # plant: a pure addition in a story file
+    same = '+MIGRATION = "20261203_0110"'
+    extra = RECHAIN.replace(same, same + "\n+DROP = True")
+    assert not F.rechain_only(extra, STORY)
+    # nothing judged is not a carry by this rule (carryable() covers the empty delta)
+    assert not F.rechain_only(RECHAIN, set())
 
 
 def test_red_jobs_read_the_job_prefix_not_the_step_text() -> None:
@@ -188,3 +250,25 @@ def test_only_an_approval_is_carried_over_a_non_story_delta() -> None:
     assert not F.carries(changes, "s1")
     assert not F.carries({"verdict": "changes_requested", "findings": []}, "s1")
     assert not F.carries({"verdict": "lgtm!"}, "s1")
+
+
+def test_only_the_runners_own_milestone_stops_the_line() -> None:
+    ms = [{"id": "M3", "branch": "milestone/M3-sellable"},
+          {"id": "M4", "branch": "milestone/M4-phase1-complete"},
+          {"id": "MT", "branch": "main"}]
+    head = "milestone/M4-phase1-complete"
+    # main red after a milestone PR (failed deploy scan) and an old M3 red do not stop M4
+    assert F.line_stopped(ms, {"MT", "M3"}, head) == []
+    assert F.line_stopped(ms, {"MT", "M4"}, head) == ["M4"]
+    assert F.line_stopped(ms, set(), head) == []
+
+
+def test_a_verdict_from_an_earlier_commit_is_a_leftover_unless_carried() -> None:
+    # E14-S05: codex-a approved f04, was relaunched on bee, died before writing; facts read approve
+    review = {"reviewer": "codex-a", "verdict": "approve", "evidence": {"commit": "f04"}}
+    assert F.leftover(review, "bee", [])
+    assert not F.leftover(review, "f04", [])
+    carried = [{"reviewer": "codex-a", "carried_from": "f04", "carried_to": "bee"}]
+    assert not F.leftover(review, "bee", carried)
+    assert F.leftover(review, "bee", [{**carried[0], "reviewer": "opus"}])
+    assert not F.leftover({"verdict": "approve"}, "bee", [])  # no evidence block: not judged here

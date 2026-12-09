@@ -50,6 +50,12 @@ def project_db(org_database) -> Iterator:
             "20261014_0054_project_requests.py",
             "20261014_0055_budget_change_allocation_kind.py",
             "20261015_0063_project_requested_budget.py",
+            # RequisitionService.create reads custom field definitions (E16-S04).
+            "20261108_0093_custom_field_definitions.py",
+            "20261202_0098_custom_field_search.py",
+            "20261203_0114_custom_field_sensitive.py",
+            "20261203_0115_custom_field_propagation.py",
+            "20261203_0125_custom_field_rules.py",
         ]
     ]
     with db.connection.transaction():
@@ -63,6 +69,8 @@ def project_db(org_database) -> Iterator:
     try:
         for org in (db.org_a, db.org_b):
             svc = OrgService(db.connection, Scope(org), db.actor_id)
+            # D-22: new projects are base-currency; set directly so no audit row is added.
+            db.connection.execute("UPDATE organization SET base_currency='USD' WHERE id=%s", (org,))
             svc.create_master(
                 "department",
                 MasterCreate(code="D", name="Department", effective_from=date(2000, 1, 1)),

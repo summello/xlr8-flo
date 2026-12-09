@@ -25,12 +25,20 @@ from flo.kernel.email import (
     po_domain_gate,
 )
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
+from flo.kernel.identity import IdentityId
 from flo.kernel.jobs import JobQueue
 from flo.kernel.jobs.queue import JobConnection
 from flo.kernel.outbox.store import OutboxStore
 from flo.kernel.ports.email import EmailAttachment
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.identity.service import (
+    AuthorizationConnection,
+    AuthorizationResolver,
+    AuthorizationTarget,
+    ScopeType,
+)
+from flo.modules.notifications.service import notify
 from flo.modules.purchasing.models import READ_STATE, TRANSMISSION_FROM
 from flo.modules.purchasing.pdf import VendorCopyRead, filename, frozen, pdf_for, vendor_copy_read
 from flo.modules.purchasing.schemas import (
@@ -44,6 +52,15 @@ from flo.modules.purchasing.vendor_copy import email_summary
 from flo.modules.vendors.service import VendorService
 
 type Conn = psycopg.Connection[tuple[object, ...]]
+
+
+def may_view(conn: Conn, scope: Scope, po_id: UUID, user: UUID) -> bool:
+    """What the PO page's guard answers: `purchase_order.view` at the order's unit."""
+    unit = PurchaseOrderService(conn, scope).unit_of(po_id)
+    resolver = AuthorizationResolver(cast(AuthorizationConnection, conn), scope)
+    target = AuthorizationTarget(ScopeType.BU, unit, "org_unit", unit)
+    return resolver.check(IdentityId(user), "purchase_order.view", cast(Any, target)).allowed
+
 
 TEMPLATE = "po-issued-v1"
 # keep the `po-` prefix: E13-S10's domain gate recognises a PO email by it
@@ -375,13 +392,13 @@ def apply_email_event(
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = PurchaseOrderService(conn, scope).repo
         found = repo.execute(
-            "SELECT id, vendor_contact_id, recipient_email FROM po_transmission "
+            "SELECT id, vendor_contact_id, recipient_email, po_id, created_by FROM po_transmission "
             "WHERE org_id = %(org_id)s AND outbox_id = %(o)s",
             {"o": outbox_id},
         ).fetchone()
         if found is None:
             return
-        transmission_id, contact_id, email = found
+        transmission_id, contact_id, email, po_id, sender_id = found
         event_row = uuid4()
         if not repo.execute(
             "INSERT INTO email_event (id, org_id, provider_event_id, type, transmission_id, "
@@ -401,13 +418,29 @@ def apply_email_event(
         result, reason = _EVENT_RESULT[type]
         # delivered is the only result that moves: a bounce or complaint can follow it, and
         # nothing may hide a bounced, complained or failed send (EML-003)
-        repo.execute(
+        moved = repo.execute(
             "UPDATE po_transmission SET result = %(new)s, result_at = now(), "
             "result_reason = %(reason)s WHERE org_id = %(org_id)s AND id = %(t)s "
             "AND (result IS NULL OR "
             "(result = 'delivered' AND %(new)s IN ('bounced','complained')))",
             {"new": result, "reason": reason, "t": transmission_id},
-        )
+        ).rowcount
+        if moved == 1 and result in ("bounced", "complained", "failed"):
+            number = repo.execute(
+                "SELECT number FROM purchase_order WHERE org_id = %(org_id)s AND id = %(id)s",
+                {"id": po_id},
+            ).fetchone()
+            notify(
+                conn,
+                scope,
+                event="purchase_order.transmission_failed",
+                recipients=[cast(UUID, sender_id)],
+                link=f"/purchase-orders/{po_id}",
+                link_allowed=lambda user: may_view(conn, scope, cast(UUID, po_id), user),
+                reference=None if number is None else cast(str, number[0]),
+                context={},
+                idempotency_key=f"transmission:{transmission_id}:{result}",
+            )
         if result in ("bounced", "complained"):
             suppression_id = uuid4()
             if repo.execute(

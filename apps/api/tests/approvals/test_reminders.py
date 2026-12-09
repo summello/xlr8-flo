@@ -58,10 +58,21 @@ def test_one_digest_per_person_per_day_without_amounts(setup):
     assert (first.digests, second.digests) == (2, 0)
     rows = digests(db)
     assert len(rows) == 2
+    with tenant_transaction(db[0], Scope(db[1])):
+        assert db[0].execute(
+            "SELECT DISTINCT priority FROM outbox WHERE payload->>'template'='approval-digest-v1'"
+        ).fetchall() == [(1,)]
     assert all(len(r[0]["context"]["items"]) == 2 for r in rows)
     text = json.dumps([r[0] for r in rows])
     assert "300000" not in text and "amount" not in text
     assert {r[0]["to"] for r in rows} == {"a@example.test", "b@example.test"}
+    for (payload,) in rows:
+        assert payload["subject"] == "XLR8 FLO: Approval Reminder"
+        assert payload["context"]["link"] == "https://xlr8flo.summello.com/approvals"
+        assert all(
+            set(i) == {"document_type", "number", "due", "overdue"}
+            for i in payload["context"]["items"]
+        )
 
 
 def test_digest_goes_to_the_delegate_during_an_active_delegation(setup):
@@ -187,7 +198,8 @@ def test_jobs_tick_runs_registered_reminder_handler(setup, monkeypatch):
     monkeypatch.setattr(internal, "create_email_sender", lambda settings: object())
     monkeypatch.setattr(internal.OutboxDispatcher, "run", lambda self, budget: OutboxSummary())
     report = internal._run_jobs_tick(Settings())
-    assert report.jobs.done == 2 and report.jobs.dead == 0
+    # Two jobs under test plus one first ledger-summary refresh per organization (E15-S02).
+    assert report.jobs.done == 4 and report.jobs.dead == 0
     assert len(digests(db)) == 1
 
 
@@ -216,3 +228,18 @@ def test_reminder_runs_serialize_daily_recipient_check(setup, monkeypatch):
     monkeypatch.setattr(OutboxStore, "add_email", competing_run)
     assert run_org(db[0], Scope(db[1]), now=created_at(db) + timedelta(hours=1)).digests == 1
     assert checked == [True]
+
+
+def test_digest_skips_a_member_who_turned_reminder_email_off_and_reaches_the_others(setup):
+    from flo.modules.notifications.service import set_preference
+
+    db, adapter, users, *_ = setup
+    publish(setup, users_graph(users[0], users[1], due_days=2))
+    begin(setup)
+    with tenant_transaction(db[0], Scope(db[1])):
+        set_preference(
+            db[0], Scope(db[1]), users[0], "approval.reminder", in_app=False, email=False
+        )
+    soon = created_at(db) + timedelta(days=1, minutes=1)
+    assert run_org(db[0], Scope(db[1]), now=soon).digests == 1
+    assert {r[0]["to"] for r in digests(db)} == {"b@example.test"}

@@ -140,6 +140,9 @@ def ledger_query(
     end: date | None = None,
     cursor: str | None = None,
     page_size: int = 50,
+    *,
+    source_type: str | None = None,
+    source_id: UUID | None = None,
 ) -> LedgerPage:
     if not 1 <= page_size <= 50:
         raise invalid("Choose a page size between 1 and 50.", field="page_size")
@@ -167,6 +170,8 @@ def ledger_query(
                 "AND (%(entry_type)s::text IS NULL OR entry_type::text=%(entry_type)s) "
                 "AND (%(start)s::date IS NULL OR effective_date >= %(start)s) "
                 "AND (%(end)s::date IS NULL OR effective_date <= %(end)s) "
+                "AND (%(source_type)s::text IS NULL OR source_type::text=%(source_type)s) "
+                "AND (%(source_id)s::uuid IS NULL OR source_id=%(source_id)s) "
                 "AND (%(cursor_date)s::date IS NULL OR "
                 "(effective_date,id) > (%(cursor_date)s,%(cursor_id)s)) "
                 "ORDER BY effective_date,id LIMIT %(limit)s",
@@ -176,6 +181,8 @@ def ledger_query(
                     "entry_type": entry_type,
                     "start": start,
                     "end": end,
+                    "source_type": source_type,
+                    "source_id": source_id,
                     "cursor_date": cursor_date,
                     "cursor_id": cursor_id,
                     "limit": page_size + 1,

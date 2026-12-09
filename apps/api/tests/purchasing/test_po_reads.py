@@ -274,7 +274,14 @@ def test_po_read_routes_conceal_foreign_tenants_and_check_permissions(lifecycle_
     db, _ = lifecycle_db
     po = issued_po(db)
     other = foreign_po(db)
-    tails = ("", "/versions", "/history", "/budget-summary", "/ship-to-options")
+    tails = (
+        "",
+        "/versions",
+        "/history",
+        "/base-conversions",
+        "/budget-summary",
+        "/ship-to-options",
+    )
 
     async def scenario():
         async with client(app) as browser:
@@ -290,6 +297,7 @@ def test_po_read_routes_conceal_foreign_tenants_and_check_permissions(lifecycle_
             assert (await send(browser, "GET", f"/{po.id}/ship-to-options")).status_code == 403
             assert (await send(browser, "GET", f"/{po.id}/versions")).status_code == 200
             assert (await send(browser, "GET", f"/{po.id}/history")).status_code == 200
+            assert (await send(browser, "GET", f"/{po.id}/base-conversions")).status_code == 200
             denied = await send(browser, "GET", f"/{po.id}/budget-summary")
             assert denied.status_code == 403 and "committed" not in denied.text
             regrant(db, ["purchase_order.view", "ledger.read"])

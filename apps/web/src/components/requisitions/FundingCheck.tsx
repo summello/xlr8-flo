@@ -5,6 +5,7 @@ import { formatMoney } from "../../lib/money";
 import { scaled } from "../../lib/decimal";
 import { fundingFor } from "./model";
 import type { SubmissionCheck } from "./api";
+import KeyValue from "../help/KeyValue";
 
 /** Advisory only (D-M2-15): "This Requisition" and "Available After" are computed here from the unsaved lines. */
 export default function FundingCheck({ check, estimate, currency, standalone, saved, error, retry }: {
@@ -24,9 +25,9 @@ export default function FundingCheck({ check, estimate, currency, standalone, sa
     const pct = avail <= 0n ? (used > 0n ? 100 : 0) : Number((used < 0n ? 0n : used) * 100n / avail);
     body = <>
       <dl className="req-funds">
-        <div><dt>Available Now</dt><dd><Money zero="value" value={check.funding.available} currency={currency} /></dd></div>
-        <div><dt>This Requisition</dt><dd><Money zero="value" value={f.thisRequisition} currency={currency} /></dd></div>
-        <div><dt>Available After</dt><dd><Money zero="value" value={f.availableAfter} currency={currency} /></dd></div>
+        <KeyValue label="Available Now" help="available"><Money zero="value" value={check.funding.available} currency={currency} /></KeyValue>
+        <KeyValue label="This Requisition" help="this_requisition"><Money zero="value" value={f.thisRequisition} currency={currency} /></KeyValue>
+        <KeyValue label="Available After" help="available_after"><Money zero="value" value={f.availableAfter} currency={currency} /></KeyValue>
       </dl>
       <div role="img" className="req-meter" aria-label={`This requisition ${formatMoney(f.thisRequisition, currency)} ${currency} against ${formatMoney(check.funding.available, currency)} ${currency} available`}><span style={{ inlineSize: `${Math.min(pct, 100)}%` }} data-over={f.shortfall || undefined} /></div>
       <p className="req-pill" data-tone={f.shortfall ? "danger" : "success"}>{f.shortfall ? <Warning aria-hidden="true" weight="regular" /> : <CheckCircle aria-hidden="true" weight="regular" />}{f.shortfall ? "Exceeds the available funds" : "Within the available funds"}</p>

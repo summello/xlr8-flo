@@ -65,6 +65,60 @@ class AllocationCreate(AdjustmentCreate):
         return value
 
 
+def trimmed_reason(value: str) -> str:
+    # Trim first: padding must not satisfy the minimum (the database checks the trimmed text).
+    value = value.strip()
+    if not 10 <= len(value) <= 500:
+        raise ValueError("Supply a reason of 10 to 500 characters.")
+    return value
+
+
+class ManualActualCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount: Decimal = Field(gt=0, max_digits=18, decimal_places=4, allow_inf_nan=False)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    effective_date: date
+    reason: str
+    commitment_entry_id: int | None = None
+
+    @field_validator("amount", mode="before", json_schema_input_type=str)
+    @classmethod
+    def decimal_string(cls, value: object) -> object:
+        if not isinstance(value, str):
+            raise ValueError("Supply the amount as a decimal string.")
+        return value
+
+    check_reason = field_validator("reason")(trimmed_reason)
+
+
+class ManualActualReverse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    effective_date: date
+    reason: str
+
+    check_reason = field_validator("reason")(trimmed_reason)
+
+
+class ManualActualRead(BaseModel):
+    id: UUID
+    project_id: UUID
+    amount: Decimal
+    currency: str
+    effective_date: date
+    reason: str
+    commitment_entry_id: int | None
+    evidence_attachment_id: UUID | None
+    status: Literal["pending_approval", "posted", "rejected", "withdrawn", "reversed"]
+    ledger_entry_id: int | None
+    requested_by: UUID
+    created_at: datetime
+    decided_at: datetime | None
+    reversal_entry_id: int | None = None
+    reversed_by: UUID | None = None
+    reversed_at: datetime | None = None
+    reversal_reason: str | None = None
+
+
 @dataclass(frozen=True, slots=True)
 class LedgerEntryRead(LedgerEntry):
     """Wire view of the immutable ledger row."""

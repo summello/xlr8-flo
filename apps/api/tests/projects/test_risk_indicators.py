@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 
 from flo.api.health import app
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.logging import correlation_context
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
@@ -160,11 +161,12 @@ def test_tree_balances_decimal_payload(schedule_db):
         conn.execute(
             "UPDATE project_balance SET allocated=100,reserved=80 WHERE project_id=%s", (root.id,)
         )
-    tree = svc.tree(root.id, balances=True)
+    every = GrantedScopes(root.owner_id, True, frozenset(), frozenset())
+    tree = svc.tree(root.id, balances=True, granted=every, ledger_granted=every)
     assert tree.tree.balance.allocated == "100.0000"
     assert tree.tree.balance.consumed == "80.0000"
     assert tree.tree.consumption_percent == "80.0"
-    assert svc.tree(root.id).tree.balance is None
+    assert svc.tree(root.id, granted=every, ledger_granted=None).tree.balance is None
 
 
 @pytest.mark.parametrize("score,level", [(7, "low"), (8, "medium"), (14, "medium"), (15, "high")])

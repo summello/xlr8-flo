@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders } from "../../requisitions/api";
 import type { Unit } from "../api";
+import KeyValue from "../../help/KeyValue";
 
 export type DialogKind = "suspend" | "reactivate" | "availability" | "disable" | "enable";
 
@@ -77,10 +78,10 @@ export default function VendorDialog({ kind, vendorId, unit, onClose, onDone }: 
           <Dialog.Description>{t.intro}</Dialog.Description>
           <form onSubmit={submit} noValidate>
             <dl className="vendor-facts" aria-label="Consequences">
-              <dt>Open RFQs</dt><dd>0</dd>
-              <dt>Issued purchase orders</dt><dd>0</dd>
-              <dt>Approval needed</dt><dd>{t.approval ? "Yes" : "No, it takes effect at once"}</dd>
-              <dt>Can be undone</dt><dd>{t.undo}</dd>
+              <KeyValue label="Open RFQs" help="open_rfqs">0</KeyValue>
+              <KeyValue label="Issued purchase orders" help="issued_pos">0</KeyValue>
+              <KeyValue label="Approval needed" help="approval_needed">{t.approval ? "Yes" : "No, it takes effect at once"}</KeyValue>
+              <KeyValue label="Can be undone" help="can_undo">{t.undo}</KeyValue>
             </dl>
             {kind === "availability" && <fieldset className="vendor-dialog-units">
               <legend>Available to</legend>

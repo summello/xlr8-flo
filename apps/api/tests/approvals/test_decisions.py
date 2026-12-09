@@ -28,6 +28,7 @@ from flo.modules.identity.service import (
     IdentityAuthorizationService,
     ScopeType,
 )
+from flo.modules.notifications import digest
 from tests.approvals.test_engine import begin, published
 from tests.approvals.test_engine import setup as setup
 from tests.approvals.test_workflow_definitions import workflow_db as workflow_db
@@ -128,28 +129,43 @@ def test_each_decision_records_attribution_audit_and_private_outbox(case, outcom
     assert db[0].execute(
         "SELECT before,after->>'status' FROM audit_log WHERE action='approval.decision'"
     ).fetchone() == ({"status": "running"}, status)
-    payloads = (
+    assert db[0].execute(
+        "SELECT count(*) FROM outbox WHERE payload->>'template'='approval-outcome-v1'"
+    ).fetchone() == (0,)
+    notices = (
         db[0]
-        .execute("SELECT payload FROM outbox WHERE payload->>'template'='approval-outcome-v1'")
+        .execute("SELECT event,reference,link,in_app,email_pending,recipient_id FROM notification")
         .fetchall()
     )
     if status == "running":
-        assert payloads == [] and not adapter.calls
+        assert not adapter.calls and notices == []
     else:
-        assert len(adapter.calls) == 1 and adapter.calls[0][0].value == status
-        assert payloads == [
+        assert notices == [
             (
-                {
-                    "to": "c@example.test",
-                    "template": "approval-outcome-v1",
-                    "context": {
-                        "document_type": "requisition",
-                        "number": "REQ-001",
-                        "outcome": status,
-                        "link": "/requisitions/" + str(adapter.document),
-                    },
-                },
+                "approval.outcome",
+                "REQ-001",
+                "/",  # the fake adapter's document has no record page, so the notice links home
+                True,
+                True,
+                db[0].execute("SELECT id FROM identity WHERE email='c@example.test'").fetchone()[0],
             )
+        ]
+        assert len(adapter.calls) == 1 and adapter.calls[0][0].value == status
+        digest.run_org(db[0], Scope(db[1]))
+        payloads = (
+            db[0]
+            .execute(
+                "SELECT payload FROM outbox WHERE payload->>'template'='notification-digest-v1'"
+            )
+            .fetchall()
+        )
+        assert [p[0]["to"] for p in payloads] == ["c@example.test"]
+        assert payloads[0][0]["context"]["items"] == [
+            {
+                "title": "Approval Decided",
+                "reference": "REQ-001",
+                "link": "https://xlr8flo.summello.com/",
+            }
         ]
         assert "300000" not in json.dumps(payloads) and extra.get(
             "comment", "private note"
@@ -225,9 +241,7 @@ def test_callback_insufficient_budget_rolls_back_every_effect(case, monkeypatch,
     assert db[0].execute(
         "SELECT count(*) FROM audit_log WHERE action='approval.decision'"
     ).fetchone() == (0,)
-    assert db[0].execute(
-        "SELECT count(*) FROM outbox WHERE payload->>'template'='approval-outcome-v1'"
-    ).fetchone() == (0,)
+    assert db[0].execute("SELECT count(*) FROM notification").fetchone() == (0,)
 
     # Document modules also call the service outside the route's idempotency wrapper.
     # That caller must receive the same atomicity guarantee from this service itself.
@@ -255,9 +269,7 @@ def test_callback_insufficient_budget_rolls_back_every_effect(case, monkeypatch,
     assert db[0].execute(
         "SELECT count(*) FROM audit_log WHERE action='approval.decision'"
     ).fetchone() == (0,)
-    assert db[0].execute(
-        "SELECT count(*) FROM outbox WHERE payload->>'template'='approval-outcome-v1'"
-    ).fetchone() == (0,)
+    assert db[0].execute("SELECT count(*) FROM notification").fetchone() == (0,)
 
 
 def test_replay_and_key_body_mismatch(case):

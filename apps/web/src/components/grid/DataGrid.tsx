@@ -30,7 +30,10 @@ import {
   type GridQuery,
 } from "../../lib/grid-params";
 import {
+  GRID_SAVE_DELAY_MS,
   loadGridPreferences,
+  loadServerGridPreferences,
+  putServerGridPreferences,
   saveGridPreferences,
   type GridDensity,
   type GridViewDefinition,
@@ -40,10 +43,12 @@ import DensityToggle from "./DensityToggle";
 import GridHeader from "./Header";
 import GridRow, { type ActiveGridCell } from "./Row";
 import SavedViews from "./SavedViews";
+import HelpTip from "../help/HelpTip";
 import { GRID_FEATURES, type GridColumnDef } from "./config";
 import GridEmpty from "./states/Empty";
 import GridError from "./states/Error";
 import GridSkeleton from "./states/Skeleton";
+import { formatNumber } from "../../lib/format";
 
 const MAX_LOADED_ROWS = GRID_PAGE_SIZE * 4;
 
@@ -227,6 +232,9 @@ export default function DataGrid<TData extends RowData>({
   const scrollRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const gridOwnsFocus = useRef(false);
+  // Arrow step not yet focused: a key pressed before the scrolled-to row mounts still lands on the
+  // old cell, so step from here instead, or fast presses are dropped. Any focus in the grid clears it.
+  const arrowTarget = useRef<{ columnId: string; rowIndex: number } | null>(null);
   const narrowGrid = useNarrowGrid();
 
   const sorting = useMemo<SortingState>(
@@ -311,7 +319,7 @@ export default function DataGrid<TData extends RowData>({
     return () => controller.abort();
   }, [commitUrl, endpoint, loadMode, loadPage, parseRow, query]);
 
-  const extraKey = JSON.stringify([viewExtra?.group_by, viewExtra?.status, viewExtra?.bu_id]);
+  const extraKey = JSON.stringify([viewExtra?.group_by, viewExtra?.status, viewExtra?.bu_id, viewExtra?.cf ?? null]);
   const previousExtraKey = useRef(extraKey);
   useEffect(() => {
     if (viewExtra === undefined || previousExtraKey.current === extraKey) return;
@@ -332,9 +340,31 @@ export default function DataGrid<TData extends RowData>({
     return () => window.removeEventListener("popstate", onPopState);
   }, [sortableColumnIds]);
 
+  // Server first; the local copy is the fallback while it is unreachable (migrated once, then removed).
+  const [serverSynced, setServerSynced] = useState(false);
   useEffect(() => {
-    saveGridPreferences(localStorage, userId, gridId, { density, views });
-  }, [density, gridId, userId, views]);
+    let active = true;
+    void loadServerGridPreferences(localStorage, userId, gridId).then((loaded) => {
+      if (!active) return;
+      if (loaded) {
+        setDensity(loaded.density);
+        setViews(loaded.views);
+      }
+      setServerSynced(loaded !== null);
+    });
+    return () => { active = false; };
+  }, [gridId, userId]);
+  const savedFirst = useRef(true);
+  useEffect(() => {
+    if (!serverSynced) {
+      saveGridPreferences(localStorage, userId, gridId, { density, views });
+      return;
+    }
+    if (savedFirst.current) { savedFirst.current = false; return; }
+    // ponytail: last write wins across tabs; add a version column if two tabs ever need merging
+    const timer = window.setTimeout(() => void putServerGridPreferences(gridId, { density, views }), GRID_SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [density, gridId, serverSynced, userId, views]);
 
   useLayoutEffect(() => {
     const token = density === "comfortable" ? "--row-h" : "--row-h-compact";
@@ -442,20 +472,26 @@ export default function DataGrid<TData extends RowData>({
       if (targetColumn !== undefined) focusCell(absoluteIndex, targetColumn.id);
       return;
     }
+    const from = arrowTarget.current ?? { columnId: cell.columnId, rowIndex: absoluteIndex };
+    arrowTarget.current = null;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      const target = absoluteIndex + 1;
-      if (target < gridWindow.startIndex + rows.length) focusCell(target, cell.columnId);
-      else if (gridWindow.nextCursor !== null)
-        loadCursor(gridWindow.nextCursor, "append", { columnId: cell.columnId, rowIndex: target });
+      const target = from.rowIndex + 1;
+      if (target < gridWindow.startIndex + rows.length) {
+        focusCell(target, from.columnId);
+        arrowTarget.current = { columnId: from.columnId, rowIndex: target };
+      } else if (gridWindow.nextCursor !== null)
+        loadCursor(gridWindow.nextCursor, "append", { columnId: from.columnId, rowIndex: target });
       return;
     }
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      const target = absoluteIndex - 1;
-      if (target >= gridWindow.startIndex) focusCell(target, cell.columnId);
-      else if (target >= 0 && gridWindow.previousCursor !== null)
-        loadCursor(gridWindow.previousCursor, "prepend", { columnId: cell.columnId, rowIndex: target });
+      const target = from.rowIndex - 1;
+      if (target >= gridWindow.startIndex) {
+        focusCell(target, from.columnId);
+        arrowTarget.current = { columnId: from.columnId, rowIndex: target };
+      } else if (target >= 0 && gridWindow.previousCursor !== null)
+        loadCursor(gridWindow.previousCursor, "prepend", { columnId: from.columnId, rowIndex: target });
     }
   };
 
@@ -590,12 +626,14 @@ export default function DataGrid<TData extends RowData>({
       }}
       onFocusCapture={() => {
         gridOwnsFocus.current = true;
+        arrowTarget.current = null;
       }}
       shadow="sm"
     >
       <div className="grid-toolbar">
         <form className="grid-filter" onSubmit={submitFilter}>
           <label htmlFor={`${gridId}-filter`}>{filterLabel}</label>
+          <HelpTip term="grid_filter" />
           <input
             id={`${gridId}-filter`}
             onChange={(event) => setFilterDraft(event.target.value)}
@@ -651,7 +689,7 @@ export default function DataGrid<TData extends RowData>({
         <span>
           {gridWindow === null
             ? "Loading records"
-            : `${gridWindow.total.toLocaleString()} ${recordLabel} · ${rows.length} loaded`}
+            : `${formatNumber(gridWindow.total)} ${recordLabel} · ${rows.length} loaded`}
         </span>
         {loading === "partial" ? <span role="status">Loading more records…</span> : undefined}
         {gridWindow === null || gridWindow.nextCursor === null || loading !== null ? undefined : (

@@ -144,7 +144,7 @@ test("E13-S33 keyboard only: Save Draft returns focus to Save Draft, Submit Bid 
   await expect(save).toBeFocused();
   await page.getByRole("button", { name: "Submit Bid" }).focus(); await page.keyboard.press("Enter");
   await expect(page.getByText("Received. The figures stay sealed")).toBeVisible();
-  const status = page.locator("dd[tabindex='-1']");
+  const status = page.locator(".bid-readonly [tabindex='-1']");
   await expect(status).toHaveText("Submitted");
   await expect(status).toBeFocused();
 });

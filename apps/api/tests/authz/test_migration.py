@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from typing import cast
 
+from flo.kernel.logging import correlation_context
+from flo.kernel.tenancy.context import Scope
+from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.identity.models import PERMISSION_CODES
+from flo.modules.identity.service import IdentityAuthorizationService
 
 from .conftest import AuthorizationDatabase
 
@@ -99,3 +103,53 @@ def test_approval_permission_migration_grants_delegate_and_admin_by_role(authori
             "SELECT code FROM permission WHERE code LIKE 'approval.%'"
         ).fetchall()
     } == {"approval.delegate", "approval.admin"}
+
+
+def test_manual_actual_permission_migration_round_trips(authorization_database):
+    from .conftest import ROOT, load_migration
+
+    migration = load_migration(
+        ROOT / "migrations/20261203_0117_manual_actual_permissions.py", "authz_actual_roundtrip"
+    )
+    conn = authorization_database.connection
+    query = "SELECT code FROM permission WHERE code='budget.actual.post'"
+    migration.downgrade(conn)
+    assert conn.execute(query).fetchall() == []
+    migration.upgrade(conn)
+    assert conn.execute(query).fetchall() == [("budget.actual.post",)]
+
+
+def test_report_publish_permission_migration_round_trips(authorization_database):
+    from .conftest import ROOT, load_migration
+
+    migration = load_migration(
+        ROOT / "migrations/20261203_0131_report_publish_permission.py", "authz_publish_roundtrip"
+    )
+    db = authorization_database
+    conn = db.connection
+    with correlation_context("report-publish-migration"):
+        for org in (db.org_a, db.org_b):
+            IdentityAuthorizationService(
+                db.service_connection, Scope(org), db.actor_id
+            ).seed_baseline_roles()
+
+    def holders():
+        found = []
+        for org in (db.org_a, db.org_b):
+            with tenant_transaction(conn, Scope(org)):
+                found += conn.execute(
+                    "SELECT r.org_id, r.code FROM role_permission rp "
+                    "JOIN role r ON r.org_id=rp.org_id AND r.id=rp.role_id "
+                    "WHERE rp.permission_code='report.publish' AND r.org_id=%s",
+                    (org,),
+                ).fetchall()
+        return sorted(found)
+
+    expected = sorted((org, "organization-administrator") for org in (db.org_a, db.org_b))
+    permission = "SELECT code FROM permission WHERE code='report.publish'"
+    migration.downgrade(conn)
+    assert holders() == []
+    assert conn.execute(permission).fetchall() == []
+    migration.upgrade(conn)
+    assert holders() == expected
+    assert conn.execute(permission).fetchall() == [("report.publish",)]

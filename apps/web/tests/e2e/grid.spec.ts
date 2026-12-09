@@ -213,7 +213,7 @@ test("density and named views persist only in the user preference key", async ({
   await page.getByLabel("Filter records").fill("plant");
   await page.getByRole("button", { name: "Apply filter" }).click();
   await expect(page).toHaveURL(/filter=plant/);
-  await page.getByLabel("View name").fill("Plant work");
+  await page.getByLabel("View name", { exact: true }).fill("Plant work");
   await page.getByRole("button", { name: "Save view" }).press("Enter");
 
   const stored = await page.evaluate(() => ({

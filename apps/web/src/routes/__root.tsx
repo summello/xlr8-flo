@@ -10,6 +10,7 @@ import type { Phase } from "../components/command/registry";
 import FormGallery from "./_dev/form-gallery";
 import GridGallery from "./_dev/grid-gallery";
 import StatusGallery from "./_dev/status-gallery";
+import TagSwatchGallery from "./_dev/tag-swatches";
 import EffectiveAccessExplorer from "./admin/users/$id";
 import ProjectList from "./projects/list";
 import NewProject from "./projects/new";
@@ -20,6 +21,10 @@ import SendingDomain from "./admin/sending-domain";
 import ProjectDetail from "./projects/detail";
 import Dashboard from "./projects/dashboard";
 import BudgetOverview from "./budget";
+import ReportingDashboard from "./reporting";
+import Home from "./home";
+import { MINE_LABEL } from "../components/reporting/model";
+import ReportExports from "./reporting/exports";
 import ApprovalInbox from "./approvals/inbox";
 import ApprovalAvailability from "./approvals/availability";
 import RequisitionList from "./requisitions/list";
@@ -30,6 +35,7 @@ import AmendRequisition from "./requisitions/amend";
 import AmendReview from "./requisitions/amend-review";
 import RequisitionDetail from "./requisitions/detail";
 import VendorList from "./vendors/list";
+import SearchPage from "./search";
 import VendorDetail from "./vendors/detail";
 import NewVendor from "./vendors/new";
 import EditVendor from "./vendors/edit";
@@ -87,15 +93,17 @@ const RFQ_AWARD_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/award$/;
 const RFQ_EVALUATION_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/evaluation$/;
 const RFQ_EDIT_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/edit$/;
 const RFQ_AMEND_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/amend$/;
+const REPORTING_UNIT_PATH = /^\/reporting\/units\/([0-9a-f-]{36})$/;
+const REPORTING_PROJECT_PATH = /^\/reporting\/projects\/([0-9a-f-]{36})$/;
 const ADMIN_USER_PATH = /^\/admin\/users\/([^/]+)$/;
 
 const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/": {
-    activeHref: "/projects",
-    description: "Choose a lifecycle module or press Command K or Control K to move anywhere.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, ["/projects", "Projects"]],
+    activeHref: "/",
+    description: "Your key figures and saved reports. Choose Customise to change what shows here.",
+    hierarchy: [ORGANIZATION, ["/", "Home"]],
     phase: "plan",
-    title: "Projects",
+    title: "Home",
   },
   "/organization": {
     activeHref: "/organization",
@@ -137,10 +145,24 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   },
   "/reporting": {
     activeHref: "/reporting",
-    description: "Reporting screens arrive with the reporting milestone.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, ["/reporting", "Reporting"]],
+    description: "Organisation key figures, movement over time and business units.",
+    hierarchy: [ORGANIZATION, ["/reporting", "Reporting"]],
     phase: "plan",
-    title: "Reporting",
+    title: "Executive Dashboard",
+  },
+  "/reporting/mine": {
+    activeHref: "/reporting",
+    description: "Key figures and movement for the projects you can read.",
+    hierarchy: [ORGANIZATION, ["/reporting", "Reporting"], ["/reporting/mine", MINE_LABEL]],
+    phase: "plan",
+    title: MINE_LABEL,
+  },
+  "/reporting/exports": {
+    activeHref: "/reporting",
+    description: "Reports you ran in the background.",
+    hierarchy: [ORGANIZATION, ["/reporting", "Reporting"], ["/reporting/exports", "Your exports"]],
+    phase: "plan",
+    title: "Your exports",
   },
   "/requisitions": {
     activeHref: "/requisitions",
@@ -226,6 +248,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     phase: "commit",
     title: "Assets",
   },
+  "/search": {
+    activeHref: "/search",
+    description: "Find records you have access to, by number or name.",
+    hierarchy: [ORGANIZATION, ["/search", "Search"]],
+    phase: "foundation",
+    title: "Search",
+  },
   "/help/keyboard": {
     activeHref: "/projects",
     description: "Press Command K or Control K for the command menu, or C to create a project.",
@@ -246,6 +275,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     hierarchy: [ORGANIZATION, ["/_dev/status-gallery", "Status gallery"]],
     phase: "foundation",
     title: "Status gallery",
+  },
+  "/_dev/tag-swatches": {
+    activeHref: "/projects",
+    description: "The fourteen pre-verified tag colours.",
+    hierarchy: [ORGANIZATION, ["/_dev/tag-swatches", "Tag swatches"]],
+    phase: "foundation",
+    title: "Tag swatches",
   },
   "/_dev/grid": {
     activeHref: "/projects",
@@ -268,6 +304,11 @@ function routeFor(path: string): ShellRoute {
   if (PROJECT_PATH.test(path) || DASHBOARD_PATH.test(path)) return {
     activeHref: "/projects", path, phase: "plan", title: DASHBOARD_PATH.test(path) ? "Project Dashboard" : "Project", description: "Project details and actions.",
     breadcrumbs: [{ href: "/organization", label: "Organization" }, { href: "/projects", label: "Projects" }],
+  };
+  const report = REPORTING_UNIT_PATH.test(path) ? "Business Unit Report" : REPORTING_PROJECT_PATH.test(path) ? "Project Report" : null;
+  if (report) return {
+    activeHref: "/reporting", path, phase: "plan", title: report, description: "Key figures, movement over time and what sits below.",
+    breadcrumbs: [{ href: "/organization", label: "Organization" }, { href: "/reporting", label: "Reporting" }, { href: path, label: report }],
   };
   const screen = REQUISITION_RESUBMIT_PATH.test(path) ? ["Review Changes Before Resubmitting", "Review Changes"] : REQUISITION_AMEND_PATH.test(path) ? ["Amend Requisition", "Amend"] : REQUISITION_AMEND_REVIEW_PATH.test(path) ? ["Review Amendment", "Review Amendment"] : null;
   if (screen) return {
@@ -460,6 +501,8 @@ export default function RootRoute() {
   const amendId = shellRoute.path.match(REQUISITION_AMEND_PATH)?.[1];
   const amendReviewId = shellRoute.path.match(REQUISITION_AMEND_REVIEW_PATH)?.[1];
   const titledRoute = requisitionHeading?.path === shellRoute.path ? { ...displayedRoute, title: requisitionHeading.title, breadcrumbs: displayedRoute.breadcrumbs.map((item, i, all) => i === all.length - 1 ? { ...item, label: requisitionHeading.title } : item) } : displayedRoute;
+  const reportingUnitId = shellRoute.path.match(REPORTING_UNIT_PATH)?.[1];
+  const reportingProjectId = shellRoute.path.match(REPORTING_PROJECT_PATH)?.[1];
   const adminUserId = shellRoute.path.match(ADMIN_USER_PATH)?.[1];
   const vendorId = shellRoute.path.match(VENDOR_PATH)?.[1];
   const vendorEditId = shellRoute.path.match(VENDOR_EDIT_PATH)?.[1];
@@ -478,6 +521,7 @@ export default function RootRoute() {
   return (
     <AppShell navigate={navigate} route={{ ...titledRoute, breadcrumbs: titledRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
+      {shellRoute.path === "/search" ? <SearchPage navigate={navigate} visit={shellRoute} /> : undefined}
       {shellRoute.path === "/vendors" ? <VendorList key={window.location.search} navigate={navigate} /> : undefined}
       {shellRoute.path === "/vendors/new" ? <NewVendor navigate={navigate} /> : undefined}
       {vendorEditId ? <EditVendor key={vendorEditId} id={vendorEditId} navigate={navigate} /> : undefined}
@@ -509,12 +553,19 @@ export default function RootRoute() {
       {shellRoute.path === "/approvals" ? <ApprovalInbox navigate={navigate} /> : undefined}
       {shellRoute.path === "/approvals/availability" ? <ApprovalAvailability navigate={navigate} /> : undefined}
       {shellRoute.path === "/budget" ? <BudgetOverview key={window.location.search} navigate={navigate} /> : undefined}
+      {shellRoute.path === "/reporting" ? <ReportingDashboard key="reporting" target={{ kind: "organization" }} navigate={navigate} /> : undefined}
+      {shellRoute.path === "/" ? <Home navigate={navigate} /> : undefined}
+      {shellRoute.path === "/reporting/mine" ? <ReportingDashboard key="reporting-mine" target={{ kind: "mine" }} navigate={navigate} /> : undefined}
+      {shellRoute.path === "/reporting/exports" ? <ReportExports /> : undefined}
+      {reportingUnitId ? <ReportingDashboard key={reportingUnitId} target={{ kind: "unit", id: reportingUnitId }} navigate={navigate} /> : undefined}
+      {reportingProjectId ? <ReportingDashboard key={reportingProjectId} target={{ kind: "project", id: reportingProjectId }} navigate={navigate} /> : undefined}
       {shellRoute.path === "/admin/approval-workflows" ? <WorkflowList navigate={navigate} /> : undefined}
       {shellRoute.path === "/admin/vendor-questionnaires" ? <VendorQuestionnaires /> : undefined}
  {shellRoute.path === "/admin/sending-domain" ? <SendingDomain /> : undefined}
       {workflowId ? <WorkflowBuilder key={workflowId} id={workflowId} navigate={navigate} /> : undefined}
       {projectId ? <ProjectDetail key={projectId} id={projectId} navigate={navigate} onLoaded={onProjectLoaded} /> : undefined}
       {shellRoute.path === "/_dev/status-gallery" ? <StatusGallery /> : undefined}
+      {shellRoute.path === "/_dev/tag-swatches" ? <TagSwatchGallery /> : undefined}
       {shellRoute.path === "/_dev/grid" ? <GridGallery /> : undefined}
       {shellRoute.path === "/_dev/forms" ? <FormGallery /> : undefined}
       {adminUserId === undefined ? undefined : <EffectiveAccessExplorer userId={adminUserId} />}

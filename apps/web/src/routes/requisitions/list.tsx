@@ -1,9 +1,8 @@
-import { createColumnHelper } from "@tanstack/react-table";
 import { Plus } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import DataGrid, { type GridPage } from "../../components/grid/DataGrid";
-import { GRID_FEATURES } from "../../components/grid/config";
+import { gridColumnHelper } from "../../components/grid/config";
 import StatusPill from "../../components/status/StatusPill";
 import Money from "../../components/ui/Money";
 import Person from "../../components/ui/Person";
@@ -17,7 +16,7 @@ type Tab = typeof TABS[number][0];
 const sorts = ["number", "title", "estimate", "needed_by", "updated_at"] as const;
 const PAGE = 10;
 type PageInfo = { total: number; rows: number; next: string | null; totals: { currency: string; amount: string }[] };
-const helper = createColumnHelper<typeof GRID_FEATURES, Requisition>();
+const helper = gridColumnHelper<Requisition>();
 
 function read(): { tab: Tab; status: RequisitionStatus | ""; project: string } {
   const params = new URLSearchParams(window.location.search);
@@ -83,13 +82,13 @@ export default function RequisitionList({ navigate }: { navigate: (href: string)
     setFilters(value);
   };
   const columns = useMemo(() => helper.columns([
-    helper.accessor("number", { header: "Number", meta: { label: "Number" }, cell: ({ row }) => <a className="numeric" href={`/requisitions/${row.original.id}`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${row.original.id}`); }}>{row.original.number}</a> }),
-    helper.accessor("title", { header: "Title", meta: { label: "Title" }, cell: ({ row }) => <span className="req-title-cell"><span>{row.original.title}</span><span className="req-sub"><Person name={row.original.requester_name} email={row.original.requester_email} /></span></span> }),
-    helper.accessor("project_name", { header: "Project", meta: { label: "Project" }, enableSorting: false, cell: ({ row }) => row.original.project_name ? `${row.original.project_number} ${row.original.project_name}` : "Project Request" }),
-    helper.accessor("estimate", { header: "Amount", meta: { label: "Amount", numeric: true }, cell: ({ row }) => <Money zero="value" value={row.original.estimate} currency={row.original.currency} /> }),
-    helper.accessor("status", { header: "Status", meta: { label: "Status" }, enableSorting: false, cell: ({ getValue }) => <StatusPill docType="requisition" status={getValue() as RequisitionStatus} /> }),
-    helper.accessor("needed_by", { header: "Needed by", meta: { label: "Needed by" }, cell: ({ getValue }) => formatDate(getValue()) }),
-    helper.accessor("updated_at", { header: "Updated", meta: { label: "Updated" }, cell: ({ getValue }) => formatDate(getValue()) }),
+    helper.accessor("number", { header: "Number", meta: { label: "Number", help: null }, cell: ({ row }) => <a className="numeric" href={`/requisitions/${row.original.id}`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${row.original.id}`); }}>{row.original.number}</a> }),
+    helper.accessor("title", { header: "Title", meta: { label: "Title", help: null }, cell: ({ row }) => <span className="req-title-cell"><span>{row.original.title}</span><span className="req-sub"><Person name={row.original.requester_name} email={row.original.requester_email} /></span></span> }),
+    helper.accessor("project_name", { header: "Project", meta: { label: "Project", help: "project" }, enableSorting: false, cell: ({ row }) => row.original.project_name ? `${row.original.project_number} ${row.original.project_name}` : "Project Request" }),
+    helper.accessor("estimate", { header: "Amount", meta: { label: "Amount", numeric: true, help: "amount" }, cell: ({ row }) => <Money zero="value" value={row.original.estimate} currency={row.original.currency} /> }),
+    helper.accessor("status", { header: "Status", meta: { label: "Status", help: "status" }, enableSorting: false, cell: ({ getValue }) => <StatusPill docType="requisition" status={getValue() as RequisitionStatus} /> }),
+    helper.accessor("needed_by", { header: "Needed by", meta: { label: "Needed by", help: "needed_by" }, cell: ({ getValue }) => formatDate(getValue()) }),
+    helper.accessor("updated_at", { header: "Updated", meta: { label: "Updated", help: "updated" }, cell: ({ getValue }) => formatDate(getValue()) }),
   ]), [navigate]);
   const { tab, status, project } = filters;
   const loadPage = useCallback(async (query: GridQuery, signal: AbortSignal): Promise<GridPage<Requisition>> => {

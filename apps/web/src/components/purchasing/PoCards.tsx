@@ -10,6 +10,7 @@ import Money from "../ui/Money";
 import Person from "../ui/Person";
 import Signal from "../ui/Signal";
 import { FUTURE_STATES, HOLDS, LIFECYCLE, type Po } from "./api";
+import KeyValue from "../help/KeyValue";
 
 async function unwrap<T>(result: Promise<{ data?: T; error?: unknown }>, action: string): Promise<T> {
   const { data, error } = await result;
@@ -42,16 +43,16 @@ export function Swimlanes({ po }: { po: Po }) {
   return <div className="po-lanes">
     <section aria-labelledby="po-lane-order"><h3 id="po-lane-order">Order</h3>
       <dl className="project-facts">
-        <div><dt>Bill To</dt><dd>{address(po.bill_to)}</dd></div>
-        <div><dt>Ship To</dt><dd>{po.ship_to_address_id ? "Address chosen" : "Not set"}</dd></div>
-        <div><dt>Terms</dt><dd>{po.terms ?? "—"}</dd></div>
-        <div><dt>Needed by</dt><dd>{formatDate(po.needed_by)}</dd></div>
-        <div><dt>Chartfields</dt><dd>{chartfields.join("; ") || "—"}</dd></div>
+        <KeyValue label="Bill To" help="bill_to">{address(po.bill_to)}</KeyValue>
+        <KeyValue label="Ship To" help="ship_to">{po.ship_to_address_id ? "Address chosen" : "Not set"}</KeyValue>
+        <KeyValue label="Terms" help="po_terms">{po.terms ?? "—"}</KeyValue>
+        <KeyValue label="Needed by" help="needed_by">{formatDate(po.needed_by)}</KeyValue>
+        <KeyValue label="Chartfields" help="chartfields">{chartfields.join("; ") || "—"}</KeyValue>
       </dl></section>
     <section aria-labelledby="po-lane-vendor"><h3 id="po-lane-vendor">Vendor</h3>
       <dl className="project-facts">
-        <div><dt>Vendor</dt><dd><a href={`/vendors/${po.vendor_id}`}>{name}</a>{po.vendor_status && <span className="req-sub">Status now: {label(po.vendor_status)}</span>}</dd></div>
-        <div><dt>Send To</dt><dd>{po.recipients.length === 0 ? "—" : po.recipients.map((r, i) => <span key={i} className="req-sub"><Person name={String(r.name)} email={String(r.email)} /></span>)}</dd></div>
+        <KeyValue label="Vendor" help="vendor"><a href={`/vendors/${po.vendor_id}`}>{name}</a>{po.vendor_status && <span className="req-sub">Status now: {label(po.vendor_status)}</span>}</KeyValue>
+        <KeyValue label="Send To" help="send_to">{po.recipients.length === 0 ? "—" : po.recipients.map((r, i) => <span key={i} className="req-sub"><Person name={String(r.name)} email={String(r.email)} /></span>)}</KeyValue>
       </dl>
       {po.status !== "draft" && po.status !== "approval_pending" && po.status !== "approved" && <p className="req-sub">Vendor details are as they were when this PO was issued.</p>}
       {po.vendor_status === "suspended" && po.status === "issued" && <Signal tone="warning" label="This vendor is suspended. The issued PO is unaffected." />}
@@ -76,12 +77,12 @@ export function LinesCard({ po }: { po: Po }) {
         <td data-label="Line total" data-numeric>{pair(l.line_total)}</td></tr>)}</tbody>
     </table>
     <dl className="project-facts po-totals">
-      <div><dt>Price</dt><dd>{pair(po.price_total)}</dd></div>
-      <div><dt>Tax</dt><dd>{pair(po.tax_total)}</dd></div>
-      <div><dt>Freight</dt><dd>{pair(po.freight_total)}</dd></div>
-      <div><dt><strong>Total</strong></dt><dd><strong>{pair(po.total)}</strong></dd></div>
-      {po.currency !== po.converted_currency && <div><dt>Total in {po.converted_currency}</dt><dd><Money zero="value" value={po.total_converted} currency={po.converted_currency} /></dd></div>}
-      {po.released_amount && po.released_currency && <div><dt>Released commitment</dt><dd><Money zero="value" value={po.released_amount} currency={po.released_currency} /></dd></div>}
+      <KeyValue label="Price" help="price">{pair(po.price_total)}</KeyValue>
+      <KeyValue label="Tax" help="tax">{pair(po.tax_total)}</KeyValue>
+      <KeyValue label="Freight" help="freight">{pair(po.freight_total)}</KeyValue>
+      <KeyValue label={<><strong>Total</strong></>} help="total"><strong>{pair(po.total)}</strong></KeyValue>
+      {po.currency !== po.converted_currency && <KeyValue label={<>Total in {po.converted_currency}</>} help="total_converted"><Money zero="value" value={po.total_converted} currency={po.converted_currency} /></KeyValue>}
+      {po.released_amount && po.released_currency && <KeyValue label="Released commitment" help="released_commitment"><Money zero="value" value={po.released_amount} currency={po.released_currency} /></KeyValue>}
     </dl>
   </section>;
 }
@@ -102,10 +103,10 @@ export function BudgetCard({ id, navigate }: { id: string; navigate: (href: stri
     {state?.kind === "superseded" && <p role="status">This revision was replaced. Budget figures are on the current revision. <a href={`/purchase-orders/${state.currentId}`} onClick={e => { e.preventDefault(); navigate(`/purchase-orders/${state.currentId}`); }}>Open the current revision</a></p>}
     {state?.kind === "ok" && state.projects.map(p => <div key={p.project_id} className="po-budget"><h3><a href={`/projects/${p.project_id}`}>{p.project_code} {p.project_name}</a></h3>
       <dl className="project-facts">
-        <div><dt>Committed</dt><dd><Money zero="value" value={p.committed} currency={p.currency} /></dd></div>
-        <div><dt>This PO <span className="req-sub">{label(p.this_po_state)}</span></dt><dd><Money zero="value" value={p.this_po} currency={p.currency} /></dd></div>
-        <div><dt>Available After Issue</dt><dd><Money zero="value" value={p.available_after_issue} currency={p.currency} /></dd></div>
-        <div><dt>Project Actual</dt><dd><Money zero="value" value={p.actual} currency={p.currency} /></dd></div>
+        <KeyValue label="Committed" help="po_committed"><Money zero="value" value={p.committed} currency={p.currency} /></KeyValue>
+        <KeyValue label={<>This PO <span className="req-sub">{label(p.this_po_state)}</span></>} help="this_po"><Money zero="value" value={p.this_po} currency={p.currency} /></KeyValue>
+        <KeyValue label="Available After Issue" help="available_after_issue"><Money zero="value" value={p.available_after_issue} currency={p.currency} /></KeyValue>
+        <KeyValue label="Project Actual" help="actual"><Money zero="value" value={p.actual} currency={p.currency} /></KeyValue>
       </dl><p className="req-sub">{HOLDS[p.this_po_state]}</p></div>)}
     {state?.kind === "ok" && state.projects.length === 0 && <p>This purchase order has no lines in a project.</p>}
   </Card>;

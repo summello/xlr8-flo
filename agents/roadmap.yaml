@@ -2796,7 +2796,7 @@ epics:
           - ORG-007
         dep:
           - E05-S01
-        st: todo
+        st: done
       - id: E14-S02
         t: 'Append-only stock movements: receipt, transfer, assignment, return,
           adjustment, disposal'
@@ -2810,9 +2810,9 @@ epics:
           - ARCH-003
         dep:
           - E14-S01
-        st: todo
+        st: done
       - id: E14-S03
-        t: FIFO physical assignment with audited exception override
+        t: FIFO physical assignment, returns and lineage (exception override split to E14-S09)
         k: engine
         s: M
         tags: []
@@ -2820,7 +2820,7 @@ epics:
           - AST-004
         dep:
           - E14-S02
-        st: todo
+        st: done
       - id: E14-S04
         t: Weighted-average valuation, negative-stock prevention
         k: ledger
@@ -2832,7 +2832,7 @@ epics:
           - AST-007
         dep:
           - E14-S02
-        st: todo
+        st: done
       - id: E14-S05
         t: Fixed-asset register with full attribute set and BU/OU linkage
         k: crud
@@ -2843,33 +2843,79 @@ epics:
           - ORG-006
         dep:
           - E14-S01
-        st: todo
+        st: done
       - id: E14-S06
         t: Asset creation from PO with lineage to the originating purchase
         k: engine
         s: M
-        tags: []
+        tags: [money]
         reqs:
           - AST-009
           - AUD-007
         dep:
           - E14-S05
           - E13-S05
-        st: todo
+        st: done
       - id: E14-S07
-        t: Stock-count adjustment with reason and configurable approval; manual actual
-          posting
+        t: Stock-count adjustment with reason and configurable approval (D-37, D-38)
         k: ledger
         s: M
         tags:
           - money
         reqs:
           - AST-010
-          - BUD-007
+          - AST-003
         dep:
           - E14-S04
+        st: done
+      - id: E14-S10
+        t: Manual actual posting with evidence, configurable approval and budget check (D-36)
+        k: ledger
+        s: M
+        tags:
+          - money
+          - auth
+        reqs:
+          - BUD-007
+          - FIN-006
+        dep:
           - E07-S05
-        st: todo
+        st: done
+      - id: E14-S11
+        t: Reverse a posted manual actual, restoring a consumed commitment (D-42)
+        k: ledger
+        s: S
+        tags:
+          - money
+        reqs:
+          - FIN-004
+          - BUD-007
+        dep:
+          - E14-S10
+        st: done
+      - id: E14-S08
+        t: A unit grant covers every unit beneath it (BU to OU roll-down; operator decision D-24, 3 Dec 2026)
+        k: security
+        s: M
+        tags:
+          - auth
+          - security
+        reqs:
+          - AUTH-001
+        dep: []
+        st: done
+      - id: E14-S09
+        t: FIFO exception override with admin-only permission asset.fifo_override and audited reason (D-30)
+        k: security
+        s: S
+        tags:
+          - auth
+          - security
+        reqs:
+          - AST-004
+        dep:
+          - E14-S03
+        st: done
 
   - id: E15
     name: Reporting
@@ -2887,7 +2933,7 @@ epics:
           - RPT-006
         dep:
           - E07-S06
-        st: todo
+        st: done
       - id: E15-S02
         t: Read models and materialized summaries with as-of time and refresh status
         k: engine
@@ -2900,7 +2946,7 @@ epics:
           - PERF-003
         dep:
           - E15-S01
-        st: todo
+        st: done
       - id: E15-S03
         t: Row- and field-level authorization enforced at query time
         k: security
@@ -2914,18 +2960,18 @@ epics:
         dep:
           - E15-S02
           - E02-S05
-        st: todo
+        st: done
       - id: E15-S04
         t: 'Drill-down: organization to BU/OU to project to document to transaction'
         k: api
         s: M
-        tags: []
+        tags: [auth]
         reqs:
           - RPT-002
           - PROJ-010
         dep:
           - E15-S03
-        st: todo
+        st: done
       - id: E15-S05
         t: Time analysis across year, fiscal period, quarter, month, week and range
         k: api
@@ -2938,7 +2984,7 @@ epics:
         dep:
           - E15-S04
           - E05-S04
-        st: todo
+        st: done
       - id: E15-S06
         t: Executive dashboard, operational dashboards, configurable home dashboard
         k: ui
@@ -2953,7 +2999,7 @@ epics:
         dep:
           - E15-S05
           - E04-S03
-        st: todo
+        st: done
       - id: E15-S07
         t: Saved personal views and governed shared views
         k: crud
@@ -2964,7 +3010,7 @@ epics:
           - XFN-003
         dep:
           - E15-S06
-        st: todo
+        st: done
       - id: E15-S08
         t: Export to HTML, PDF and Excel with context header, reconciling to the
           dashboard
@@ -2979,12 +3025,14 @@ epics:
           - IMP-011
         dep:
           - E15-S06
-        st: todo
+        st: done
       - id: E15-S09
         t: Async long reports and bulk exports with progress and notification
         k: engine
         s: M
-        tags: []
+        tags:
+          - auth
+          - migration
         reqs:
           - RPT-011
           - IMP-012
@@ -2992,12 +3040,100 @@ epics:
         dep:
           - E15-S08
           - E03-S06
-        st: todo
+        st: done
+      - id: E15-S10
+        t: Refuse non-base-currency budgets on new projects (D-22 placeholder, operator 2 Dec 2026)
+        k: crud
+        s: S
+        tags:
+          - money
+        reqs:
+          - RPT-006
+        dep:
+          - E15-S01
+        st: done
+      - id: E15-S11
+        t: PO base-currency conversion recorded at draft, submit and send; frozen at send (D-22 amendment, operator 2 Dec 2026)
+        k: engine
+        s: M
+        tags:
+          - money
+        reqs:
+          - RPT-006
+        dep:
+          - E15-S01
+        st: done
 
   - id: E16
     name: Custom fields & rules
     milestone: M4
     stories:
+      - id: E15-S12
+        t: Refuse deleting a project whose balance is non-zero (D-44)
+        k: crud
+        s: S
+        tags:
+          - money
+        reqs:
+          - PROJ-010
+          - RPT-002
+        dep:
+          - E15-S03
+        st: done
+      - id: E15-S13
+        t: Project children, tree and balance roll-up count only sub-projects the caller can see
+        k: api
+        s: S
+        tags:
+          - security
+          - auth
+        reqs:
+          - SEC-008
+          - RPT-012
+        dep:
+          - E15-S03
+        st: done
+      - id: E15-S14
+        t: "Operational dashboards and configurable home dashboard (split from E15-S06, 7 Dec 2026)"
+        k: ui
+        s: L
+        tags:
+          - ui
+        reqs:
+          - RPT-005
+          - XFN-004
+          - RPT-013
+        dep:
+          - E15-S06
+          - E15-S15
+          - E15-S07
+        st: done
+      - id: E15-S15
+        t: "KPI definitions for any report.view holder (D-55) and the 'Your projects' scope=mine on KPI values and time series (D-56)"
+        k: api
+        s: S
+        tags:
+          - auth
+        reqs:
+          - RPT-001
+          - RPT-005
+        dep:
+          - E15-S01
+          - E15-S05
+        st: done
+      - id: E15-S16
+        t: "Governed shared dashboard views: report.publish (D-57), audience by report.view at the target (D-58), one-way audited retire (D-59)"
+        k: api
+        s: M
+        tags:
+          - auth
+          - migration
+          - ui
+        reqs:
+          - RPT-008
+        dep:
+          - E15-S07
+        st: done
       - id: E16-S01
         t: 'Field definitions: types, scope, effective dates, order, permissions,
           retirement'
@@ -3011,7 +3147,7 @@ epics:
           - CUS-010
         dep:
           - E05-S03
-        st: todo
+        st: done
       - id: E16-S02
         t: JSONB values with GIN index; generated column plus btree for searchable
           fields
@@ -3024,7 +3160,7 @@ epics:
           - D-12
         dep:
           - E16-S01
-        st: todo
+        st: done
       - id: E16-S03
         t: Field-level authorization, export and log exclusion for sensitive fields
         k: security
@@ -3039,7 +3175,7 @@ epics:
         dep:
           - E16-S02
           - E02-S05
-        st: todo
+        st: done
       - id: E16-S04
         t: Propagation of project custom fields into downstream transactions
         k: engine
@@ -3049,7 +3185,7 @@ epics:
           - CUS-004
         dep:
           - E16-S02
-        st: todo
+        st: done
       - id: E16-S05
         t: 'Rule engine: deterministic, versioned, auditable, cycle-protected'
         k: engine
@@ -3062,7 +3198,7 @@ epics:
           - CUS-007
         dep:
           - E16-S04
-        st: todo
+        st: done
       - id: E16-S06
         t: Custom fields in forms, grids, filters, imports and exports
         k: ui
@@ -3076,13 +3212,13 @@ epics:
         dep:
           - E16-S05
           - E04-S04
-        st: todo
+        st: done
 
       - id: E16-S07
         t: "Label groups and tags: scoped definitions, single/multi, required, retire-not-delete"
         k: engine
         s: L
-        tags: []
+        tags: [auth]
         reqs:
           - TAG-004
           - TAG-005
@@ -3093,7 +3229,7 @@ epics:
           - TAG-014
         dep:
           - E16-S01
-        st: todo
+        st: done
       - id: E16-S08
         t: "Tag swatch palette: 14 pre-verified colours, deterministic assignment, no free-form hex"
         k: ui
@@ -3108,7 +3244,7 @@ epics:
         dep:
           - E16-S07
           - E04-S05
-        st: todo
+        st: done
       - id: E16-S09
         t: "Tag component and grid density: pill outline plus dot, max 3 inline plus overflow, keyboard reachable"
         k: ui
@@ -3121,12 +3257,13 @@ epics:
           - A11Y-002
         dep:
           - E16-S08
-        st: todo
+        st: done
       - id: E16-S10
         t: "Reportable groups become group-by axis, filter facet and export column automatically"
         k: engine
-        s: L
-        tags: []
+        s: M
+        tags:
+          - auth
         reqs:
           - TAG-007
           - TAG-016
@@ -3135,7 +3272,33 @@ epics:
         dep:
           - E16-S07
           - E15-S07
-        st: todo
+        st: done
+      - id: E16-S12
+        t: "Custom fields in the project grid: columns, server-side filters, saved views (split from E16-S06, 7 Dec 2026)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-002
+        dep:
+          - E16-S06
+        st: done
+      - id: E16-S13
+        t: "Reporting tag filter facet, breakdown table and filtered saved views (split from E16-S10, 7 Dec 2026)"
+        k: ui
+        s: M
+        tags:
+          - migration
+          - ui
+        reqs:
+          - TAG-007
+          - TAG-016
+          - RPT-008
+        dep:
+          - E16-S10
+          - E15-S16
+        st: done
 
   - id: E17
     name: Search, notifications & preferences
@@ -3155,7 +3318,7 @@ epics:
           - SEC-010
         dep:
           - E15-S03
-        st: todo
+        st: done
       - id: E17-S02
         t: 'Notification engine: in-app and email channels, per-event preferences'
         k: engine
@@ -3167,7 +3330,7 @@ epics:
           - AUTH-001
         dep:
           - E03-S06
-        st: todo
+        st: done
       - id: E17-S03
         t: Digest batching so notifications never starve transactional email
         k: engine
@@ -3178,7 +3341,7 @@ epics:
           - OPS-004
         dep:
           - E17-S02
-        st: todo
+        st: done
       - id: E17-S04
         t: 'Safe notification content: authorized deep links, no sensitive data in
           subjects or previews'
@@ -3192,7 +3355,7 @@ epics:
           - AUD-006
         dep:
           - E17-S02
-        st: todo
+        st: done
       - id: E17-S05
         t: Mentions and subscriptions without exposing unauthorized records
         k: engine
@@ -3203,7 +3366,7 @@ epics:
           - COL-009
         dep:
           - E17-S04
-        st: todo
+        st: done
       - id: E17-S06
         t: 'User preferences: locale, timezone, theme, notification settings, grid
           defaults'
@@ -3216,7 +3379,7 @@ epics:
           - XFN-003
         dep:
           - E04-S04
-        st: todo
+        st: done
       - id: E17-S07
         t: Contextual field help and tooltips across every screen
         k: ui
@@ -3228,23 +3391,121 @@ epics:
           - UX-010
         dep:
           - E04-S04
-        st: todo
+        st: done
       - id: E17-S08
         t: Role-based onboarding tour, skippable, plus quick-start documentation
         k: ui
         s: M
         tags:
           - ui
+          - migration
         reqs:
           - UX-009
           - UX-010
           - SUP-005
         dep:
           - E17-S07
-        st: todo
+        st: done
+      - id: E17-S09
+        t: Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026)
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-008
+        dep:
+          - E17-S07
+        st: done
+      - id: E17-S10
+        t: Global search screen over the E17-S01 search API (D-46)
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-001
+        dep:
+          - E17-S01
+        st: done
 
   # ──────────────────── M5 — Customer-ready ────────────────────
 
+  - id: E24
+    name: Phase-1 screens and follow-ups (from the M4 release review)
+    milestone: M5
+    stories:
+      - id: E24-S01
+        t: "Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-005
+          - XFN-006
+        dep:
+          - E17-S02
+          - E17-S04
+        st: todo
+      - id: E24-S02
+        t: "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - AUTH-001
+          - UX-007
+          - XFN-005
+        dep:
+          - E17-S06
+          - E17-S02
+        st: todo
+      - id: E24-S03
+        t: "Tag swatches on production screens: reporting filter facet, breakdown rows, project detail"
+        k: ui
+        s: S
+        tags:
+          - ui
+        reqs:
+          - TAG-012
+        dep:
+          - E16-S09
+          - E16-S13
+        st: todo
+      - id: E24-S04
+        t: "Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors)"
+        k: chore
+        s: S
+        tags:
+          - money
+        reqs:
+          - FIN-001
+        dep:
+          - E14-S07
+        st: todo
+      - id: E24-S05
+        t: "Batch the export's per-row tag read (one query for all project rows)"
+        k: chore
+        s: S
+        tags: []
+        reqs:
+          - PERF-004
+        dep:
+          - E16-S10
+        st: todo
+      - id: E24-S06
+        t: "CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light)"
+        k: chore
+        s: S
+        tags:
+          - security
+        reqs:
+          - SEC-007
+        dep:
+          - E04-S02
+        st: todo
   - id: E18
     name: Tenancy & commercial
     milestone: M5

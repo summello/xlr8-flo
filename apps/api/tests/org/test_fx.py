@@ -32,7 +32,7 @@ from flo.modules.org.schemas import BaseCurrencyPut
 from flo.modules.org.service import OrgService, assert_single_currency, convert
 from tests.authz.conftest import ROOT, load_migration
 from tests.authz.test_effective_access import build_app, grant_permissions
-from tests.authz.test_resolver import insert_identity
+from tests.authz.test_resolver import insert_identity, service_for
 
 MIGRATION = load_migration(ROOT / "migrations/20261008_0028_fx.py", "fx_test_migration")
 PAYLOAD = (Path(__file__).parents[1] / "fixtures/ecb_daily.xml").read_bytes()
@@ -537,3 +537,57 @@ def test_internal_failure_catch_removal_plant(fx_db):
     exec(compile(source[:start] + source[end:], str(fx.__file__), "exec"), namespace)
     with pytest.raises(RuntimeError, match="unexpected fetch failure"):
         assert_recorded(namespace["ingest"])
+
+
+def test_base_currency_read_needs_a_unit_level_project_create_grant(fx_db):
+    from uuid import uuid4
+
+    from flo.modules.identity.models import AuthorizationTarget, ScopeType
+    from flo.modules.org.schemas import OrgUnitCreate
+
+    db = fx_db
+    path = "/api/v1/org/base-currency"
+    unit = OrgService(db.connection, Scope(db.org_a), db.actor_id).create_unit(
+        OrgUnitCreate(code="BU", name="BU", kind="bu")
+    )
+
+    db.connection.execute(
+        "INSERT INTO permission (code) VALUES ('project.create') ON CONFLICT DO NOTHING"
+    )
+
+    def grant(name, target):
+        viewer = insert_identity(db, name)
+        with service_for(db, Scope(db.org_a), f"{name}-grant") as identity:
+            role = identity.create_role(name, name)
+            identity.grant_permission(role.id, "project.create")
+            identity.grant_role(viewer, role.id, target)
+        return viewer
+
+    wide = grant("wide", AuthorizationTarget.organization(db.org_a))
+    in_unit = grant("unit", AuthorizationTarget(ScopeType.BU, unit.id))
+    project = uuid4()
+    with service_for(db, Scope(db.org_a), "register") as identity:
+        identity.register_scope(ScopeType.PROJECT, project, ScopeType.BU, unit.id)
+    on_project = grant("proj", AuthorizationTarget(ScopeType.PROJECT, project))
+    nowhere = insert_identity(db, "auditor")
+
+    assert request(db, "GET", path, viewer=wide).json() == {"currency": None}
+    OrgService(db.connection, Scope(db.org_a), db.actor_id).set_base_currency(
+        BaseCurrencyPut(currency="EUR")
+    )
+    assert request(db, "GET", path, viewer=in_unit).json() == {"currency": "EUR"}
+    assert request(db, "GET", path, viewer=on_project).status_code == 403
+    assert request(db, "GET", path, viewer=nowhere).status_code == 403
+    # TEN-010: the organization comes from the session, whatever the request claims.
+    OrgService(db.connection, Scope(db.org_b), db.actor_id).set_base_currency(
+        BaseCurrencyPut(currency="GBP")
+    )
+    foreign = request(
+        db,
+        "GET",
+        f"{path}?org_id={db.org_b}",
+        {"org_id": str(db.org_b)},
+        viewer=in_unit,
+        headers={"X-Org-ID": str(db.org_b)},
+    )
+    assert foreign.status_code == 200 and foreign.json() == {"currency": "EUR"}

@@ -38,6 +38,7 @@ SESSION_MIGRATION = ROOT / "migrations" / "20260825_0004_session.py"
 AUDIT_MIGRATION = ROOT / "migrations" / "20260825_0005_audit_log.py"
 JOBS_MIGRATION = ROOT / "migrations" / "20260825_0007_jobs_outbox.py"
 RESET_MIGRATION = ROOT / "migrations" / "20260825_0010_password_reset.py"
+DIGEST_MIGRATION = ROOT / "migrations" / "20261203_0100_email_digest.py"
 
 
 def _load_migration(path: Path, name: str) -> ModuleType:
@@ -87,6 +88,10 @@ def outbox_database() -> Iterator[psycopg.Connection[tuple[object, ...]]]:
     _load_migration(AUDIT_MIGRATION, "outbox_audit_migration").upgrade(connection)
     _load_migration(JOBS_MIGRATION, "outbox_migration").upgrade(connection)
     _load_migration(RESET_MIGRATION, "outbox_reset_migration").upgrade(connection)
+    # the outbox half only: this database has no notification table
+    connection.execute(
+        _load_migration(DIGEST_MIGRATION, "outbox_digest_migration").OUTBOX_UPGRADE_SQL
+    )
     try:
         yield connection
     finally:
@@ -540,3 +545,70 @@ def test_email_sends_quota_counts_sent_rows_of_the_last_24_hours(
 
     report = asyncio.run(build_quota_report(_collectors({"email_sends": count})))
     assert [a.metric for a in report.alerts] == (["email_sends"] if alerted else [])
+
+
+def test_dispatcher_forwards_a_subject_only_when_the_payload_has_one() -> None:
+    seen: list[object] = []
+
+    class Sender:
+        def send(self, to, template, context, idempotency_key, attachments=(), subject=None):  # type: ignore[no-untyped-def]
+            seen.append(subject)
+            return "m"
+
+    class OldSender:
+        def send(self, to: str, template: str, context: object, idempotency_key: str) -> str:
+            return "old"
+
+    base = {"to": "a@example.invalid", "template": "v1", "context": {}}
+    email_handler(Sender())(_outbox_record(base | {"subject": "XLR8 FLO: Approval Decided"}))
+    assert seen == ["XLR8 FLO: Approval Decided"]
+    assert email_handler(OldSender())(_outbox_record(dict(base))) == "old"
+    with pytest.raises(PermanentOutboxError, match="invalid field types"):
+        email_handler(Sender())(_outbox_record(base | {"subject": 5}))
+
+
+def test_adapters_set_the_subject_only_when_given_and_refuse_header_injection() -> None:
+    bodies: list[dict[str, object]] = []
+
+    def request(url: str, headers: Mapping[str, str], body: bytes, timeout: float):  # type: ignore[no-untyped-def]
+        bodies.append(json.loads(body))
+        return 200, b'{"id":"r1"}'
+
+    resend = ResendEmailSender("provider-secret", "noreply@example.invalid", requester=request)
+    resend.send("a@example.invalid", "t", {}, "k", subject="Hello")
+    resend.send("a@example.invalid", "t", {}, "k")
+    assert bodies[0]["subject"] == "Hello" and "subject" not in bodies[1]
+    with pytest.raises(PermanentEmailError):
+        resend.send("a@example.invalid", "t", {}, "k", subject="a\r\nBcc: x")
+    assert len(bodies) == 2  # nothing sent
+
+    smtp = FakeSmtp()
+    sender = SmtpEmailSender(
+        "localhost", 1025, "noreply@xlr8flo.local", smtp_factory=lambda *_: cast(smtplib.SMTP, smtp)
+    )
+    sender.send("a@example.invalid", "template-v1", {}, "k", subject="Hello")
+    assert smtp.message is not None and smtp.message["Subject"] == "Hello"
+    sender.send("a@example.invalid", "template-v1", {}, "k")
+    assert smtp.message["Subject"] == "template-v1"
+    for bad in ("a\rb", "a\nb"):
+        with pytest.raises(PermanentEmailError, match="subject"):
+            sender.send("a@example.invalid", "template-v1", {}, "k", subject=bad)
+
+
+def test_outbox_payload_has_a_subject_key_only_when_given(outbox_database) -> None:
+    connection = outbox_database
+    org_id = uuid4()
+    with (
+        correlation_context("subject"),
+        tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),
+    ):
+        store = OutboxStore(cast(OutboxConnection, connection), Scope(org_id))
+        # vendor and invitation mail pass none: their payloads are unchanged
+        plain = store.add_email(
+            to="a@example.invalid", template="t", context={}, idempotency_key="1"
+        )
+        titled = store.add_email(
+            to="a@example.invalid", template="t", context={}, idempotency_key="2", subject="S"
+        )
+    assert set(plain.payload) == {"to", "template", "context"}
+    assert titled.payload["subject"] == "S"

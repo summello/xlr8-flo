@@ -5,12 +5,15 @@ from typing import Annotated, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
-from pydantic import AfterValidator
+from fastapi.exceptions import RequestValidationError
+from pydantic import AfterValidator, ValidationError
 
 from flo.api.admin_users import deleted_visible, organization_target
+from flo.api.collaboration import StoragePort
 from flo.api.org import Connection
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
-from flo.kernel.authz import permits, require
+from flo.kernel.authz import GrantedScopes, permits, require, require_granted
+from flo.kernel.multipart import read_multipart
 from flo.kernel.tenancy.context import current_scope
 from flo.modules.budget.models import LedgerBucket, LedgerType
 from flo.modules.budget.reconcile import (
@@ -26,6 +29,9 @@ from flo.modules.budget.schemas import (
     BalanceQueryRead,
     BudgetChangeRequestRead,
     LedgerPage,
+    ManualActualCreate,
+    ManualActualRead,
+    ManualActualReverse,
     ReconciliationRead,
     TransferCreate,
 )
@@ -34,11 +40,17 @@ from flo.modules.budget.service import (
     aggregate_balance,
     balance_query,
     budget_summary,
+    create_manual_actual,
     delete_request,
+    get_manual_actual,
     get_request,
     ledger_query,
+    manual_actual_target,
     request_change,
+    reverse_manual_actual,
 )
+from flo.modules.collaboration.scan_rules import MAX_FILE_BYTES
+from flo.modules.collaboration.service import CollaborationService
 from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
 from flo.modules.org.service import OrgService
 from flo.modules.projects.service import ProjectService
@@ -61,9 +73,9 @@ AdjustContext = Annotated[AuthorizationContext, Depends(require("budget.adjust",
 
 
 def _client_key(value: str) -> str:
-    # bcr:/req: are server-built ledger posting keys; a client key there could pre-empt one.
-    if value.startswith(("bcr:", "req:")):
-        raise ValueError("Idempotency-Key prefixes bcr: and req: are reserved")
+    # bcr:/req:/ma: are server-built ledger posting keys; a client key there could pre-empt one.
+    if value.startswith(("bcr:", "req:", "ma:")):
+        raise ValueError("Idempotency-Key prefixes bcr:, req: and ma: are reserved")
     return value
 
 
@@ -178,9 +190,22 @@ def read_ledger(
     end: Annotated[date | None, Query(alias="to")] = None,
     cursor: str | None = None,
     page_size: Annotated[int, Query(ge=1, le=50)] = 50,
+    source_type: Literal["requisition", "purchase_order", "manual", "transfer", "import", "system"]
+    | None = None,
+    source_id: UUID | None = None,
 ) -> LedgerPage:
     return ledger_query(
-        connection, current_scope(), project_id, bucket, entry_type, start, end, cursor, page_size
+        connection,
+        current_scope(),
+        project_id,
+        bucket,
+        entry_type,
+        start,
+        end,
+        cursor,
+        page_size,
+        source_type=source_type,
+        source_id=source_id,
     )
 
 
@@ -221,6 +246,7 @@ def read_aggregate(
     context: ReadContext,
     connection: Connection,
     params: Annotated[BalanceParameters, Depends()],
+    granted: Annotated[GrantedScopes, Depends(require_granted("ledger.read"))],
 ) -> AggregateRead:
     return aggregate_balance(
         connection,
@@ -230,6 +256,7 @@ def read_aggregate(
         params.as_of,
         params.start,
         params.end,
+        granted=granted,
     )
 
 
@@ -268,9 +295,10 @@ def summary_target(connection: Connection, unit_id: UUID | None = None) -> Targe
 def read_budget_summary(
     context: Annotated[AuthorizationContext, Depends(require("ledger.read", summary_target))],
     connection: Connection,
+    granted: Annotated[GrantedScopes, Depends(require_granted("ledger.read"))],
     unit_id: UUID | None = None,
 ) -> BudgetSummary:
-    return budget_summary(connection, current_scope(), unit_id)
+    return budget_summary(connection, current_scope(), unit_id, granted=granted)
 
 
 def change_request_target(
@@ -308,3 +336,94 @@ def delete_change_request(
 ) -> Response:
     delete_request(connection, current_scope(), id)
     return Response(status_code=204)
+
+
+MANUAL_ACTUAL_SCHEMA = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["file", "payload"],
+                    "properties": {
+                        "file": {"type": "string", "format": "binary"},
+                        "payload": {
+                            "type": "string",
+                            "description": "ManualActualCreate as JSON.",
+                        },
+                    },
+                }
+            }
+        },
+    }
+}
+
+ActualPostContext = Annotated[
+    AuthorizationContext, Depends(require("budget.actual.post", project_target))
+]
+
+
+@router.post(
+    "/api/v1/projects/{project_id}/budget/actuals",
+    status_code=201,
+    response_model=ManualActualRead,
+    openapi_extra=MANUAL_ACTUAL_SCHEMA,
+)
+async def post_manual_actual(
+    request: Request,
+    project_id: UUID,
+    context: ActualPostContext,
+    connection: Connection,
+    storage: StoragePort,
+    idempotency_key: Key,
+) -> ManualActualRead:
+    file = await read_multipart(
+        request,
+        text_fields={"payload": 4000},
+        required=frozenset({"payload"}),
+        max_file_bytes=MAX_FILE_BYTES,
+    )
+    try:
+        body = ManualActualCreate.model_validate_json(file.text["payload"])
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from None
+    collaboration = CollaborationService(connection, current_scope(), context.user_id, storage)
+    return create_manual_actual(
+        connection,
+        current_scope(),
+        project_id,
+        body,
+        context.user_id,
+        idempotency_key,
+        file.checksum,
+        lambda id: collaboration.upload(request, "manual_actual", id, file),
+    )
+
+
+def actual_target(id: UUID, connection: Connection) -> TargetProtocol:
+    return manual_actual_target(connection, current_scope(), id)
+
+
+@router.get("/api/v1/budget/manual-actuals/{id}", response_model=ManualActualRead)
+def read_manual_actual(
+    id: UUID,
+    connection: Connection,
+    context: Annotated[AuthorizationContext, Depends(require("ledger.read", actual_target))],
+) -> ManualActualRead:
+    return get_manual_actual(connection, current_scope(), id)
+
+
+@router.post(
+    "/api/v1/budget/manual-actuals/{id}/reversal",
+    status_code=201,
+    response_model=ManualActualRead,
+)
+def reverse_manual_actual_route(
+    id: UUID,
+    body: ManualActualReverse,
+    connection: Connection,
+    context: Annotated[AuthorizationContext, Depends(require("budget.actual.post", actual_target))],
+    idempotency_key: Key,
+) -> ManualActualRead:
+    return reverse_manual_actual(connection, current_scope(), id, body, context.user_id)

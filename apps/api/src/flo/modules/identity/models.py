@@ -126,6 +126,7 @@ PERMISSION_CODES: tuple[PermissionCode, ...] = tuple(
         "approval.delegate",
         "asset.create",
         "asset.edit",
+        "asset.fifo_override",
         "asset.view",
         "audit.read",
         "budget.approve",
@@ -146,6 +147,8 @@ PERMISSION_CODES: tuple[PermissionCode, ...] = tuple(
         "purchase_order.view",
         "record.read",
         "report.view",
+        "report.publish",
+        "stock.adjust.approve",
         "requisition.approve",
         "requisition.submit",
         "requisition.withdraw",
@@ -166,6 +169,7 @@ PERMISSION_CODES: tuple[PermissionCode, ...] = tuple(
         "view.archive",
         "workflow.read",
         "workflow.manage",
+        "budget.actual.post",
         "budget.adjust",
         "budget.allocate",
         "fiscal.close",
@@ -350,6 +354,7 @@ BASELINE_ROLE_PERMISSIONS: dict[RoleCode, frozenset[PermissionCode]] = {
         permission_code(value)
         for value in (
             "vendor.request",
+            "budget.actual.post",
             "budget.approve",
             "budget.create",
             "budget.edit",

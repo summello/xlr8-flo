@@ -261,6 +261,7 @@ def test_create_route_carries_budget_and_sponsors_and_keeps_the_gates(project_db
 @pytest.mark.parametrize("currency,amount", [("USD", "10.123"), ("JPY", "10.5")])
 def test_budget_precision_follows_the_currency_exponent(wiring, currency, amount):
     db, row, _ = wiring
+    base(db, currency)
     with pytest.raises(ProblemError) as error:
         ProjectService(db[0], Scope(db[1]), db[3]).create(
             ProjectCreate(
@@ -276,6 +277,7 @@ def test_budget_precision_follows_the_currency_exponent(wiring, currency, amount
     assert error.value.checks == {"problem": "amount_precision"}
     assert [e.field for e in error.value.errors] == ["budget"]
     assert db[0].execute("SELECT count(*) FROM project WHERE name='Precise'").fetchone() == (0,)
+    base(db, "JPY")
     ok = ProjectService(db[0], Scope(db[1]), db[3]).create(
         ProjectCreate(
             bu_id=row.bu_id,
@@ -534,6 +536,11 @@ def test_lookup_gated_scoped_searchable(project_db):
     )
 
 
+def base(db, currency):
+    """D-22: a new project holds the base currency, so move it to the one under test."""
+    db[0].execute("UPDATE organization SET base_currency=%s WHERE id=%s", (currency, db[1]))
+
+
 def jpy_child(wiring, parent_id, name, budget=None):
     db, row, _ = wiring
     return ProjectService(db[0], Scope(db[1]), db[3]).create(
@@ -556,11 +563,13 @@ def test_a_child_in_another_currency_than_its_main_project_is_refused_early(wiri
     main = create(wiring, "Main", "1000")
     decision(wiring, submit(wiring, main))
     # JPY 900 would pass a bare numeric funds comparison against USD 1000 available.
+    base(db, "JPY")  # the base rule runs first; a JPY child of a USD main meets the old check
     for budget in ("900", None):
         with pytest.raises(ProblemError) as error:
             jpy_child(wiring, main.id, "Yen", budget)
         assert error.value.checks == {"problem": "currency_mismatch"}
         assert [e.field for e in error.value.errors] == ["parent_id"]
+    base(db, "USD")
     assert db[0].execute("SELECT count(*) FROM project WHERE name='Yen'").fetchone() == (0,)
     # A draft whose currency no longer matches cannot be submitted (the submit check).
     child = create(wiring, "Child", "50", parent_id=main.id)

@@ -132,6 +132,12 @@ def test_issue_enqueues_one_email_and_one_row_per_recipient_with_the_pdf(lifecyc
     assert hashlib.sha256(data).hexdigest() == sha
     assert payload["to"] == email and payload["template"] == "po-issued-v1"
     assert states(db, po) == [(1, "queued")]
+    [(number, requester)] = sql(db, "SELECT number, requester_id FROM purchase_order")
+    assert sql(
+        db,
+        "SELECT event, recipient_id, reference, link FROM notification "
+        "WHERE event = 'purchase_order.issued'",
+    ) == [("purchase_order.issued", requester, number, f"/purchase-orders/{po.id}")]
     retry = run(db, po, "1")  # the issue retry adds nothing
     assert retry.status == "issued" and len(rows(db, po)) == 1
     assert emails(db) == [(1,)]

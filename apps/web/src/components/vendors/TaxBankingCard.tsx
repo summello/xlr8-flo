@@ -1,6 +1,8 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { apiClient } from "../../api/client";
 import { failure, formatTime, mutationHeaders } from "../requisitions/api";
+import type { HelpTermId } from "../../help/terms";
+import KeyValue from "../help/KeyValue";
 import MaskedValue from "../ui/MaskedValue";
 import type { components } from "../../api/generated/schema";
 
@@ -94,18 +96,18 @@ export default function TaxBankingCard({ vendorId, masked, access, onSaved }: { 
   };
 
   const v = shown?.values;
-  const rows: [string, string | null | undefined, string | null | undefined][] = [
-    ["Tax ID", masked.tax_id, v?.tax_id],
-    ["Tax ID country", masked.tax_id_country, v?.tax_id_country],
-    ["Bank", masked.bank_name, v?.bank_name],
-    ["Account number", masked.bank_account, v?.bank_account],
-    ["Routing code", masked.bank_routing, v?.bank_routing],
+  const rows: [string, string | null | undefined, string | null | undefined, HelpTermId][] = [
+    ["Tax ID", masked.tax_id, v?.tax_id, "tax_id"],
+    ["Tax ID country", masked.tax_id_country, v?.tax_id_country, "tax_id_country"],
+    ["Bank", masked.bank_name, v?.bank_name, "bank"],
+    ["Account number", masked.bank_account, v?.bank_account, "bank_account"],
+    ["Routing code", masked.bank_routing, v?.bank_routing, "routing_code"],
   ];
 
   return <div ref={card} className="tax-card" tabIndex={-1}
     onPointerLeave={shown ? remask : undefined}
     onBlur={shown ? e => { if (!card.current?.contains(e.relatedTarget as Node | null)) remask(); } : undefined}>
-    <dl className="vendor-facts">{rows.map(([name, hidden, clear]) => <Fragment key={name}><dt>{name}</dt><dd><MaskedValue value={shown ? clear : hidden} /></dd></Fragment>)}</dl>
+    <dl className="vendor-facts">{rows.map(([name, hidden, clear, help]) => <KeyValue key={name} label={name} help={help}><MaskedValue value={shown ? clear : hidden} /></KeyValue>)}</dl>
     {shown && <p className="req-sub" role="status">Revealed by you, {formatTime(shown.at)}. Logged.</p>}
     {shown && access.can_edit && !edit && <button type="button" onClick={startEdit}>Edit</button>}
     {shown && edit && <form className="tax-reveal" onSubmit={save} noValidate>

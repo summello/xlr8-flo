@@ -7,6 +7,7 @@
 .vendor-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
 .vendor-name { overflow-wrap: anywhere; font-size: var(--text-title); line-height: var(--leading-title); }
 .vendor-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); }
+.vendor-facts > div { display: contents; }
 .vendor-facts dt { color: var(--fg-secondary); }
 .vendor-facts dd { margin: 0; overflow-wrap: anywhere; }
 .vendor-list-plain { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }

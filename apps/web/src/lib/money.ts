@@ -1,5 +1,7 @@
+import { currentLocale } from "./preferences";
+
 /** Decimal strings stay exact through rounding, including values beyond IEEE-754. */
-export function formatMoney(value: string, currency: string, locale = "en-US"): string {
+export function formatMoney(value: string, currency: string, locale = currentLocale()): string {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
   if (!match) throw new Error("Invalid decimal amount");
   const exponent = new Intl.NumberFormat(locale, { style: "currency", currency })

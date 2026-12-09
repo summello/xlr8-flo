@@ -65,6 +65,22 @@ def year_bounds(fiscal_year: int, start_month: int) -> tuple[date, date]:
     return start, end
 
 
+def fiscal_year_of(day: date, start_month: int) -> int:
+    """The fiscal year containing `day`, named by its ending calendar year (D-M1-6)."""
+    return day.year + (start_month != 1 and day.month >= start_month)
+
+
+def year_periods(fiscal_year: int, start_month: int) -> list[tuple[date, date]]:
+    """The twelve (starts_on, ends_on) monthly periods of a fiscal year; index + 1 is period_no."""
+    start, _ = year_bounds(fiscal_year, start_month)
+    periods = []
+    for index in range(12):
+        offset = start.month - 1 + index
+        first = date(start.year + offset // 12, offset % 12 + 1, 1)
+        periods.append((first, first.replace(day=monthrange(first.year, first.month)[1])))
+    return periods
+
+
 class FiscalService:
     def __init__(
         self,
@@ -183,12 +199,8 @@ class FiscalService:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             # Also serializes configuration against generation when no calendar row exists.
             self.repo.lock_organization()
-            start, _ = year_bounds(fiscal_year, self.start_month())
             created = False
-            for index in range(12):
-                offset = start.month - 1 + index
-                first = date(start.year + offset // 12, offset % 12 + 1, 1)
-                last = first.replace(day=monthrange(first.year, first.month)[1])
+            for index, (first, last) in enumerate(year_periods(fiscal_year, self.start_month())):
                 inserted = self.repo.execute(
                     """INSERT INTO fiscal_period
                     (id, org_id, fiscal_year, period_no, starts_on, ends_on)
@@ -290,7 +302,7 @@ class FiscalService:
             if row is None:
                 self.repo.lock_organization()
                 month = self.start_month()
-                year = effective_date.year + (month != 1 and effective_date.month >= month)
+                year = fiscal_year_of(effective_date, month)
                 self.ensure_year(year)
                 row = find()
             assert row is not None
@@ -311,7 +323,7 @@ class FiscalService:
     ) -> tuple[date, date]:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             month = self.start_month()
-            year = as_of.year + (month != 1 and as_of.month >= month)
+            year = fiscal_year_of(as_of, month)
             start, end = year_bounds(year, month)
             if kind == "mtd":
                 return as_of.replace(day=1), as_of

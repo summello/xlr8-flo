@@ -14,6 +14,7 @@ import psycopg
 import pytest
 
 from flo.kernel import setting_guards
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.logging import correlation_context
 from flo.kernel.tenancy.context import Scope
@@ -63,7 +64,8 @@ def aggregate(db, project, viewer=None, **params):
 
 
 def read(db, project, **params):
-    return aggregate_balance(db.connection, Scope(db.org_a), project.id, **params)
+    every = GrantedScopes(uuid4(), True, frozenset(), frozenset())
+    return aggregate_balance(db.connection, Scope(db.org_a), project.id, granted=every, **params)
 
 
 def balance(db, p):

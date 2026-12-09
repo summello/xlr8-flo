@@ -1,10 +1,9 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { createColumnHelper } from "@tanstack/react-table";
 import { X } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 
 import DataGrid from "../../components/grid/DataGrid";
-import { GRID_FEATURES } from "../../components/grid/config";
+import { gridColumnHelper } from "../../components/grid/config";
 import StatusPill from "../../components/status/StatusPill";
 import type { StatusFor } from "../../components/status/map";
 
@@ -17,29 +16,29 @@ export type ProjectGridRow = {
   units: number;
 };
 
-const columnHelper = createColumnHelper<typeof GRID_FEATURES, ProjectGridRow>();
+const columnHelper = gridColumnHelper<ProjectGridRow>();
 const columns = columnHelper.columns([
   columnHelper.accessor("reference", {
     header: "Reference",
-    meta: { label: "Reference" },
+    meta: { label: "Reference", help: null },
   }),
   columnHelper.accessor("name", {
     header: "Project",
-    meta: { label: "Project" },
+    meta: { label: "Project", help: "project" },
   }),
   columnHelper.accessor("status", {
     cell: ({ getValue }) => <StatusPill docType="project" status={getValue()} />,
     header: "Status",
-    meta: { label: "Status" },
+    meta: { label: "Status", help: "status" },
   }),
   columnHelper.accessor("owner", {
     header: "Owner",
-    meta: { label: "Owner" },
+    meta: { label: "Owner", help: "owner" },
   }),
   columnHelper.accessor("units", {
     cell: ({ getValue }) => getValue().toLocaleString(),
     header: "Units",
-    meta: { label: "Units", numeric: true },
+    meta: { label: "Units", numeric: true, help: null },
   }),
 ]);
 

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { TAG_SWATCHES } from "../../components/tags/swatches";
 import { STATUS_TONES, TONES } from "../../components/status/tones";
 
 type Theme = "light" | "dark";
@@ -531,6 +532,32 @@ describe("design token contract", () => {
           ratio,
           `${theme}: StatusPill ${tone} (${definition.foregroundToken} on ${definition.backgroundToken}) is ${ratio.toFixed(2)}:1`,
         ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("meets contrast for the help bubble text and the help trigger glyph in both themes (E17-S07)", () => {
+    // .help-bubble-body paints --fg on .material-surface (--surface); .help-tip paints --fg-muted on canvas, surface or sunken
+    for (const theme of ["light", "dark"] as const) {
+      const values = actualThemeValues(theme);
+      const text = contrast(resolve(values, "--fg"), resolve(values, "--surface"));
+      expect(text, `${theme}: help bubble text is ${text.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      for (const ground of ["--canvas", "--surface", "--sunken"]) {
+        const glyph = contrast(resolve(values, "--fg-muted"), resolve(values, ground));
+        expect(glyph, `${theme}: help trigger on ${ground} is ${glyph.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("meets text contrast for every tag swatch and the +n label on every ground a Tag sits on (E16-S09)", () => {
+    // MASTER §2.4/§7.2: a Tag has no tint; label, dot and outline are --tag-<swatch> on the ground.
+    for (const theme of ["light", "dark"] as const) {
+      const values = actualThemeValues(theme);
+      for (const ground of ["--canvas", "--sunken", "--surface", "--raised"]) {
+        for (const foreground of [...TAG_SWATCHES.map((swatch) => `--tag-${swatch}`), "--fg-secondary"]) {
+          const ratio = contrast(resolve(values, foreground), resolve(values, ground));
+          expect(ratio, `${theme}: ${foreground} on ${ground} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });

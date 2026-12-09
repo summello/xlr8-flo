@@ -45,6 +45,7 @@ def wiring(workflow_db):
     db = workflow_db
     register_document_types()
     org = OrgService(db[0], Scope(db[1]), db[3])
+    db[0].execute("UPDATE organization SET base_currency='USD' WHERE id=%s", (db[1],))  # D-22
     for kind, code, attributes in [
         ("department", "D", {}),
         ("ledger_account", "L", {"account_type": "expense"}),

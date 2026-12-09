@@ -25,6 +25,7 @@ from flo.modules.purchasing.schemas import (
     AwardedLinesRead,
     PoAttachmentRead,
     PoAttachmentVendorFacing,
+    PoBaseConversionRead,
     PoBudgetSummaryRead,
     PoCancelCreate,
     PoCancelPreviewRead,
@@ -167,6 +168,13 @@ def po_versions(id: UUID, context: ViewContext, connection: Connection) -> list[
 @router.get("/{id}/history", response_model=PoHistoryRead)
 def po_history(id: UUID, context: ViewContext, connection: Connection) -> PoHistoryRead:
     return PurchaseOrderService(connection, current_scope(), context.user_id).history(id)
+
+
+@router.get("/{id}/base-conversions", response_model=list[PoBaseConversionRead])
+def po_base_conversions(
+    id: UUID, context: ViewContext, connection: Connection
+) -> list[PoBaseConversionRead]:
+    return PurchaseOrderService(connection, current_scope(), context.user_id).base_conversions(id)
 
 
 @router.get("/{id}/budget-summary", response_model=PoBudgetSummaryRead)

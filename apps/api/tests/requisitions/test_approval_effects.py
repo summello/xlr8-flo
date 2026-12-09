@@ -157,6 +157,20 @@ def test_project_linked_approval_generates_active_sub_project(lifecycle_db):
     assert error.value.checks["problem"] == "requisition_generated_project"
 
 
+def test_requisition_on_a_pre_d22_non_base_project_still_approves(lifecycle_db):
+    db, _ = lifecycle_db
+    p = project(db, unit(db, uuid4().hex))
+    row = linked(db, p)
+    # The USD main project now predates the base-currency rule.
+    sql(db, "UPDATE organization SET base_currency='EUR' WHERE id=%s RETURNING 1", (db[1],))
+    approve(db, row)
+    assert state(db, row.id).status == "sourcing_in_progress"
+    assert sql(
+        db, "SELECT currency FROM project WHERE generated_by_requisition_id=%s", (row.id,)
+    ) == [("USD",)]
+    assert drift(db) == []
+
+
 def test_deferred_parent_blocks_approval_and_rolls_everything_back(lifecycle_db):
     db, _ = lifecycle_db
     p = project(db, unit(db, uuid4().hex))

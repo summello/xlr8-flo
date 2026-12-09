@@ -190,8 +190,8 @@ test.describe("Tax and Banking card", () => {
     await page.goto(`/vendors/${vendorId}`);
     await reveal(page);
     await expect(page.getByText(ACCOUNT)).toBeVisible();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    // the card's help triggers are tab stops too: tab until focus has left the card
+    for (let i = 0; i < 20 && await page.evaluate(() => !!document.activeElement?.closest(".tax-card")); i++) await page.keyboard.press("Tab");
     await expect(page.getByText(ACCOUNT)).toHaveCount(0);
     expect(await html(page)).not.toContain(ACCOUNT);
   });
@@ -245,10 +245,10 @@ test.describe("Tax and Banking card", () => {
     expect(await html(page)).not.toContain(TAX);
     await reveal(page);
     await page.getByRole("button", { name: "Edit", exact: true }).click();
-    await expect(page.getByLabel("Account number")).toHaveValue(ACCOUNT);
-    await page.getByLabel("Routing code").fill("SORT-11-22-33");
+    await expect(page.getByLabel("Account number", { exact: true })).toHaveValue(ACCOUNT);
+    await page.getByLabel("Routing code", { exact: true }).fill("SORT-11-22-33");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByLabel("Routing code")).toHaveCount(0);
+    await expect(page.getByLabel("Routing code", { exact: true })).toHaveCount(0);
     expect(state.puts).toHaveLength(1);
     expect(state.puts[0]!.ifMatch).toBe("1");
     expect(state.puts[0]!.body).toMatchObject({ tax_id: TAX, bank_routing: "SORT-11-22-33" });

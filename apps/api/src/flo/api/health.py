@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 
 from flo.api.admin_users import router as admin_users_router
 from flo.api.approvals import router as approvals_router
+from flo.api.assets import router as assets_router
 from flo.api.auth import (
     _database_url,
     production_mfa_service_factory,
@@ -26,19 +27,34 @@ from flo.api.authz_factory import production_authorization_resolver
 from flo.api.budget import router as budget_router
 from flo.api.catalogue import router as catalogue_router
 from flo.api.collaboration import router as collaboration_router
+from flo.api.customfields import router as customfields_router
 from flo.api.document_types import register_document_types
 from flo.api.fiscal import router as fiscal_router
+from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.fx import router as fx_router
 from flo.api.imports import router as imports_router
 from flo.api.internal import router as internal_router
 from flo.api.invitations import router as invitations_router
+from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
+from flo.api.notifications import router as notifications_router
 from flo.api.org import router as org_router
 from flo.api.origin_auth import require_origin_secret
+from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
 from flo.api.purchasing import router as purchasing_router
 from flo.api.purchasing import sending_domain_router, suppressions_router
+from flo.api.reporting import breakdown_router as reporting_breakdown_router
+from flo.api.reporting import dimensions_router as reporting_dimensions_router
+from flo.api.reporting import drill_router as reporting_drill_router
+from flo.api.reporting import export_router as reporting_export_router
+from flo.api.reporting import exports_router as reporting_exports_router
+from flo.api.reporting import router as reporting_router
+from flo.api.reporting import shared_views_router as reporting_shared_views_router
+from flo.api.reporting import summaries_router as reporting_summaries_router
+from flo.api.reporting import time_router as reporting_time_router
 from flo.api.requisitions import router as requisitions_router
+from flo.api.search import router as search_router
 from flo.api.sourcing import router as sourcing_router
 from flo.api.vendor_questionnaires import router as vendor_questionnaires_router
 from flo.api.vendors import router as vendors_router
@@ -110,14 +126,20 @@ app = FastAPI(
 )
 app.include_router(internal_router)
 app.include_router(auth_router)
+app.include_router(preferences_router)
 app.include_router(admin_users_router)
 app.include_router(org_router)
 app.include_router(master_router)
+app.include_router(customfields_router)
+app.include_router(labels_router)
 app.include_router(fiscal_router)
 app.include_router(fx_router)
 app.include_router(projects_router)
+app.include_router(assets_router)
+app.include_router(fixed_assets_router)
 register_document_types()
 app.include_router(collaboration_router)
+app.include_router(notifications_router)
 app.include_router(requisitions_router)
 app.include_router(vendors_router)
 app.include_router(vendor_questionnaires_router)
@@ -128,6 +150,16 @@ app.include_router(sending_domain_router)
 app.include_router(webhooks_router)
 app.include_router(catalogue_router)
 app.include_router(budget_router)
+app.include_router(reporting_router)
+app.include_router(reporting_summaries_router)
+app.include_router(reporting_drill_router)
+app.include_router(reporting_time_router)
+app.include_router(reporting_export_router)
+app.include_router(reporting_dimensions_router)
+app.include_router(reporting_breakdown_router)
+app.include_router(reporting_shared_views_router)
+app.include_router(reporting_exports_router)
+app.include_router(search_router)
 app.include_router(imports_router)
 app.include_router(invitations_router)
 app.include_router(workflows_router)

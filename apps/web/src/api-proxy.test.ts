@@ -250,6 +250,8 @@ describe("Cloudflare API proxy", () => {
 it.each([
   [16, 30, "/internal/jobs/fx-ingest"],
   [18, 30, "/internal/jobs/fx-ingest"],
+  [1, 30, "/internal/jobs/notification-digest"],
+  [1, 0, null],
   [2, 30, "/internal/jobs/budget-reconcile"],
   [3, 30, "/internal/jobs/requisition-expiry"],
   [4, 30, "/internal/jobs/vendor-document-expiry"],

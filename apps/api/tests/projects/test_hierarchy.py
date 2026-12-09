@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.modules.identity.models import AuthorizationTarget, ScopeType
@@ -14,6 +15,8 @@ from tests.authz.test_resolver import insert_identity, service_for
 
 from .conftest import body, service, unit
 from .test_projects import foreign_project, request
+
+EVERY = GrantedScopes(uuid4(), True, frozenset(), frozenset())
 
 
 def planted_tree(db):
@@ -155,9 +158,9 @@ def test_children_pagination_and_tree_depth_and_cap(project_db):
     db = project_db
     bu, root, left, right = planted_tree(db)
     svc = service(db)
-    page = svc.children(root, page_size=1)
+    page = svc.children(root, page_size=1, granted=EVERY)
     assert len(page.rows) == 1 and page.next_cursor
-    next_page = svc.children(root, cursor=page.next_cursor, page_size=1)
+    next_page = svc.children(root, cursor=page.next_cursor, page_size=1, granted=EVERY)
     assert {page.rows[0].id, next_page.rows[0].id} == {left[0], right[0]}
     assert next_page.next_cursor is None
     tree = request(db, "GET", f"/{root}/tree?max_depth=2")
@@ -166,7 +169,7 @@ def test_children_pagination_and_tree_depth_and_cap(project_db):
     assert all(not n["children"] for n in tree.json()["tree"]["children"])
     for i in range(501):
         direct_child(db, bu, root, str(i))
-    capped = svc.tree(root)
+    capped = svc.tree(root, granted=EVERY, ledger_granted=None)
 
     def count(node):
         return 1 + sum(count(n) for n in node.children)
@@ -176,8 +179,11 @@ def test_children_pagination_and_tree_depth_and_cap(project_db):
     assert request(db, "GET", f"/{root}/tree?max_depth=6").status_code == 422
     for cursor in ("bad", "W10=", page.next_cursor):
         with pytest.raises(ProblemError):
-            svc.children(left[0], cursor)
-    for call in (lambda: svc.children(root, page_size=0), lambda: svc.tree(root, 0)):
+            svc.children(left[0], cursor, granted=EVERY)
+    for call in (
+        lambda: svc.children(root, page_size=0, granted=EVERY),
+        lambda: svc.tree(root, 0, granted=EVERY, ledger_granted=None),
+    ):
         with pytest.raises(ProblemError):
             call()
 

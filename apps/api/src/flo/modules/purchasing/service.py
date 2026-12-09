@@ -9,8 +9,8 @@ Value is derived from the lines, never stored; nothing is posted to the ledger h
 import base64
 import json
 from collections import defaultdict
-from collections.abc import Collection
-from datetime import datetime
+from collections.abc import Callable, Collection
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal, cast
 from uuid import UUID, uuid4
@@ -30,10 +30,12 @@ from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
 from flo.modules.approvals.schemas import OutcomeContext
 from flo.modules.approvals.service import require_workflow_for, start, withdraw
 from flo.modules.budget.service import CONSUMED_BY_ACTUAL, get_balance
+from flo.modules.customfields.service import DocumentKey, propagate
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.schemas import OrgAddressRead
 from flo.modules.org.service import NumberingService, OrgService, today
 from flo.modules.projects.service import ProjectService, generated_for
+from flo.modules.purchasing.fx import follow_lines, record_base_conversion
 from flo.modules.purchasing.lifecycle import parse_if_match, transition
 from flo.modules.purchasing.models import ATTENTION_SQL, WORST_SENT_SQL, PurchaseOrderRepository
 from flo.modules.purchasing.pricing import Figures, landed, spread
@@ -41,7 +43,10 @@ from flo.modules.purchasing.schemas import (
     AwardedLineRead,
     AwardedLinesRead,
     AwardedVendorRead,
+    PoAssetSource,
     PoAttachmentRead,
+    PoBaseConversionRead,
+    PoBaseRead,
     PoBudgetProjectRead,
     PoBudgetSummaryRead,
     PoCreate,
@@ -129,6 +134,24 @@ def _detail(reason: str | None, after: dict[str, Any] | None) -> str | None:
     return f"Status: {status}" if isinstance(status, str) else None
 
 
+# A line may not fall below what another module already made of it (E14-S06: assets). The owner
+# registers at import, so purchasing never imports it.
+type LineFloor = Callable[[Conn, Scope, list[UUID], int, Decimal], None]
+
+_line_floors: list[LineFloor] = []
+
+
+def register_line_floor(fn: LineFloor) -> None:
+    _line_floors.append(fn)
+
+
+def check_line_floors(
+    conn: Conn, scope: Scope, revision_ids: list[UUID], line_no: int, new_quantity: Decimal
+) -> None:
+    for floor in _line_floors:
+        floor(conn, scope, revision_ids, line_no, new_quantity)
+
+
 class PurchaseOrderService:
     def __init__(
         self,
@@ -183,6 +206,60 @@ class PurchaseOrderService:
         if row is None:
             raise ProblemError(ErrorCode.NOT_FOUND)
         return cast(UUID, row[0])
+
+    def _chain(self, po_id: UUID) -> list[UUID]:
+        """Every revision of the PO, earlier and later than `po_id`."""
+        return [
+            cast(UUID, r[0])
+            for r in self.repo.execute(
+                "WITH RECURSIVE chain AS (SELECT id FROM purchase_order "
+                "WHERE org_id = %(org_id)s AND id = %(id)s UNION ALL SELECT p.id "
+                "FROM purchase_order p JOIN chain c "
+                "ON p.org_id = %(org_id)s AND p.supersedes_id = c.id) SELECT id FROM chain",
+                {"id": self._root(po_id)},
+            ).fetchall()
+        ]
+
+    def asset_source(self, po_id: UUID, line_no: int) -> PoAssetSource:
+        """One line as the source of fixed assets (E14-S06).
+
+        Locks the PO header, the lock a change order takes, until the caller's transaction ends.
+        """
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            header = self._row(po_id, lock=True)
+            line = self.repo.execute(
+                "SELECT l.quantity, l.description, l.project_id, l.line_total_base, "
+                "p.base_currency, p.base_frozen_at FROM po_line l JOIN purchase_order p "
+                "ON p.org_id = l.org_id AND p.id = l.po_id "
+                "WHERE l.org_id = %(org_id)s AND l.po_id = %(id)s AND l.line_no = %(no)s",
+                {"id": po_id, "no": line_no},
+            ).fetchone()
+            if line is None:
+                raise ProblemError(
+                    ErrorCode.NOT_FOUND,
+                    detail="This purchase order has no such line.",
+                    checks={"problem": "po_line_not_found"},
+                )
+            root = self.repo.execute(
+                "SELECT issued_at FROM purchase_order WHERE org_id = %(org_id)s AND id = %(id)s",
+                {"id": self._root(po_id)},
+            ).fetchone()
+            assert root is not None
+            return PoAssetSource(
+                po_id=po_id,
+                unit_id=cast(UUID, header["unit_id"]),
+                status=cast(PoStatus, header["status"]),
+                revision=cast(int, header["revision"]),
+                revision_ids=self._chain(po_id),
+                first_issued_at=cast(datetime | None, root[0]),
+                line_no=line_no,
+                quantity=cast(Decimal, line[0]),
+                description=cast(str, line[1]),
+                project_id=cast(UUID, line[2]),
+                line_total_base=cast(Decimal | None, line[3]),
+                base_currency=None if line[4] is None else cast(str, line[4]).strip(),
+                base_frozen_at=cast(datetime | None, line[5]),
+            )
 
     def attachments(self, id: UUID, only: UUID | None = None) -> list[PoAttachmentRead]:
         """Files on the PO's revision chain; `vendor_facing` holds only for the latest bytes."""
@@ -290,7 +367,7 @@ class PurchaseOrderService:
             lines = self.repo.execute(
                 "SELECT line_no, rfq_line_id, requisition_line_id, description, uom_code, "
                 "quantity, unit_price, project_id, department_code, ledger_account_code, "
-                "price, tax, freight, budget_amount, budget_amount_project "
+                "price, tax, freight, budget_amount, budget_amount_project, line_total_base "
                 "FROM po_line WHERE org_id = %(org_id)s AND po_id = %(id)s ORDER BY line_no",
                 {"id": id},
             ).fetchall()
@@ -303,6 +380,12 @@ class PurchaseOrderService:
                 {"root": self._root(id), "actual": CONSUMED_BY_ACTUAL},
             ).fetchone()
             assert released is not None  # an aggregate always returns a row
+            base = self.repo.execute(
+                "SELECT base_currency, base_rate, base_rate_date, base_rate_source, base_stage, "
+                "base_total, base_frozen_at FROM purchase_order "
+                "WHERE org_id = %(org_id)s AND id = %(id)s",
+                {"id": id},
+            ).fetchone()
         currency = cast(str, h["currency"]).strip()
         rate = cast(dict[str, str], h["rate"])
         to, factor = rate["to"], Decimal(rate["rate"])
@@ -346,6 +429,7 @@ class PurchaseOrderService:
                     budget_amount_project=_fmt(project),
                     value=_fmt(f.line_total),
                     value_converted=_fmt(converted),
+                    line_total_base=None if r[15] is None else _fmt(cast(Decimal, r[15])),
                 )
             )
         document = cast(Decimal | None, h["document_freight"])
@@ -369,7 +453,45 @@ class PurchaseOrderService:
             released_currency=None if released[0] is None else str(released[1]).strip(),
             tax_consumes_budget=flags[0] if live else None,
             freight_consumes_budget=flags[1] if live else None,
+            base=None
+            if base is None or base[0] is None
+            else PoBaseRead(
+                currency=cast(str, base[0]),
+                rate=str(base[1]),
+                rate_date=cast(date, base[2]),
+                rate_source=cast(str, base[3]),
+                stage=cast(Literal["draft", "submit", "issue"], base[4]),
+                total=_fmt(cast(Decimal, base[5])),
+                frozen_at=cast(datetime | None, base[6]),
+            ),
         )
+
+    def base_conversions(self, id: UUID) -> list[PoBaseConversionRead]:
+        """The recorded conversions, oldest first (E15-S11); 404 for a foreign or deleted PO."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            self._row(id)
+            rows = self.repo.execute(
+                "SELECT id, stage, currency, base_currency, rate, rate_date, rate_source, total, "
+                "base_total, actor_id, recorded_at FROM po_base_conversion "
+                "WHERE org_id = %(org_id)s AND po_id = %(id)s ORDER BY recorded_at, id",
+                {"id": id},
+            ).fetchall()
+        return [
+            PoBaseConversionRead(
+                id=cast(UUID, r[0]),
+                stage=cast(Literal["draft", "submit", "issue"], r[1]),
+                currency=cast(str, r[2]),
+                base_currency=cast(str, r[3]),
+                rate=str(r[4]),
+                rate_date=cast(date, r[5]),
+                rate_source=cast(str, r[6]),
+                total=_fmt(cast(Decimal, r[7])),
+                base_total=_fmt(cast(Decimal, r[8])),
+                actor_id=cast(UUID | None, r[9]),
+                recorded_at=cast(datetime, r[10]),
+            )
+            for r in rows
+        ]
 
     def awarded(
         self, award_id: UUID, vendor_id: UUID | None, can_override: bool = False
@@ -917,6 +1039,19 @@ class PurchaseOrderService:
                         "budget_project": project,
                     },
                 )
+            if requisition.project_id is not None:  # CUS-004: its project, not the sub-project
+                propagate(
+                    self.connection,
+                    self.scope,
+                    AuditActor(ActorKind.USER, actor),
+                    "purchase_order",
+                    DocumentKey(id),
+                    project_id=requisition.project_id,
+                    unit_id=header.unit_id,
+                    on=today(),
+                    document_currency=currency,
+                )
+            record_base_conversion(self.connection, self.scope, id, "draft", actor)
             self._audit(
                 "purchase_order.create",
                 id,
@@ -1150,6 +1285,7 @@ class PurchaseOrderService:
                 "WHERE org_id = %(org_id)s AND id = %(id)s",
                 params,
             )
+            follow_lines(self.connection, self.scope, id)
             self._audit("purchase_order.update", id, before, after)
         return self.get(id)
 
@@ -1224,6 +1360,7 @@ class PurchaseOrderService:
                 if not found.eligible:
                     raise _not_eligible(found)
             transition(self.connection, self.scope, id, "submit", actor, cast(int, h["version"]))
+            record_base_conversion(self.connection, self.scope, id, "submit", actor)
             start(
                 self.connection,
                 self.scope,

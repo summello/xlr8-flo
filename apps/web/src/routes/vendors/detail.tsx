@@ -17,6 +17,7 @@ import { useLoad, type Loaded } from "../../components/requisitions/useLoad";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
+import KeyValue from "../../components/help/KeyValue";
 
 /** One card with its own loading and error state, so a failing card never blanks the rest (UX-004). */
 function Card({ title, load, children, wide }: { title: string; load: Pick<Loaded<unknown>, "error" | "loading" | "data" | "reload">; children: ReactNode; wide?: boolean }) {
@@ -101,10 +102,10 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
     {v.status === "pending_approval" && <p className="req-notice" role="status">This vendor is waiting for approval. You can read it here; nothing can be changed until it is decided.</p>}
     <div className="req-grid-detail">
       <Card title="Profile" load={vendor}>
-        <dl className="vendor-facts"><dt>Created by</dt><dd><Person name={v.created_by_name} email={v.created_by_email} /></dd><dt>Created</dt><dd>{formatDateTime(v.created_at)}</dd><dt>Updated</dt><dd>{formatDateTime(v.updated_at)}</dd></dl>
+        <dl className="vendor-facts"><KeyValue label="Created by" help="created_by"><Person name={v.created_by_name} email={v.created_by_email} /></KeyValue><KeyValue label="Created" help="created">{formatDateTime(v.created_at)}</KeyValue><KeyValue label="Updated" help="updated">{formatDateTime(v.updated_at)}</KeyValue></dl>
         {onboarding.data && <details><summary>Onboarding Record</summary>
           <p className="req-sub">Questionnaire version {onboarding.data.version_number}</p>
-          {answered.length === 0 ? <p>No answers recorded.</p> : <dl className="vendor-facts">{onboarding.data.questions.map(q => <><dt key={`${q.key}-q`}>{q.prompt}</dt><dd key={`${q.key}-a`}>{String(onboarding.data!.answers[q.key] ?? "—")}</dd></>)}</dl>}
+          {answered.length === 0 ? <p>No answers recorded.</p> : <dl className="vendor-facts">{onboarding.data.questions.map(q => <KeyValue key={q.key} label={q.prompt} help={null}>{String(onboarding.data!.answers[q.key] ?? "—")}</KeyValue>)}</dl>}
         </details>}
       </Card>
       <Card title="Availability" load={vendor}>

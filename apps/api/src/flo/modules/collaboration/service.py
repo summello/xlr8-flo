@@ -11,7 +11,8 @@ from starlette.requests import Request
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import AuthorizationTarget, permits
-from flo.kernel.errors import ErrorCode, ProblemError
+from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
+from flo.kernel.identity import IdentityId
 from flo.kernel.multipart import MultipartUpload
 from flo.kernel.ports.scan import Scanner
 from flo.kernel.ports.storage import Storage, opaque_storage_key
@@ -25,7 +26,15 @@ from flo.modules.collaboration.schemas import (
     NotePatch,
     NoteRead,
     NoteRevisionRead,
+    SubscriptionRead,
 )
+from flo.modules.identity.service import (
+    AuthorizationConnection,
+    AuthorizationResolver,
+    IdentityAuthorizationConnection,
+    active_user_ids,
+)
+from flo.modules.notifications.service import notify
 
 __all__ = [
     "CollaborationService",
@@ -59,6 +68,10 @@ class DocumentAccess:
     share_authorize: (
         Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID, UUID | None], None] | None
     ) = None
+    # E17-S05. The record page as a LINK_TARGETS path template with "{id}"; None: notices link "/".
+    page: str | None = None
+    # E17-S05. The document number a notice shows (D-25); None: reference None.
+    reference: Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], str] | None = None
 
 
 _ACCESS: dict[str, DocumentAccess] = {}
@@ -163,6 +176,13 @@ class CollaborationService:
             after=values,
         )
 
+    @staticmethod
+    def _audit_values(body: NoteCreate | NotePatch, mentioned: list[UUID]) -> dict[str, object]:
+        values = body.model_dump(exclude_unset=True, exclude={"mentions"})
+        if mentioned:
+            values["mentions"] = [str(u) for u in mentioned]
+        return values
+
     def _note(self, id: UUID, *, lock: bool = False) -> NoteRead:
         row = self.repo.execute(
             NOTE_SQL
@@ -178,6 +198,139 @@ class CollaborationService:
         hook = _ACCESS[document_type].share_authorize
         if hook is not None:
             hook(self.connection, self.scope, document_id, self.actor_id)
+
+    def can_read(self, document_type: str, document_id: UUID, identity_id: UUID) -> bool:
+        """What GET .../notes would answer for this identity (no request in hand)."""
+        try:
+            target = self.document_target(document_type, document_id)
+            access = _ACCESS[document_type]
+            resolver = AuthorizationResolver(
+                cast(AuthorizationConnection, self.connection), self.scope
+            )
+            who = IdentityId(identity_id)
+            if not (
+                resolver.check(who, "record.read", target).allowed
+                and resolver.check(who, access.read_permission, target).allowed
+            ):
+                return False
+            if access.read_guard is not None:
+                access.read_guard(self.connection, self.scope, document_id, identity_id)
+        except ProblemError:
+            return False
+        return True
+
+    def _mentionable(self, mentions: Sequence[UUID]) -> list[UUID]:
+        """Distinct mentions minus the author; 422 unless each is an active member."""
+        wanted = set(mentions) - {self.actor_id}
+        connection = cast(IdentityAuthorizationConnection, self.connection)
+        if wanted - active_user_ids(connection, self.scope, list(wanted)):
+            raise ProblemError(
+                ErrorCode.VALIDATION_FAILED,
+                detail="Mention only active members of this organization.",
+                checks={"problem": "mention_not_member"},
+                errors=(
+                    ProblemFieldError(
+                        field="mentions",
+                        message="Mention only active members of this organization.",
+                    ),
+                ),
+            )
+        return sorted(wanted)
+
+    def _notice(self, document_type: str, document_id: UUID) -> tuple[str, str | None]:
+        access = _ACCESS[document_type]
+        link = access.page.format(id=document_id) if access.page else "/"
+        ref = (
+            access.reference(self.connection, self.scope, document_id) if access.reference else None
+        )
+        return link, ref
+
+    def _mention_notices(
+        self, document_type: str, document_id: UUID, note_id: UUID, mentioned: list[UUID]
+    ) -> None:
+        link, reference = self._notice(document_type, document_id)
+        notify(
+            self.connection,
+            self.scope,
+            event="note.mentioned",
+            recipients=mentioned,
+            link=link,
+            link_allowed=lambda u: self.can_read(document_type, document_id, u),
+            reference=reference,
+            context={},
+            idempotency_key=f"note-mention:{note_id}",
+        )
+
+    def _follower_notices(
+        self, document_type: str, document_id: UUID, note_id: UUID, skip: list[UUID]
+    ) -> None:
+        rows = self.repo.execute(
+            "SELECT user_id FROM document_subscription WHERE org_id=%(org_id)s "
+            "AND document_type=%(type)s AND document_id=%(doc)s",
+            {"type": document_type, "doc": document_id},
+        ).fetchall()
+        # ponytail: one resolver check per subscriber per note; batch it past ~200 subscribers.
+        followers = [
+            u
+            for (u,) in cast(list[tuple[UUID]], rows)
+            if u != self.actor_id and u not in skip and self.can_read(document_type, document_id, u)
+        ]
+        link, reference = self._notice(document_type, document_id)
+        notify(
+            self.connection,
+            self.scope,
+            event="note.added",
+            recipients=followers,
+            link=link,
+            link_allowed=None,
+            reference=reference,
+            context={},
+            idempotency_key=f"note-added:{note_id}",
+        )
+
+    def subscription(
+        self, request: Request, document_type: str, document_id: UUID, *, follow: bool = False
+    ) -> SubscriptionRead:
+        self.authorize(request, document_type, document_id)
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            if follow:
+                row = self.repo.execute(
+                    "INSERT INTO document_subscription(org_id,user_id,document_type,document_id) "
+                    "VALUES(%(org_id)s,%(actor)s,%(type)s,%(doc)s) ON CONFLICT DO NOTHING "
+                    "RETURNING user_id",
+                    {"actor": self.actor_id, "type": document_type, "doc": document_id},
+                ).fetchone()
+                if row is not None:
+                    self._audit(
+                        "document.subscribe",
+                        "document_subscription",
+                        document_id,
+                        {"document_type": document_type, "document_id": str(document_id)},
+                    )
+                return SubscriptionRead(subscribed=True)
+            row = self.repo.execute(
+                "SELECT 1 FROM document_subscription WHERE org_id=%(org_id)s AND user_id=%(actor)s "
+                "AND document_type=%(type)s AND document_id=%(doc)s",
+                {"actor": self.actor_id, "type": document_type, "doc": document_id},
+            ).fetchone()
+            return SubscriptionRead(subscribed=row is not None)
+
+    def unsubscribe(self, document_type: str, document_id: UUID) -> None:
+        """Self-scoped: the SQL predicate is the authorization; a revoked member may leave."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            row = self.repo.execute(
+                "DELETE FROM document_subscription WHERE org_id=%(org_id)s AND user_id=%(actor)s "
+                "AND document_type=%(type)s AND document_id=%(doc)s RETURNING user_id",
+                {"actor": self.actor_id, "type": document_type, "doc": document_id},
+            ).fetchone()
+            if row is None:
+                raise ProblemError(ErrorCode.NOT_FOUND)
+            self._audit(
+                "document.unsubscribe",
+                "document_subscription",
+                document_id,
+                {"document_type": document_type, "document_id": str(document_id)},
+            )
 
     def notes(self, request: Request, document_type: str, document_id: UUID) -> list[NoteRead]:
         self.authorize(request, document_type, document_id)
@@ -203,14 +356,18 @@ class CollaborationService:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             if body.visibility == "shareable":
                 self._authorize_share(document_type, document_id)
+            mentioned = self._mentionable(body.mentions)
             id = uuid4()
             self.repo.execute(
                 "INSERT INTO note(id,org_id,document_type,document_id,author_id,body,visibility) "
                 "VALUES(%(id)s,%(org_id)s,%(type)s,%(doc)s,%(actor)s,%(body)s,%(visibility)s)",
-                body.model_dump()
+                body.model_dump(exclude={"mentions"})
                 | {"id": id, "type": document_type, "doc": document_id, "actor": self.actor_id},
             )
-            self._audit("note.create", "note", id, body.model_dump())
+            self._audit("note.create", "note", id, self._audit_values(body, mentioned))
+            if mentioned:
+                self._mention_notices(document_type, document_id, id, mentioned)
+            self._follower_notices(document_type, document_id, id, mentioned)
             return self._note(id)
 
     def edit_note(
@@ -250,6 +407,7 @@ class CollaborationService:
                 )
             if (body.visibility or before.visibility) == "shareable":
                 self._authorize_share(document_type, document_id)
+            mentioned = self._mentionable(body.mentions)
             self.repo.execute(
                 "INSERT INTO note_revision(org_id,note_id,body,visibility,edited_by) "
                 "VALUES(%(org_id)s,%(id)s,%(body)s,%(visibility)s,%(actor)s)",
@@ -269,7 +427,9 @@ class CollaborationService:
                     "visibility": body.visibility or before.visibility,
                 },
             )
-            self._audit("note.edit", "note", id, body.model_dump(exclude_unset=True))
+            self._audit("note.edit", "note", id, self._audit_values(body, mentioned))
+            if mentioned:
+                self._mention_notices(document_type, document_id, id, mentioned)
             return self._note(id)
 
     def revisions(self, request: Request, id: UUID) -> list[NoteRevisionRead]:

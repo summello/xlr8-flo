@@ -1,7 +1,8 @@
 """Public module boundary for transactional ledger consumers."""
 
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
+from datetime import date
 from decimal import Decimal
 from typing import cast
 from uuid import UUID
@@ -10,11 +11,19 @@ import psycopg
 from pydantic import BaseModel, JsonValue
 
 from flo.kernel import setting_guards
+from flo.kernel.authz import GrantedScopes, granted_params, granted_rows
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget import funding_policy
+from flo.modules.budget.actuals import ManualActualAdapter as ManualActualAdapter
+from flo.modules.budget.actuals import create_manual_actual as create_manual_actual
+from flo.modules.budget.actuals import get_manual_actual as get_manual_actual
+from flo.modules.budget.actuals import manual_actual_target as manual_actual_target
+from flo.modules.budget.actuals import reverse_manual_actual as reverse_manual_actual
+from flo.modules.budget.actuals import sealed as sealed
 from flo.modules.budget.aggregate import aggregate_balance as aggregate_balance
+from flo.modules.budget.aggregate import live as live
 from flo.modules.budget.change_requests import delete_request as delete_request
 from flo.modules.budget.change_requests import get_request as get_request
 from flo.modules.budget.change_requests import request_by_key as request_by_key
@@ -35,7 +44,10 @@ from flo.modules.budget.postings import commit as commit
 from flo.modules.budget.postings import record_actual as record_actual
 from flo.modules.budget.postings import release_commitment as release_commitment
 from flo.modules.budget.postings import reverse_entry as reverse_entry
+from flo.modules.budget.queries import Period as Period
 from flo.modules.budget.queries import balance_query as balance_query
+from flo.modules.budget.queries import bounds as bounds
+from flo.modules.budget.queries import consumption_ratio as consumption_ratio
 from flo.modules.budget.queries import ledger_query as ledger_query
 from flo.modules.budget.reservations import (
     release_reservation as release_reservation,
@@ -60,6 +72,12 @@ from flo.modules.org.service import OrgService
 from flo.modules.projects.service import ProjectService
 
 __all__ = [
+    "ManualActualAdapter",
+    "create_manual_actual",
+    "get_manual_actual",
+    "manual_actual_target",
+    "reverse_manual_actual",
+    "sealed",
     "delete_request",
     "get_request",
     "request_by_key",
@@ -71,18 +89,28 @@ __all__ = [
     "aggregate_balance",
     "allocate",
     "balance_query",
+    "bounds",
     "budget_summary",
     "commit",
+    "DailyMovement",
+    "daily_movements",
+    "ledger_entry_count",
+    "ledger_watermark",
+    "LEDGER_WATERMARK_SQL",
+    "project_rollup_key",
     "entries_for_source",
     "entry_by_idempotency_key",
     "get_balance",
     "ledger_query",
+    "live",
     "lock_balance",
     "post_entry",
     "post_legs",
     "record_actual",
     "release_commitment",
     "CONSUMED_BY_ACTUAL",
+    "Period",
+    "consumption_ratio",
     "release_reservation",
     "reserve",
     "reverse_entry",
@@ -305,18 +333,97 @@ class BudgetSummary(BaseModel):
     abandoned: list[AbandonedCurrency] = []
 
 
+# An abandoned Project Request (D-M2-22); `root` is the project's root row.
+_ABANDONED = (
+    "(root.status='abandoned' AND root.source_requisition_id IS NOT NULL "
+    "AND root.generated_by_requisition_id IS NULL)"
+)
+_ENTRY_COUNT = "SELECT count(*) FROM ledger_entry WHERE org_id=%(org_id)s"
+# ponytail: hashes every project per status read; keep a project version counter past 50 ms.
+_ROLLUP_KEY = (
+    "SELECT md5(coalesce(string_agg(p.id::text || ':' || root.bu_id::text || ':' || "
+    f"{_ABANDONED}::text, ',' ORDER BY p.id), '')) FROM project p "
+    "JOIN project root ON root.id=p.root_id AND root.org_id=p.org_id WHERE p.org_id=%(org_id)s"
+)
+# One row: (ledger_entries, project_key). A reader that must compare both against stored rows
+# embeds this in its own statement (parameter %(org_id)s), so all of it comes from one snapshot.
+LEDGER_WATERMARK_SQL = f"SELECT ({_ENTRY_COUNT}) AS ledger_entries, ({_ROLLUP_KEY}) AS project_key"
+
+
+@dataclass(frozen=True)
+class DailyMovement:
+    project_id: UUID
+    unit_id: UUID
+    abandoned: bool
+    currency: str
+    bucket: str
+    effective_date: date
+    amount: Decimal
+    entries: int
+
+
+def daily_movements(
+    conn: psycopg.Connection[tuple[object, ...]], scope: Scope
+) -> list[DailyMovement]:
+    """Every ledger movement per project, bucket and day: the input to reporting summaries."""
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        rows = (
+            LedgerRepository(conn, scope)
+            .execute(
+                f"SELECT e.project_id, root.bu_id, {_ABANDONED}, e.currency, e.bucket::text, "
+                "e.effective_date, SUM(e.amount), count(*) FROM ledger_entry e "
+                "JOIN project p ON p.id=e.project_id AND p.org_id=e.org_id "
+                "JOIN project root ON root.id=p.root_id AND root.org_id=p.org_id "
+                "WHERE e.org_id=%(org_id)s "
+                "GROUP BY e.project_id, root.bu_id, 3, e.currency, e.bucket, e.effective_date"
+            )
+            .fetchall()
+        )
+        return [
+            DailyMovement(*cast(tuple[UUID, UUID, bool, str, str, date, Decimal, int], r))
+            for r in rows
+        ]
+
+
+def ledger_entry_count(conn: psycopg.Connection[tuple[object, ...]], scope: Scope) -> int:
+    # ponytail: full count per status read; use an xid8 snapshot watermark if it exceeds 100 ms.
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        row = LedgerRepository(conn, scope).execute(_ENTRY_COUNT).fetchone()
+        assert row is not None
+        return cast(int, row[0])
+
+
+def project_rollup_key(conn: psycopg.Connection[tuple[object, ...]], scope: Scope) -> str:
+    """Changes whenever any project's unit or abandoned flag changes (no ledger entry needed)."""
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        row = LedgerRepository(conn, scope).execute(_ROLLUP_KEY).fetchone()
+        assert row is not None
+        return cast(str, row[0])
+
+
+def ledger_watermark(conn: psycopg.Connection[tuple[object, ...]], scope: Scope) -> tuple[int, str]:
+    """Entry count and rollup key from one statement snapshot, even under READ COMMITTED."""
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        row = LedgerRepository(conn, scope).execute(LEDGER_WATERMARK_SQL).fetchone()
+        assert row is not None
+        return cast(int, row[0]), cast(str, row[1])
+
+
 def budget_summary(
-    conn: psycopg.Connection[tuple[object, ...]], scope: Scope, unit_id: UUID | None = None
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    unit_id: UUID | None = None,
+    *,
+    granted: GrantedScopes,
 ) -> BudgetSummary:
-    """One statement over the authorization unit, keeping currencies separate."""
+    """One statement over the unit's granted projects, keeping currencies separate."""
     with tenant_transaction(cast(RlsSession, conn), scope):
         if unit_id is not None:
             OrgService(conn, scope).get_unit(unit_id)
         rows = (
             LedgerRepository(conn, scope)
             .execute(
-                "SELECT p.currency, (root.status='abandoned' AND root.source_requisition_id "
-                "IS NOT NULL AND root.generated_by_requisition_id IS NULL) AS abandoned, "
+                f"SELECT p.currency, {_ABANDONED} AS abandoned, "
                 "COALESCE(sum(b.allocated),0)::text, "
                 "COALESCE(sum(b.reserved),0)::text, COALESCE(sum(b.committed),0)::text, "
                 "COALESCE(sum(b.actual),0)::text, COALESCE(sum(b.available),0)::text "
@@ -325,8 +432,9 @@ def budget_summary(
                 "ON b.project_id=p.id AND b.org_id=p.org_id "
                 "WHERE p.org_id=%(org_id)s "
                 "AND (%(unit)s::uuid IS NULL OR root.bu_id=%(unit)s) "
+                f"AND {granted_rows('p.id')} "
                 "GROUP BY p.currency, 2 ORDER BY p.currency",
-                {"unit": unit_id},
+                {"unit": unit_id, **granted_params(granted)},
             )
             .fetchall()
         )

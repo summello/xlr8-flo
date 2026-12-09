@@ -34,6 +34,7 @@
 /* Issue moment (E13-S15, MASTER 7.16). Finished looks are keyed to data-step; the script only animates into them. Motion tokens only, none above --dur-slow.
    760px is MASTER 7.16.2's own value; a container query cannot read a custom property. */
 .po-issue-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); }
+.po-issue-facts > div { display: contents; }
 .po-issue-facts dt { color: var(--fg-secondary); }
 .po-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-4); padding: var(--space-6); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .po-doc { position: relative; display: grid; gap: var(--space-1); padding: var(--space-4); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card); }

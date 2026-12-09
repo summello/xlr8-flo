@@ -19,6 +19,7 @@ import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
 import "../../styles/sourcing.css";
 import "../../styles/purchase-orders.css";
+import KeyValue from "../../components/help/KeyValue";
 
 const MISSING = "This change order does not exist or you cannot see it.";
 const NEEDS = "This change now needs approval. Review it and press Submit for Approval.";
@@ -189,7 +190,7 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
               <MoneyInput currency={po.currency} autoComplete="off" value={edited.documentFreight} onChange={e => edit(s => ({ ...s, documentFreight: e.target.value, freightSet: s.freightSet || e.target.value.trim() !== "" }))} />
             </Field>}
           </> : <dl className="project-facts">
-            <div><dt>Reason</dt><dd>{change.reason ?? "—"}</dd></div>
+            <KeyValue label="Reason" help="po_change_reason">{change.reason ?? "—"}</KeyValue>
           </dl>}
           <table className="po-lines po-edit-lines">
             <caption className="visually-hidden">Lines of v{v}</caption>

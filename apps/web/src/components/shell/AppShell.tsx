@@ -2,18 +2,26 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import CommandMenu from "../command/CommandMenu";
+import Tour, { type TourOutcome } from "../onboarding/Tour";
 import {
   DEFAULT_PERMISSIONS,
   permittedCommands,
   type Command,
   type Phase,
 } from "../command/registry";
+import { apiClient } from "../../api/client";
+import { writeHeaders } from "../../features/auth/api";
+import type { components } from "../../api/generated/schema";
+import { setFormatPreferences } from "../../lib/preferences";
+import { syncThemePreference } from "../../lib/theme";
 import { isEditableTarget, useFocusOnRouteChange } from "../../lib/focus";
 import Surface from "../ui/Surface";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import SkipLink from "./SkipLink";
 import type { Breadcrumb } from "./Breadcrumbs";
+
+type TourSteps = components["schemas"]["OnboardingTour"]["steps"];
 
 export type ShellRoute = {
   activeHref: string;
@@ -34,6 +42,15 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [commandReturnFocus, setCommandReturnFocus] = useState<HTMLElement | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourSteps, setTourSteps] = useState<TourSteps | "loading" | "failed">("loading");
+  const [tourReturnFocus, setTourReturnFocus] = useState<HTMLElement | null>(null);
+  // The stored tour state and /me's ETag; a replay or a failed save never changes them.
+  const tourState = useRef<{ value: string | undefined; etag: string | null }>({ value: undefined, etag: null });
+  // True only while the auto-opened first run is open; cleared synchronously by its first close, so a replay never writes.
+  const tourWritable = useRef(false);
+  // Bumped when a replay opens: an automatic load still in flight is then stale and must not open or arm the save.
+  const tourRun = useRef(0);
   const mainRef = useRef<HTMLElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const announcement = useFocusOnRouteChange(route.path, route.title, mainRef);
@@ -44,6 +61,62 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
     );
     setCommandOpen(true);
   };
+
+  // ponytail: four list routes also fetch /me for their user id; share one query if the extra request shows.
+  useEffect(() => {
+    void apiClient.GET("/api/v1/auth/me").then(({ data, response }) => {
+      if (!data) return;
+      setFormatPreferences({ locale: data.locale, timeZone: data.time_zone });
+      syncThemePreference(data.theme);
+      tourState.current = { value: data.onboarding_tour, etag: response.headers.get("ETag") };
+      // Auto-open only for "pending", and only once the steps arrive: a failure leaves it pending for the next load.
+      if (data.onboarding_tour === "pending") {
+        const run = tourRun.current;
+        void apiClient.GET("/api/v1/me/onboarding-tour").then(({ data: tour }) => {
+          if (!tour || run !== tourRun.current) return;
+          setTourSteps(tour.steps);
+          setTourReturnFocus(null);
+          tourWritable.current = true;
+          setTourOpen(true);
+        }).catch(() => { /* Offered again on the next load. */ });
+      }
+    }).catch(() => { /* Browser defaults stay in force. */ });
+  }, []);
+
+  const loadTour = useCallback(() => {
+    setTourSteps("loading");
+    void apiClient.GET("/api/v1/me/onboarding-tour").then(({ data }) => setTourSteps(data ? data.steps : "failed"))
+      .catch(() => setTourSteps("failed"));
+  }, []);
+
+  const openTour = useCallback((returnFocusTo: HTMLElement | null) => {
+    tourRun.current += 1;
+    tourWritable.current = false;
+    setTourReturnFocus(returnFocusTo);
+    setTourOpen(true);
+    loadTour();
+  }, [loadTour]);
+
+  const closeTour = useCallback((outcome: TourOutcome) => {
+    setTourOpen(false);
+    const write = tourWritable.current && tourState.current.value === "pending";
+    tourWritable.current = false;
+    if (!write) return; // a replay never writes
+    const save = async (etag: string | null) => apiClient.PATCH("/api/v1/auth/me", {
+      body: { onboarding_tour: outcome },
+      headers: { ...writeHeaders(), ...(etag ? { "If-Match": etag } : {}) },
+    });
+    void (async () => {
+      let { response } = await save(tourState.current.etag);
+      if (response.status === 409) {
+        const fresh = await apiClient.GET("/api/v1/auth/me");
+        tourState.current = { value: fresh.data?.onboarding_tour, etag: fresh.response.headers.get("ETag") };
+        if (tourState.current.value !== "pending") return;
+        ({ response } = await save(tourState.current.etag));
+      }
+      if (response.ok) tourState.current.value = outcome;
+    })().catch(() => { /* The tour returns next load. */ });
+  }, []);
 
   const executeCommand = useCallback((command: Command) => navigate(command.href), [navigate]);
 
@@ -65,11 +138,13 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "k") {
         event.preventDefault();
+        if (tourOpen) return;
         openCommandMenu();
         return;
       }
       if (
         commandOpen ||
+        tourOpen ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
@@ -89,7 +164,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
     };
     window.addEventListener("keydown", onShortcut, true);
     return () => window.removeEventListener("keydown", onShortcut, true);
-  }, [commandOpen, executeCommand, mobileNavigationOpen]);
+  }, [commandOpen, executeCommand, mobileNavigationOpen, tourOpen]);
 
   return (
     <div className="app-shell" data-phase={route.phase}>
@@ -108,6 +183,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
           onNavigate={navigate}
           onOpenCommandMenu={openCommandMenu}
           onOpenMobileNavigation={() => setMobileNavigationOpen(true)}
+          onOpenTour={openTour}
         />
         <main aria-labelledby="page-title" id="main-content" ref={mainRef} tabIndex={-1}>
           <div className="page-heading">
@@ -128,6 +204,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
       <p aria-atomic="true" aria-live="polite" className="visually-hidden" data-testid="route-announcer">
         {announcement}
       </p>
+      <Tour onClose={closeTour} onRetry={loadTour} open={tourOpen} returnFocusTo={tourReturnFocus} steps={tourSteps} />
       <CommandMenu
         onOpenChange={setCommandOpen}
         onSelect={executeCommand}

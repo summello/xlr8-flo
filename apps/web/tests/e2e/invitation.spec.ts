@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { bearer, invitation, stubInvitation, openInvitation, fillInvitation } from '../a11y/invitation-fixture';
 
+// E17-S06: dates follow the browser locale (no hardcoded en-GB); the fixture's expectations are en-GB.
+test.use({ locale: 'en-GB' });
+
 async function secretAbsent(page: Page) {
     expect(page.url()).not.toContain(bearer);
     expect(await page.evaluate(() => JSON.stringify(history.state) + location.href + JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain(bearer);
@@ -98,6 +101,7 @@ test('keyboard-only acceptance and phone aside retains every row', async ({ page
     await page.setViewportSize({ width: 375, height: 900 }); await page.emulateMedia({ reducedMotion: 'reduce' }); await stubInvitation(page); await openInvitation(page);
     for (const label of ['Invited By', 'Tenant', 'Your Role', 'Access', 'Expires']) await expect(page.locator('dt', { hasText: label })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab'); // the aside's four help triggers come before the form
     await page.keyboard.press('Tab'); await expect(page.getByLabel('Email', { exact: true })).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByLabel('Full name')).toBeFocused(); await page.keyboard.press('Tab'); await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
     await expect.poll(() => page.getByLabel('Password', { exact: true }).evaluate(e => getComputedStyle(e).outlineStyle)).not.toBe('none');
     await page.keyboard.type('a disposable long passphrase'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await expect(page.getByRole('button', { name: 'Hide' })).toHaveAttribute('aria-pressed', 'true'); await page.keyboard.press('Tab'); await page.keyboard.press('Space'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await expect(page.getByRole('heading', { name: 'Welcome to Fixture Capital, EMEA' })).toBeVisible();
@@ -111,31 +115,21 @@ test('plants: organization leakage, URL retention and editable email fail privac
 });
 
 test('plant: hardcoded expired lifetime fails server-driven copy assertion', async ({ page }) => {
-    await page.route(process.env.CI ? '**/assets/*.js' : '**/src/features/invitation/Screen.tsx*', async route => {
+    await page.route('**/assets/*.js', async route => {
         const response = await route.fetch(); const source = await response.text();
-        if (process.env.CI) {
-            expect(source).toMatch(/\b\w+\.lifetime_days/);
-            await route.fulfill({ response, body: source.replaceAll(/\b\w+\.lifetime_days/g, '7') });
-        } else {
-            expect(source).toContain('expired.lifetime_days');
-            await route.fulfill({ response, body: source.replaceAll('expired.lifetime_days', '7') });
-        }
+        expect(source).toMatch(/\b\w+\.lifetime_days/);
+        await route.fulfill({ response, body: source.replaceAll(/\b\w+\.lifetime_days/g, '7') });
     });
     await stubInvitation(page, { expired: 3 }); await page.goto(`/invite/${bearer}`);
     await expect(page.locator('main')).toContainText('Invitations last 7 days.');
     await expect(expect(page.locator('main')).toContainText('Invitations last 3 days.', { timeout: 100 })).rejects.toThrow();
 });
 test('plant: hard chooser return loses the in-memory invitation', async ({ page }) => {
-    await page.route(process.env.CI ? '**/assets/*.js' : '**/src/features/auth/OrganizationChooser.tsx*', async route => {
+    await page.route('**/assets/*.js', async route => {
         const response = await route.fetch(); const source = await response.text();
-        if (process.env.CI) {
-            const softReturn = /(\w+)===`\/invite`\?\w+\(\1\):window\.location\.assign\(\1\)/;
-            expect(source).toMatch(softReturn);
-            await route.fulfill({ response, body: source.replace(softReturn, 'window.location.assign($1)') });
-        } else {
-            expect(source).toContain('navigate(back)');
-            await route.fulfill({ response, body: source.replace('navigate(back)', 'window.location.assign(back)') });
-        }
+        const softReturn = /(\w+)===`\/invite`\?\w+\(\1\):window\.location\.assign\(\1\)/;
+        expect(source).toMatch(softReturn);
+        await route.fulfill({ response, body: source.replace(softReturn, 'window.location.assign($1)') });
     });
     await stubInvitation(page, { loginAccess: 'choose' }); await openInvitation(page);
     await page.getByRole('button', { name: 'Sign in to accept' }).click();
@@ -185,17 +179,12 @@ async function checkingToFormShift(page: Page, width: number, removePlaceholder 
             }
         }).observe({ type: 'layout-shift', buffered: true });
     });
-    if (removePlaceholder) await page.route(process.env.CI ? '**/assets/*.js' : '**/src/features/invitation/Screen.tsx*', async route => {
+    if (removePlaceholder) await page.route('**/assets/*.js', async route => {
         const response = await route.fetch(); const source = await response.text();
-        if (process.env.CI) {
-            const placeholder = source.match(/function ([\w$]+)\(\)\{return\(0,[\w$]+\.jsxs\)\(`aside`,\{className:`auth-aside invite-aside invite-placeholder`/);
-            expect(placeholder).not.toBeNull();
-            const start = `function ${placeholder![1]}(){return`;
-            await route.fulfill({ response, body: source.replace(start, () => `${start} null;`) });
-        } else {
-            expect(source).toContain('jsxDEV(PlaceholderAside,');
-            await route.fulfill({ response, body: source.replaceAll('jsxDEV(PlaceholderAside,', 'jsxDEV(() => null,') });
-        }
+        const placeholder = source.match(/function ([\w$]+)\(\)\{return\(0,[\w$]+\.jsxs\)\(`aside`,\{className:`auth-aside invite-aside invite-placeholder`/);
+        expect(placeholder).not.toBeNull();
+        const start = `function ${placeholder![1]}(){return`;
+        await route.fulfill({ response, body: source.replace(start, () => `${start} null;`) });
     });
     const stub = await stubInvitation(page, { held: true });
     await page.goto(`/invite/${bearer}`);

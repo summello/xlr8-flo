@@ -1,37 +1,49 @@
 import { FloppyDisk, Trash } from "@phosphor-icons/react";
 import { useId, useState, type FormEvent } from "react";
 
-import type { GridViewDefinition } from "../../lib/grid-preferences";
+import type { HelpTermId } from "../../help/terms";
+import HelpTip from "../help/HelpTip";
 
-type SavedViewsProps = {
-  onApply: (view: GridViewDefinition) => void;
-  onDelete: (id: string) => void;
-  onSave: (name: string) => void;
-  views: readonly GridViewDefinition[];
+type SavedViewsProps<V> = {
+  onApply: (view: V) => void;
+  /** Resolve `false` to keep the selection. */
+  onDelete: (id: string) => void | Promise<boolean>;
+  /** Resolve `false` to keep the typed name. */
+  onSave: (name: string) => void | Promise<boolean>;
+  preserved?: string;
+  terms?: { view: HelpTermId; name: HelpTermId };
+  views: readonly V[];
 };
 
-export default function SavedViews({ onApply, onDelete, onSave, views }: SavedViewsProps) {
+export default function SavedViews<V extends { id: string; name: string }>({
+  onApply,
+  onDelete,
+  onSave,
+  preserved = "Your current grid settings are preserved.",
+  terms = { view: "saved_view", name: "view_name" },
+  views,
+}: SavedViewsProps<V>) {
   const [name, setName] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const nameId = useId();
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
     if (trimmed === "") {
-      setError("Name the view before saving it. Your current grid settings are preserved.");
+      setError(`Name the view before saving it. ${preserved}`);
       return;
     }
-    onSave(trimmed);
-    setName("");
     setError(null);
+    if ((await onSave(trimmed)) !== false) setName("");
   };
 
   return (
     <div className="grid-saved-views">
       <div className="grid-view-picker">
         <label htmlFor={`${nameId}-select`}>Saved view</label>
+        <HelpTip term={terms.view} />
         <select
           id={`${nameId}-select`}
           onChange={(event) => {
@@ -53,18 +65,18 @@ export default function SavedViews({ onApply, onDelete, onSave, views }: SavedVi
           aria-label="Delete selected personal view"
           className="grid-icon-action"
           disabled={selectedId === ""}
-          onClick={() => {
+          onClick={async () => {
             if (selectedId === "") return;
-            onDelete(selectedId);
-            setSelectedId("");
+            if ((await onDelete(selectedId)) !== false) setSelectedId("");
           }}
           type="button"
         >
           <Trash aria-hidden="true" weight="regular" />
         </button>
       </div>
-      <form className="grid-view-save" onSubmit={submit}>
+      <form className="grid-view-save" onSubmit={(event) => void submit(event)}>
         <label htmlFor={nameId}>View name</label>
+        <HelpTip term={terms.name} />
         <input
           aria-describedby={error === null ? undefined : `${nameId}-error`}
           aria-invalid={error === null ? undefined : true}

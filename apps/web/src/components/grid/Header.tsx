@@ -2,6 +2,7 @@ import { ArrowsDownUp, CaretDown, CaretUp } from "@phosphor-icons/react";
 import type { RowData } from "@tanstack/react-table";
 import type { MouseEventHandler, TouchEventHandler } from "react";
 
+import HelpTip from "../help/HelpTip";
 import ColumnMenu from "./ColumnMenu";
 import type { GridTable } from "./config";
 
@@ -43,7 +44,7 @@ export default function GridHeader<TData extends RowData>({ table }: GridHeaderP
           {headerGroup.headers.map((header) => {
             const column = header.column;
             const sort = column.getIsSorted();
-            const label = column.columnDef.meta?.label ?? column.id;
+            const label = column.columnDef.meta!.label;
             const pinned = column.getIsPinned();
             const visibleIndex = visibleColumns.findIndex((candidate) => candidate.id === column.id);
             const resizeHandler = header.getResizeHandler();
@@ -88,6 +89,7 @@ export default function GridHeader<TData extends RowData>({ table }: GridHeaderP
                       <table.FlexRender header={header} />
                     </span>
                   )}
+                  {!header.isPlaceholder && column.columnDef.meta?.help ? <HelpTip term={column.columnDef.meta.help} /> : undefined}
                   <ColumnMenu
                     canHide={column.getCanHide() && visibleColumns.length > 1}
                     canMoveNext={visibleIndex >= 0 && visibleIndex < visibleColumns.length - 1}

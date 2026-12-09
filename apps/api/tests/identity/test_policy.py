@@ -53,3 +53,9 @@ def test_bundled_blocklist_contains_exactly_one_hundred_thousand_hashes() -> Non
     assert len(entries) == 100_000
     assert len(set(entries)) == 100_000
     assert all(len(entry) == 65 and entry[5] == ":" for entry in entries)
+
+
+def test_is_permission_code_knows_the_catalogue():
+    from flo.modules.identity.service import is_permission_code
+
+    assert is_permission_code("master.read") and not is_permission_code("nope.x")

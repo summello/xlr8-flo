@@ -10,6 +10,7 @@ from uuid import uuid4
 import pytest
 
 from flo.api.health import app
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
@@ -118,7 +119,8 @@ def test_approval_creates_the_project_with_the_sponsors(lifecycle_db):
 
 
 def summary(db):
-    return budget_summary(db[0], Scope(db[1]))
+    everything = GrantedScopes(db[3], True, frozenset(), frozenset())
+    return budget_summary(db[0], Scope(db[1]), granted=everything)
 
 
 def test_cancel_after_approval_abandons_keeps_allocation_and_reports_apart(lifecycle_db):
@@ -357,12 +359,13 @@ def test_aggregate_excludes_an_abandoned_request_project_itself_and_as_a_child(l
     from tests.requisitions.test_approval_effects import fund
 
     db, _ = lifecycle_db
+    every = GrantedScopes(db[3], True, frozenset(), frozenset())
     row = standalone(db, price="60")
     grant(db, "budget.allocate")
     approve(db, row)
     created = sql(db, "SELECT id FROM project WHERE source_requisition_id=%s", (row.id,))[0][0]
     cancel(db, row)
-    alone = aggregate_balance(db[0], Scope(db[1]), created)
+    alone = aggregate_balance(db[0], Scope(db[1]), created, granted=every)
     assert alone.totals == [] and alone.node_count == 0
     parent = project(db, unit(db, uuid4().hex))
     fund(db, parent, "100")
@@ -379,7 +382,8 @@ def test_aggregate_excludes_an_abandoned_request_project_itself_and_as_a_child(l
     sql(db, "UPDATE project_balance SET allocated=40 WHERE project_id=%s RETURNING 1", (child.id,))
 
     def child_allocated():
-        return aggregate_balance(db[0], Scope(db[1]), parent.id).totals[0].descendants.allocated
+        totals = aggregate_balance(db[0], Scope(db[1]), parent.id, granted=every).totals
+        return totals[0].descendants.allocated
 
     assert child_allocated() == "40.0000"
     # An abandoned child that is not a Project Request project still counts.
@@ -391,7 +395,7 @@ def test_aggregate_excludes_an_abandoned_request_project_itself_and_as_a_child(l
         (row.id, child.id),
     )
     assert child_allocated() == "0.0000"
-    assert aggregate_balance(db[0], Scope(db[1]), parent.id).node_count == 1
+    assert aggregate_balance(db[0], Scope(db[1]), parent.id, granted=every).node_count == 1
 
 
 def test_two_concurrent_cancels_of_an_approved_project_request_abandon_once(lifecycle_db):

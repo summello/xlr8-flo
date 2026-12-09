@@ -666,7 +666,7 @@ def test_migration_rls_guard_is_effective() -> None:
 
 @pytest.mark.parametrize("month", range(1, 13))
 def test_year_bounds_and_lazy_period_dates(fiscal: AuthorizationDatabase, month: int) -> None:
-    from flo.modules.org.fiscal import year_bounds
+    from flo.modules.org.fiscal import fiscal_year_of, year_bounds, year_periods
 
     db = fiscal
     service(db).set_calendar(CalendarPut(start_month=month))
@@ -679,6 +679,11 @@ def test_year_bounds_and_lazy_period_dates(fiscal: AuthorizationDatabase, month:
     assert first.period_no == 1 and last.period_no == 12
     assert first.fiscal_year == last.fiscal_year == 2024
     assert len(periods) == 12
+    assert year_periods(2024, month) == [(p.starts_on, p.ends_on) for p in periods]
+    assert all(
+        fiscal_year_of(p.starts_on, month) == fiscal_year_of(p.ends_on, month) == 2024
+        for p in periods
+    )
     assert all(
         a.ends_on + timedelta(days=1) == b.starts_on
         for a, b in zip(periods, periods[1:], strict=False)

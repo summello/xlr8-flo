@@ -11,7 +11,9 @@ class OrgUnitCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     parent_id: UUID | None = Field(
         default=None,
-        description="Parent for settings precedence; authorization does not inherit from it.",
+        description=(
+            "Parent unit: settings precedence, and a role granted on the parent also applies here."
+        ),
     )
     code: str = Field(
         min_length=1, description="Immutable code, stored uppercase and unique per organization."
@@ -159,6 +161,10 @@ class MasterPage(BaseModel):
 class BaseCurrencyPut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
+class BaseCurrencyRead(BaseModel):
+    currency: str | None
 
 
 class FxRateRead(BaseModel):

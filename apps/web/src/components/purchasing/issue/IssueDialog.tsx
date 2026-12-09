@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { PaperPlaneTilt, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
+import KeyValue from "../../help/KeyValue";
 import Money from "../../ui/Money";
 import Person from "../../ui/Person";
 import Signal from "../../ui/Signal";
@@ -68,10 +69,10 @@ export default function IssueDialog({ po, navigate, onReload }: { po: Po; naviga
         <Dialog.Description>{held ? "Issuing commits the budget. No email goes to the vendor." : "Issuing sends this version to the vendor and commits the budget. Check what goes out."}</Dialog.Description>
         {held && <div ref={heldNote} tabIndex={-1}><Signal tone="warning" label="Purchase order email is held until the sending domain is verified" /><p>Issue without email, then download the PDF from the order and send it to the vendor yourself.</p></div>}
         <dl className="po-issue-facts">
-          <dt>Recipients</dt><dd>{po.recipients.length ? <ul className="vendor-list-plain">{po.recipients.map((r, i) => <li key={i}><Person name={String(r.name)} email={String(r.email)} /></li>)}</ul>
-            : "No recipient is set. Issuing sends to the vendor's document contacts and stops if it has none."}</dd>
-          <dt>Version</dt><dd>v{po.revision + 1}</dd>
-          <dt>Template</dt><dd>Email {EMAIL_TEMPLATE}, document {copy.data?.template_version ?? "…"}</dd>
+          <KeyValue label="Recipients" help="send_to">{po.recipients.length ? <ul className="vendor-list-plain">{po.recipients.map((r, i) => <li key={i}><Person name={String(r.name)} email={String(r.email)} /></li>)}</ul>
+            : "No recipient is set. Issuing sends to the vendor's document contacts and stops if it has none."}</KeyValue>
+          <KeyValue label="Version" help="version">v{po.revision + 1}</KeyValue>
+          <KeyValue label="Template" help="po_template">Email {EMAIL_TEMPLATE}, document {copy.data?.template_version ?? "…"}</KeyValue>
         </dl>
         <h3>What will be sent</h3>
         {copy.error ? <p role="alert">The vendor copy could not be loaded. <button type="button" onClick={copy.reload}>Try again</button></p>
@@ -80,7 +81,7 @@ export default function IssueDialog({ po, navigate, onReload }: { po: Po; naviga
             <table className="po-lines"><caption className="visually-hidden">Lines on the vendor copy</caption><thead><tr><th scope="col">Line</th><th scope="col">Description</th><th scope="col" data-numeric>Quantity</th><th scope="col" data-numeric>Unit Price</th><th scope="col" data-numeric>Line Total</th></tr></thead>
               <tbody>{vc.lines.map(l => <tr key={l.line_no}><td>{l.line_no}</td><td>{l.description}</td><td data-numeric>{l.quantity} {l.uom_code}</td>
                 <td data-numeric><Money value={l.unit_price} currency={vc.currency} /></td><td data-numeric><Money value={l.line_total} currency={vc.currency} /></td></tr>)}</tbody></table>
-            <dl className="po-totals">{([["Price", vc.price_total], ["Tax", vc.tax_total], ["Freight", vc.freight_total], ["Total", vc.total]] as const).map(([t, v]) => <div key={t}><dt>{t}</dt><dd><Money value={v} currency={vc.currency} zero="value" /></dd></div>)}</dl>
+            <dl className="po-totals">{([["Price", vc.price_total, "price"], ["Tax", vc.tax_total, "tax"], ["Freight", vc.freight_total, "freight"], ["Total", vc.total, "total"]] as const).map(([t, v, h]) => <KeyValue key={t} label={t} help={h}><Money value={v} currency={vc.currency} zero="value" /></KeyValue>)}</dl>
             {(vc.notes ?? []).length > 0 && <><h4>Notes to the vendor</h4><ul className="vendor-list-plain">{(vc.notes ?? []).map((n, i) => <li key={i}>{n.body}</li>)}</ul></>}
           </>}
         <h3>What stays here</h3>
