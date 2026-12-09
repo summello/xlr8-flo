@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -238,7 +238,7 @@ def test_active_project_recomputes_rules(project_db):
 def test_form_field_reads_mask_hide_and_order(project_db):
     db = project_db
     bu = unit(db)
-    today = date.today()
+    today = datetime.now(UTC).date()  # the API's today() is UTC
     define(db, "zed", display_order=2)
     define(db, "alpha", display_order=1)
     expired = define(db, "expired")
