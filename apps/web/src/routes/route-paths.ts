@@ -25,6 +25,7 @@ export const ROUTE_PATHS = [
   "/assets",
   "/search",
   "/notifications",
+  "/settings/preferences",
   "/help/keyboard",
   "/views/archive",
   "/_dev/status-gallery",

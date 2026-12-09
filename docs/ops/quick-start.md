@@ -79,3 +79,8 @@ permission.
 - Replay from the Account menu never changes the stored value.
 - There is no reset in Phase 1.
 - If the save fails, the tour is offered again on the next load.
+
+## Your preferences
+
+Open Account menu, then Preferences, to choose your theme, language and region, and time zone, and which
+notifications reach you in the app or by email. Security notices are always on.

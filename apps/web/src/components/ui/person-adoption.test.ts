@@ -19,6 +19,8 @@ const ALLOWED: Record<string, string> = {
   "components/purchasing/transmissions/TransmissionsCard.tsx|.recipient_email": "E13-S16 packet: a Details button's accessible name is exactly 'Details for {recipient_email}, attempt {n}'; the cells render through Person",
   "routes/admin/sending-domain.tsx|.email": "suppressed address: a bare mailbox with no person or name behind it",
   "components/admin/email/RemoveSuppressionDialog.tsx|.email": "suppressed address: a bare mailbox with no person or name behind it",
+  "routes/settings/preferences.tsx|.email": "notification channel flag (PreferenceRead.email), not an address",
+  "routes/settings/preferences.tsx|\"email\"": "notification channel name, not an address",
   "routes/_dev/form-gallery.tsx|.email": "dev gallery: form validation demo",
   "routes/_dev/form-gallery.tsx|\"email\"": "dev gallery: input attributes",
 };

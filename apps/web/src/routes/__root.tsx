@@ -37,6 +37,7 @@ import RequisitionDetail from "./requisitions/detail";
 import VendorList from "./vendors/list";
 import SearchPage from "./search";
 import NotificationsPage from "./notifications";
+import PreferencesPage from "./settings/preferences";
 import VendorDetail from "./vendors/detail";
 import NewVendor from "./vendors/new";
 import EditVendor from "./vendors/edit";
@@ -262,6 +263,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     hierarchy: [ORGANIZATION, ["/notifications", "Notifications"]],
     phase: "foundation",
     title: "Notifications",
+  },
+  "/settings/preferences": {
+    activeHref: "/settings/preferences",
+    description: "Theme, language, time zone and which updates reach you.",
+    hierarchy: [ORGANIZATION, ["/settings/preferences", "Your Preferences"]],
+    phase: "foundation",
+    title: "Your Preferences",
   },
   "/help/keyboard": {
     activeHref: "/projects",
@@ -530,6 +538,7 @@ export default function RootRoute() {
     <AppShell navigate={navigate} route={{ ...titledRoute, breadcrumbs: titledRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
       {shellRoute.path === "/notifications" ? <NotificationsPage navigate={navigate} /> : undefined}
+      {shellRoute.path === "/settings/preferences" ? <PreferencesPage /> : undefined}
       {shellRoute.path === "/search" ? <SearchPage navigate={navigate} visit={shellRoute} /> : undefined}
       {shellRoute.path === "/vendors" ? <VendorList key={window.location.search} navigate={navigate} /> : undefined}
       {shellRoute.path === "/vendors/new" ? <NewVendor navigate={navigate} /> : undefined}

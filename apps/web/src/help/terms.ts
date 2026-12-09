@@ -131,6 +131,10 @@ export const TERMS = {
   invite_role: { term: "Your Role", text: "The role you will hold. It decides what you can see and do." },
   invite_access: { term: "Access", text: "Which business units or projects your role applies to." },
   invite_expires: { term: "Expires", text: "After this date the invitation can no longer be accepted." },
+  pref_theme: { term: "Theme", text: "Light, dark, or follow your device. It follows you to any browser you sign in on." },
+  pref_locale: { term: "Language and Region", text: "How dates and numbers are written for you. Stored amounts and dates never change; only how they look." },
+  pref_time_zone: { term: "Time Zone", text: "The zone times are shown in. Browser Default uses your device's zone." },
+  pref_notifications: { term: "Notification Settings", text: "Choose, for each event, whether it reaches you in the app, by email, or both. Security notices are always on and cannot be turned off." },
   notifications: { term: "Notifications", text: "Approvals, due dates and other updates addressed to you. Opening one marks it read and takes you to the record." },
 } as const satisfies Record<string, { term: string; text: string }>;
 

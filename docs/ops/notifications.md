@@ -96,3 +96,10 @@ Resend allows 100 emails a day. Notification email is batched into one digest pe
 - `/notifications` pages 20 at a time with All and Unread tabs, and `Mark All as Read`.
 - No polling: the count refreshes on shell mount, route change and tab-visible, at most once per 60 s, because a
   timer in an idle tab keeps Neon awake and burns the free compute quota (Nov 2026 outage).
+
+## Choosing channels
+
+- People change their own channels at `/settings/preferences` (Account menu, `Preferences`; also `Notification Settings` on `/notifications`).
+- Each event has `In the App` and `Email` boxes; a channel an event does not offer shows a dash.
+- Locked events (security notices) read `Always On`, cannot be changed and are never sent by that screen.
+- Each row saves on its own; if one fails, the screen names it and keeps the rest.

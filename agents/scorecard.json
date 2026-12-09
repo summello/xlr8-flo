@@ -12504,6 +12504,65 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E24-S02",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 4,
+          "blockers": 4,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "64bbcd3e-9990-4ada-b4a3-827507718adc",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25b8b-829f-7040-9f7c-725a706f1fd8",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Adds /settings/preferences with a Display card (theme, locale, time zone, live preview, PATCH with If-Match, no auto-retry on 409) and a Notifications card (per-event PUTs, locked rows read Always On, partial failure named), plus help, docs and Account menu link.",
+      "title": "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)",
+      "durations": {
+        "wall_s": 7088,
+        "author_s": 2881,
+        "review_s": {
+          "codex-a": 257
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

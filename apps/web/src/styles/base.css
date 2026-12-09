@@ -915,3 +915,17 @@ button.notification-row { width: 100%; border: 0; background: transparent; color
 .notification-bell button:disabled, .notification-page button:disabled { color: var(--fg-muted); cursor: not-allowed; }
 .notification-footer a, .notification-toolbar a { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .notification-bell *, .notification-page * { transition: none; animation: none; } }
+
+/* E24-S02: your preferences. Tokens only; checkboxes and radios keep the browser default. */
+.preferences { display: grid; gap: var(--space-5); max-width: var(--sheet-w); }
+.preferences-card { display: grid; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--raised); color: var(--fg); }
+.preferences-card h2 { font-size: var(--text-heading); font-weight: var(--weight-heading); }
+.preferences-choice { display: flex; align-items: center; gap: var(--space-2); min-height: var(--row-h); }
+.preferences-card table { width: 100%; border-collapse: collapse; }
+.preferences-card th, .preferences-card td { padding: var(--space-2); text-align: left; border-bottom: 1px solid var(--border); }
+.preferences-card th[scope="colgroup"] { color: var(--fg-secondary); font-size: var(--text-label); font-weight: var(--weight-label); text-transform: uppercase; }
+.preferences-card th[scope="row"] { font-weight: var(--weight-body); }
+.preferences-actions { display: flex; align-items: center; gap: var(--space-3); }
+.preferences-amount { font-variant-numeric: tabular-nums; }
+.preferences-amount [data-part="strong"] { font-weight: var(--weight-heading); }
+.preferences-amount [data-part="light"] { color: var(--fg-secondary); font-weight: var(--weight-body); }
