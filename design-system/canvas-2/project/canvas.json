@@ -1113,6 +1113,16 @@
       "w": 1440,
       "x": 6080,
       "y": 5650
+    },
+    "NotifPanelLoading.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "home-reporting",
+      "title": "Bell Panel, Loading",
+      "w": 1440,
+      "x": 8055,
+      "y": 480
     }
   },
   "order": [
@@ -1206,6 +1216,7 @@
     "Notifications.dc.html",
     "NotifW375.dc.html",
     "NotifPanel.dc.html",
+    "NotifPanelLoading.dc.html",
     "NotifPanelEmpty.dc.html",
     "NotifPanelError.dc.html",
     "NotifPanelMarkFail.dc.html",

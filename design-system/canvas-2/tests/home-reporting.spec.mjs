@@ -40,9 +40,9 @@ const panel = (page) => page.locator('#nb-panel');
 export const safeLink = (l) => typeof l === 'string' && l.startsWith('/') && !l.startsWith('//');
 
 test.describe('the page on the canvas', () => {
-  test('twenty boards on Home and Reporting, widths right, none overlapping', () => {
+  test('twenty-one boards on Home and Reporting, widths right, none overlapping', () => {
     const mine = Object.entries(canvas.boards).filter(([, b]) => b.page === 'home-reporting');
-    expect(mine.length).toBe(20);
+    expect(mine.length).toBe(21);
     for (const [f, w] of [['NotifW375', 375], ['PrefW1920', 1920], ['PrefW1024', 1024], ['PrefW768', 768], ['PrefW375', 375], ['Notifications', 1440], ['Preferences', 1440]]) expect(canvas.boards[`${f}.dc.html`].w, f).toBe(w);
     for (let i = 0; i < mine.length; i++) for (let j = i + 1; j < mine.length; j++) {
       const a = mine[i][1], c = mine[j][1];
@@ -96,6 +96,19 @@ test.describe('bell', () => {
     await bell(page).click();
     await panel(page).getByRole('button', { name: 'Mark All as Read' }).click();
     await expect(bell(page)).toHaveAttribute('aria-label', 'Notifications');
+    await expect(panel(page).getByRole('button', { name: 'Mark All as Read' })).toBeDisabled();
+  });
+  test('focus leaving the panel closes it, so it never sits open behind the page', async ({ page }) => {
+    await open(page, NOTIF);
+    await bell(page).click();
+    await panel(page).getByRole('link', { name: 'View All' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(panel(page)).toHaveCount(0);
+  });
+  test('panel loading shows skeleton rows in a status region and no actionable Mark All', async ({ page }) => {
+    await open(page, '/NotifPanelLoading.dc.html');
+    await expect(panel(page).getByRole('status', { name: 'Loading notifications' })).toBeVisible();
+    await expect(panel(page).locator('.nb-skel')).toHaveCount(3);
     await expect(panel(page).getByRole('button', { name: 'Mark All as Read' })).toBeDisabled();
   });
   test('outside click closes the panel', async ({ page }) => {
@@ -176,15 +189,21 @@ test.describe('your preferences', () => {
     await expect(page.locator('#pf-zone option:checked')).toHaveText('Asia/Calcutta (current)');
     await expect(page.locator('#pf-locale option').first()).toHaveText('Browser Default');
     await expect(page.locator('.pf-preview')).toContainText('Dates will look like');
-    const before = await page.locator('.pf-preview strong').innerText();
+    const before = await page.locator('.pf-preview strong').first().innerText();
     await page.getByLabel('Language and Region').selectOption('de-DE');
-    await expect(page.locator('.pf-preview strong')).not.toHaveText(before);
-    await expect(page.locator('.pf-preview strong')).toContainText('09.12.2026');
+    await expect(page.locator('.pf-preview strong').first()).not.toHaveText(before);
+    await expect(page.locator('.pf-preview strong').first()).toContainText('09.12.2026');
+    // amounts follow the pending locale too: whole part first, decimals in the lighter span (planner B review)
+    await expect(page.locator('.pf-preview')).toContainText('Amounts will look like');
+    await expect(page.locator('.pf-preview strong').nth(1)).toHaveText('1.234.567,89');
+    await expect(page.locator('.pf-preview .pf-dec')).toHaveText(',89');
   });
   test('a stored locale outside the list is kept as the first option, marked (current)', async ({ page }) => {
     await open(page, '/PrefUnlisted.dc.html');
     await expect(page.locator('#pf-locale option').first()).toContainText('pl-PL (current)');
     await expect(page.locator('#pf-locale option:checked')).toContainText('pl-PL (current)');
+    // names are in the interface language, never the stored locale (planner B review)
+    await expect(page.locator('#pf-locale option:checked')).toHaveText('Polish (Poland) — pl-PL (current)');
   });
   test('type-to-filter shortens the time zone list and keeps the current one', async ({ page }) => {
     await open(page, PREFS);
@@ -192,7 +211,7 @@ test.describe('your preferences', () => {
     expect(await page.locator('#pf-zone option').count()).toBeLessThan(5);
     await expect(page.locator('#pf-zone option:checked')).toHaveText('Asia/Calcutta (current)');
   });
-  test('notifications table: groups, a dash for a channel not offered, locked rows say Required and cannot change', async ({ page }) => {
+  test('notifications table: groups, a dash for a channel not offered, locked rows say Always On and cannot change', async ({ page }) => {
     await open(page, PREFS);
     const heads = await page.locator('#notifications [role=columnheader]').allInnerTexts();
     expect(heads.map((h) => h.trim().toLowerCase())).toEqual(['event', 'in the app', 'email']);
@@ -200,19 +219,19 @@ test.describe('your preferences', () => {
     await expect(exportRow.getByText('Not available')).toHaveCount(1);
     await expect(exportRow.locator('input[type=checkbox]')).toHaveCount(1);
     const locked = page.locator('.pf-row', { hasText: 'New sign-in' });
-    await expect(locked).toContainText('Required');
+    await expect(locked).toContainText('Always On');
     await expect(locked.locator('.pf-lock svg')).toHaveCount(1);
     for (const c of await locked.locator('input').all()) await expect(c).toBeDisabled();
   });
   test('saving one card leaves the other card\'s unsaved change alone', async ({ page }) => {
     await open(page, PREFS);
     await page.getByRole('checkbox', { name: 'Email, Delivery due' }).check();
-    await expect(page.locator('#notifications .card-h')).toContainText('1 unsaved change');
+    await expect(page.locator('#notifications .pf-foot [role=status]')).toHaveText('1 unsaved change');
     await page.getByRole('radio', { name: 'Dark' }).check();
     await page.getByRole('button', { name: 'Save Display' }).click();
     await expect(page.locator('#display [role=status]')).toHaveText('Saved.');
     await expect(page.getByRole('checkbox', { name: 'Email, Delivery due' })).toBeChecked();
-    await expect(page.locator('#notifications .card-h')).toContainText('1 unsaved change');
+    await expect(page.locator('#notifications .pf-foot [role=status]')).toHaveText('1 unsaved change');
   });
   test('keyboard path: every control reachable, change theme, save, change one notification, save', async ({ page }) => {
     await open(page, PREFS);
@@ -270,7 +289,7 @@ test('title case: every heading, tab, button and column head', async ({ page }) 
   }
 });
 
-const AXE_BOARDS = ['Notifications', 'NotifPanel', 'NotifPanelEmpty', 'NotifPanelError', 'NotifPanelMarkFail', 'NotifLoading', 'NotifEmpty', 'NotifEmptyUnread', 'NotifError', 'NotifW375', 'Preferences', 'PrefSaved', 'PrefConflict', 'PrefPartial', 'PrefInvalid', 'PrefUnlisted', 'PrefW375'];
+const AXE_BOARDS = ['Notifications', 'NotifPanel', 'NotifPanelLoading', 'NotifPanelEmpty', 'NotifPanelError', 'NotifPanelMarkFail', 'NotifLoading', 'NotifEmpty', 'NotifEmptyUnread', 'NotifError', 'NotifW375', 'Preferences', 'PrefSaved', 'PrefConflict', 'PrefPartial', 'PrefInvalid', 'PrefUnlisted', 'PrefW375'];
 test.describe('axe', () => {
   test('axe fails on a planted unlabelled checkbox', async ({ page }) => {
     await open(page, PREFS);

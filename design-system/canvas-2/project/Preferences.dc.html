@@ -27,9 +27,9 @@
 .nb-read { font-weight: 420; color: var(--fg-secondary); }
 .nb-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .nb-ref { font-size: 12px; line-height: 16px; text-align: left; }
-.nb-foot { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.nb-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); }
 .nb-alert { padding: 8px 12px; border-top: 1px solid var(--border); background: var(--st-danger-bg); }
-.nb-alert .sig, .nb-pstate .sig { font-weight: 520; }
+.nb-alert .sig, .nb-pstate .sig { font-weight: 560; }   /* MASTER 7.14 */
 .nb-alert .sig { color: var(--st-danger-fg); }
 .nb-pstate { border-top: 1px solid var(--border); }
 .nl-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 12px 16px 0; border-bottom: 1px solid var(--border); }
@@ -37,32 +37,43 @@
 .nl-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-top: 1px solid var(--border); color: var(--fg); }
 .nl-list li:first-child .nl-row { border-top: 0; }
 .nl-row:is(:hover, .is-hover) { background: var(--sunken); }
-.nl-row:hover .t-caption { color: var(--fg-secondary); }
+.nl-row:is(:hover, :focus-within, .is-hover) .t-caption { color: var(--fg-secondary); }   /* --fg-muted is 4.3:1 on --sunken */
 .nl-row:focus-visible { outline-offset: -2px; }
 .nl-row .nb-txt { font-size: 14px; line-height: 20px; }
 .nl-more { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--border); }
 @media (max-width: 1023px) { .nl-row, .nb-item { min-height: 44px; } }
-@media (max-width: 767px) { .nb-pop { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; } .nl-bar .btn { margin-bottom: 12px; } }
+/* planner B review: one measure for both personal pages (Your Preferences uses 75ch) */
+.nl-card { max-width: 75ch; }
+.nl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 8px; }
+.nl-acts .btn { margin-bottom: 0; }
+.nb-skel { display: flex; gap: 12px; padding: 12px; border-top: 1px solid var(--border); }
+/* checkboxes and radios take the Primary fill, not the browser's blue: pending a MASTER line (operator) */
+.xf input[type=checkbox], .xf input[type=radio] { accent-color: var(--fg); }
+@media (max-width: 767px) { .nb-pop { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; } .nl-acts { margin-bottom: 12px; } }
 
 .pf-col { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 75ch; }
 .pf-form { display: flex; flex-direction: column; gap: 20px; }
 .pf-sel { width: 100%; justify-content: space-between; padding-right: 8px; }
 .pf-zone { display: flex; flex-direction: column; gap: 8px; }
 .pf-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.pf-preview { margin: 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--sunken); font-size: 13px; color: var(--fg-secondary); }
+.pf-preview { margin: 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; border-radius: var(--radius-control); background: var(--sunken); font-size: 13px; color: var(--fg-secondary); }
 .pf-preview strong { color: var(--fg); font-weight: 560; font-variant-numeric: tabular-nums; }
 .pf-tbl { border-top: 1px solid var(--border); }
 .pf-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px; align-items: center; gap: 12px; min-height: 40px; padding: 0 16px; border-top: 1px solid var(--border); font-size: 13px; }
 .pf-row.head { min-height: 32px; border-top: 0; background: var(--sunken); }
 .pf-row.head > * { font-size: 12px; font-weight: 560; letter-spacing: 0.045em; text-transform: uppercase; color: var(--fg-secondary); }
 .pf-row > :not(:first-child) { justify-self: center; text-align: center; }
-.pf-grp { padding: 16px 16px 6px; border-top: 1px solid var(--border); font-size: 12px; font-weight: 560; letter-spacing: 0.045em; text-transform: uppercase; color: var(--fg-secondary); }
-.pf-ev { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 0; min-width: 0; }
+.pf-grp { padding: 16px 16px 8px; border-top: 1px solid var(--border); font-size: 12px; font-weight: 560; letter-spacing: 0.045em; text-transform: uppercase; color: var(--fg-secondary); }
+.pf-ev { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0; min-width: 0; }
 .pf-lock { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--fg-secondary); }
 .pf-na { color: var(--fg-muted); }
 .pf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border); }
 .pf-sum { margin: 0 16px 16px; }
 .pf-row .field-err { flex-basis: 100%; }
+.pf-dec { font-weight: 420; color: var(--fg-secondary); }
+/* touch: the whole cell is the checkbox's target, radios and inputs meet MASTER 4 below 1024 / 768 */
+@media (max-width: 1023px) { .pf-row .chk { display: grid; place-items: center; min-width: 44px; min-height: 44px; } fieldset.choice label { min-height: 44px; display: inline-flex; align-items: center; } }
+@media (max-width: 767px) { .pf-form .inp, .pf-form select.btn { font-size: 16px; } }
 @media (max-width: 767px) { .pf-row { grid-template-columns: minmax(0, 1fr) 64px 64px; gap: 8px; } .pf-row.head > * { letter-spacing: 0; } }
 </style>
 </helmet>
@@ -132,15 +143,15 @@
               </div>
               <sc-if value="{{dInvalid}}" hint-placeholder-val="{{ false }}"><div class="field-err" id="pf-zone-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6"></path></svg><span>This time zone was not accepted. Pick one from the list; your other choices are kept.</span></div></sc-if>
               <span class="t-caption">{{zoneCount}}</span></div>
-            <p class="pf-preview" aria-live="polite">Dates will look like <strong>{{preview}}</strong></p>
+            <div class="pf-preview" aria-live="polite"><span>Dates will look like <strong>{{preview}}</strong></span><span>Amounts will look like <strong>{{amtWhole}}<span class="pf-dec">{{amtDec}}</span></strong></span></div>
             <div class="pf-act"><button class="btn primary" type="submit">Save Display</button><span class="t-caption" role="status">{{dStatus}}</span></div>
           </form>
         </section>
 
         <section class="card" id="notifications" aria-labelledby="h-notif">
-          <div class="card-h"><h2 class="t-heading" id="h-notif" tabindex="-1">Notifications</h2><span class="t-caption">{{nDirtyText}}</span></div>
+          <div class="card-h"><h2 class="t-heading" id="h-notif" tabindex="-1">Notifications</h2></div>
           <form onSubmit="{{saveNotif}}" novalidate>
-            <p class="t-caption" style="margin:4px 16px 12px">Choose where each event reaches you. Required notices always arrive.</p>
+            <p class="t-caption" style="margin:4px 16px 12px">Choose where each event reaches you. Security notices are always on.</p>
             <sc-if value="{{nPartial}}" hint-placeholder-val="{{ false }}"><div class="summary pf-sum" role="alert" tabindex="-1" id="pf-n-sum"><strong>2 of 3 saved. Email for 'Approval overdue' was not saved — try again.</strong><ul><li><a href="#pf-c-approval_overdue-email" onClick="{{toFailed}}">Approval overdue: Email</a></li></ul></div></sc-if>
             <div class="pf-tbl" role="table" aria-label="Notification channels by event">
               <div class="pf-row head" role="row"><span role="columnheader">Event</span><span role="columnheader">In the App</span><span role="columnheader">Email</span></div>
@@ -149,7 +160,7 @@
                   <div role="row"><div class="pf-grp" role="cell" aria-colspan="3"><h3 class="t-label" style="margin:0;font:inherit">{{g.name}}</h3></div></div>
                   <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
                     <div class="pf-row" role="row">
-                      <div class="pf-ev" role="rowheader"><span>{{r.label}}</span><sc-if value="{{r.locked}}" hint-placeholder-val="{{ false }}"><span class="pf-lock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"></path></svg>Required</span></sc-if><sc-if value="{{r.failed}}" hint-placeholder-val="{{ false }}"><span class="field-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6"></path></svg><span>Email not saved</span></span></sc-if></div>
+                      <div class="pf-ev" role="rowheader"><span>{{r.label}}</span><sc-if value="{{r.locked}}" hint-placeholder-val="{{ false }}"><span class="pf-lock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"></path></svg>Always On</span></sc-if><sc-if value="{{r.failed}}" hint-placeholder-val="{{ false }}"><span class="field-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6"></path></svg><span>Email not saved</span></span></sc-if></div>
                       <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="2"><div role="cell"><sc-if value="{{c.offered}}" hint-placeholder-val="{{ true }}"><label class="chk"><input type="checkbox" id="{{c.id}}" checked="{{c.on}}" disabled="{{c.locked}}" onChange="{{c.go}}"><span class="sr-only">{{c.name}}</span></label></sc-if><sc-if value="{{c.no}}" hint-placeholder-val="{{ false }}"><span class="pf-na" aria-hidden="true">—</span><span class="sr-only">Not available</span></sc-if></div></sc-for>
                     </div>
                   </sc-for>
@@ -368,12 +379,11 @@ class Component extends DCLogic {
     const focus = (id) => setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 0);
     // ---- Display: pending values, never applied to the app before Save (P2) ----
     const saved = st.dSaved ?? stored;
-    const preset = view === 'conflict' ? { theme: 'dark', locale: 'de-DE' } : {};
+    const preset = view === 'conflict' ? { theme: 'dark', locale: 'de-DE' } : view === 'invalid' ? { zone: 'Europe/Kiev' } : {};
     const pend = { ...saved, ...preset, ...(st.dPend || {}) };
     const changed = Object.keys(pend).filter((k) => pend[k] !== saved[k]);
     const dConflict = view === 'conflict' && !st.dDone, dInvalid = view === 'invalid' && !st.dDone;
-    const shownLocale = saved.locale || undefined;
-    let dn; try { dn = new Intl.DisplayNames([shownLocale || 'en'], { type: 'language', languageDisplay: 'standard' }); } catch (e) { dn = { of: (t) => t }; }
+    let dn; try { dn = new Intl.DisplayNames(['en'], { type: 'language', languageDisplay: 'standard' }); } catch (e) { dn = { of: (t) => t }; }
     const name = (t) => dn.of(t) + ' — ' + t;
     const locOpts = [];
     if (stored.locale && !LOCALES.includes(stored.locale)) locOpts.push({ v: stored.locale, label: name(stored.locale) + ' (current)' });
@@ -386,7 +396,11 @@ class Component extends DCLogic {
       .concat(all.filter((z) => !zf || z.toLowerCase().replace(/_/g, ' ').includes(zf)).map((z) => ({ v: z, label: z.replace(/_/g, ' ') })));
     let preview;
     try { preview = new Intl.DateTimeFormat(pend.locale || undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: pend.zone || undefined }).format(new Date(Date.UTC(2026, 11, 9, 8, 32))); } catch (e) { preview = '—'; }
-    const setD = (k, v) => this.setState({ dPend: { ...(st.dPend || {}), ...preset, [k]: v }, dStatus: '' });
+    // amounts: a fixed sample in the pending locale; whole part leads, decimals lighter (money rule)
+    let amtWhole = '1,234,567', amtDec = '.89';
+    try { const parts = new Intl.NumberFormat(pend.locale || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(1234567.89);
+      const i = parts.findIndex((p) => p.type === 'decimal'); amtWhole = parts.slice(0, i).map((p) => p.value).join(''); amtDec = parts.slice(i).map((p) => p.value).join(''); } catch (e) {}
+    const setD = (k, v) => this.setState({ dPend: { ...(st.dPend || {}), ...preset, [k]: v }, dStatus: null });
     // ---- Notifications: pending per event, saved per event ----
     // in the partly saved state, Delivery due and Project at risk email were saved; Approval overdue email was not
     const savedOk = view === 'partial' ? { delivery_due: true, project_risk: true } : {};
@@ -405,7 +419,7 @@ class Component extends DCLogic {
         cells: CH.map(([k, chName]) => {
           const offered = p.offered.includes(k);
           return { offered, no: !offered, id: 'pf-c-' + p.event + '-' + k, on: !!nPend[p.event][k], locked: p.locked, name: chName + ', ' + p.label,
-            go: () => this.setState({ nPend: { ...(st.nPend || {}), ...nPreset, [p.event]: { ...nPend[p.event], [k]: !nPend[p.event][k] } }, nStatus: '' }) };
+            go: () => this.setState({ nPend: { ...(st.nPend || {}), ...nPreset, [p.event]: { ...nPend[p.event], [k]: !nPend[p.event][k] } }, nStatus: null }) };
         })
       });
     });
@@ -421,19 +435,18 @@ class Component extends DCLogic {
       zoneCount: zf ? (zoneOpts.length - 2) + ' time zones match' : 'Type in the filter to shorten the list.',
       setZf: (e) => this.setState({ zf: e.target.value }), setZone: (e) => setD('zone', e.target.value || null),
       zoneInvalid: dInvalid ? 'true' : 'false', zoneDesc: dInvalid ? 'pf-zone-err' : '',
-      preview, dConflict, dInvalid,
+      preview, amtWhole, amtDec, dConflict, dInvalid,
       toZone: (e) => { e.preventDefault(); focus('pf-zone'); },
       dStatus: st.dStatus ?? (view === 'saved' ? 'Saved.' : changed.length ? changed.length + (changed.length === 1 ? ' unsaved change' : ' unsaved changes') : ''),
       saveDisplay: (e) => {
         e.preventDefault();
-        if (dInvalid && pend.zone === stored.zone) { focus('pf-d-sum'); return; }
+        if (dInvalid && pend.zone === 'Europe/Kiev') { focus('pf-d-sum'); return; }
         // one PATCH with only the changed fields and If-Match; applied on success (P2)
         this.setState({ dSaved: { ...pend }, dPend: {}, dDone: true, dStatus: changed.length ? 'Saved.' : 'Nothing to save.', applied: pend.theme });
       },
       groups, nPartial,
       toFailed: (e) => { e.preventDefault(); focus('pf-c-approval_overdue-email'); },
-      nDirtyText: nChanged.length ? nChanged.length + (nChanged.length === 1 ? ' unsaved change' : ' unsaved changes') : '',
-      nStatus: st.nStatus ?? (view === 'saved' ? 'Saved.' : ''),
+      nStatus: st.nStatus ?? (view === 'saved' ? 'Saved.' : nChanged.length ? nChanged.length + (nChanged.length === 1 ? ' unsaved change' : ' unsaved changes') : ''),
       saveNotif: (e) => {
         e.preventDefault();
         // PUT per changed row, sequentially; locked rows are never sent

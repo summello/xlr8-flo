@@ -27,9 +27,9 @@
 .nb-read { font-weight: 420; color: var(--fg-secondary); }
 .nb-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .nb-ref { font-size: 12px; line-height: 16px; text-align: left; }
-.nb-foot { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.nb-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); }
 .nb-alert { padding: 8px 12px; border-top: 1px solid var(--border); background: var(--st-danger-bg); }
-.nb-alert .sig, .nb-pstate .sig { font-weight: 520; }
+.nb-alert .sig, .nb-pstate .sig { font-weight: 560; }   /* MASTER 7.14 */
 .nb-alert .sig { color: var(--st-danger-fg); }
 .nb-pstate { border-top: 1px solid var(--border); }
 .nl-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 12px 16px 0; border-bottom: 1px solid var(--border); }
@@ -37,12 +37,19 @@
 .nl-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-top: 1px solid var(--border); color: var(--fg); }
 .nl-list li:first-child .nl-row { border-top: 0; }
 .nl-row:is(:hover, .is-hover) { background: var(--sunken); }
-.nl-row:hover .t-caption { color: var(--fg-secondary); }
+.nl-row:is(:hover, :focus-within, .is-hover) .t-caption { color: var(--fg-secondary); }   /* --fg-muted is 4.3:1 on --sunken */
 .nl-row:focus-visible { outline-offset: -2px; }
 .nl-row .nb-txt { font-size: 14px; line-height: 20px; }
 .nl-more { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--border); }
 @media (max-width: 1023px) { .nl-row, .nb-item { min-height: 44px; } }
-@media (max-width: 767px) { .nb-pop { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; } .nl-bar .btn { margin-bottom: 12px; } }
+/* planner B review: one measure for both personal pages (Your Preferences uses 75ch) */
+.nl-card { max-width: 75ch; }
+.nl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 8px; }
+.nl-acts .btn { margin-bottom: 0; }
+.nb-skel { display: flex; gap: 12px; padding: 12px; border-top: 1px solid var(--border); }
+/* checkboxes and radios take the Primary fill, not the browser's blue: pending a MASTER line (operator) */
+.xf input[type=checkbox], .xf input[type=radio] { accent-color: var(--fg); }
+@media (max-width: 767px) { .nb-pop { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; } .nl-acts { margin-bottom: 12px; } }
 </style>
 </helmet>
 <div class="{{rootCls}}" data-theme="{{theme}}" style="min-height: 100vh;--ph-page: var(--phase-foundation)">
@@ -64,7 +71,7 @@
       <button class="iconbtn menu-btn" type="button" onClick="{{toggleNav}}" aria-label="Open navigation" aria-expanded="{{navOpen}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
       <div class="crumbs"><span class="crumb-parent"><a href="#" class="secondary">Northwind</a></span><span class="sep" aria-hidden="true">/</span><b>{{crumb}}</b></div>
       <button class="cmdk" type="button" aria-label="Open command menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"></path></svg><span class="txt">Search or run a command</span><kbd>⌘K</kbd></button>
-      <div class="pop-wrap" onKeyDown="{{popKey}}">
+      <div class="pop-wrap" onKeyDown="{{popKey}}" onBlur="{{popBlur}}">
         <button id="nb-bell" class="{{bellCls}}" type="button" aria-label="{{bellName}}" aria-expanded="{{popOpen}}" aria-controls="nb-panel" onClick="{{togglePop}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 1112 0v6l2 2H4zM10 21h4"></path></svg><sc-if value="{{hasBadge}}" hint-placeholder-val="{{ true }}"><span class="pill neutral nb-badge" aria-hidden="true">{{badge}}</span></sc-if></button>
         <sc-if value="{{popOpen}}" hint-placeholder-val="{{ false }}">
           <div class="pop-bg" onClick="{{closePop}}"></div>
@@ -72,6 +79,7 @@
             <div class="pop-h"><h2 class="t-heading" id="nb-ph">Notifications</h2><span class="t-caption">{{panelCount}}</span></div>
             <sc-if value="{{pMarkFail}}" hint-placeholder-val="{{ false }}"><div class="nb-alert" role="alert"><span class="sig is-bad"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6"></path></svg><span>Notifications were not marked as read. Nothing was changed. Try again.</span></span></div></sc-if>
             <sc-if value="{{pError}}" hint-placeholder-val="{{ false }}"><div class="state nb-pstate" role="alert"><span class="sig is-bad"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6"></path></svg><span>Notifications could not be loaded. Nothing was changed. Try again.</span></span><button class="btn" type="button" onClick="{{pRetry}}">Try Again</button></div></sc-if>
+            <sc-if value="{{pLoading}}" hint-placeholder-val="{{ false }}"><div role="status" aria-label="Loading notifications"><sc-for list="{{pSkel}}" as="s" hint-placeholder-count="3"><div class="nb-skel" aria-hidden="true"><span class="nb-nodot"></span><span class="nb-txt" style="flex:1"><span class="skel" style="height:13px;margin:2px 0;width:{{s.w}}"></span><span class="skel" style="height:12px;margin:2px 0;width:140px"></span></span></div></sc-for></div></sc-if>
             <sc-if value="{{pEmpty}}" hint-placeholder-val="{{ false }}"><div class="state nb-pstate"><span class="t-dense secondary">No notifications yet. You'll see approvals, due dates and other updates here.</span></div></sc-if>
             <sc-if value="{{pHasRows}}" hint-placeholder-val="{{ true }}">
               <ul class="nb-list" aria-label="10 newest notifications">
@@ -91,27 +99,26 @@
           <h1 class="t-display">{{h1}}</h1>
           <p class="secondary">{{sub}}</p>
         </div>
-        <sc-if value="{{isPage}}" hint-placeholder-val="{{ true }}"><a href="Preferences.dc.html#notifications" class="link">Notification Settings<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></sc-if>
       </div>
       <sc-if value="{{isHome}}" hint-placeholder-val="{{ false }}">
         <section class="card" aria-labelledby="h-any"><div class="card-h"><h2 class="t-heading" id="h-any">Any Page</h2></div><div class="card-b"><p class="t-dense secondary">The bell lives in the shell header on every page. This board shows its panel; the page behind it is out of scope.</p></div></section>
       </sc-if>
       <sc-if value="{{isPage}}" hint-placeholder-val="{{ true }}">
-      <section class="card" aria-label="Notification list">
+      <section class="card nl-card" aria-label="Notification list">
         <div class="nl-bar">
           <div class="tabs" role="tablist" aria-label="Notification views" onKeyDown="{{tabKey}}">
             <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button class="tab" role="tab" id="{{t.id}}" aria-selected="{{t.sel}}" aria-controls="nl-p" tabindex="{{t.ti}}" type="button" onClick="{{t.go}}">{{t.label}}</button></sc-for>
             <span class="tab-ind" style="{{ind}}"></span>
           </div>
-          <button class="btn" type="button" disabled="{{noUnreadPage}}" onClick="{{markAllPage}}">Mark All as Read</button>
+          <div class="nl-acts"><a href="Preferences.dc.html#notifications" class="link">Notification Settings</a><button class="btn" type="button" disabled="{{noUnreadPage}}" onClick="{{markAllPage}}">Mark All as Read</button></div>
         </div>
         <div role="tabpanel" id="nl-p" aria-labelledby="{{lab}}">
           <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
             <div role="status" aria-label="Loading notifications"><sc-for list="{{skel}}" as="s" hint-placeholder-count="8"><div class="nl-row" aria-hidden="true"><span class="nb-nodot"></span><span class="nb-txt" style="flex:1"><span class="skel" style="height:14px;margin:3px 0;width:{{s.w}}"></span><span class="skel" style="height:12px;margin:2px 0;width:180px"></span></span></div></sc-for></div>
           </sc-if>
           <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><span class="sig is-bad"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6"></path></svg><span>Notifications could not be loaded. Nothing was changed. Try again.</span></span><button class="btn" type="button" onClick="{{retry}}">Try Again</button></div></sc-if>
-          <sc-if value="{{isEmptyAll}}" hint-placeholder-val="{{ false }}"><div class="state"><div class="t-heading">No Notifications Yet</div><div class="t-dense secondary">No notifications yet. You'll see approvals, due dates and other updates here.</div></div></sc-if>
-          <sc-if value="{{isEmptyUnread}}" hint-placeholder-val="{{ false }}"><div class="state"><div class="t-heading">All Caught Up</div><div class="t-dense secondary">You're all caught up.</div></div></sc-if>
+          <sc-if value="{{isEmptyAll}}" hint-placeholder-val="{{ false }}"><div class="state"><div class="t-dense secondary">No notifications yet. You'll see approvals, due dates and other updates here.</div></div></sc-if>
+          <sc-if value="{{isEmptyUnread}}" hint-placeholder-val="{{ false }}"><div class="state"><div class="t-dense secondary">You're all caught up.</div></div></sc-if>
           <sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
             <ul class="nl-list" aria-label="{{listName}}">
               <sc-for list="{{rows}}" as="n" hint-placeholder-count="20"><li><a href="#" class="nl-row" onClick="{{n.go}}"><span class="{{n.dotCls}}" aria-hidden="true"></span><span class="nb-txt"><sc-if value="{{n.unread}}" hint-placeholder-val="{{ true }}"><span class="sr-only">Unread: </span></sc-if><span class="{{n.titleCls}}">{{n.title}}</span><span class="t-caption nb-meta"><sc-if value="{{n.hasRef}}" hint-placeholder-val="{{ true }}"><span class="num nb-ref">{{n.ref}}</span><span aria-hidden="true">·</span></sc-if><time datetime="{{n.iso}}">{{n.when}}</time></span></span></a></li></sc-for>
@@ -133,7 +140,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"collapsed":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"navOpen":{"editor":"boolean","default":false},"route":{"editor":"enum","default":"page","options":["page","home"]},"view":{"editor":"enum","default":"ready","options":["ready","loading","empty","error"]},"tab":{"editor":"enum","default":"0","options":["0","1"]},"panel":{"editor":"enum","default":"closed","options":["closed","open","empty","error","markfail"]},"unread":{"editor":"enum","default":"3","options":["0","3","12"]},"$preview":{"width":1440,"height":1635}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"collapsed":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"navOpen":{"editor":"boolean","default":false},"route":{"editor":"enum","default":"page","options":["page","home"]},"view":{"editor":"enum","default":"ready","options":["ready","loading","empty","error"]},"tab":{"editor":"enum","default":"0","options":["0","1"]},"panel":{"editor":"enum","default":"closed","options":["closed","open","loading","empty","error","markfail"]},"unread":{"editor":"enum","default":"3","options":["0","3","12"]},"$preview":{"width":1440,"height":1635}}'>
 class Component extends DCLogic {
   componentDidMount() {
     if ((this.props.collapsed ?? 'auto') === 'auto') {
@@ -275,7 +282,7 @@ class Component extends DCLogic {
       return { ...n, unread: u, hasRef: !!n.ref, dotCls: u ? 'nb-dot' : 'nb-nodot', titleCls: u ? 'nb-unread' : 'nb-read', go: markRead(n, i) };
     });
     const idx = all.map((n, i) => ({ n, i }));
-    const pEmpty = pState === 'empty', pError = pState === 'error' && !st.pRetried;
+    const pEmpty = pState === 'empty', pError = pState === 'error' && !st.pRetried, pLoading = pState === 'loading';
     return {
       all, idx, isUnread, rows, unread,
       bellName: unread > 0 ? 'Notifications, ' + unread + ' unread' : 'Notifications',
@@ -283,11 +290,13 @@ class Component extends DCLogic {
       bellCls: 'iconbtn' + (unread > 0 ? ' nb-has' : ''),
       popOpen, togglePop: () => this.setState({ popOpen: !popOpen }), closePop: () => this.setState({ popOpen: false }),
       popKey: (e) => { if (e.key === 'Escape' && popOpen) { e.preventDefault(); close(); } },
-      panelCount: pError ? '' : unread > 0 ? unread + ' unread' : 'All read',
-      pEmpty, pError, pHasRows: !pEmpty && !pError, pRows: pEmpty || pError ? [] : rows(idx.slice(0, 10)),
+      // focus moving out of the bell and panel closes it, so it never sits open behind the page (MASTER 8)
+      popBlur: (e) => { if (popOpen && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) this.setState({ popOpen: false }); },
+      panelCount: pError || pLoading ? '' : unread > 0 ? unread + ' unread' : 'All read',
+      pEmpty, pError, pLoading, pSkel: [{ w: '78%' }, { w: '64%' }, { w: '72%' }], pHasRows: !pEmpty && !pError && !pLoading, pRows: pEmpty || pError || pLoading ? [] : rows(idx.slice(0, 10)),
       pRetry: () => this.setState({ pRetried: true }),
       pMarkFail: !!(st.markFail ?? (pState === 'markfail')),
-      noUnread: unread === 0 || pEmpty || pError,
+      noUnread: unread === 0 || pEmpty || pError || pLoading,
       markAll: () => {
         // P5b: mark-all failure changes nothing on screen and leaves the button enabled for the retry
         if (pState === 'markfail') { this.setState({ markFail: true }); return; }

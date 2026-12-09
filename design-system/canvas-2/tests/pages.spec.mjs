@@ -18,7 +18,7 @@ test.describe('second canvas', () => {
     expect(canvas.pages.map((p) => p.name)).toEqual(['Common Screens', 'Vendors', 'Home and Reporting', 'Organization and Administration', 'Projects and Budget', 'Requisitions and Approvals', 'Assets and Warehouses', 'Cross-Cutting Surfaces']);
     expect(onPage('common-screens')).toHaveLength(27);
     expect(onPage('vendors')).toHaveLength(60);
-    expect(onPage('home-reporting')).toHaveLength(20);
+    expect(onPage('home-reporting')).toHaveLength(21);
     for (const [f, b] of Object.entries(canvas.boards)) expect(canvas.pages.map((p) => p.id), f).toContain(b.page);
   });
 
