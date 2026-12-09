@@ -3615,7 +3615,7 @@ epics:
           - PERF-004
         dep:
           - E16-S10
-        st: todo
+        st: in_progress
       - id: E24-S06
         t: "CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light)"
         k: chore
