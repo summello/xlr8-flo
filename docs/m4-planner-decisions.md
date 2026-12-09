@@ -236,6 +236,8 @@ out to the vendor. At this point, we freeze the conversion."
 
 | T92 | M5 pre-flight closures (9 Dec): E19-S05 passed on record after its fresh Opus-B pre-flight raised one finding (RLS bypass on the drill's superuser connection) whose fix it prescribed, applied verbatim; E24-S04 passed on record after its Codex re-run's one finding (the packet misstated `ROUND_DOWN` helpers as half-up) was corrected in text only. Both are wording corrections that change no behaviour, so no further run was spent. E24-S05, E24-S06 and E18-S01 passed outright. |
 
+| T93 | E20-S03: feedback is stored in a tenant-scoped `feedback` table (migration, so the story gains the `migration` tag and Opus review); the operator reads it cross-tenant only through the origin-secret `/internal/feedback` route, with the org code and no person identifier; no email (Resend cap). The route captured is `location.pathname` only. The correlation id is learned once by an `apiClient` response middleware and shown by one `ErrorReference` component inside `ErrorSummary`/`PanelError`, with a static guard for other alert sites. |
+
 ## 3. Business decisions waiting for the operator (each is its own story)
 
 | Story | Question | Planner recommendation |
