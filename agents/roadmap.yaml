@@ -3730,7 +3730,7 @@ epics:
           - ACC-010
         dep:
           - E03-S06
-        st: todo
+        st: in_progress
       - id: E19-S06
         t: Free-tier headroom monitors with 60/80/90 percent alerts and degradation
           behaviour
