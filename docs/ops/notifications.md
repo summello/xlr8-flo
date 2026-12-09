@@ -88,3 +88,11 @@ Resend allows 100 emails a day. Notification email is batched into one digest pe
 
 `# ponytail:` read rows are kept forever. Purge read rows older than 180 days when the table passes
 50 MB (Neon free tier is 512 MB).
+
+## In the app
+
+- The bell sits in the shell header and shows the unread count (`9+` above 9); its name carries the count.
+- The panel lists the 10 newest; opening a row marks it read and follows its link (same-origin paths only).
+- `/notifications` pages 20 at a time with All and Unread tabs, and `Mark All as Read`.
+- No polling: the count refreshes on shell mount, route change and tab-visible, at most once per 60 s, because a
+  timer in an idle tab keeps Neon awake and burns the free compute quota (Nov 2026 outage).

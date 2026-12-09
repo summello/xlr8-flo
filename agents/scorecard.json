@@ -12388,6 +12388,65 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E24-S01",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d1d2aa12-dbea-40ec-81b5-288637d041e0",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25ade-82fb-7441-a250-af82b8c1ad25",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Added the header notification bell with a 10-row panel and a /notifications inbox page (All/Unread, Load More), sharing one unread-count store with no polling (mount, route change, tab-visible, 60 s throttle). Web only: generated API types, tokens only, vitest plus Playwright and axe in both themes.",
+      "title": "Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4)",
+      "durations": {
+        "wall_s": 9780,
+        "author_s": 6436,
+        "review_s": {
+          "codex-a": 277
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

@@ -2,6 +2,7 @@ import { List, MagnifyingGlass } from "@phosphor-icons/react";
 import type { RefObject } from "react";
 
 import AccountMenu from "../../features/auth/AccountMenu";
+import NotificationBell from "../../features/notifications/NotificationBell";
 
 import Breadcrumbs, { type Breadcrumb } from "./Breadcrumbs";
 
@@ -12,6 +13,7 @@ type HeaderProps = {
   onOpenCommandMenu: () => void;
   onOpenMobileNavigation: () => void;
   onOpenTour: (returnFocusTo: HTMLElement | null) => void;
+  routePath: string;
 };
 
 export default function Header({
@@ -21,6 +23,7 @@ export default function Header({
   onOpenCommandMenu,
   onOpenMobileNavigation,
   onOpenTour,
+  routePath,
 }: HeaderProps) {
   return (
     <header aria-label="Application header" className="app-header">
@@ -39,6 +42,7 @@ export default function Header({
         <span>Search or run a command</span>
         <kbd aria-label="Command K or Control K">⌘K</kbd>
       </button>
+      <NotificationBell navigate={onNavigate} routePath={routePath} />
       <AccountMenu navigate={onNavigate} onOpenTour={onOpenTour} />
     </header>
   );

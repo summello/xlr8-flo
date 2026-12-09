@@ -3568,7 +3568,7 @@ epics:
         dep:
           - E17-S02
           - E17-S04
-        st: in_progress
+        st: done
       - id: E24-S02
         t: "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)"
         k: ui
