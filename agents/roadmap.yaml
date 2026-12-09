@@ -3568,7 +3568,7 @@ epics:
         dep:
           - E17-S02
           - E17-S04
-        st: blocked
+        st: in_progress
       - id: E24-S02
         t: "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)"
         k: ui
@@ -3582,7 +3582,7 @@ epics:
         dep:
           - E17-S06
           - E17-S02
-        st: blocked
+        st: todo
       - id: E24-S03
         t: "Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08)"
         k: ui
