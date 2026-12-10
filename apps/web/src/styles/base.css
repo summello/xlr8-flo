@@ -19,7 +19,13 @@
     font-optical-sizing: auto;
     font-synthesis: none;
     /* E19-S09, WCAG 2.4.11: keyboard focus scrolls clear of the sticky header (and the sticky action bars below). */
-    scroll-padding-block: calc(var(--header-h) + var(--space-2)) calc(var(--header-h) + var(--space-4));
+    scroll-padding-block-start: calc(var(--header-h) + var(--space-2));
+  }
+
+  /* The bottom clearance only where a sticky bottom bar exists: elsewhere it made a focus near the fold scroll the page,
+     which closes an open help bubble. */
+  :root:has(.req-action-bar, .cmp-award) {
+    scroll-padding-block-end: calc(var(--header-h) + var(--space-4));
   }
 
   html,
