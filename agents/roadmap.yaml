@@ -3829,7 +3829,7 @@ epics:
           - OBS-006
         dep:
           - E03-S03
-        st: todo
+        st: in_progress
       - id: E20-S04
         t: Per-tenant feature flags so incomplete modules are hidden, never half-exposed
         k: engine
