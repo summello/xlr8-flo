@@ -1132,7 +1132,7 @@
       "title": "Tags on a Requisition, Dark",
       "w": 1440,
       "x": 1520,
-      "y": 0
+      "y": 600
     },
     "TagsEdit.dc.html": {
       "expand": "fill",
@@ -1142,7 +1142,7 @@
       "title": "Edit Tags, Open",
       "w": 1440,
       "x": 3040,
-      "y": 0
+      "y": 600
     },
     "TagsW375.dc.html": {
       "expand": "fill",
@@ -1152,7 +1152,7 @@
       "title": "Edit Tags, 375",
       "w": 375,
       "x": 4560,
-      "y": 0
+      "y": 600
     },
     "TagsRequired.dc.html": {
       "expand": "fill",
@@ -1162,7 +1162,7 @@
       "title": "Tags, Required Group Missing at Submit",
       "w": 1440,
       "x": 0,
-      "y": 1020
+      "y": 1620
     },
     "TagsRequiredHidden.dc.html": {
       "expand": "fill",
@@ -1172,7 +1172,7 @@
       "title": "Tags, Required Group the Person Cannot See",
       "w": 1440,
       "x": 1520,
-      "y": 1020
+      "y": 1620
     },
     "TagsSheetRequired.dc.html": {
       "expand": "fill",
@@ -1182,7 +1182,7 @@
       "title": "Edit Tags, Required Group Empty",
       "w": 1440,
       "x": 3040,
-      "y": 1020
+      "y": 1620
     },
     "TagsFinal.dc.html": {
       "expand": "fill",
@@ -1192,7 +1192,7 @@
       "title": "Edit Tags, After Submission",
       "w": 1440,
       "x": 4560,
-      "y": 1020
+      "y": 1620
     },
     "TagsRetired.dc.html": {
       "expand": "fill",
@@ -1202,7 +1202,7 @@
       "title": "Edit Tags, Retired Tag",
       "w": 1440,
       "x": 0,
-      "y": 2040
+      "y": 2640
     },
     "TagsReadOnly.dc.html": {
       "expand": "fill",
@@ -1212,7 +1212,7 @@
       "title": "Tags, View Only",
       "w": 1440,
       "x": 1520,
-      "y": 2040
+      "y": 2640
     },
     "TagsEmpty.dc.html": {
       "expand": "fill",
@@ -1222,7 +1222,7 @@
       "title": "Tags, No Groups for This Document Type",
       "w": 1440,
       "x": 3040,
-      "y": 2040
+      "y": 2640
     },
     "TagsLoading.dc.html": {
       "expand": "fill",
@@ -1232,7 +1232,7 @@
       "title": "Tags, Loading",
       "w": 1440,
       "x": 4560,
-      "y": 2040
+      "y": 2640
     },
     "TagsError.dc.html": {
       "expand": "fill",
@@ -1242,7 +1242,7 @@
       "title": "Tags, Load Error",
       "w": 1440,
       "x": 0,
-      "y": 3060
+      "y": 3660
     },
     "TagsSaveError.dc.html": {
       "expand": "fill",
@@ -1252,7 +1252,7 @@
       "title": "Edit Tags, Save Failed",
       "w": 1440,
       "x": 1520,
-      "y": 3060
+      "y": 3660
     },
     "TagsFive.dc.html": {
       "expand": "fill",
@@ -1262,7 +1262,7 @@
       "title": "Tag Strip on the Five Detail Screens",
       "w": 1440,
       "x": 3040,
-      "y": 3060
+      "y": 3660
     },
     "GradWarn.dc.html": {
       "expand": "fill",
@@ -1272,7 +1272,7 @@
       "title": "Graduation Triggers, Needing Attention",
       "w": 1440,
       "x": 1520,
-      "y": 0
+      "y": 600
     },
     "GradMet.dc.html": {
       "expand": "fill",
@@ -1282,7 +1282,7 @@
       "title": "Graduation Triggers, Trigger Met",
       "w": 1440,
       "x": 3040,
-      "y": 0
+      "y": 600
     },
     "GradDark.dc.html": {
       "expand": "fill",
@@ -1292,7 +1292,7 @@
       "title": "Graduation Triggers, Dark",
       "w": 1440,
       "x": 4560,
-      "y": 0
+      "y": 600
     },
     "GradPartial.dc.html": {
       "expand": "fill",
@@ -1302,7 +1302,7 @@
       "title": "Graduation Triggers, Not Measured",
       "w": 1440,
       "x": 0,
-      "y": 1100
+      "y": 1700
     },
     "GradLoading.dc.html": {
       "expand": "fill",
@@ -1312,7 +1312,7 @@
       "title": "Graduation Triggers, Loading",
       "w": 1440,
       "x": 1520,
-      "y": 1100
+      "y": 1700
     },
     "GradError.dc.html": {
       "expand": "fill",
@@ -1322,7 +1322,7 @@
       "title": "Graduation Triggers, Load Error",
       "w": 1440,
       "x": 3040,
-      "y": 1100
+      "y": 1700
     },
     "GradW375.dc.html": {
       "expand": "fill",
@@ -1332,7 +1332,7 @@
       "title": "Graduation Triggers, 375",
       "w": 375,
       "x": 4560,
-      "y": 1100
+      "y": 1700
     },
     "TenantStatus.dc.html": {
       "expand": "fill",
@@ -1562,7 +1562,7 @@
       "title": "Tags on a Requisition, Ready",
       "w": 1440,
       "x": 0,
-      "y": 0
+      "y": 600
     },
     "Graduation.dc.html": {
       "expand": "fill",
@@ -1572,7 +1572,7 @@
       "title": "Graduation Triggers, Within Limits",
       "w": 1440,
       "x": 0,
-      "y": 0
+      "y": 600
     }
   },
   "order": [
@@ -1842,14 +1842,14 @@
       "kind": "title1",
       "maxW": 1800,
       "page": "org-admin",
-      "text": "Organization and Administration: Registered, Not Drawn Yet",
+      "text": "Organization and Administration: Graduation Dashboard Drawn Below, the Rest Registered",
       "w": 240,
       "x": 0,
       "y": 0
     },
     "reg-org-admin-s": {
       "page": "org-admin",
-      "text": "• Organization and BU/OU Tree\n• Billing and Shipping Addresses\n• Master Data Lists\n• Fiscal Calendar and Period Close\n• FX Rates\n• Custom Field Definitions\n• Label Groups and Tags\n• Import Wizard\n• Tenant Export and Deletion",
+      "text": "• Organization and BU/OU Tree\n• Billing and Shipping Addresses\n• Master Data Lists\n• Fiscal Calendar and Period Close\n• FX Rates\n• Custom Field Definitions\n• Label Groups and Tags\n• Import Wizard\n• Tenant Export and Deletion\n• Drawn Below: Graduation Dashboard (E20-S06)",
       "w": 720,
       "x": 0,
       "y": 260,
@@ -1910,14 +1910,14 @@
       "kind": "title1",
       "maxW": 1800,
       "page": "cross-cutting",
-      "text": "Cross-Cutting Surfaces: Registered, Not Drawn Yet",
+      "text": "Cross-Cutting Surfaces: Tags Drawn Below, the Rest Registered",
       "w": 240,
       "x": 0,
       "y": 0
     },
     "reg-cross-cutting-s": {
       "page": "cross-cutting",
-      "text": "• Attachment Upload and Quarantine States\n• Internal and Vendor-Facing Notes and Files",
+      "text": "• Drawn Below: Tags on Documents (E24-S08)\n• Attachment Upload and Quarantine States\n• Internal and Vendor-Facing Notes and Files",
       "w": 720,
       "x": 0,
       "y": 260,
@@ -1938,7 +1938,7 @@
       "text": "Tags on Documents (E24-S08): Editor and Placement",
       "w": 240,
       "x": 0,
-      "y": -260
+      "y": 340
     },
     "tg2": {
       "kind": "title1",
@@ -1947,7 +1947,7 @@
       "text": "Tags on Documents: Required, Retired and Failure States",
       "w": 240,
       "x": 0,
-      "y": 760
+      "y": 1360
     },
     "gd1": {
       "kind": "title1",
@@ -1956,7 +1956,7 @@
       "text": "Graduation Dashboard (E20-S06): Operator View",
       "w": 240,
       "x": 0,
-      "y": -260
+      "y": 340
     },
     "tn1": {
       "kind": "title1",
