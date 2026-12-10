@@ -19,7 +19,12 @@ from flo.modules.identity.service import AuthorizationConnection, AuthorizationR
 from flo.modules.org.service import MasterCodeUnusable, OrgService, assert_usable, today
 from flo.modules.requisitions import revisions
 from flo.modules.requisitions.catalogue import CatalogueService
-from flo.modules.requisitions.lifecycle import check_version, read_row, routing_check
+from flo.modules.requisitions.lifecycle import (
+    check_version,
+    read_row,
+    require_requisition_tags,
+    routing_check,
+)
 from flo.modules.requisitions.lines import LIMIT, LineService
 from flo.modules.requisitions.models import RequisitionRepository, doc_type
 from flo.modules.requisitions.schemas import (
@@ -428,6 +433,7 @@ def submit(
             ]
         if problems:
             raise SubmissionInvalid(problems)
+        require_requisition_tags(conn, scope, row, actor_id)
         if base is not None and revisions.unchanged(base, snap):
             raise conflict("nothing_changed", "Not submitted. Nothing has changed.")
         state = approval_state(conn, scope, doc_type(conn, scope, id), id)

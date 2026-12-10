@@ -126,7 +126,10 @@ COUNT_ROUTES = "assets/test_stock_counts.py::test_count_routes_conceal_foreign_t
 SUBSCRIPTION_ROUTES = (
     "collaboration/test_subscriptions.py::test_subscription_routes_foreign_tenant_is_404"
 )
+TAG_ROUTES = "customfields/test_document_tag_routes.py::test_tag_routes_foreign_tenant_is_404"
 COVERED = {
+    ("GET", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
+    ("PUT", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
     ("PUT", "/api/v1/reporting/shared-views/{id}"): SHARED_VIEWS,
     ("POST", "/api/v1/reporting/shared-views/{id}/retire"): SHARED_VIEWS,
     ("GET", "/api/v1/reporting/shared-views"): SHARED_VIEWS,

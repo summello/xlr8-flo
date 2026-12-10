@@ -12948,6 +12948,71 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E24-S07",
+      "kind": "api",
+      "size": "M",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 4
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 4,
+          "findings": 3,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "f5482955-3ce5-48e4-a78c-cd3e2f147584",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S07",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a26011-9f73-7c80-a7b7-12f186f8a62a",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added GET/PUT /documents/{type}/{id}/tags on the document-access registry (new tag_authorize, unit and final per taggable type) and a require_tags guard at the project, requisition, amendment, PO, vendor and RFQ submit entries, serialized with tag writes by the document's advisory lock.",
+      "title": "Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4)",
+      "durations": {
+        "wall_s": 76201,
+        "author_s": 29403,
+        "review_s": {
+          "codex-a": 269,
+          "opus": 1737
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

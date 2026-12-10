@@ -10,6 +10,7 @@ from uuid import UUID
 
 import psycopg
 
+from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
@@ -21,10 +22,13 @@ from flo.modules.approvals.service import (
     withdraw,
 )
 from flo.modules.budget.service import get_balance, lock_balance, reservation_remaining, reserve
+from flo.modules.customfields.service import permits_at, require_tags
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
+    AuthorizationTarget,
     IdentityAuthorizationConnection,
+    ScopeType,
     emails_by_id,
     names_by_id,
 )
@@ -135,6 +139,32 @@ def read_row(
     if row is None:
         raise ProblemError(ErrorCode.NOT_FOUND)
     return dict(zip(fields, row, strict=True))
+
+
+def require_requisition_tags(
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    row: dict[str, object],
+    permits: Callable[[str], bool] | UUID,
+) -> None:
+    """E24-S07 submit guard. The requisition's `bu_id` is its project's unit (derived at create and
+    on a project change) or, standalone, its own. `permits` is the caller's permission check, or
+    the actor id when the caller has none."""
+    if isinstance(permits, UUID):
+        standalone = cast(bool, row["standalone"])
+        target = cast(
+            TargetProtocol,
+            AuthorizationTarget(
+                ScopeType.BU if standalone else ScopeType.PROJECT,
+                cast(UUID, row["bu_id"] if standalone else row["project_id"]),
+                "requisition",
+                cast(UUID, row["id"]),
+            ),
+        )
+        permits = permits_at(conn, scope, permits, target)
+    require_tags(
+        conn, scope, "requisition", cast(UUID, row["id"]), cast(UUID, row["bu_id"]), permits
+    )
 
 
 def check_version(row: dict[str, object], version: str | None) -> None:
@@ -341,6 +371,7 @@ def transition(
         check = routing_check(conn, scope, id, check)
         if check.problems:
             raise SubmissionInvalid(check.problems)
+        require_requisition_tags(conn, scope, row, permitted)
         revisions.record_submission(conn, scope, id, actor_id, body.note)
         estimate = cast(Decimal, row["estimate"])
         entry_id = cast(int | None, row["reservation_entry_id"])

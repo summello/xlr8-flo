@@ -29,6 +29,7 @@ from flo.modules.customfields.service import (
     filter_documents,
     form_fields,
     grid_values,
+    require_tags,
     write_values,
 )
 from flo.modules.identity.service import (
@@ -284,6 +285,14 @@ class ProjectService:
                     "Projects",
                 )
                 self._submission_ready(project_id, before)
+                require_tags(
+                    self.connection,
+                    self.scope,
+                    "project",
+                    project_id,
+                    cast(UUID, before["bu_id"]),
+                    permitted,
+                )
             lifecycle.write(before, blocked, body)
             after = self._get(project_id)
             self._audit(

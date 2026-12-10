@@ -71,7 +71,14 @@ answers 409.
 - A tag's colour is one of 14 fixed swatches; custom colours are refused (API and database).
 - A tag created without a colour is assigned one from its name, once, and the choice is stored.
 - A rename keeps the colour. Changing it is an audited tag edit (`swatch` on the tag PATCH), like a rename.
-- No screen or route puts tags on a document yet.
+- **Tagging a document:** `GET`/`PUT /api/v1/documents/{type}/{id}/tags` for project, requisition,
+  purchase order, vendor and RFQ. A PUT replaces the tags of each group it names. Who may tag: the
+  type's edit permission (purchase order: `create` while draft, `amend` after); a vendor editor may
+  tag while a change is pending. A group with a read or edit permission is hidden from, and
+  refused to, anyone without it. No screen yet (E24-S08).
+- **Required groups at submit:** a project, requisition (and its amendment), purchase order, vendor
+  or RFQ is refused with 422 `required_tags_missing` until every required group has a tag. A group
+  the submitter cannot read is not named: they see "A required label you cannot see is missing."
 
 ## Rules
 

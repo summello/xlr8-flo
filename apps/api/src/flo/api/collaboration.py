@@ -26,6 +26,7 @@ from flo.modules.collaboration.schemas import (
     SubscriptionRead,
 )
 from flo.modules.collaboration.service import CollaborationService
+from flo.modules.customfields.service import DocumentTagRead, DocumentTagsWrite
 
 router = APIRouter(prefix="/api/v1", tags=["collaboration"])
 
@@ -261,3 +262,26 @@ def delete(
 ) -> Response:
     service(connection, request).delete(request, id)
     return Response(status_code=204)
+
+
+@router.get("/documents/{document_type}/{document_id}/tags", response_model=list[DocumentTagRead])
+def document_tags(
+    document_type: str,
+    document_id: UUID,
+    context: DocumentContext,
+    connection: Connection,
+    request: Request,
+) -> list[DocumentTagRead]:
+    return service(connection, request).tags(request, document_type, document_id)
+
+
+@router.put("/documents/{document_type}/{document_id}/tags", response_model=list[DocumentTagRead])
+def set_document_tags(
+    document_type: str,
+    document_id: UUID,
+    body: DocumentTagsWrite,
+    context: DocumentContext,
+    connection: Connection,
+    request: Request,
+) -> list[DocumentTagRead]:
+    return service(connection, request).set_tags(request, document_type, document_id, body)

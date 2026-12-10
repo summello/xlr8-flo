@@ -162,7 +162,8 @@ def test_missing_required_lists_only_active_in_scope_untagged_groups(db):
     put(db, document, {tagged: [t]})
 
     def missing(unit_id):
-        return missing_required(db.connection, db.scope(), "requisition", document, unit_id)
+        found = missing_required(db.connection, db.scope(), "requisition", document, unit_id)
+        return [g.id for g in found]
 
     assert missing(parent) == sorted([wanted, scoped])
     assert missing(None) == [wanted]
