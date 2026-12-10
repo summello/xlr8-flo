@@ -9,6 +9,7 @@ import { useLoad } from "../../requisitions/useLoad";
 import { openDispute, type Dispute, type Performance, type Score } from "./api";
 import { AddScoreForm, DisputeForm, ResolveForm } from "./ScoreForms";
 import { formatMonth } from "../../../lib/format";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Props = { vendorId: string; categories: string[]; actions: NonNullable<Performance["actions"]>; opener: HTMLElement | null; onClose: () => void; onChanged: () => void };
 type Panel = { kind: "add" } | { kind: "dispute"; score: Score } | { kind: "resolve"; score: Score; dispute: Dispute };
@@ -53,7 +54,7 @@ export default function ScorecardSheet({ vendorId, categories, actions, opener, 
         {actions.includes("add_score") && <div><button type="button" onClick={() => { setNotice(null); setPanel({ kind: "add" }); }}>Add Score</button></div>}
         {notice && <p role="status">{notice}</p>}
         {panel?.kind === "add" && <AddScoreForm vendorId={vendorId} categories={categories} onDone={done} onCancel={() => setPanel(null)} />}
-        {first.error ? <div role="alert"><p>{first.error}</p><button type="button" onClick={first.reload}>Try again</button></div>
+        {first.error ? <div role="alert"><p>{first.error}</p><button type="button" onClick={first.reload}>Try again</button><ErrorReference /></div>
           : first.loading && !first.data ? <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading scorecard" />
           : rows.length === 0 ? <p>No scores yet. Add the first one above.</p>
           : <table className="vendor-table perf-table">
@@ -86,7 +87,7 @@ export default function ScorecardSheet({ vendorId, categories, actions, opener, 
               </td></tr>}
             </Fragment>; })}</tbody>
           </table>}
-        {moreError && <p role="alert" className="field-error">{moreError}</p>}
+        {moreError && <p role="alert" className="field-error">{moreError}<ErrorReference /></p>}
         {cursor && <div><button type="button" onClick={() => void loadMore()}>Load more</button></div>}
       </Dialog.Content>
     </Dialog.Portal>

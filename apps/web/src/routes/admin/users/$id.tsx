@@ -9,6 +9,7 @@ import Surface from "../../../components/ui/Surface";
 import KeyValue from "../../../components/help/KeyValue";
 import { formatDateTime as formatDate } from "../../../lib/format";
 import { formatNumber } from "../../../lib/format";
+import ErrorReference from "../../../components/ui/ErrorReference";
 
 function record(value: unknown, label: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -251,7 +252,7 @@ export default function EffectiveAccessExplorer({ userId }: { userId: string }) 
           >
             Retry
           </button>
-        </div>
+        <ErrorReference /></div>
       </Surface>
     );
   }
@@ -291,7 +292,7 @@ export default function EffectiveAccessExplorer({ userId }: { userId: string }) 
             <h2>Change was not applied</h2>
             <p>Cause: {actionError}</p>
             <p>No access data was changed. Re-authenticate, then retry the same action.</p>
-          </div>
+          <ErrorReference /></div>
         </Surface>
       )}
 

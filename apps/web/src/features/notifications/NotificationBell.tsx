@@ -13,6 +13,7 @@ import {
   useUnreadCount,
   type NotificationItem,
 } from "./unread";
+import ErrorReference from "../../components/ui/ErrorReference";
 
 export function SkeletonRows({ count }: { count: number }) {
   return (
@@ -29,7 +30,7 @@ export function MarkAllFailed() {
     <p className="notification-alert" role="alert">
       <XCircle aria-hidden="true" weight="regular" />
       Notifications were not marked as read. Nothing was changed. Try again.
-    </p>
+    <ErrorReference /></p>
   );
 }
 
@@ -215,7 +216,7 @@ export default function NotificationBell({
                   setPanel({ state: "loading" });
                   setRetry((n) => n + 1);
                 }} type="button">Try Again</button>
-            </div>
+            <ErrorReference /></div>
           )}
           {panel.state === "ready" && panel.items.length === 0 && <p>No notifications yet.</p>}
           {panel.state === "ready" && panel.items.length > 0 && (

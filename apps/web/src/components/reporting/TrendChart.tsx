@@ -11,6 +11,7 @@ import Money from "../ui/Money";
 import { filterQuery, type FilterQuery } from "./filters";
 import { BUCKETS, GRAINS, PERIODS, bucketDates, bucketLabel, freshness, series, targetQuery, type Bucket, type ChartPeriod, type Grain, type Target, type TimeBucket, type View } from "./model";
 import PanelError from "./PanelError";
+import { referenceOf } from "../../lib/support";
 
 type Series = components["schemas"]["TimeSeriesRead"];
 type Data = { main: Series; whole: Series };
@@ -28,6 +29,7 @@ export default function TrendChart({ target, view, title, onView, onDenied, onEm
   const { grain, period, from, to } = view;
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [absent, setAbsent] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -51,12 +53,12 @@ export default function TrendChart({ target, view, title, onView, onDenied, onEm
     void Promise.all([grain, "range" as const].map(read)).then(([main, whole]) => {
       if (!live) return;
       const bad = [main!, whole!].find(result => !result.data);
-      setFieldError(null); setError(null); setAbsent(false);
+      setFieldError(null); setError(null); setReference(null); setAbsent(false);
       if (!bad) { setData({ main: main!.data!, whole: whole!.data! }); setActive(0); setPage(0); }
       else if ([403, 404].includes(bad.response.status)) { setData(null); setAbsent(true); if (bad.response.status === 403) onDenied?.(); onEmpty?.(); }
       else {
         const field = bad.error?.errors?.find(item => item.field === "range" || item.field === "period");
-        if (field) setFieldError(field.message); else setError(failure(bad.error, "Loading movement over time"));
+        if (field) setFieldError(field.message); else { setError(failure(bad.error, "Loading movement over time")); setReference(referenceOf(bad.error)); }
       }
       onSettled();
     }).catch(() => { if (live) { setError(failure(undefined, "Loading movement over time")); onSettled(); } });
@@ -106,7 +108,7 @@ export default function TrendChart({ target, view, title, onView, onDenied, onEm
       </>}
     </form>
     {fieldError && form.period !== "range" && <p role="alert">{fieldError}</p>}
-    {error && <PanelError message={error} retry={() => setAttempt(n => n + 1)} />}
+    {error && <PanelError message={error} reference={reference} retry={() => setAttempt(n => n + 1)} />}
     {!data && !error && !fieldError && <p className="dashboard-loading" role="status">Loading movement over time…</p>}
     {status && <p className="reporting-freshness" data-tone={status.tone}>{TONE_ICONS[status.tone]} <span>{status.text}</span></p>}
     {data && !currency && status?.tone !== "never" && <p>No budget yet</p>}

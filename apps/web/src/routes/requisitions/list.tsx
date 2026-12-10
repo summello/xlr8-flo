@@ -8,6 +8,7 @@ import Money from "../../components/ui/Money";
 import Person from "../../components/ui/Person";
 import { failure, formatDate, label, statuses, type LookupOption, type Requisition, type RequisitionStatus } from "../../components/requisitions/api";
 import type { GridQuery } from "../../lib/grid-params";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 
@@ -121,7 +122,7 @@ export default function RequisitionList({ navigate }: { navigate: (href: string)
       <label>Project<select aria-label="Project filter" value={project} onChange={e => change({ project: e.target.value })}><option value="">All projects</option>{projects.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
       {filtered && <button type="button" onClick={() => change({ status: "", project: "" })}>Clear filters</button>}
     </div>
-    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button></div>}
+    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button><ErrorReference /></div>}
     {!identity && !error && <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading requisitions" /></div>}
     {identity && <div role="tabpanel" aria-labelledby={`req-tab-${tab}`}><DataGrid key={`${tab}|${status}|${project}`} ariaLabel="Requisitions data grid" columns={columns} endpoint="/api/v1/requisitions" loadPage={loadPage}
       emptyActionLabel="Create your first requisition" emptyMessage={filtered ? "No Requisitions Match. Clear filters to see everything in this view." : "No Requisitions Yet"} filterLabel="Search requisitions" filterPlaceholder="Search number, title or project"

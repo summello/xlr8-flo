@@ -5,6 +5,7 @@ import type { HelpTermId } from "../../help/terms";
 import KeyValue from "../help/KeyValue";
 import MaskedValue from "../ui/MaskedValue";
 import type { components } from "../../api/generated/schema";
+import ErrorReference from "../ui/ErrorReference";
 
 type Masked = components["schemas"]["SensitiveMasked"];
 type Values = components["schemas"]["SensitiveValues"];
@@ -111,7 +112,7 @@ export default function TaxBankingCard({ vendorId, masked, access, onSaved }: { 
     {shown && <p className="req-sub" role="status">Revealed by you, {formatTime(shown.at)}. Logged.</p>}
     {shown && access.can_edit && !edit && <button type="button" onClick={startEdit}>Edit</button>}
     {shown && edit && <form className="tax-reveal" onSubmit={save} noValidate>
-      {editErrors.form && <p role="alert">{editErrors.form}</p>}
+      {editErrors.form && <p role="alert">{editErrors.form}<ErrorReference /></p>}
       {EDIT_FIELDS.map(([key, name]) => <div key={key} className="tax-field">
         <label htmlFor={`edit-${key}`}>{name}</label>
         <input id={`edit-${key}`} value={edit[key]} autoComplete="off" onChange={e => setEdit({ ...edit, [key]: e.target.value })} aria-invalid={editErrors[key] ? true : undefined} aria-describedby={editErrors[key] ? `edit-${key}-error` : undefined} />

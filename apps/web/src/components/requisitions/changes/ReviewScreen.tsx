@@ -8,6 +8,7 @@ import { failure, mutationHeaders, type Problem, type Requisition } from "../api
 import { useLoad } from "../useLoad";
 import { FundingEffect, ResultAlert, Versions, WhatChanged, WhatHappens } from "./ChangeCards";
 import { baseRevision, classify, latestRevision, type Outcome } from "./model";
+import ErrorReference from "../../ui/ErrorReference";
 
 async function unwrap<T>(result: Promise<{ data?: T; error?: unknown }>, action: string): Promise<T> {
   const { data, error } = await result;
@@ -53,7 +54,7 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
   const verb = amend ? "Submit Amendment" : "Resubmit";
   const past = amend ? "submitted" : "resubmitted";
 
-  if (row.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{row.error}</p><button type="button" onClick={row.reload}>Try again</button></section>;
+  if (row.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{row.error}</p><button type="button" onClick={row.reload}>Try again</button><ErrorReference /></section>;
   if (!row.data) return <section className="req-page" aria-busy="true" aria-label="Review changes, loading"><div className="req-grid"><div className="req-main"><CardSkeleton name="the changes" /></div><aside className="req-side"><CardSkeleton name="what happens next" /><CardSkeleton name="the versions" /></aside></div></section>;
   const req: Requisition = row.data;
   const link = (href: string, text: string, cls?: string) => <a className={cls} href={href} onClick={e => { e.preventDefault(); navigate(href); }}>{text}</a>;
@@ -105,7 +106,7 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
     <div className="req-grid">
       <div className="req-main">
         <section className="req-partial">
-          {changes.error ? <div role="alert" className="req-card"><h2>Could not load the changes</h2><p>{changes.error}</p><button type="button" onClick={changes.reload}>Try again</button></div>
+          {changes.error ? <div role="alert" className="req-card"><h2>Could not load the changes</h2><p>{changes.error}</p><button type="button" onClick={changes.reload}>Try again</button><ErrorReference /></div>
             : !set ? <CardSkeleton name="the changes" />
               : set.rows.length === 0 ? <section className="req-card"><h2>Nothing has changed yet</h2><p>Make a change first, then come back to review it.</p>{link(editHref, "Back to the editor")}</section>
                 : <WhatChanged rows={set.rows} currency={req.currency} was={set.from_revision} now={next} />}

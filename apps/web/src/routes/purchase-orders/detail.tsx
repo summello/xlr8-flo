@@ -15,6 +15,7 @@ import { useResend } from "../../components/purchasing/transmissions/useResend";
 import VersionControl from "../../components/purchasing/VersionControl";
 import { failure, type Problem } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
@@ -63,7 +64,7 @@ export default function PurchaseOrderDetail({ id, navigate }: { id: string; navi
     finally { starting.current = false; }
   };
 
-  if (po.error) return <section className="req-page" aria-label="Purchase order"><div role="alert"><p>{po.error}</p><button type="button" onClick={po.reload}>Try again</button></div><a href="/purchase-orders" onClick={e => { e.preventDefault(); navigate("/purchase-orders"); }}>Back to purchase orders</a></section>;
+  if (po.error) return <section className="req-page" aria-label="Purchase order"><div role="alert"><p>{po.error}</p><button type="button" onClick={po.reload}>Try again</button><ErrorReference /></div><a href="/purchase-orders" onClick={e => { e.preventDefault(); navigate("/purchase-orders"); }}>Back to purchase orders</a></section>;
   if (!po.data) return <section className="req-page" aria-label="Purchase order"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading purchase order" /></div></section>;
   const p = po.data;
   const template = p.status === "issued" ? ISSUE_EMAIL : p.status === "cancelled" ? CANCEL_EMAIL : null;
@@ -78,10 +79,10 @@ export default function PurchaseOrderDetail({ id, navigate }: { id: string; navi
         ? <button key={a} type="button" onClick={() => void resend()} aria-busy={resending || undefined} disabled={resending}>{resending ? "Resending…" : "Resend"}</button>
         : <ChangeRecipient key={a} poId={p.id} vendorId={p.vendor_id} onSent={rows => { sends.set(rows); clearRefusal(); }} />)}
         {plan?.actions.includes("resend") && <span className="req-sub po-resend-note">Sends the same version again. Nothing more is committed.</span>}
-        {refusal && <p role="alert" className="field-error">{refusal}</p>}</div>
+        {refusal && <p role="alert" className="field-error">{refusal}<ErrorReference /></p>}</div>
     </header>
     {sheetOpen && <VendorCopySheet id={id} opener={sheetOpener} navigate={navigate} onClose={() => setSheetOpen(false)} />}
-    {startError && <p role="alert">{startError}</p>}
+    {startError && <p role="alert">{startError}<ErrorReference /></p>}
     <div className="po-bar"><PoStepper po={p} /><Swimlanes po={p} /></div>
     <div className="po-body">
       <div className="po-col"><LinesCard po={p} /><NotesAndFiles id={id} /><TransmissionsCard id={id} status={p.status} load={sends} /></div>

@@ -10,6 +10,7 @@ import { LIFECYCLE, relativeDeadline, wallClock, type Rfq, type RfqVersion } fro
 import Person from "../../../components/ui/Person";
 import { failure, formatDateTime, label } from "../../../components/requisitions/api";
 import { useLoad } from "../../../components/requisitions/useLoad";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/vendors.css";
@@ -66,7 +67,7 @@ export default function RfqDetail({ id, navigate }: { id: string; navigate: (hre
   useEffect(() => { if (rfq.data) document.title = `${rfq.data.number} ${rfq.data.title}`; }, [rfq.data]);
   const changed = (next: Rfq) => { rfq.set(next); versions.reload(); history.reload(); awards.reload(); };
 
-  if (rfq.error) return <section className="req-page" aria-label="RFQ"><div role="alert"><p>{rfq.error}</p><button type="button" onClick={rfq.reload}>Try again</button></div><a href="/sourcing/rfqs" onClick={e => { e.preventDefault(); navigate("/sourcing/rfqs"); }}>Back to RFQs</a></section>;
+  if (rfq.error) return <section className="req-page" aria-label="RFQ"><div role="alert"><p>{rfq.error}</p><button type="button" onClick={rfq.reload}>Try again</button><ErrorReference /></div><a href="/sourcing/rfqs" onClick={e => { e.preventDefault(); navigate("/sourcing/rfqs"); }}>Back to RFQs</a></section>;
   if (!rfq.data) return <section className="req-page" aria-label="RFQ"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading RFQ" /></div></section>;
   const r = rfq.data;
   const requisitions = [...new Map(r.lines.map(l => [l.requisition_id, l.requisition_number])).entries()];
@@ -77,7 +78,7 @@ export default function RfqDetail({ id, navigate }: { id: string; navigate: (hre
       <StatusPill docType="rfq" status={r.status} />
       <RfqHeaderActions rfq={r} award={awards.data ?? null} onChanged={changed} navigate={navigate} />
     </header>
-    {awardable && awards.error && <div role="alert" className="rfq-banner"><span>{awards.error}</span><button type="button" onClick={awards.reload}>Try again</button></div>}
+    {awardable && awards.error && <div role="alert" className="rfq-banner"><span>{awards.error}</span><button type="button" onClick={awards.reload}>Try again</button><ErrorReference /></div>}
     {awardable && awards.loading && !awards.data && !awards.error && <p className="req-sub" role="status">Loading the award…</p>}
     <Lifecycle rfq={r} />
     <div className="req-grid-detail">

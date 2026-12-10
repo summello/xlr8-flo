@@ -6,6 +6,7 @@ import Field from "../form/Field";
 import Input from "../form/Input";
 import { focusSoon } from "../../lib/focus";
 import { failure, label, type Project, type Transition } from "./api";
+import ErrorReference from "../ui/ErrorReference";
 
 export default function Transitions({ project, options, onUpdated, reload, statusRef }: { statusRef: RefObject<HTMLElement | null>; project: Project; options: Transition[]; onUpdated: (p: Project) => void; reload: () => void }) {
   const [selected, setSelected] = useState<Transition | null>(null);
@@ -40,7 +41,7 @@ export default function Transitions({ project, options, onUpdated, reload, statu
       {!option.allowed && <p className="project-blocked">{option.blocked_reasons.join(" ")}</p>}
     </div>)}
     <p role="status" className="visually-hidden">{announced}</p>
-    {error && !selected && <p role="alert">{error}</p>}
+    {error && !selected && <p role="alert">{error}<ErrorReference /></p>}
     {stale && !selected && <button type="button" onClick={reload}>Reload project</button>}
     <Dialog.Root open={selected !== null} onOpenChange={open => { if (!open && !busy) setSelected(null); }}>
       <Dialog.Portal><Dialog.Overlay className="project-dialog-overlay" />
@@ -53,7 +54,7 @@ export default function Transitions({ project, options, onUpdated, reload, statu
               <Input autoComplete="off" inputMode="text" required minLength={override ? 20 : 1} value={reason} onChange={e => setReason(e.target.value)} />
             </Field>
             {selected?.override_available && <label className="project-checkbox"><input type="checkbox" checked={override} required={!selected.allowed} onChange={e => setOverride(e.target.checked)} />Override closure</label>}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{error}<ErrorReference /></p>}
             {stale && <button type="button" onClick={reload}>Reload project</button>}
             <div className="project-actions"><button type="submit" disabled={busy}>{busy ? "Saving…" : "Confirm transition"}</button><Dialog.Close disabled={busy}>Cancel</Dialog.Close></div>
           </form>

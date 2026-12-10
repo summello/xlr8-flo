@@ -16,6 +16,7 @@ import { stepLabel } from "./inbox-model";
 import Person, { personLabel } from "../ui/Person";
 import KeyValue from "../help/KeyValue";
 import { formatDateTime as formatDate } from "../../lib/format";
+import ErrorReference from "../ui/ErrorReference";
 
 type Decision = components["schemas"]["DecisionRead"];
 type Instance = components["schemas"]["InstanceRead"];
@@ -234,7 +235,7 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
 
               <section aria-labelledby="appr-trail">
                 <h3 id="appr-trail">Decision Trail <span className="appr-count">{(trail?.length ?? 0) + (canDecide ? 1 : 0)}</span></h3>
-                {trailFailed && <p role="alert">The trail could not load. <button type="button" onClick={() => void loadTrail()}>Try again</button></p>}
+                {trailFailed && <p role="alert">The trail could not load. <button type="button" onClick={() => void loadTrail()}>Try again</button><ErrorReference /></p>}
                 <ol className="appr-trail">
                   {canDecide && <li data-waiting="true"><strong>Waiting for you</strong>, step {stepLabel(row)}{row.due_at && <>, due <time dateTime={row.due_at}>{formatDate(row.due_at)}</time></>}</li>}
                   {[...(trail ?? [])].reverse().map((d) => (
@@ -250,7 +251,7 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
                 <div id="sheet-err" role="alert" tabIndex={-1} ref={alert} className="appr-refusal">
                   <WarningCircle aria-hidden="true" /> <span>{refusal.text}</span>
                   {refusal.kind === "stale" && refusal.version !== undefined && <button type="button" onClick={() => loadVersion(refusal.version!)}>Load Version {refusal.version}</button>}
-                </div>
+                <ErrorReference /></div>
               )}
 
               {canDecide && (
@@ -291,7 +292,7 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
 
               <details className="appr-fold" open={foldOpen} onToggle={(event) => setFoldOpen(event.currentTarget.open)}>
                 <summary>Why It Reached You <span className="appr-meta">for audit</span></summary>
-                {whyFailed ? <p role="alert">This explanation could not load. Decisions are still possible. <button type="button" onClick={() => void loadWhy()}>Try again</button></p> : why ? (
+                {whyFailed ? <p role="alert">This explanation could not load. Decisions are still possible. <button type="button" onClick={() => void loadWhy()}>Try again</button><ErrorReference /></p> : why ? (
                   <div>
                     <p>{why.why_this_workflow}</p>
                     <ol>

@@ -9,6 +9,7 @@ import { filterQuery, type Dimension, type FilterQuery } from "./filters";
 import { writeView, type Target, type View } from "./model";
 import { Amounts } from "./NodeTables";
 import PanelError from "./PanelError";
+import { referenceOf } from "../../lib/support";
 
 type Read = components["schemas"]["BreakdownRead"];
 
@@ -18,7 +19,7 @@ export default function Breakdown({ target, view, dimensions, navigate }: {
 }) {
   const id = useId();
   const kind = target.kind, unit = target.kind === "unit" ? target.id : undefined, by = view.by;
-  const [result, setResult] = useState<{ key: string; data?: Read; error?: string; absent?: boolean } | null>(null);
+  const [result, setResult] = useState<{ key: string; data?: Read; error?: string; reference?: string | null; absent?: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const filterKey = JSON.stringify(filterQuery(target, view));
   const key = `${kind}|${unit}|${by}|${filterKey}|${attempt}`;
@@ -31,7 +32,7 @@ export default function Breakdown({ target, view, dimensions, navigate }: {
       : apiClient.GET("/api/v1/reporting/breakdown", { params: { query: { ...query, ...(unit ? { unit_id: unit } : {}) } } });
     void request.then(({ data, error, response }) => {
       if (!live) return;
-      setResult(data ? { key, data } : [403, 404].includes(response.status) ? { key, absent: true } : { key, error: failure(error, "Loading the breakdown") });
+      setResult(data ? { key, data } : [403, 404].includes(response.status) ? { key, absent: true } : { key, error: failure(error, "Loading the breakdown"), reference: referenceOf(error) });
     }).catch(() => { if (live) setResult({ key, error: failure(undefined, "Loading the breakdown") }); });
     return () => { live = false; };
   }, [kind, unit, by, filterKey, key]);
@@ -49,7 +50,7 @@ export default function Breakdown({ target, view, dimensions, navigate }: {
       </select>
     </div></div>
     {by && !shown && <p className="dashboard-loading" role="status">Loading the breakdown…</p>}
-    {by && shown?.error && <PanelError message={shown.error} retry={() => setAttempt(n => n + 1)} />}
+    {by && shown?.error && <PanelError message={shown.error} reference={shown.reference} retry={() => setAttempt(n => n + 1)} />}
     {by && shown?.absent && <p>This breakdown is not available.</p>}
     {by && data && <>
       {/* ponytail: unpaged, one row per tag of one group; add cursor/page_size to /breakdown if a group passes 200 tags. */}

@@ -12,6 +12,7 @@ import { isSealed, type AnyComparison, type BasisName, type Comparison, type Ven
 import { failure, formatDateTime, mutationHeaders, type Problem } from "../../../components/requisitions/api";
 import { useLoad } from "../../../components/requisitions/useLoad";
 import type { Rfq } from "../../../components/sourcing/api";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../styles/approvals.css";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
@@ -57,7 +58,7 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
 
   const back = <a href={`/sourcing/rfqs/${id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}`); }}>Back to the RFQ</a>;
   const failed = rfq.error ?? comparison.error;
-  if (failed) return <section className="req-page cmp" aria-label="Bid comparison"><div role="alert"><p>{comparison.error ? "Could not load the comparison. Nothing was opened." : failed}</p>{comparison.error && <p className="req-sub">{failed}</p>}<button type="button" onClick={() => { rfq.reload(); comparison.reload(); }}>Try again</button></div>{back}</section>;
+  if (failed) return <section className="req-page cmp" aria-label="Bid comparison"><div role="alert"><p>{comparison.error ? "Could not load the comparison. Nothing was opened." : failed}</p>{comparison.error && <p className="req-sub">{failed}</p>}<button type="button" onClick={() => { rfq.reload(); comparison.reload(); }}>Try again</button><ErrorReference /></div>{back}</section>;
   if (!rfq.data || !comparison.data) return <section className="req-page cmp" aria-label="Bid comparison" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading comparison" /></section>;
   const r = rfq.data, c = comparison.data;
   const head = <header className="cmp-head"><h2>{r.number} · {r.title}</h2>{back}</header>;
@@ -77,7 +78,7 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
     {head}
     {c.stale_rate && <div className="cmp-stale req-pill" data-tone="warning" role="status"><WarningCircle aria-hidden="true" weight="regular" />Exchange rates are older than 7 days (rate date {c.rate_date}).
       {r.can_edit && <button type="button" onClick={() => void refresh()} disabled={refreshing === "working"}><ArrowsClockwise aria-hidden="true" weight="regular" />Refresh Rate</button>}</div>}
-    {refreshing && refreshing !== "working" && <div role="alert"><p>{refreshing}</p></div>}
+    {refreshing && refreshing !== "working" && <div role="alert"><p>{refreshing}</p><ErrorReference /></div>}
     <Tabs label="Comparison views" idPrefix="cmp" tabs={TABS} value={tab} onChange={setTab}>
       {tab === "overview" && <>
         <BasisCards c={c} basis={basis} onChange={setBasis} />

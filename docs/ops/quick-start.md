@@ -84,3 +84,9 @@ permission.
 
 Open Account menu, then Preferences, to choose your theme, language and region, and time zone, and which
 notifications reach you in the app or by email. Security notices are always on.
+
+## Error references and feedback
+
+Every error message shows a Reference code with a Copy button; give it to support and they can find the request.
+Open Account menu, then Send Feedback, to send a note with the page you are on and the last reference. Only the
+page path is sent, never its search or filters. You can send 10 per hour.

@@ -3640,7 +3640,7 @@ epics:
           - TAG-014
         dep:
           - E16-S07
-        st: in_progress
+        st: review
       - id: E24-S08
         t: "Tags on documents, UI: tag editor and swatches on the five detail screens"
         k: ui
@@ -3787,7 +3787,7 @@ epics:
           - ACC-008
         dep:
           - E17-S08
-        st: in_progress
+        st: review
 
   - id: E20
     name: Launch
@@ -3829,7 +3829,7 @@ epics:
           - OBS-006
         dep:
           - E03-S03
-        st: review
+        st: done
       - id: E20-S04
         t: Per-tenant feature flags so incomplete modules are hidden, never half-exposed
         k: engine

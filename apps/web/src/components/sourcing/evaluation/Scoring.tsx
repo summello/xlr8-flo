@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import { cellKey, parseScore, type Evaluation } from "./api";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Cell = { score: string; comment: string };
 type Me = NonNullable<Evaluation["me"]>;
@@ -102,7 +103,7 @@ export default function Scoring({ id, evaluation, me, onChanged }: { id: string;
         })}</tbody>
       </table>
     </details>)}
-    {message && <p role="alert" className="field-error">{message} Your entries are kept.</p>}
+    {message && <p role="alert" className="field-error">{message} Your entries are kept.<ErrorReference /></p>}
     {editable.length > 0 && <div className="req-actions">
       <button type="button" disabled={busy} onClick={() => void run(false)}>Save for Later</button>
       <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void run(true)}>{busy ? "Working…" : "Submit Scores"}</button>

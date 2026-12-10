@@ -14,6 +14,7 @@ from flo.api.auth import router as auth_router
 from flo.api.budget import router as budget_router
 from flo.api.collaboration import router as collaboration_router
 from flo.api.customfields import router as customfields_router
+from flo.api.feedback import router as feedback_router
 from flo.api.fiscal import router as fiscal_router
 from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.imports import router as imports_router
@@ -139,6 +140,12 @@ COVERED = {
     ),
     ("PUT", "/api/v1/me/notification-preferences/{event}"): (
         "notifications/test_preferences.py::test_preferences_are_per_user_and_never_cross_tenant"
+    ),
+    ("POST", "/api/v1/feedback"): (
+        "support/test_feedback.py::test_feedback_route_is_tenant_scoped_and_rls_hides_it"
+    ),
+    ("GET", "/internal/feedback"): (
+        "support/test_feedback.py::test_internal_feedback_origin_secret_and_no_identity_field"
     ),
     ("POST", "/api/v1/assets/from-po"): FROM_PO_ROUTES,
     ("GET", "/api/v1/assets/from-po/{po_id}/lines/{line_no}"): FROM_PO_ROUTES,
@@ -1037,6 +1044,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 customfields_router,
                 labels_router,
                 notifications_router,
+                feedback_router,
                 assets_router,
                 fixed_assets_router,
                 drill_router,

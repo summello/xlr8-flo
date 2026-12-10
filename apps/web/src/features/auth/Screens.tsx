@@ -5,6 +5,7 @@ import { apiClient } from '../../api/client';
 import { destination, probe, safeReturn, writeHeaders, type Enrollment } from './api';
 import OrganizationChooser from './OrganizationChooser';
 import Backdrop from './Backdrop';
+import ErrorReference from "../../components/ui/ErrorReference";
 import '../../styles/auth.css';
 const UNIFORM = 'The email or password is incorrect, or the account is locked. Try again or reset your password.';
 const NETWORK = 'Nothing was submitted. Your email is kept. Check your connection and try again.';
@@ -27,7 +28,7 @@ export function Summary({ failure }: {
         ref.current?.focus(); }, [failure]);
     if (!failure)
         return null;
-    return <div className="auth-summary" role="alert" tabIndex={-1} ref={ref}><Warning aria-hidden="true"/><strong>{failure.title}</strong>{failure.body && <p>{failure.body}</p>}{failure.fields && <ul>{Object.entries(failure.fields).map(([id, message]) => <li key={id}><a href={`#${id}`} onClick={event => { event.preventDefault(); document.getElementById(id)?.focus(); }}>{message}</a></li>)}</ul>}</div>;
+    return <div className="auth-summary" role="alert" tabIndex={-1} ref={ref}><Warning aria-hidden="true"/><strong>{failure.title}</strong>{failure.body && <p>{failure.body}</p>}{failure.fields && <ul>{Object.entries(failure.fields).map(([id, message]) => <li key={id}><a href={`#${id}`} onClick={event => { event.preventDefault(); document.getElementById(id)?.focus(); }}>{message}</a></li>)}</ul>}<ErrorReference /></div>;
 }
 export function FieldError({ id, message }: {
     id: string;

@@ -6,6 +6,7 @@ import { useLoad } from "../../../components/requisitions/useLoad";
 import { loadEvaluation, RECUSED } from "../../../components/sourcing/evaluation/api";
 import Declaration from "../../../components/sourcing/evaluation/Declaration";
 import Scoring from "../../../components/sourcing/evaluation/Scoring";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../styles/requisitions.css";
 import "../../../styles/sourcing.css";
 
@@ -28,7 +29,7 @@ export default function RfqEvaluation({ id, navigate }: { id: string; navigate: 
   const view = load.data;
   const changed = (text: string) => { setNotice(text); load.reload(); };
   return <section className="req-page eval-page" aria-label="Evaluation">
-    {load.error ? <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button></div>
+    {load.error ? <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button><ErrorReference /></div>
       : !view ? <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading evaluation" />
       : view === RECUSED ? <p className="rfq-banner" role="status"><Prohibit aria-hidden="true" weight="regular" /><span>You are recused from this RFQ. The RFQ owner can see your declaration.</span></p>
       : !view.me ? <p>You are not an evaluator on this RFQ</p>

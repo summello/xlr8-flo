@@ -3,6 +3,7 @@ import RequisitionForm from "../../components/requisitions/RequisitionForm";
 import { failure } from "../../components/requisitions/api";
 import { CardSkeleton } from "../../components/requisitions/DetailCards";
 import { useLoad } from "../../components/requisitions/useLoad";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 
@@ -17,7 +18,7 @@ export default function EditRequisition({ id, navigate, onLoaded }: { id: string
     onLoaded?.(row.data.title);
     return { row: row.data, lines: lines.data.rows };
   }, [id]);
-  if (loaded.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{loaded.error}</p><button type="button" onClick={loaded.reload}>Try again</button></section>;
+  if (loaded.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{loaded.error}</p><button type="button" onClick={loaded.reload}>Try again</button><ErrorReference /></section>;
   if (!loaded.data) return <section className="req-page" aria-busy="true" aria-label="Requisition form, loading">
     <div className="req-grid"><div className="req-main"><CardSkeleton name="the details" /><CardSkeleton name="the lines" /></div>
       <aside className="req-side"><CardSkeleton name="the funding check" /><CardSkeleton name="the catalogue" /><CardSkeleton name="the attachments" /></aside></div></section>;

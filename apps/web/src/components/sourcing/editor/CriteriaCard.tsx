@@ -4,6 +4,7 @@ import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import { useLoad } from "../../requisitions/useLoad";
 import type { CardProps } from "./cards";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Row = { name: string; weight: string };
 const MAX_ROWS = 20;
@@ -25,7 +26,7 @@ export default function CriteriaCard({ rfq, mode, onRfq, report }: CardProps) {
   }, [rfq.id]);
 
   const head = <header className="req-card-head"><h2 id="rfq-card-criteria">Evaluation Criteria</h2></header>;
-  if (load.error) return <section className="req-card" aria-labelledby="rfq-card-criteria">{head}<div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button></div></section>;
+  if (load.error) return <section className="req-card" aria-labelledby="rfq-card-criteria">{head}<div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button><ErrorReference /></div></section>;
   if (!load.data || !rows) return <section className="req-card req-card-skeleton" aria-labelledby="rfq-card-criteria" aria-busy="true">{head}<p className="req-skeleton" role="status" aria-label="Loading evaluation criteria" /></section>;
 
   if (mode === "amend") return <section className="req-card" aria-labelledby="rfq-card-criteria">{head}

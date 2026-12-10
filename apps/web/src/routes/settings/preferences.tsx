@@ -9,6 +9,7 @@ import { LOCALES, localeLabel } from "../../lib/locales";
 import { registerGuard } from "../../lib/navigation-guard";
 import { setFormatPreferences } from "../../lib/preferences";
 import { setThemePreference, type ThemePreference } from "../../lib/theme";
+import ErrorReference from "../../components/ui/ErrorReference";
 
 type Row = components["schemas"]["PreferenceRead"];
 type Display = { theme: ThemePreference; locale: string | null; timeZone: string | null };
@@ -95,7 +96,7 @@ export default function PreferencesPage() {
       <div role="alert">
         <p>Your preferences could not be loaded. Nothing was changed. Try again.</p>
         <button onClick={() => { setFailed(false); setRetry((n) => n + 1); }} type="button">Try Again</button>
-      </div>
+      <ErrorReference /></div>
     );
   }
   if (!saved || !pending || !rows) return <p role="status">Loading your preferences…</p>;

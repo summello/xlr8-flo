@@ -667,6 +667,12 @@ than a controlled speedup claim. A setup-only sample under load measured 0.720 s
 migrations and 0.273 s for a template clone. The planner records hosted wall times and the planted
 backend/E2E failure-run links after submitting the branch.
 
+## Reading in-app feedback (E20-S03)
+
+The operator reads every tenant's feedback through the origin-secret router, newest first, at most 200:
+`GET /internal/feedback?since=<ISO time>` with the `X-FLO-Origin-Secret` header. Rows carry the organization
+code, page path, reference, message and time, and no person identifier. No email is sent.
+
 ## Backups and restore drills
 
 `backup.yml` (00:15 UTC daily) dumps production with `pg_dump -Fc`, encrypts it with `age`, and

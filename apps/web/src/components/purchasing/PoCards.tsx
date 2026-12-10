@@ -11,6 +11,7 @@ import Person from "../ui/Person";
 import Signal from "../ui/Signal";
 import { FUTURE_STATES, HOLDS, LIFECYCLE, type Po } from "./api";
 import KeyValue from "../help/KeyValue";
+import ErrorReference from "../ui/ErrorReference";
 
 async function unwrap<T>(result: Promise<{ data?: T; error?: unknown }>, action: string): Promise<T> {
   const { data, error } = await result;
@@ -160,7 +161,7 @@ export function NotesAndFiles({ id, onUploaded, children }: { id: string; onUplo
           <label><input type="radio" name="po-note-visibility" checked={visibility === "internal"} onChange={() => setVisibility("internal")} />Internal</label>
           <label><input type="radio" name="po-note-visibility" checked={visibility === "shareable"} onChange={() => setVisibility("shareable")} />Sent to Vendor</label>
           <p className="req-sub">A Sent to Vendor note is printed on the PDF.</p></fieldset>
-        {problem && <p id="po-note-error" role="alert" className="field-error">{problem}</p>}
+        {problem && <p id="po-note-error" role="alert" className="field-error">{problem}<ErrorReference /></p>}
         <button type="submit" aria-busy={busy || undefined}>Add note</button>
       </form>
     </Card>

@@ -15,6 +15,7 @@ import SubmitSummary from "./SubmitSummary";
 import { failure, formatTime, lookup, mutationHeaders, type CatalogueItem, type LookupOption, type Problem, type Requisition, type RequisitionStatus, type RequisitionLine, type SubmissionCheck } from "./api";
 import { EMPTY_HEADER, clientProblems, estimateOf, initialHeader, initialLines, lineBody, localToday, newLine, problemFromError, type DraftLine, type Header, type SummaryProblem } from "./model";
 import { useLoad } from "./useLoad";
+import ErrorReference from "../ui/ErrorReference";
 
 export type Initial = { row: Requisition; lines: RequisitionLine[] };
 type Summary = { title: string; lead: string; problems: SummaryProblem[]; detail?: string };
@@ -193,7 +194,7 @@ export default function RequisitionForm({ navigate, initial }: { navigate: (href
       <a href="/requisitions" onClick={e => { e.preventDefault(); navigate("/requisitions"); }}>Back to requisitions</a>
     </header>
     {summary && <SubmitSummary title={summary.title} lead={summary.lead} problems={summary.problems} detail={summary.detail} />}
-    {listError && <div role="alert" className="req-notice"><p>{listError}</p><button type="button" onClick={() => { for (const l of [projects, units, people, departments, ledger, uoms, addresses]) if (l.error) l.reload(); }}>Try again</button></div>}
+    {listError && <div role="alert" className="req-notice"><p>{listError}</p><button type="button" onClick={() => { for (const l of [projects, units, people, departments, ledger, uoms, addresses]) if (l.error) l.reload(); }}>Try again</button><ErrorReference /></div>}
     <div className="req-grid">
       <div className="req-main">
         <section className="req-card" id="requisition-details" tabIndex={-1} aria-labelledby="details-title">

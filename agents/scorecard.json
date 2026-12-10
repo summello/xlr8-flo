@@ -12823,6 +12823,72 @@
         },
         "gate_s": 3
       }
+    },
+    {
+      "story": "E20-S03",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 3,
+          "blockers": 3,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "661f72f8-0cfa-4c60-9508-0dea00643f1a",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E20-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25e78-f6b5-7202-9a67-1cf8473e3be7",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Every error surface (ErrorSummary, PanelError, ~80 alert sites, the new 404 state) now shows a copyable correlation reference, with a vitest guard that fails on an alert-rendering file without one. Account menu gains Send Feedback, backed by a rate-limited tenant-scoped feedback table, an audited POST /api/v1/feedback and an operator GET /internal/feedback.",
+      "title": "Correlation id surfaced in user errors; in-app feedback capture",
+      "durations": {
+        "wall_s": 21443,
+        "author_s": 4705,
+        "review_s": {
+          "codex-a": 261,
+          "opus": 1574
+        },
+        "gate_s": 3
+      }
     }
   ]
 }

@@ -1,6 +1,8 @@
 import { WarningCircle } from "@phosphor-icons/react";
 import { useId } from "react";
 
+import ErrorReference from "../ui/ErrorReference";
+
 export type SummaryError = {
   fieldId: string;
   label: string;
@@ -9,9 +11,11 @@ export type SummaryError = {
 
 type ErrorSummaryProps = {
   errors: readonly SummaryError[];
+  /** Correlation id of the failed request, when the summary reports one. */
+  reference?: string | null;
 };
 
-export default function ErrorSummary({ errors }: ErrorSummaryProps) {
+export default function ErrorSummary({ errors, reference }: ErrorSummaryProps) {
   const titleId = `error-summary-${useId().replaceAll(":", "")}`;
   if (errors.length === 0) return null;
 
@@ -41,6 +45,7 @@ export default function ErrorSummary({ errors }: ErrorSummaryProps) {
           </li>
         ))}
       </ul>
+      <ErrorReference reference={reference} />
     </section>
   );
 }
