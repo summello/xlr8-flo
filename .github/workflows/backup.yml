@@ -106,7 +106,7 @@ jobs:
           echo "BACKUP_BYTES=$bytes" >> "$GITHUB_ENV"
           echo "BACKUP_STARTED=$started" >> "$GITHUB_ENV"
 
-      - name: Mirror attachments (copy only: the app never deletes a stored object)
+      - name: Mirror attachments (copy only; the app never deletes a stored object)
         env:
           RCLONE_CONFIG_R2_TYPE: s3
           RCLONE_CONFIG_R2_PROVIDER: Cloudflare
