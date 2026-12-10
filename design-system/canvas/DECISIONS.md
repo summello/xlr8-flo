@@ -511,6 +511,19 @@ Drawn on the second canvas, page Home and Reporting, 20 boards (`../canvas-2/pro
 
 Not taken (raised by the review, out of the packets' scope; candidates for a later story): per-row mark-read on the page, undo for Mark All, a shortcut to the bell, Unread as the panel's default view, per-field unsaved markers.
 
+## 6p. Suspended tenant notice and demo-tenant banner (10 Dec 2026; Claude, canvas pass for E18-S06 and E18-S09; awaiting operator approval)
+
+Boards: `canvas-2/project/TenantStatus.dc.html` and the `Tn*` wrappers (Common Screens). Page spec: `design-system/pages/tenant-status.md`. All *(Claude)* until approved; D-69 (30 days, writes blocked at once) is the operator's.
+
+276. **One status strip in the shell**, under the header and pinned with it, on every signed-in page: icon, title, one sentence. No close or collapse control, so it cannot be dismissed. Warning tint for suspended, info tint for demo, both from the §2.3 tokens; the words carry the meaning. Suspended sits above demo when both apply. No new component beyond the strip.
+277. **A blocked action is absent, not disabled** (45, 52): create, edit and decide controls are not rendered, and where a person came to act (a decision card, a create route) one sentence says why. Export, search, filters and reading are unchanged.
+278. **A write refused by the server** (a page left open when suspension started) is a focused `role="alert"` that says nothing was saved and that the typed input is still on the page. The button stays enabled.
+279. **Everyone sees the end date.** Administrators are told to export and to contact support; everyone else is told to ask their administrator. No reason for the suspension is shown. (Assumption, open question.)
+280. **After the grace period** a signed-in or just-authenticated person sees `Access Ended`, with no data and no export. Drawn only for someone whose credentials were accepted, so it reveals nothing about an account (AUTH-007). (Assumption, open question.)
+281. **Organization chooser marks both states** in words with an icon (`Suspended, read-only`, `Demo`), so the person knows before entering. The demo strip reads `Demo Organization. Sample data, not for real purchasing.` and the browser tab title starts `Demo ·`.
+
+Self-review (inline, no sub-agents: DEGRADED against the two-assessment critique): states and keyboard path covered by `tests/tenant-status.spec.mjs`; one fix at 375 (amount alignment). Not run: impeccable detector.
+
 ## 7. Findings to feed back into MASTER.md (amended 9 Oct 2026, see 97)
 
 - **The MASTER amendment is deferred until after Budget Transfer (item 84), which is now built: the next session can draft it for the operator.** It would fold in the items below plus the ancestry state rows (6f item 86).

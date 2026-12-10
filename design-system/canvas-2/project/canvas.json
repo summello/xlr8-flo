@@ -1123,6 +1123,226 @@
       "w": 1440,
       "x": 8055,
       "y": 480
+    },
+    "TenantStatus.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, Administrator, 1440",
+      "w": 1440,
+      "x": 0,
+      "y": 6460
+    },
+    "TnSuspMember.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, Member, 1440",
+      "w": 1440,
+      "x": 1520,
+      "y": 6460
+    },
+    "TnSuspDetail.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, Decision Not Available",
+      "w": 1440,
+      "x": 3040,
+      "y": 6460
+    },
+    "TnSuspRefused.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, Submit Refused on an Open Form",
+      "w": 1440,
+      "x": 4560,
+      "y": 6460
+    },
+    "TnSuspCreate.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, Create Page Visited",
+      "w": 1440,
+      "x": 6080,
+      "y": 6460
+    },
+    "TnSuspDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, Administrator, Dark",
+      "w": 1440,
+      "x": 7600,
+      "y": 6460
+    },
+    "TnSuspEnded.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, Grace Period Over",
+      "w": 1440,
+      "x": 9120,
+      "y": 6460
+    },
+    "TnSuspW1920.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, 1920",
+      "w": 1920,
+      "x": 0,
+      "y": 7860
+    },
+    "TnSuspW1024.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, 1024",
+      "w": 1024,
+      "x": 2000,
+      "y": 7860
+    },
+    "TnSuspW768.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, 768",
+      "w": 768,
+      "x": 3104,
+      "y": 7860
+    },
+    "TnSuspW375.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, 375",
+      "w": 375,
+      "x": 3952,
+      "y": 7860
+    },
+    "TnSuspW375Dark.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Suspended, 375, Dark",
+      "w": 375,
+      "x": 4407,
+      "y": 7860
+    },
+    "TnDemo.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo, 1440",
+      "w": 1440,
+      "x": 0,
+      "y": 9260
+    },
+    "TnDemoForm.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo, Form",
+      "w": 1440,
+      "x": 1520,
+      "y": 9260
+    },
+    "TnDemoDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo, Dark",
+      "w": 1440,
+      "x": 3040,
+      "y": 9260
+    },
+    "TnDemoSuspended.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo and Suspended Together",
+      "w": 1440,
+      "x": 4560,
+      "y": 9260
+    },
+    "TnOrgs.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Choose Organization, Suspended and Demo Marked",
+      "w": 1440,
+      "x": 6080,
+      "y": 9260
+    },
+    "TnDemoW1920.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo, 1920",
+      "w": 1920,
+      "x": 0,
+      "y": 10660
+    },
+    "TnDemoW1024.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo, 1024",
+      "w": 1024,
+      "x": 2000,
+      "y": 10660
+    },
+    "TnDemoW768.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo, 768",
+      "w": 768,
+      "x": 3104,
+      "y": 10660
+    },
+    "TnDemoW375.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo, 375",
+      "w": 375,
+      "x": 3952,
+      "y": 10660
+    },
+    "TnDemoW375Dark.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Demo, 375, Dark",
+      "w": 375,
+      "x": 4407,
+      "y": 10660
     }
   },
   "order": [
@@ -1233,7 +1453,29 @@
     "PrefConflict.dc.html",
     "PrefPartial.dc.html",
     "PrefInvalid.dc.html",
-    "PrefUnlisted.dc.html"
+    "PrefUnlisted.dc.html",
+    "TenantStatus.dc.html",
+    "TnSuspMember.dc.html",
+    "TnSuspDetail.dc.html",
+    "TnSuspRefused.dc.html",
+    "TnSuspCreate.dc.html",
+    "TnSuspDark.dc.html",
+    "TnSuspEnded.dc.html",
+    "TnSuspW1920.dc.html",
+    "TnSuspW1024.dc.html",
+    "TnSuspW768.dc.html",
+    "TnSuspW375.dc.html",
+    "TnSuspW375Dark.dc.html",
+    "TnDemo.dc.html",
+    "TnDemoForm.dc.html",
+    "TnDemoDark.dc.html",
+    "TnDemoSuspended.dc.html",
+    "TnOrgs.dc.html",
+    "TnDemoW1920.dc.html",
+    "TnDemoW1024.dc.html",
+    "TnDemoW768.dc.html",
+    "TnDemoW375.dc.html",
+    "TnDemoW375Dark.dc.html"
   ],
   "notes": {
     "c1": {
@@ -1430,11 +1672,47 @@
     },
     "reg-common-screens-s": {
       "page": "common-screens",
-      "text": "• Password Reset\n• Recovery Code and Email Verified\n• Sign-Out and Session Expired\n• 403, 404 and 500\n• Suspended Tenant and Demo Banner\n• Empty and Error Patterns, Onboarding Tour\n• Organization Switcher",
+      "text": "• Password Reset\n• Recovery Code and Email Verified\n• Sign-Out and Session Expired\n• 403, 404 and 500\n• Drawn: Suspended Tenant and Demo Banner (E18-S06, E18-S09)\n• Empty and Error Patterns, Onboarding Tour\n• Organization Switcher",
       "w": 720,
       "x": 12695,
       "y": 0,
       "size": "s"
+    },
+    "tn1": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Suspended Tenant: Notice, Blocked Actions and Roles",
+      "w": 240,
+      "x": 0,
+      "y": 6200
+    },
+    "tn2": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Suspended Tenant: Responsive Widths",
+      "w": 240,
+      "x": 0,
+      "y": 7600
+    },
+    "tn3": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Demo Tenant: Banner and States",
+      "w": 240,
+      "x": 0,
+      "y": 9000
+    },
+    "tn4": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Demo Tenant: Responsive Widths",
+      "w": 240,
+      "x": 0,
+      "y": 10400
     }
   },
   "attachments": {},

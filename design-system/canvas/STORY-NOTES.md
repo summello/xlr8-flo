@@ -146,3 +146,8 @@ Page spec: `design-system/pages/purchase-orders.md`. **E13-S01 to S11 are engine
 - **E11-S09** (ui/S, second in M3, after E11-S01): status vocabulary aligned to MASTER 2.3 (vendor, RFQ, award, purchase-order maps and labels). Every M3 UI story below depends on it.
 - **E11-S10** (ui/M, after E11-S09 and E22-S04, built on E10-S10): the shared decision panel at phone width. The vendor-onboarding, award and PO decision variants depend on it.
 - **Still to raise** (sections 7 to 9 above): the vendor, sourcing and purchase-order UI stories. They cite the page files and MASTER 7.14 to 7.16.
+
+## Tenant status (6p, 10 Dec 2026)
+
+- **E18-S06 UI:** shell status strip, hidden write controls, refused-write alert, `Access Ended`, chooser marker (TEN-007). Spec `pages/tenant-status.md`.
+- **E18-S09 UI:** demo strip, chooser marker, tab title (TEN-011, PRIV-004). Same spec.
