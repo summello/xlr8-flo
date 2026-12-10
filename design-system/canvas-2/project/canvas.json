@@ -1123,6 +1123,236 @@
       "w": 1440,
       "x": 8055,
       "y": 480
+    },
+    "TagsDetail.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tags on a Requisition, Ready",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "TagsDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tags on a Requisition, Dark",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "TagsEdit.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Edit Tags, Open",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "TagsW375.dc.html": {
+      "expand": "fill",
+      "h": 812,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Edit Tags, 375",
+      "w": 375,
+      "x": 4560,
+      "y": 0
+    },
+    "TagsRequired.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tags, Required Group Missing at Submit",
+      "w": 1440,
+      "x": 0,
+      "y": 1020
+    },
+    "TagsRequiredHidden.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tags, Required Group the Person Cannot See",
+      "w": 1440,
+      "x": 1520,
+      "y": 1020
+    },
+    "TagsSheetRequired.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Edit Tags, Required Group Empty",
+      "w": 1440,
+      "x": 3040,
+      "y": 1020
+    },
+    "TagsFinal.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Edit Tags, After Submission",
+      "w": 1440,
+      "x": 4560,
+      "y": 1020
+    },
+    "TagsRetired.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Edit Tags, Retired Tag",
+      "w": 1440,
+      "x": 0,
+      "y": 2040
+    },
+    "TagsReadOnly.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tags, View Only",
+      "w": 1440,
+      "x": 1520,
+      "y": 2040
+    },
+    "TagsEmpty.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tags, No Groups for This Document Type",
+      "w": 1440,
+      "x": 3040,
+      "y": 2040
+    },
+    "TagsLoading.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tags, Loading",
+      "w": 1440,
+      "x": 4560,
+      "y": 2040
+    },
+    "TagsError.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tags, Could Not Load",
+      "w": 1440,
+      "x": 0,
+      "y": 3060
+    },
+    "TagsSaveError.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Edit Tags, Save Failed",
+      "w": 1440,
+      "x": 1520,
+      "y": 3060
+    },
+    "TagsFive.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "cross-cutting",
+      "title": "Tag Strip on the Five Detail Screens",
+      "w": 1440,
+      "x": 3040,
+      "y": 3060
+    },
+    "GradReady.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "org-admin",
+      "title": "Graduation Triggers, Within Limits",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "GradWarn.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "org-admin",
+      "title": "Graduation Triggers, Needing Attention",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "GradMet.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "org-admin",
+      "title": "Graduation Triggers, Trigger Met",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "GradDark.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "org-admin",
+      "title": "Graduation Triggers, Dark",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "GradPartial.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "org-admin",
+      "title": "Graduation Triggers, Not Measured",
+      "w": 1440,
+      "x": 0,
+      "y": 1100
+    },
+    "GradLoading.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "org-admin",
+      "title": "Graduation Triggers, Loading",
+      "w": 1440,
+      "x": 1520,
+      "y": 1100
+    },
+    "GradError.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "org-admin",
+      "title": "Graduation Triggers, Could Not Load",
+      "w": 1440,
+      "x": 3040,
+      "y": 1100
+    },
+    "GradW375.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "page": "org-admin",
+      "title": "Graduation Triggers, 375",
+      "w": 375,
+      "x": 4560,
+      "y": 1100
     }
   },
   "order": [
@@ -1233,7 +1463,30 @@
     "PrefConflict.dc.html",
     "PrefPartial.dc.html",
     "PrefInvalid.dc.html",
-    "PrefUnlisted.dc.html"
+    "PrefUnlisted.dc.html",
+    "TagsDetail.dc.html",
+    "TagsDark.dc.html",
+    "TagsEdit.dc.html",
+    "TagsW375.dc.html",
+    "TagsRequired.dc.html",
+    "TagsRequiredHidden.dc.html",
+    "TagsSheetRequired.dc.html",
+    "TagsFinal.dc.html",
+    "TagsRetired.dc.html",
+    "TagsReadOnly.dc.html",
+    "TagsEmpty.dc.html",
+    "TagsLoading.dc.html",
+    "TagsError.dc.html",
+    "TagsSaveError.dc.html",
+    "TagsFive.dc.html",
+    "GradReady.dc.html",
+    "GradWarn.dc.html",
+    "GradMet.dc.html",
+    "GradDark.dc.html",
+    "GradPartial.dc.html",
+    "GradLoading.dc.html",
+    "GradError.dc.html",
+    "GradW375.dc.html"
   ],
   "notes": {
     "c1": {
@@ -1435,6 +1688,33 @@
       "x": 12695,
       "y": 0,
       "size": "s"
+    },
+    "tg1": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "cross-cutting",
+      "text": "Tags on Documents (E24-S08): Editor and Placement",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "tg2": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "cross-cutting",
+      "text": "Tags on Documents: Required, Retired and Failure States",
+      "w": 240,
+      "x": 0,
+      "y": 760
+    },
+    "gd1": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "org-admin",
+      "text": "Graduation Dashboard (E20-S06): Operator View",
+      "w": 240,
+      "x": 0,
+      "y": -260
     }
   },
   "attachments": {},

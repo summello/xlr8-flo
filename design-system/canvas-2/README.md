@@ -11,7 +11,9 @@ Source of the Claude Design canvas **XLR8 FLO Design System 2** (https://claude.
 | Common Screens | built (sign in, two-step verification, sign up and verify, invitation); the remaining screens are listed in `HANDOFF-common-screens.md` | 27 |
 | Vendors | built (DECISIONS 6h, `../pages/vendors.md`) | 60 |
 | Home and Reporting | notifications (bell, panel, `/notifications`) and Your Preferences drawn (DECISIONS 6o, `../pages/notifications-preferences.md`); reports, saved views and search registered in `HANDOFF-home-reporting.md` | 20 |
-| Organization and Administration, Projects and Budget, Requisitions and Approvals, Assets and Warehouses, Cross-Cutting Surfaces | **registered, nothing drawn**: one `HANDOFF-<page>.md` brief each, listing the screens (every GAP in `../../docs/ui-screen-inventory.md`), their stories and requirement text | 0 |
+| Cross-Cutting Surfaces | tags on documents drawn for approval, 15 boards (DECISIONS 6q, `../pages/tags-on-documents.md`); the rest registered |
+| Organization and Administration | graduation dashboard drawn for approval, 8 boards (DECISIONS 6q, `../pages/graduation-dashboard.md`); the rest registered |
+| Projects and Budget, Requisitions and Approvals, Assets and Warehouses | **registered, nothing drawn**: one `HANDOFF-<page>.md` brief each, listing the screens (every GAP in `../../docs/ui-screen-inventory.md`), their stories and requirement text | 0 |
 
 The pages are grouped by module, the way the first canvas is.
 

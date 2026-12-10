@@ -511,6 +511,33 @@ Drawn on the second canvas, page Home and Reporting, 20 boards (`../canvas-2/pro
 
 Not taken (raised by the review, out of the packets' scope; candidates for a later story): per-row mark-read on the page, undo for Mark All, a shortcut to the bell, Unread as the panel's default view, per-field unsaved markers.
 
+## 6q. Tags on documents and the graduation dashboard (10 Dec 2026; Claude B, canvas pass for E24-S08 and E20-S06)
+
+Numbers 300 to 319 are this block's (the common-screens block by the other canvas session starts at 276), so the two branches never collide; renumber at merge if the operator prefers one run. Boards: `TagEditor.dc.html` (page Cross-Cutting Surfaces, 15 boards) and `Graduation.dc.html` (page Organization and Administration, 8 boards). Specs: `pages/tags-on-documents.md`, `pages/graduation-dashboard.md`. Tests: `canvas-2/tests/tags-graduation.spec.mjs`. **All of it awaits operator approval before packets are written.**
+
+300. **Tags have two places on a detail screen.** A tag strip under the title (up to 3 tags, then `+N more`, MASTER 2.4 density) and a Tags card with every readable group; editing is a side sheet opened from the card. Tables summarise, side sheets reveal, pages commit.
+301. **One editor for all five documents** (project, requisition, vendor, RFQ, purchase order). Only the title and the status differ. The strip is drawn on all five (`TagsFive`).
+302. **Single-select groups are radios, multi-select are checkboxes**, each option drawn as its swatch tag (dot, name, outline). The legend says `Choose one` or `Choose any`, then `required` when the group is required on that type.
+303. **Required group, submit refused:** a summary at the top of the page (`This requisition cannot be submitted yet.` plus one line per group, `Choose a Risk Tier.`), the row says `Required: choose one` with an icon and words. Copy follows E24-S07 (`Choose a <group name>.`).
+304. **A required group the person cannot read** appears as one generic line, `A required label you cannot see is missing. Ask an administrator.`, with no name (E24-S07 P3c). Drawn as `TagsRequiredHidden`.
+305. **A group the person cannot read is absent**, never shown locked (E24-S07 P1). A person who can read but not write sees the card without `Edit Tags` and the line `You can view these tags but not change them.`
+306. **Retired tag:** shown dashed with the word `Retired`; removable when applied, disabled and labelled `Retired: not offered` when not. Never offered for new entry (422 in the API).
+307. **After submission** (`final`): a banner in the sheet, `You can change a required tag but not clear it.` In a multi-select required group the last checked tag is disabled with `Required: keep at least one`; in a single-select there is no way to clear.
+308. **Save failure** keeps every choice and says so: `Tags could not be saved. Nothing was changed. Your choices are still here. Try again.` (UX-005).
+309. **Focus:** opening the sheet moves focus to its first control; Escape closes it and returns focus to `Edit Tags`.
+310. **The graduation dashboard is an operator console, not a tenant screen.** It totals across tenants (TEN-003), so a tenant user must never reach it. The boards wear the tenant shell only because no operator shell exists yet; see open question Q3.
+311. **The table is the primary view and the data table.** One row per section 7 trigger: now, limit, share used (bar plus the percentage), status (icon plus word), owner, agreed action and its cost (OPS-002). The bar is decoration (`aria-hidden`). At 375 the rows stack with a label on every cell.
+312. **Status words:** `Within limit` below 60%, `Watch` from 60%, `Warning` from 80%, `Act now` from 90%, `Trigger met` at 100% (the 60/80/90 steps are E19-S06's alerts). `Not measured` is never drawn as zero.
+313. **One summary at the top** when anything is at Warning or worse; it turns to the danger tone with `A graduation trigger has been met.` once any trigger reaches 100%.
+
+### Open questions (each with a recommendation; none answered)
+
+- **Q1 (E24-S08).** Who may see the strip on a screen where the person can read no group? Recommend: draw nothing, no empty strip.
+- **Q2 (E24-S08).** Tag editing on a PO after issue needs `purchase_order.amend` (E24-S07). Recommend: `Edit Tags` simply absent without it, as for view-only.
+- **Q3 (E20-S06).** Who sees the dashboard, and where does it live? Recommend an operator-only console on its own path and shell, never in a tenant's navigation. A story is needed for that shell; E20-S06 as written has none.
+- **Q4 (E20-S06).** Plan section 7 says Neon compute trigger at more than 150 h a month; project memory records the free plan allowing about 100 CU-hours and production suspended at about 110 on 19 Nov. The board draws the limit as written (150 h). Recommend the operator confirm or amend section 7 before the packet.
+- **Q5 (E20-S06).** CI minutes cannot be measured from inside the app (public repo, unmetered). Recommend `Not measured` with the reason, rather than a fake figure.
+
 ## 7. Findings to feed back into MASTER.md (amended 9 Oct 2026, see 97)
 
 - **The MASTER amendment is deferred until after Budget Transfer (item 84), which is now built: the next session can draft it for the operator.** It would fold in the items below plus the ancestry state rows (6f item 86).
