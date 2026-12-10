@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Input from "../form/Input";
 import Person from "../ui/Person";
 import { focusSoon } from "../../lib/focus";
+import ErrorReference from "../ui/ErrorReference";
 
 export type PickerOption = { value: string; label: string; disabled?: boolean; note?: string | null };
 
@@ -58,7 +59,7 @@ export default function Picker({ load, selected, onChange, max, noun, blocked, p
   const open = (current?.rows ?? []).filter(o => !selected.some(s => s.value === o.value));
   return <div className="picker">
     <Input ref={search} autoComplete="off" inputMode="search" type="search" value={query} placeholder={`Search ${noun}`} onChange={e => setQuery(e.target.value)} />
-    {failed && <p role="alert">The {noun} list could not load. Your choices are kept; change the search to retry.</p>}
+    {failed && <p role="alert">The {noun} list could not load. Your choices are kept; change the search to retry.<ErrorReference /></p>}
     {full && <p role="status">You have named {max} {noun}, the most allowed. Remove one to add another.</p>}
     {!full && <PickerMatches state={state} rows={open} noun={noun} blocked={blocked} onAdd={o => { onChange([...selected, o]); focusSoon(() => search.current); }} />}
     <ul className="picker-list" aria-label={`Chosen ${noun}`}>

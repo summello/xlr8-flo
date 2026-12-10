@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "@phosphor-icons/react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import type { Icon } from "@phosphor-icons/react";
+import ErrorReference from "../ui/ErrorReference";
 import "../../styles/vendors.css";
 
 /** What a command call came back with: null on success, else words for the dialog; `final` when the server settled it, so a retry needs a fresh key. */
@@ -55,7 +56,7 @@ export default function ReasonDialog({ trigger, title, intro, rows, keep, confir
         <div className="req-field" data-invalid={fieldError ? true : undefined}><label className="t-label" htmlFor={`${uid}-reason`}>Reason (required)</label>
           <textarea id={`${uid}-reason`} ref={field} rows={3} value={reason} onChange={e => setReason(e.target.value)} aria-invalid={fieldError ? true : undefined} aria-describedby={fieldError ? `${uid}-error` : undefined} />
           {fieldError && <p role="alert" id={`${uid}-error`} className="field-error">{fieldError}</p>}</div>
-        {message && <p role="alert" className="field-error">{message} Your reason is kept.</p>}
+        {message && <p role="alert" className="field-error">{message} Your reason is kept.<ErrorReference /></p>}
         <div className="req-actions">
           <button type="button" ref={safe} onClick={() => setOpen(false)} disabled={busy}>{keep}</button>
           <button type="button" className="vendor-danger-confirm" onClick={() => void submit()} aria-busy={busy || undefined} disabled={busy}>{busy ? busyLabel : confirm}</button>

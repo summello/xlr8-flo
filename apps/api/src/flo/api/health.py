@@ -29,6 +29,7 @@ from flo.api.catalogue import router as catalogue_router
 from flo.api.collaboration import router as collaboration_router
 from flo.api.customfields import router as customfields_router
 from flo.api.document_types import register_document_types
+from flo.api.feedback import router as feedback_router
 from flo.api.fiscal import router as fiscal_router
 from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.fx import router as fx_router
@@ -140,6 +141,7 @@ app.include_router(fixed_assets_router)
 register_document_types()
 app.include_router(collaboration_router)
 app.include_router(notifications_router)
+app.include_router(feedback_router)
 app.include_router(requisitions_router)
 app.include_router(vendors_router)
 app.include_router(vendor_questionnaires_router)

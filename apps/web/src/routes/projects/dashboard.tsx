@@ -11,6 +11,7 @@ import Ledger from "../../components/dashboard/Ledger";
 import "../../styles/projects.css";
 import "../../styles/dashboard.css";
 import KeyValue from "../../components/help/KeyValue";
+import ErrorReference from "../../components/ui/ErrorReference";
 export default function Dashboard({ id, navigate, onLoaded }: { id: string; navigate: (href: string) => void; onLoaded: (project: components["schemas"]["ProjectRead"], unit: string) => void }) {
   const [project, setProject] = useState<components["schemas"]["ProjectRead"] | null>(null);
   const [balance, setBalance] = useState<components["schemas"]["BalanceQueryRead"] | null>(null);
@@ -37,7 +38,7 @@ export default function Dashboard({ id, navigate, onLoaded }: { id: string; navi
   return <div className="dashboard">
     <header className="dashboard-record">{project && <><p><a href="/budget" onClick={e => { e.preventDefault(); navigate("/budget"); }}>Organization budget</a> / <a href={`/budget?unit_id=${project.bu_id}`} onClick={e => { e.preventDefault(); navigate(e.currentTarget.getAttribute("href")!); }}>{project.bu_name ?? "Business unit"}</a></p><h2>{project.number} {project.name}</h2><a href={`/projects/${id}`} onClick={e => { e.preventDefault(); navigate(`/projects/${id}`); }}>Project details</a></>}</header>
     <div className="dashboard-load-status" aria-live="polite">{loading && <p>Loading dashboard… Previously loaded figures are preserved.</p>}</div>{loading && !balance && <div className="dashboard-kpis" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <div className="dashboard-kpi-skeleton" key={i} />)}</div>}
-    {errors.length > 0 && <div role="alert"><p>Dashboard partially available.</p>{errors.map((error, i) => <p key={i}>{error}</p>)}<button onClick={() => { setLoading(true); void load(); }}>Retry dashboard</button></div>}
+    {errors.length > 0 && <div role="alert"><p>Dashboard partially available.</p>{errors.map((error, i) => <p key={i}>{error}</p>)}<ErrorReference /><button onClick={() => { setLoading(true); void load(); }}>Retry dashboard</button></div>}
     {balance && <><Kpis balance={balance} asOf={balance.as_of} href={`/projects/${id}/dashboard`} navigate={navigate} />{/^0(?:\.0*)?$/.test(balance.allocated) && <p>No budget allocated yet.</p>}</>}
     <div className="dashboard-panels"><section className="dashboard-card"><h2>Project Hierarchy</h2>{tree && <><Hierarchy tree={tree.tree} selected={id} navigate={navigate} />{tree.truncated && <p>The hierarchy is truncated to 500 nodes. Open a descendant to continue.</p>}</>}{aggregate && <p>{aggregate.node_count} projects in this subtree · {label(aggregate.mode)} funding. Totals remain separate by currency.</p>}</section>
     <section className="dashboard-card dashboard-risks"><h2>Risk Indicators</h2>{risks?.indicators.map(indicator => { const Icon = indicator.level === "unknown" ? Question : indicator.level === "low" ? CheckCircle : WarningCircle; return <section key={indicator.code}><h3>{label(indicator.code)}</h3><p><Icon aria-hidden="true" weight="regular" /> {label(indicator.level)}</p><dl>{indicator.facts.map((fact, i) => <KeyValue key={i} label={fact.label} help={null}>{balance && ["allocated", "consumed"].includes(fact.label) ? <Money value={fact.value} currency={balance.currency} /> : fact.value}</KeyValue>)}</dl></section>; })}</section></div>

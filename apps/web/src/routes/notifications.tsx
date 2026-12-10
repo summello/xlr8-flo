@@ -4,6 +4,7 @@ import { apiClient } from "../api/client";
 import HelpTip from "../components/help/HelpTip";
 import { MarkAllFailed, NotificationRow, SkeletonRows } from "../features/notifications/NotificationBell";
 import { markAllRead, openNotification, syncUnread, useUnreadCount, type NotificationItem } from "../features/notifications/unread";
+import ErrorReference from "../components/ui/ErrorReference";
 
 const PAGE = 20;
 const TABS = [
@@ -127,7 +128,7 @@ export default function NotificationsPage({ navigate }: { navigate: (href: strin
                 setData(null);
                 setRetry((n) => n + 1);
               }} type="button">Try Again</button>
-          </div>
+          <ErrorReference /></div>
         )}
         {!failed && !data && <SkeletonRows count={8} />}
         {data && data.items.length === 0 && (
@@ -145,7 +146,7 @@ export default function NotificationsPage({ navigate }: { navigate: (href: strin
             Load More
           </button>
         )}
-        {more === "failed" && <p role="alert">More notifications could not be loaded. Nothing was changed. Try again.</p>}
+        {more === "failed" && <p role="alert">More notifications could not be loaded. Nothing was changed. Try again.<ErrorReference /></p>}
       </div>
     </section>
   );

@@ -7,6 +7,7 @@ import { failure, label } from "../../components/projects/api";
 import "../../styles/projects.css";
 import "../../styles/dashboard.css";
 import { formatDateTime } from "../../lib/format";
+import ErrorReference from "../../components/ui/ErrorReference";
 export default function BudgetOverview({ navigate }: { navigate: (href: string) => void }) {
   const unitId = new URLSearchParams(window.location.search).get("unit_id") ?? undefined;
   const [summary, setSummary] = useState<components["schemas"]["BudgetSummary"] | null>(null);
@@ -35,7 +36,7 @@ export default function BudgetOverview({ navigate }: { navigate: (href: string) 
     <p id="budget-unit-help">Select a unit to show the budgets in its authorization scope. Currencies are reported separately without conversion.</p>
     <a href={unitId ? `/projects?bu_id=${unitId}` : "/projects"} onClick={e => { e.preventDefault(); navigate(e.currentTarget.getAttribute("href")!); }}>Drill down to projects</a>
     {!summary && !errors.length && <div className="dashboard-loading" role="status">Loading budget summary…</div>}
-    {!!errors.length && <div role="alert">{errors.map((error, i) => <p key={i}>{error}</p>)}<button onClick={() => void load()}>Retry budget summary</button></div>}
+    {!!errors.length && <div role="alert">{errors.map((error, i) => <p key={i}>{error}</p>)}<ErrorReference /><button onClick={() => void load()}>Retry budget summary</button></div>}
     {summary?.totals.length === 0 && <p>No allocation yet. No project budgets exist in this scope.</p>}
     {summary?.totals.map(total => <section key={total.currency} aria-label={`${total.currency} budget`}><h2>{total.currency} Budget</h2><Kpis balance={total} asOf={asOf} /><div className="dashboard-table-wrap"><table><caption>{total.currency} totals in the selected scope</caption><thead><tr><th>Bucket</th><th>Amount</th></tr></thead><tbody>{(["allocated", "reserved", "committed", "actual", "available"] as const).map(bucket => <tr key={bucket}><th scope="row">{label(bucket)}</th><td><Money value={total[bucket]} currency={total.currency} /></td></tr>)}</tbody></table></div></section>)}
     {summary?.abandoned?.map(total => <section key={`abandoned-${total.currency}`} aria-label={`${total.currency} abandoned projects`}><h2>{total.currency} Abandoned Projects</h2><p>Project Requests that were cancelled after approval. Their allocation is kept here and is not part of the budget above.</p><div className="dashboard-table-wrap"><table><caption>{total.currency} abandoned Project Request totals</caption><thead><tr><th>Bucket</th><th>Amount</th></tr></thead><tbody>{(["allocated", "reserved", "committed", "actual"] as const).map(bucket => <tr key={bucket}><th scope="row">{label(bucket)}</th><td><Money value={total[bucket]} currency={total.currency} /></td></tr>)}</tbody></table></div></section>)}

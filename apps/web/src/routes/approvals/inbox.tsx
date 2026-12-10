@@ -21,6 +21,7 @@ import Money from "../../components/ui/Money";
 import Person from "../../components/ui/Person";
 import "../../styles/approvals.css";
 import { formatDateTime as formatDate } from "../../lib/format";
+import ErrorReference from "../../components/ui/ErrorReference";
 
 type Sort = "due" | "amount" | "decided";
 type Direction = "asc" | "desc";
@@ -189,9 +190,9 @@ export default function ApprovalInbox({ navigate }: { navigate: (href: string) =
           {failure ? (
             <div role="alert" className="appr-state">
               <h3>Could not load your approvals</h3>
-              <p>{failure.message}{failure.reference && <> Reference <code>{failure.reference}</code>.</>}</p>
+              <p>{failure.message}</p>
               <button type="button" onClick={() => setReload((n) => n + 1)}>Try again</button>
-            </div>
+            <ErrorReference reference={failure.reference ?? null} /></div>
           ) : loading && !page ? (
             <div role="status" aria-label="Loading approvals" className="appr-skeleton">
               {Array.from({ length: 5 }, (_, index) => <div key={index} className="appr-skeleton-row" />)}

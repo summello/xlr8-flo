@@ -8,6 +8,7 @@ import { useLoad } from "../requisitions/useLoad";
 import Signal from "../ui/Signal";
 import { docWords, type DocState } from "./api";
 import KeyValue from "../help/KeyValue";
+import ErrorReference from "../ui/ErrorReference";
 
 const SCAN = {
   clean: { word: "Scan Clean", tone: "success" },
@@ -69,7 +70,7 @@ export default function DocumentSheet({ vendorId, doc, canVerify, opener, onClos
           <KeyValue label="Reviewed" help="doc_reviewed">{doc.reviewed_at ? formatDateTime(doc.reviewed_at) : "Not yet"}</KeyValue>
           <KeyValue label="Versions" help="doc_versions">{file.data && file.data.versions > 1 ? `Version ${doc.attachment_version ?? file.data.version} of ${file.data.versions}. Earlier versions are kept.` : "Only one version."}</KeyValue>
         </dl>}
-        {problem && <p role="alert" className="field-error">{problem}</p>}
+        {problem && <p role="alert" className="field-error">{problem}<ErrorReference /></p>}
         {canVerify && !missing && doc.document_id && <footer className="appr-actions">
           {rejecting ? <>
             <label>Reason, shown to the uploader<textarea value={reason} onChange={e => setReason(e.target.value)} /></label>

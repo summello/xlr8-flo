@@ -8,6 +8,7 @@ import { dnsSignal, REASONS, type SendingDomain, type Suppression, type Suppress
 import RemoveSuppressionDialog from "../../components/admin/email/RemoveSuppressionDialog";
 import "../../components/admin/email/sending-domain.css";
 import { formatDateTime } from "../../lib/format";
+import ErrorReference from "../../components/ui/ErrorReference";
 
 const DENIED = "You need the organization settings permission to see this page.";
 const POLL_MS = 5000, POLL_MAX = 24;
@@ -63,7 +64,7 @@ function DomainCard({ denied }: { denied: (d: boolean) => void }) {
   return <section className="sd-card" aria-labelledby="sd-domain">
     <h2 id="sd-domain">Sending Domain</h2>
     {load.loading && !d ? <span className="sd-skeleton" role="status" aria-label="Loading the sending domain" />
-      : load.error && !d ? (load.error === DENIED ? <p>{DENIED}</p> : <p role="alert">We could not load the sending domain. Nothing was changed. <button type="button" onClick={load.reload}>Try Again</button></p>)
+      : load.error && !d ? (load.error === DENIED ? <p>{DENIED}</p> : <p role="alert">We could not load the sending domain. Nothing was changed. <button type="button" onClick={load.reload}>Try Again</button><ErrorReference /></p>)
       : d ? <>
         {d.po_email_allowed
           ? <Signal tone="success" label="Purchase Orders Can Be Emailed" />
@@ -127,7 +128,7 @@ function SuppressionCard({ denied }: { denied: (d: boolean) => void }) {
     </form>
     <p role="status">{status}</p>
     {load.loading && !load.data ? <span className="sd-skeleton" role="status" aria-label="Loading suppressed addresses" />
-      : load.error && !load.data ? (load.error === DENIED ? <p>{DENIED}</p> : <p role="alert">We could not load suppressed addresses. Nothing was changed. <button type="button" onClick={load.reload}>Try Again</button></p>)
+      : load.error && !load.data ? (load.error === DENIED ? <p>{DENIED}</p> : <p role="alert">We could not load suppressed addresses. Nothing was changed. <button type="button" onClick={load.reload}>Try Again</button><ErrorReference /></p>)
       : rows.length === 0 ? <p>{q ? `No suppressed address starts with "${q}".` : "No suppressed addresses. Addresses are added when an email hard-bounces or is marked as spam."}</p>
       : <>
         <table className="sd-table"><caption>Addresses that purchase order emails are not sent to</caption>

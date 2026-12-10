@@ -9,6 +9,7 @@ import Money from "../ui/Money";
 import type { FilterQuery } from "./filters";
 import { BUCKETS, type Target } from "./model";
 import PanelError from "./PanelError";
+import { referenceOf } from "../../lib/support";
 
 type Schemas = components["schemas"];
 export type Node = Schemas["DrillOrganization"] | Schemas["DrillUnitNode"] | Schemas["DrillProjectNode"];
@@ -40,6 +41,7 @@ export default function NodeTables({ target, cursor, filters, navigate, onCursor
   const kind = target.kind, id = target.kind === "organization" ? "" : target.id;
   const [node, setNode] = useState<Node | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [childPage, setChildPage] = useState(0);
@@ -53,12 +55,12 @@ export default function NodeTables({ target, cursor, filters, navigate, onCursor
       : apiClient.GET("/api/v1/reporting/drill", { params: { query: filtered } });
     void request.then(result => {
       if (!live) return;
-      setError(null);
+      setError(null); setReference(null);
       const status = result.response.status;
       if (result.data) { if (cursor) setNotice(null); setNode(result.data); onNode(result.data); }
       else if (status === 403 || (status === 404 && kind !== "organization")) onDenied(status);
       else if (cursor && result.error?.errors?.some(item => item.field === "cursor")) { setNotice("The page list changed. Showing the first page."); onCursor(undefined, true); }
-      else setError(failure(result.error, "Loading the table"));
+      else { setError(failure(result.error, "Loading the table")); setReference(referenceOf(result.error)); }
     }).catch(() => { if (live) setError(failure(undefined, "Loading the table")); });
     return () => { live = false; };
   }, [kind, id, cursor, filterKey, attempt, onCursor, onNode, onDenied]);
@@ -107,7 +109,7 @@ export default function NodeTables({ target, cursor, filters, navigate, onCursor
   }
   return <section className="reporting-tables" aria-label="Breakdown" tabIndex={-1}>
     {notice && <p role="status">{notice}</p>}
-    {error && <PanelError message={error} retry={() => setAttempt(n => n + 1)} />}
+    {error && <PanelError message={error} reference={reference} retry={() => setAttempt(n => n + 1)} />}
     {!node && !error && <p className="dashboard-loading" role="status">Loading the table…</p>}
     {body}
     {node && <>

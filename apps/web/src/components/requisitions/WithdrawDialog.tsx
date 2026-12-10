@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { formatMoney } from "../../lib/money";
 import { failure, mutationHeaders, type Problem, type Requisition } from "./api";
+import ErrorReference from "../ui/ErrorReference";
 
 type Phase = "ask" | "busy" | "failed" | "decided";
 const COPY = {
@@ -60,7 +61,7 @@ export default function WithdrawDialog({ row, mode, approvers, onDone, onStale }
           <div className="req-field"><label className="t-label" htmlFor="withdraw-reason">Reason (optional)</label>
             <textarea id="withdraw-reason" rows={3} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} aria-describedby="withdraw-reason-help" />
             <p className="field-help" id="withdraw-reason-help">Shown to the approver. Leave it empty if there is nothing to add.</p></div>
-          {phase === "failed" && <p role="alert" className="field-error">{message} Your reason is kept.</p>}
+          {phase === "failed" && <p role="alert" className="field-error">{message} Your reason is kept.<ErrorReference /></p>}
           <div className="req-actions">
             <button type="button" ref={keep} onClick={() => setOpen(false)} disabled={busy}>Keep Requisition</button>
             <button type="button" className="req-destructive" onClick={() => void confirm()} aria-busy={busy || undefined} disabled={busy}>{busy ? copy.busy : phase === "failed" ? "Try Again" : copy.confirm}</button>

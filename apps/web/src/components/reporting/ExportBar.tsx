@@ -8,6 +8,7 @@ import { failure } from "../projects/api";
 import { hasFilters } from "./filters";
 import { exportQuery, saveDownload, type ExportFormat, type Target, type View } from "./model";
 import { Link } from "./NodeTables";
+import ErrorReference from "../ui/ErrorReference";
 
 const FORMATS = [["html", "HTML", FileHtml], ["pdf", "PDF", FilePdf], ["xlsx", "Excel", FileXls]] as const;
 
@@ -88,6 +89,6 @@ export default function ExportBar({ target, view, navigate }: { target: Exclude<
           <button type="button" onClick={() => void runInBackground(tooLarge)}>Run in background</button>
         </>}
     </div>}
-    {error && <div role="alert"><p>{error}</p></div>}
+    {error && <div role="alert"><p>{error}</p><ErrorReference /></div>}
   </div>;
 }

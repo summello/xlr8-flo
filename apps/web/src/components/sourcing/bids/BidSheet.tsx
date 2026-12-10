@@ -12,6 +12,7 @@ import { isFull, isLate, parseAmount, sentInstant, type AnyBid, type Bid } from 
 import Person from "../../ui/Person";
 import ReplaceForm from "./ReplaceForm";
 import KeyValue from "../../help/KeyValue";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Props = { rfq: Rfq; invitee: Invitee; bid: AnyBid | undefined; opener: HTMLElement | null; onClose: () => void; onChanged: () => void };
 type Errors = Record<string, string>;
@@ -168,7 +169,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
           <Dialog.Close className="appr-close" aria-label="Close" disabled={busy}><X aria-hidden="true" />Close</Dialog.Close>
         </header>
         {problems.length > 0 && <div role="alert" className="bid-summary"><strong>{problems.length === 1 ? "1 thing needs fixing" : `${problems.length} things need fixing`}. Your entries are kept.</strong><ul>{problems.map(([key, text]) => <li key={key}>{text}</li>)}</ul></div>}
-        {message && <p role="alert" className="field-error">{message}</p>}
+        {message && <p role="alert" className="field-error">{message}<ErrorReference /></p>}
         {!keying && <div className="bid-readonly">
           {bid && <dl className="vendor-facts">
             <KeyValue label="Status" help="status"><span ref={statusValue} tabIndex={-1}>{bid.late ? "Late, Accepted By Override" : bid.status === "draft" ? "Draft" : "Submitted"}</span></KeyValue>

@@ -18,13 +18,14 @@ import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
 import KeyValue from "../../components/help/KeyValue";
+import ErrorReference from "../../components/ui/ErrorReference";
 
 /** One card with its own loading and error state, so a failing card never blanks the rest (UX-004). */
 function Card({ title, load, children, wide }: { title: string; load: Pick<Loaded<unknown>, "error" | "loading" | "data" | "reload">; children: ReactNode; wide?: boolean }) {
   const id = `vendor-card-${title.replaceAll(" ", "-").toLowerCase()}`;
   return <section className={`req-card${wide ? " req-wide" : ""}`} aria-labelledby={id} aria-busy={load.loading || undefined}>
     <header className="req-card-head"><h2 id={id}>{title}</h2></header>
-    {load.error ? <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button></div>
+    {load.error ? <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button><ErrorReference /></div>
       : load.loading && load.data === null ? <p className="req-skeleton req-skeleton-short" role="status" aria-label={`Loading ${title}`} /> : children}
   </section>;
 }
@@ -72,7 +73,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
   const [scorecard, setScorecard] = useState<{ opener: HTMLElement | null } | null>(null);
   useEffect(() => { if (vendor.data) document.title = vendor.data.trading_name; }, [vendor.data]);
 
-  if (vendor.error) return <section className="req-page" aria-label="Vendor"><div role="alert"><p>{vendor.error}</p><button type="button" onClick={vendor.reload}>Try again</button></div><a href="/vendors" onClick={e => { e.preventDefault(); navigate("/vendors"); }}>Back to Vendors</a></section>;
+  if (vendor.error) return <section className="req-page" aria-label="Vendor"><div role="alert"><p>{vendor.error}</p><button type="button" onClick={vendor.reload}>Try again</button><ErrorReference /></div><a href="/vendors" onClick={e => { e.preventDefault(); navigate("/vendors"); }}>Back to Vendors</a></section>;
   if (!vendor.data) return <section className="req-page" aria-label="Vendor"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading vendor" /></div></section>;
   const v = vendor.data;
   // A pending `create` is the vendor's own approval; the pending_approval notice covers it.
@@ -94,7 +95,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
     <header className="vendor-head">
       <div><h2 className="vendor-name">{v.trading_name}</h2><p className="req-sub">{v.number} · {v.legal_name}</p></div>
       <StatusPill docType="vendor" status={v.status} />
-      {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button></div>}
+      {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button><ErrorReference /></div>}
       {eligibility.data && <Eligibility eligibility={eligibility.data} variant="header" unitName={unit.data?.name} />}
       {actions.length > 0 && <div className="vendor-head-actions">{actions.map(a => <button key={a.kind} type="button" className={a.destructive ? "vendor-destructive" : undefined} onClick={() => setDialog(a.kind)}>{a.destructive && <XCircle aria-hidden="true" />}{a.text}</button>)}</div>}
     </header>

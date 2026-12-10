@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { writeHeaders, organizationName, type Organizations, type Session } from './api';
 import { formatDateTime } from '../../lib/format';
+import ErrorReference from '../../components/ui/ErrorReference';
+import FeedbackDialog from '../support/FeedbackDialog';
 export default function AccountMenu({ navigate, onOpenTour }: {
     navigate: (href: string) => void;
     onOpenTour: (returnFocusTo: HTMLElement | null) => void;
@@ -13,6 +15,8 @@ export default function AccountMenu({ navigate, onOpenTour }: {
     const [sessions, setSessions] = useState<Session[] | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [feedbackOpen, setFeedbackOpen] = useState(false);
+    const [thanks, setThanks] = useState(false);
     useEffect(() => {
         let active = true;
         void apiClient.GET('/api/v1/auth/organizations').then(({ data }) => {
@@ -82,5 +86,5 @@ export default function AccountMenu({ navigate, onOpenTour }: {
             setBusy(false);
         }
     }
-    return <details className="account-menu" ref={menuRef}><summary ref={summaryRef}>Account menu</summary><div className="account-panel">{organizations && <section aria-label="Your organizations">{organizations.items.map(item => <button key={item.org_id} disabled={busy || item.org_id === organizations.current_org_id} onClick={() => void switchOrganization(item.org_id)}>{organizationName(item)}{item.org_id === organizations.current_org_id && <><CheckCircle aria-hidden="true"/> Current organization</>}</button>)}</section>}<button onClick={() => { if (menuRef.current) menuRef.current.open = false; onOpenTour(summaryRef.current); }}>Take the tour</button><a href="/approvals/availability" onClick={event => { event.preventDefault(); navigate('/approvals/availability'); }}>Approval Availability</a><a href="/settings/preferences" onClick={event => { event.preventDefault(); navigate('/settings/preferences'); }}>Preferences</a><button disabled={busy} onClick={() => void list()}>Sessions</button><button disabled={busy} onClick={() => void logout()}>Sign out</button>{error && <p role="alert">{error}</p>}{sessions && <section aria-label="Sessions"><h2>Sessions</h2>{sessions.length === 0 ? <p>No active sessions.</p> : <ul>{sessions.map(session => <li key={session.id}>{session.user_agent} · Last seen {formatDateTime(session.last_seen_at)}{session.current && ' · Current session'}<button disabled={busy} onClick={() => void revoke(session.id, session.current)}>Revoke</button></li>)}</ul>}</section>}</div></details>;
+    return <><details className="account-menu" ref={menuRef}><summary ref={summaryRef}>Account menu</summary><div className="account-panel">{organizations && <section aria-label="Your organizations">{organizations.items.map(item => <button key={item.org_id} disabled={busy || item.org_id === organizations.current_org_id} onClick={() => void switchOrganization(item.org_id)}>{organizationName(item)}{item.org_id === organizations.current_org_id && <><CheckCircle aria-hidden="true"/> Current organization</>}</button>)}</section>}<button onClick={() => { if (menuRef.current) menuRef.current.open = false; onOpenTour(summaryRef.current); }}>Take the tour</button><a href="/approvals/availability" onClick={event => { event.preventDefault(); navigate('/approvals/availability'); }}>Approval Availability</a><a href="/settings/preferences" onClick={event => { event.preventDefault(); navigate('/settings/preferences'); }}>Preferences</a><button onClick={() => { if (menuRef.current) menuRef.current.open = false; setThanks(false); setFeedbackOpen(true); }}>Send Feedback</button><button disabled={busy} onClick={() => void list()}>Sessions</button><button disabled={busy} onClick={() => void logout()}>Sign out</button>{error && <p role="alert">{error}<ErrorReference /></p>}{sessions && <section aria-label="Sessions"><h2>Sessions</h2>{sessions.length === 0 ? <p>No active sessions.</p> : <ul>{sessions.map(session => <li key={session.id}>{session.user_agent} · Last seen {formatDateTime(session.last_seen_at)}{session.current && ' · Current session'}<button disabled={busy} onClick={() => void revoke(session.id, session.current)}>Revoke</button></li>)}</ul>}</section>}</div></details>{feedbackOpen && <FeedbackDialog open onOpenChange={setFeedbackOpen} onSent={() => setThanks(true)} />}{thanks && <p role="status">Thanks — your feedback was sent.</p>}</>;
 }

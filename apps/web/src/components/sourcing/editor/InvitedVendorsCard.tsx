@@ -9,6 +9,7 @@ import Person from "../../ui/Person";
 import { MAX_INVITEES, type Invitee, type Rfq } from "../api";
 import type { CardProps } from "./cards";
 import { write, type Candidate } from "./api";
+import ErrorReference from "../../ui/ErrorReference";
 
 const nameOf = (i: Invitee) => String(i.vendor_snapshot.trading_name ?? "Vendor");
 
@@ -79,7 +80,7 @@ function Picker({ rfq, q, onRfq, report }: { rfq: Rfq; q: string; onRfq: (next: 
     if (current !== rfq && !failed) focusSoon(() => document.getElementById("rfq-invitees"));
   };
 
-  if (first.error) return <div role="alert"><p>{first.error}</p><button type="button" onClick={first.reload}>Try again</button></div>;
+  if (first.error) return <div role="alert"><p>{first.error}</p><button type="button" onClick={first.reload}>Try again</button><ErrorReference /></div>;
   if (!first.data) return <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading vendors" />;
   return <>
     {rows.length === 0 ? <p>No vendors match.</p> : <ul className="vendor-list-plain" aria-label="Vendors you can invite">{rows.map(r => {

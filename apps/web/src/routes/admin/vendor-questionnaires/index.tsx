@@ -8,6 +8,7 @@ import Preview from "../../../components/vendors/questionnaire/Preview";
 import PublishDialog from "../../../components/vendors/questionnaire/PublishDialog";
 import QuestionForm, { type QuestionDraft } from "../../../components/vendors/questionnaire/QuestionForm";
 import Signal from "../../../components/vendors/questionnaire/Signal";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../components/vendors/questionnaire/questionnaire.css";
 
 const BASE = "/api/v1/admin/vendor-questionnaires" as const;
@@ -66,12 +67,12 @@ export default function VendorQuestionnaires() {
       </div>
       <p>The questions a requester answers when asking for a new vendor. A published version never changes.</p>
       {notice ? <p role="status" tabIndex={-1} ref={noticeRef}>{notice}</p> : null}
-      {problem ? <div className="vq-error" role="alert" tabIndex={-1} ref={summaryRef}>{problem}</div> : null}
+      {problem ? <div className="vq-error" role="alert" tabIndex={-1} ref={summaryRef}>{problem}<ErrorReference /></div> : null}
 
       <div className="vq-card">
         <h3>Versions</h3>
         {list.loading && !list.data ? <p role="status">Loading versions…</p>
-          : list.error && !list.data ? <p role="alert">{list.error} <button type="button" onClick={list.reload}>Retry</button></p>
+          : list.error && !list.data ? <p role="alert">{list.error} <button type="button" onClick={list.reload}>Retry</button><ErrorReference /></p>
           : list.data?.length === 0 ? <p>No questionnaire yet. Choose New Draft to write the first one.</p>
           : (
             <table>
@@ -92,7 +93,7 @@ export default function VendorQuestionnaires() {
 
       {selected ? (
         detail.loading && !data ? <p role="status">Loading version…</p>
-        : detail.error && !data ? <p role="alert">{detail.error} <button type="button" onClick={detail.reload}>Retry</button></p>
+        : detail.error && !data ? <p role="alert">{detail.error} <button type="button" onClick={detail.reload}>Retry</button><ErrorReference /></p>
         : data ? <Editor key={data.id} v={data} detail={detail} refresh={refresh} say={say} fail={fail} copy={copy} onSummary={setProblem} summaryRef={summaryRef} />
         : null
       ) : null}

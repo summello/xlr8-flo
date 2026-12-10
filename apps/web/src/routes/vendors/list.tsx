@@ -8,6 +8,7 @@ import { AVAILABILITY, docWords, type DocSummary, type VendorRow } from "../../c
 import { failure } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
 import { ROUTE_PATHS } from "../route-paths";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
@@ -106,8 +107,8 @@ export default function VendorList({ navigate }: { navigate: (href: string) => v
     </form>
     {unit.data && !hasUnit && <p className="req-sub">Eligibility by unit shows when you belong to exactly one unit.</p>}
     <div role="tabpanel" id="vendor-panel" aria-labelledby={`vendor-tab-${tab}`}>
-      {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button></div>}
-      {list.error && <div role="alert"><p>{list.error}</p><button type="button" onClick={list.reload}>Try again</button></div>}
+      {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button><ErrorReference /></div>}
+      {list.error && <div role="alert"><p>{list.error}</p><button type="button" onClick={list.reload}>Try again</button><ErrorReference /></div>}
       {!list.data && !list.error && !unit.error && <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading vendors" /></div>}
       {list.data && (rows.length === 0 ? <div className="req-empty"><h3>{filtered ? "No Vendors Match" : "No Vendors Here"}</h3><p>{filtered ? "Clear filters to see everything in this view." : "Vendors in this view appear here."}</p></div> :
         <table className="vendor-table" aria-busy={list.loading || undefined}>

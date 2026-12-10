@@ -7,6 +7,7 @@ import RetireSharedView from "./RetireSharedView";
 import { readView, type Target } from "./model";
 import { bodyFor, loadSharedViews, publishSharedView, retireSharedView, toReportView, updateSharedView, type SharedView } from "./sharedViewsApi";
 import { reportViewHref } from "./views";
+import ErrorReference from "../ui/ErrorReference";
 
 const LOAD_FAILED = "Shared views could not be loaded. Your report is unaffected.";
 const NONE_SELECTED = "Choose a shared view first. Your report is unchanged.";
@@ -148,7 +149,7 @@ export default function SharedViews({ target, navigate }: { target: Target; navi
           </form>
         )}
       </div>
-      {error !== null && <p className="grid-field-error" role="alert">{error}</p>}
+      {error !== null && <p className="grid-field-error" role="alert">{error}<ErrorReference /></p>}
       {loadFailed && <button onClick={() => void load(true)} type="button">Retry</button>}
       <p role="status">{status}</p>
     </div>

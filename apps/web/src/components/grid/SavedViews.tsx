@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent } from "react";
 
 import type { HelpTermId } from "../../help/terms";
 import HelpTip from "../help/HelpTip";
+import ErrorReference from "../ui/ErrorReference";
 
 type SavedViewsProps<V> = {
   onApply: (view: V) => void;
@@ -92,7 +93,7 @@ export default function SavedViews<V extends { id: string; name: string }>({
         {error === null ? undefined : (
           <p className="grid-field-error" id={`${nameId}-error`} role="alert">
             {error}
-          </p>
+          <ErrorReference /></p>
         )}
       </form>
     </div>
