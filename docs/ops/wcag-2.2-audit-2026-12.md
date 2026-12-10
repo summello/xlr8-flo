@@ -45,44 +45,50 @@ in the same header position (3.2.6). The sign-in screen is checked for paste and
 | 4.1.2 Name, Role, Value | command menu: a heading and a region inside a `role="listbox"` | path 8 | `role="group"` and `role="presentation"` in `CommandMenu.tsx` |
 | 1.4.3 Contrast (Minimum) | command menu footer, light theme, 3.74:1 on the translucent panel | path 8 | `--fg-secondary` in `base.css` |
 | 4.1.3 Status Messages | project status change was only painted | path 2 | a `role="status"` line in `projects/Transitions.tsx` |
+| 4.1.3 | sign-in steps (MFA, organization chooser) had no live announcement | path 1 | a polite hidden line in `auth/Screens.tsx` |
+| 4.1.3 | bid sheet Save Draft, bell Mark All as Read, report Apply and Clear filters were silent | paths 5, 9, 7 | `role="status"` lines in `BidSheet.tsx`, `NotificationBell.tsx`, `FilterFacet.tsx` |
+| 2.4.3 Focus Order | Save Display and Save Notifications disable the pressed button, which dropped focus to the body | path 9 | the result line takes focus (`settings/preferences.tsx`) |
+| 2.4.3 | a record's title resolving a frame late cancelled the route-change focus, so focus stayed on the body after creating a project | path 2 | `useFocusOnRouteChange` no longer cancels its frame (`lib/focus.ts`) |
+| 2.4.3 | the project status button is replaced after the record reloads; focus gave up after 10 frames | path 2 | `focusSoon(..., 120)` in `projects/Transitions.tsx` |
+| 1.4.10 Reflow | the approval inbox hid its sort buttons at 640 px (function lost) | path 4 | the header row stays as a wrapped row of sort buttons (`approvals.css`) |
 
 Nothing needed a design decision or an API change, so no `fail-story` rows exist.
 
 ## Every Level A and AA success criterion
 
 Status: **pass** (automated evidence, named), **fail-fixed** (table above), **fail-story** (none), **pending-manual**
-(the evidence is the operator's record in `docs/ops/screen-reader-review.md`; the row names the section), **n/a**.
+(the evidence is the operator's record in `docs/ops/screen-reader-review.md`; the row names the section), **not applicable**.
 "Axe" means the per-state axe pass in the path specs and `routes.spec.ts`. Where a criterion is only partly machine
 checkable the row says what the manual part is.
 
 | SC | Name | Status | Evidence |
 |---|---|---|---|
 | 1.1.1 | Non-text Content | pass | axe (`image-alt`, `svg-img-alt`, `input-image-alt`) at every state; chart data tables per A11Y-009 |
-| 1.2.1 to 1.2.5 | Time-based media | n/a | no audio or video in the product |
-| 1.3.1 | Info and Relationships | pass, with manual | axe (`label`, `list`, `th-has-data-cells`, `aria-required-*`); the listbox structure fix. Announced structure: SR record, every path |
+| 1.2.1 to 1.2.5 | Time-based media | not applicable | no audio or video in the product |
+| 1.3.1 | Info and Relationships | pending-manual | automated partial: axe (`label`, `list`, `th-has-data-cells`, `aria-required-*`) at every state; the listbox structure fix. Closes with the announced structure in the SR record, every path |
 | 1.3.2 | Meaningful Sequence | pending-manual | focus order checked by every keyboard step; reading order in the SR record, every path |
 | 1.3.3 | Sensory Characteristics | pending-manual | SR record, "instructions are not by shape or colour alone" row on paths 2, 3, 6 |
 | 1.3.4 | Orientation | pass | no orientation lock in `src`; screens reflow at 320 px (`reflow` in paths 1, 3, 4, 5, 6, 7, 8, 9) |
 | 1.3.5 | Identify Input Purpose | pass | `autocomplete` on sign-in asserted in `routes.spec.ts`; axe `autocomplete-valid` |
 | 1.4.1 | Use of Color | pass | MASTER §8 (status needs icon or text); axe `link-in-text-block`; money signs in parentheses |
-| 1.4.2 | Audio Control | n/a | no audio |
+| 1.4.2 | Audio Control | not applicable | no audio |
 | 1.4.3 | Contrast (Minimum) | fail-fixed | axe `color-contrast` in both themes at every state; command menu footer fixed |
-| 1.4.4 | Resize Text | pass | 640 px viewport (200 % of 1280) in `reflow`: no clipped text, no lost function, paths 1, 3 to 9 |
+| 1.4.4 | Resize Text | pass | 640 px viewport (200 % of 1280) in `reflow`, paths 1 to 9: every control and heading present at full size is still visible, none overlap (sticky bars excepted), none clipped at a side edge, no sideways scroll. Plants: `guards.spec.ts` (lost, overlap, clipped) |
 | 1.4.5 | Images of Text | pass | none in the UI; the sign-in backdrop has no text |
-| 1.4.10 | Reflow | pass | 320 px, no horizontal scroll, paths 1, 3 to 9 |
+| 1.4.10 | Reflow | fail-fixed | the same checks at 320 px, paths 1 to 9; the inbox sort fix |
 | 1.4.11 | Non-text Contrast | pass | axe `color-contrast` plus MASTER §2.7 `contrast.test.ts` pairs; focus ring |
 | 1.4.12 | Text Spacing | pending-manual | not machine-checked: SR record, "Display checks" section |
 | 1.4.13 | Content on Hover or Focus | pass | `tests/a11y/help.spec.ts` (axe with the help bubble open, both themes); `tests/e2e/help.spec.ts` (Escape dismisses) |
 | 2.1.1 | Keyboard | pass | all nine paths complete with no pointer |
 | 2.1.2 | No Keyboard Trap | pass | dialogs and sheets close with Escape and return focus (paths 4, 6, 8, 9) |
 | 2.1.4 | Character Key Shortcuts | pending-manual | single-key shortcuts exist (the `shortcut` entries of `command/registry.ts`); SR record "Display checks": turn off or remap |
-| 2.2.1 | Timing Adjustable | n/a | no content time limit; server session expiry keeps the return path (`sign-in.spec.ts` "session expiry") |
-| 2.2.2 | Pause, Stop, Hide | pass | motion respects `prefers-reduced-motion` (`routes.spec.ts`, `1-sign-in.spec.ts`); no auto-updating content except polled status that is a live region |
+| 2.2.1 | Timing Adjustable | not applicable | no content time limit; server session expiry keeps the return path (`sign-in.spec.ts` "session expiry") |
+| 2.2.2 | Pause, Stop, Hide | pass | motion respects `prefers-reduced-motion` (`routes.spec.ts`; every path runs `reducedMotionSame`: same content, same order, main control operable); no auto-updating content except polled status that is a live region |
 | 2.3.1 | Three Flashes | pass | no flashing content; the issue moment is a finished-picture fade (`po-issue.spec.ts` reduced motion) |
 | 2.4.1 | Bypass Blocks | pass | "Skip to main content" link first in every shell route; axe `bypass`, `region` |
 | 2.4.2 | Page Titled | pass | axe `document-title` at every route |
-| 2.4.3 | Focus Order | pass, with manual | every keyboard step checks the stop; arrival focus lands on `main` or the page heading |
-| 2.4.4 | Link Purpose (In Context) | pass, with manual | axe `link-name`; "Open report" repeats by card, each inside a named section; SR links list |
+| 2.4.3 | Focus Order | pending-manual | automated partial: `focusOk` after every key (a focus dropped to the body now fails); route changes focus `main`. Closes with the SR record's focus-order rows |
+| 2.4.4 | Link Purpose (In Context) | pending-manual | automated partial: axe `link-name`; "Open report" repeats by card, each inside a named section. Closes with the SR links list |
 | 2.4.5 | Multiple Ways | pass | sidebar, breadcrumb, command menu, search page |
 | 2.4.6 | Headings and Labels | pass | axe `heading-order`, `label`; path 8 asserts the five result headings |
 | 2.4.7 | Focus Visible | pass | `tabTo` asserts a non-`none` outline at every stop it lands on |
@@ -90,7 +96,7 @@ checkable the row says what the manual part is.
 | 2.5.1 | Pointer Gestures | pass | no multi-point or path gestures |
 | 2.5.2 | Pointer Cancellation | pass | actions fire on `click` (up event), none on `mousedown` |
 | 2.5.3 | Label in Name | pass | axe `label-content-name-mismatch` |
-| 2.5.4 | Motion Actuation | n/a | no motion-triggered input |
+| 2.5.4 | Motion Actuation | not applicable | no motion-triggered input |
 | 2.5.7 | Dragging Movements | pass | every drag has Move Up and Move Down buttons (A11Y-003): `sourcing-rfq-editor.spec.ts`, ACC-008 walkthrough |
 | 2.5.8 | Target Size (Minimum) | fail-fixed | axe `target-size` on every route and every path state; six fixes above. Plant: `guards.spec.ts` |
 | 3.1.1 | Language of Page | pass | axe `html-has-lang` |
@@ -107,8 +113,8 @@ checkable the row says what the manual part is.
 | 3.3.7 | Redundant Entry | pass | forms keep input after a failure; the PO create form needs nothing the award already holds |
 | 3.3.8 | Accessible Authentication (Minimum) | pass | `routes.spec.ts`: paste allowed, `autocomplete="username"` and `"current-password"`, no captcha or puzzle; TOTP code is typed or pasted |
 | 4.1.2 | Name, Role, Value | fail-fixed | axe `aria-*`, `button-name`; the command menu listbox |
-| 4.1.3 | Status Messages | fail-fixed | live-region assertions in paths 2, 3, 5, 6, 7, 8, 9 (`announced`, `live`); project transition status added. Plant: removing the export `role="status"` fails path 7 |
-| 4.1.1 | Parsing | n/a | removed from WCAG 2.2 |
+| 4.1.3 | Status Messages | fail-fixed | every async action in paths 1 to 9 asserts the live-region text changed (`announce`) and, where named, what it says; five regions added (see the table above). Plant: removing the export `role="status"` fails path 7 |
+| 4.1.1 | Parsing | not applicable | removed from WCAG 2.2 |
 
 ## Known limits of the automated evidence
 
@@ -121,6 +127,6 @@ checkable the row says what the manual part is.
 
 ## Open items for the planner
 
-- `pending-manual`: 1.3.2, 1.3.3, 1.4.12, 2.1.4, and the "with manual" parts of 1.3.1, 2.4.3 and 2.4.4. They close when
+- `pending-manual`: 1.3.2, 1.3.3, 1.4.12, 2.1.4, 1.3.1, 2.4.3 and 2.4.4 (each with its automated partial evidence in the table). They close when
   the operator attaches the filled record from `docs/ops/screen-reader-review.md` to the M5 pull request.
 - No `fail-story` rows.

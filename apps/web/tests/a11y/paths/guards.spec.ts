@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { focusOk, helpPlacement, noTitleOnlyNames, targetSize } from "./helpers";
+import { announce, focusOk, helpPlacement, noTitleOnlyNames, reducedMotionSame, reflow, targetSize } from "./helpers";
 
 // E19-S09: each check the path specs rely on is shown to fail on a planted violation. A guard nobody has seen fail is not a guard.
 const page0 = `<!doctype html><html lang="en"><body style="margin:0"><style>button,a{min-width:48px;min-height:48px;margin:8px}</style>
@@ -33,4 +33,48 @@ test("a help entry that moves in the shell fails the placement check", async ({ 
   await helpPlacement(page, "clean page");
   await page.evaluate(() => { const header = document.querySelector(".app-header")!; header.prepend(header.querySelector(".command-trigger")!); });
   await expect(helpPlacement(page, "planted")).rejects.toThrow(/help entry/);
+});
+
+// Reflow, reduced motion and live regions: each planted on a small page whose clean version passes.
+const screen = (css = "", extra = "") => `<!doctype html><html lang="en"><body style="margin:0"><style>button{min-width:44px;min-height:44px}${css}</style>
+<main><h1>Screen</h1><button id="a">Alpha</button> <button id="b">Beta</button><p id="note" role="status"></p>${extra}</main></body></html>`;
+
+test("focus dropped to the body fails the focus check", async ({ page }) => {
+  await page.setContent(screen());
+  await page.locator("#a").focus();
+  await focusOk(page, "clean page");
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await expect(focusOk(page, "planted")).rejects.toThrow(/dropped to the page body/);
+});
+
+test("a control lost at 640px fails the reflow check", async ({ page }) => {
+  await page.setContent(screen());
+  await reflow(page);
+  await page.setContent(screen("@media (max-width:700px){#b{display:none}}"));
+  await expect(reflow(page)).rejects.toThrow(/lost at 640px/);
+});
+
+test("controls that overlap at 640px fail the reflow check", async ({ page }) => {
+  await page.setContent(screen("@media (max-width:700px){#a,#b{position:absolute;top:100px;left:10px}}"));
+  await expect(reflow(page)).rejects.toThrow(/overlapping at 640px/);
+});
+
+test("content clipped at a side edge at 640px fails the reflow check", async ({ page }) => {
+  await page.setContent(screen("@media (max-width:700px){#b{position:relative;left:-300px}}"));
+  await expect(reflow(page)).rejects.toThrow(/clipped at a side edge at 640px/);
+});
+
+test("content that differs under reduced motion fails the reduced-motion check", async ({ page }) => {
+  for (const [name, css] of [["clean", ""], ["planted", "@media (prefers-reduced-motion:reduce){#b{display:none}}"]] as const)
+    await page.route(`**/${name}.html`, r => r.fulfill({ contentType: "text/html", body: screen(css) }));
+  await page.goto("/clean.html");
+  await reducedMotionSame(page, page.locator("#a"));
+  await page.goto("/planted.html");
+  await expect(reducedMotionSame(page, page.locator("#a"))).rejects.toThrow(/differs at|order under reduced motion/);
+});
+
+test("an async action with no live-region change fails the announce check", async ({ page }) => {
+  await page.setContent(screen("", "<script>a.onclick=()=>{note.textContent='Saved.'}</script>"));
+  await announce(page, () => page.locator("#a").click(), "Saved.");
+  await expect(announce(page, () => page.locator("#b").click(), undefined)).rejects.toThrow(/live region announces/);
 });

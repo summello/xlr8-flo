@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { activate, announced, axe, focusOk, press, reflow, tabTo, THEMES, useTheme } from "./helpers";
+import { activate, announce, axe, focusOk, press, reducedMotionSame, reflow, tabTo, THEMES, useTheme } from "./helpers";
 
 test.setTimeout(180_000); // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 
@@ -25,18 +25,19 @@ for (const theme of THEMES) {
     await page.goto("/");
     await page.locator(".app-shell").waitFor();
 
+    // Start from a focused control, as a keyboard user is: Escape returns focus to where it was.
+    await page.locator(".command-trigger").focus();
     await page.keyboard.press("ControlOrMeta+k");
     const dialog = page.getByRole("dialog", { name: "Command menu" });
     await expect(dialog).toBeVisible();
     await focusOk(page, "palette opened");
-    await page.keyboard.type("00");
+    await announce(page, () => page.keyboard.type("00"), /results/);
     const first = dialog.getByRole("option", { name: "PRJ-0001 Plant renewal" });
     await expect(first).toHaveAttribute("aria-selected", "true");
     await axe(page, "command menu with results");
     await press(page, "ArrowDown");
     await expect(dialog.getByRole("option", { name: "REQ-0001 Pump set" })).toHaveAttribute("aria-selected", "true");
     // The palette's own live line says what is listed, so results are heard as they arrive (A11Y-007).
-    await announced(page, /\S/);
     await press(page, "Escape");
     await expect(dialog).toBeHidden();
 
@@ -46,10 +47,13 @@ for (const theme of THEMES) {
     await expect(page.locator(".search-page h2")).toHaveText(["Projects", "Requisitions", "RFQs", "Purchase orders", "Vendors"]);
     await axe(page, "search results");
     await reflow(page);
+    await reducedMotionSame(page, page.getByRole("searchbox", { name: "Search records" }));
     const field = page.getByRole("searchbox", { name: "Search records" });
     await tabTo(page, field);
-    for (const hit of await page.locator(".search-hit").all()) await tabTo(page, hit);
-    await activate(page, page.locator(".search-hit").first());
+    const hits = await page.locator(".search-hit").all();
+    for (const hit of hits) await tabTo(page, hit);
+    for (let i = 1; i < hits.length; i++) await press(page, "Shift+Tab"); // back to the first hit; Tab past the last would leave the page
+    await announce(page, () => press(page, "Enter"));
     await expect(page).toHaveURL(new RegExp(`/projects/${uuid(1)}$`));
   });
 }

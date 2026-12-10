@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { projectId, stubProjects } from "../../e2e/projects-fixture";
-import { activate, axe, live, press, reflow, tabTo, THEMES, typeInto, useTheme } from "./helpers";
+import { activate, announce, axe, reducedMotionSame, reflow, tabTo, THEMES, typeInto, useTheme } from "./helpers";
 
 // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 test.setTimeout(180_000);
@@ -15,9 +15,11 @@ for (const theme of THEMES) {
     await expect(page.locator("#project-bu_id option")).toHaveCount(2);
     await axe(page, "new project form");
     await reflow(page);
+    await reducedMotionSame(page, page.getByRole("button", { name: "Create project", exact: true }));
+    await expect(page.locator("#project-bu_id option")).toHaveCount(2);
 
     // Required-field failure first: the summary takes focus (A11Y-006).
-    await activate(page, page.getByRole("button", { name: "Create project", exact: true }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Create project", exact: true })));
     await expect(page.locator(".error-summary")).toBeFocused();
     await axe(page, "new project error summary");
 
@@ -26,16 +28,14 @@ for (const theme of THEMES) {
     for (const [label, value] of [["Project name", "Plant renewal"], ["Department", "D"], ["Ledger account", "L"]]) {
       await typeInto(page, page.getByLabel(new RegExp(`^${label}\\s*\\*?$`)), value!);
     }
-    await activate(page, page.getByRole("button", { name: "Create project", exact: true }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Create project", exact: true })));
     await expect(page).toHaveURL(new RegExp(projectId));
     await expect(page.locator(".project-record-heading")).toBeVisible();
     await axe(page, "project record (draft)");
 
-    const before = await live(page);
-    await activate(page, page.getByRole("button", { name: "Approval pending", exact: true }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Approval pending", exact: true })), "Project status changed to Approval pending");
     await expect(page.locator('.project-record-heading [data-status="approval_pending"]')).toBeVisible();
     // A11Y-007: the new status is announced, or focus returns to a named control.
-    await expect.poll(() => live(page)).not.toBe(before);
     await axe(page, "project record (approval pending)");
   });
 }

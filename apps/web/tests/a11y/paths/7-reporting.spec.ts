@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { buId, dimensions, grantId, stubReporting } from "../../e2e/reporting-fixture";
-import { activate, announced, axe, press, reflow, tabTo, THEMES, useTheme } from "./helpers";
+import { activate, announce, axe, press, reducedMotionSame, reflow, tabTo, THEMES, useTheme } from "./helpers";
 
 test.setTimeout(180_000); // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 
@@ -16,30 +16,30 @@ for (const theme of THEMES) {
     await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
     await axe(page, "reporting");
     await reflow(page);
+    await reducedMotionSame(page, facet(page).locator("summary"));
 
     // Filter: open the facet, tick a tag, apply.
     await activate(page, facet(page).locator("summary"));
     await tabTo(page, facet(page).getByRole("group", { name: "Funding Source" }).getByLabel("Grant", { exact: true }));
     await press(page, "Space");
     await axe(page, "filter facet open");
-    await activate(page, page.getByRole("button", { name: "Apply filters" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Apply filters" })));
     await expect(page).toHaveURL(new RegExp(`tag=${grantId}`));
     await axe(page, "filter applied");
 
     // Breakdown: type-ahead on the select, as macOS opens a popup on arrows.
     await tabTo(page, page.getByRole("combobox", { name: "Break down by" }));
-    await page.keyboard.press("f");
+    await announce(page, () => page.keyboard.press("f"));
     await expect(page.getByRole("table", { name: "By Funding Source" })).toBeVisible();
     await axe(page, "breakdown");
 
     // Export: the result is told in a live region (A11Y-007) and focus stays on the button.
     const pdf = exportGroup(page).getByRole("button", { name: "PDF" });
-    await tabTo(page, pdf);
+    await tabTo(page, pdf, "Shift+Tab"); // the export bar sits above the breakdown select; Tab onward would leave the page
     const download = page.waitForEvent("download");
-    await press(page, "Enter");
+    await announce(page, () => press(page, "Enter"), "Downloaded");
     await download;
     await expect(exportGroup(page).getByRole("status")).toContainText("Downloaded");
-    await announced(page, "Downloaded");
     await expect(pdf).toBeFocused();
     await axe(page, "export done");
 

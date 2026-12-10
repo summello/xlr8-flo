@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { notification, stubNotifications } from "../../e2e/notifications-fixture";
 import { stubPreferences } from "../../e2e/preferences-fixture";
-import { activate, announced, axe, press, reflow, tabTo, THEMES, useTheme } from "./helpers";
+import { activate, announce, axe, press, reducedMotionSame, reflow, tabTo, THEMES, useTheme } from "./helpers";
 
 test.setTimeout(180_000); // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 
@@ -21,7 +21,7 @@ for (const theme of THEMES) {
     const panel = page.getByRole("region", { name: "Notifications" });
     await expect(panel).toBeVisible();
     await axe(page, "notification panel");
-    await activate(page, panel.getByRole("button", { name: "Mark All as Read" }));
+    await announce(page, () => activate(page, panel.getByRole("button", { name: "Mark All as Read" })));
     await expect(panel.getByRole("button", { name: "Mark All as Read" })).toBeDisabled();
     await press(page, "Escape");
     await expect(bell).toBeFocused();
@@ -30,8 +30,9 @@ for (const theme of THEMES) {
     await expect(page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
     await axe(page, "notifications page");
     await reflow(page);
+    await reducedMotionSame(page, page.getByRole("tab", { selected: true }));
     await tabTo(page, page.getByRole("tab", { selected: true })); // roving tabindex: arrows move between tabs
-    await press(page, "ArrowRight");
+    await press(page, "ArrowRight"); // moving focus to a selected tab is announced by the tab role itself, not a status message
     await expect(page.getByRole("tab", { name: "Unread" })).toHaveAttribute("aria-selected", "true");
 
     // Preferences.
@@ -41,14 +42,14 @@ for (const theme of THEMES) {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await axe(page, "preferences");
     await reflow(page);
+    await reducedMotionSame(page, page.getByRole("radio", { checked: true }).first());
     await tabTo(page, page.getByRole("radio", { checked: true }).first()); // a radio group is one tab stop: the checked one
     await press(page, "ArrowRight");
-    await activate(page, page.getByRole("button", { name: "Save Display" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Save Display" })), "Saved.");
     await expect(page.getByText("Saved.")).toBeVisible();
-    await announced(page, "Saved.");
     await tabTo(page, page.getByRole("checkbox", { name: "Approval requested: In the App" }));
     await press(page, "Space");
-    await activate(page, page.getByRole("button", { name: "Save Notifications" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Save Notifications" })));
     await expect(page.getByText("Saved.")).toHaveCount(2);
     await axe(page, "preferences saved");
   });

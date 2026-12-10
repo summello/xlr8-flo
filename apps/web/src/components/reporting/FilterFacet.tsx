@@ -50,7 +50,7 @@ export default function FilterFacet({ view, dimensions, retry, navigate }: {
       const found = checkDraft(draft, dimensions);
       setProblems(found); setStatus("");
       if (found.length) return setRefusals(n => n + 1);
-      if (JSON.stringify(draft) !== key) go(draft);
+      if (JSON.stringify(draft) !== key) { go(draft); setStatus(`Filters applied: ${draft.tags.length + draft.noValue.length}.`); }
     }}>
       {applied.length > 0 && <p>Showing top-level projects, with all their sub-projects, that have: {applied.join("; ")}.</p>}
       {problems.length > 0 && <div role="alert" tabIndex={-1} ref={summary} id={summaryId}>
@@ -73,7 +73,7 @@ export default function FilterFacet({ view, dimensions, retry, navigate }: {
         <button type="submit">Apply filters</button>
         <button type="button" onClick={() => {
           setForm({ key, draft: { tags: [], noValue: [] } }); setProblems([]);
-          setStatus(count ? "" : "No filters are applied.");
+          setStatus(count ? "Filters cleared." : "No filters are applied.");
           if (count) go({ tags: [], noValue: [] });
         }}>Clear filters</button>
       </div>

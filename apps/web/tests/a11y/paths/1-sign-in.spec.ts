@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { stubDashboard } from "../../e2e/dashboard-fixture";
-import { activate, axe, focusOk, press, reflow, tabTo, THEMES, typeInto, useTheme } from "./helpers";
+import { activate, announce, axe, press, reducedMotionSame, reflow, tabTo, THEMES, typeInto, useTheme } from "./helpers";
 
 // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 test.setTimeout(180_000);
@@ -40,6 +40,7 @@ for (const theme of THEMES) {
     await expect(page.getByRole("heading", { name: "Sign In", level: 1 })).toBeFocused();
     await axe(page, "sign-in");
     await reflow(page);
+    await reducedMotionSame(page, page.getByRole("button", { name: "Sign in", exact: true }));
 
     // 3.3.8 / A11Y-012: paste is allowed and the fields declare their purpose.
     const email = page.getByLabel("Email", { exact: true });
@@ -48,41 +49,30 @@ for (const theme of THEMES) {
     await expect(password).toHaveAttribute("autocomplete", "current-password");
 
     // An empty submit: the error summary takes focus.
-    await activate(page, page.getByRole("button", { name: "Sign in", exact: true }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Sign in", exact: true })), "Fix 2 things");
     await expect(page.getByRole("alert")).toBeFocused();
     await axe(page, "sign-in error summary");
     await activate(page, page.getByRole("link", { name: "Enter your email address." }));
     await expect(email).toBeFocused();
     await page.keyboard.type("person@example.test");
     await typeInto(page, password, "correct-password");
-    await press(page, "Enter");
+    await announce(page, () => press(page, "Enter"), "Two-Step Verification");
 
     // MFA
     await expect(page.getByLabel("Verification code")).toBeFocused();
     await axe(page, "mfa");
     await page.keyboard.type("123456");
     await press(page, "Tab");
-    await press(page, "Enter");
+    await announce(page, () => press(page, "Enter"), "Choose an Organization");
 
     // Organization
     const chooser = page.getByRole("group", { name: "Your organizations" });
     await expect(chooser).toBeVisible();
     await axe(page, "organization chooser");
     await tabTo(page, chooser.getByRole("button").first());
-    await press(page, "Enter");
+    await press(page, "Enter"); // a full page load: the new document's title and focus are the announcement, not a live region
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator(".app-shell")).toBeVisible();
     await axe(page, "home after sign in");
   });
 }
-
-test("path 1 sign-in reduced motion keeps content and order", async ({ page }) => {
-  await stubAuth(page);
-  const order = async () => page.locator(".auth-main").getByRole("textbox").evaluateAll(n => n.map(e => e.id));
-  await page.goto("/sign-in");
-  const full = await order();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/sign-in");
-  expect(await order()).toEqual(full);
-  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
-});

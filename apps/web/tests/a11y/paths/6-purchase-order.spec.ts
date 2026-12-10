@@ -3,7 +3,7 @@ import { awardId, stubPoCreate } from "../../e2e/po-create-fixture";
 import { poId as editorPoId, stubEditor } from "../../e2e/po-editor-fixture";
 import { stubIssue } from "../../e2e/po-issue-fixture";
 import { poId } from "../../e2e/po-screens-fixture";
-import { activate, announced, axe, focusOk, press, reflow, tabTo, THEMES, typeInto, useTheme } from "./helpers";
+import { activate, announce, axe, focusOk, press, reducedMotionSame, reflow, tabTo, THEMES, typeInto, useTheme } from "./helpers";
 
 test.setTimeout(180_000); // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 
@@ -21,9 +21,10 @@ for (const theme of THEMES) {
     await expect(page.getByRole("heading", { name: "Acme Tooling" })).toBeVisible();
     await axe(page, "create PO form");
     await reflow(page);
+    await reducedMotionSame(page, page.getByRole("button", { name: "Create Draft POs" }));
     await tabTo(page, page.getByLabel("Override Reason"));
     await page.keyboard.type("Only stockist");
-    await activate(page, page.getByRole("button", { name: "Create Draft POs" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Create Draft POs" })));
     await expect(page.getByRole("status", { name: "Created purchase orders" })).toBeFocused();
     await axe(page, "draft POs created");
 
@@ -34,7 +35,7 @@ for (const theme of THEMES) {
     await expect(page.getByRole("heading", { name: "PO-0007" })).toBeVisible();
     await axe(page, "PO editor");
     await typeInto(page, page.getByLabel("Tax, line 2"), "39");
-    await activate(page, page.getByRole("button", { name: "Submit for Approval" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Submit for Approval" })));
     await focusOk(page, "after submit");
     await axe(page, "PO submitted");
 
@@ -49,9 +50,8 @@ for (const theme of THEMES) {
     await axe(page, "issue dialog");
     await press(page, "Tab");
     await expect(page.getByRole("dialog").getByRole("button", { name: "Issue", exact: true })).toBeFocused();
-    await press(page, "Enter");
+    await announce(page, () => press(page, "Enter"), "Purchase Order Issued");
     await expect(page.getByRole("heading", { name: "Result" })).toBeVisible({ timeout: 20_000 });
-    await announced(page, "Purchase Order Issued");
     await axe(page, "PO issued");
   });
 }

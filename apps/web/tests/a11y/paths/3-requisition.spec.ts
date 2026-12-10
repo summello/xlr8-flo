@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { stubRequisitions } from "../../e2e/requisitions-fixture";
-import { activate, axe, focusOk, live, press, reflow, tabTo, THEMES, useTheme } from "./helpers";
+import { activate, announce, axe, focusOk, reducedMotionSame, reflow, tabTo, THEMES, useTheme } from "./helpers";
 
 // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 test.setTimeout(180_000);
@@ -14,6 +14,7 @@ for (const theme of THEMES) {
     await page.locator("#req-title").waitFor();
     await axe(page, "new requisition");
     await reflow(page);
+    await reducedMotionSame(page, page.locator("#req-title"));
 
     const type = async (selector: string, text: string) => { await tabTo(page, page.locator(selector)); await page.keyboard.type(text); };
     await type("#req-title", "Press brake");
@@ -35,12 +36,10 @@ for (const theme of THEMES) {
     await axe(page, "requisition with a line");
 
     // The sticky action bar must not hide the control the keyboard just reached (2.4.11).
-    const before = await live(page);
-    await activate(page, page.getByRole("button", { name: "Submit for approval" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Submit for approval" })), /Reserved .* against/);
     await expect(page.getByRole("heading", { name: /Submitted for Approval/ })).toBeVisible();
-    await expect.poll(() => live(page)).not.toBe(before);
     await axe(page, "requisition submitted");
-    await activate(page, page.getByRole("link", { name: "View requisition" }));
+    await announce(page, () => activate(page, page.getByRole("link", { name: "View requisition" })));
     await expect(page.getByRole("button", { name: "Withdraw requisition" })).toBeVisible();
     await axe(page, "requisition detail");
   });

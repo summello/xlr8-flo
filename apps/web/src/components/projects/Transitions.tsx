@@ -25,7 +25,7 @@ export default function Transitions({ project, options, onUpdated, reload, statu
       });
       if (data) { onUpdated(data); setAnnounced(`Project status changed to ${label(data.status)}.`); setSelected(null); setReason(""); setOverride(false);
         // The pressed button is replaced by the new status's; with a dialog, Radix returns focus to the origin instead.
-        if (!selected) focusSoon(() => statusRef.current); }
+        if (!selected) focusSoon(() => statusRef.current, 120); } // 120 frames: onUpdated reloads the record and its status mark returns only after that fetch
       else { setError(failure(error, "Changing project status")); setStale(response.status === 409 && error?.checks?.problem === "stale_version"); }
     } catch { setError(failure(undefined, "Changing project status")); }
     finally { setBusy(false); }

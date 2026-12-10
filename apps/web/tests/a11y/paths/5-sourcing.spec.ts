@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { stubAward } from "../../e2e/award-fixture";
 import { HOUR, minute, rfqId, stubBids } from "../../e2e/sourcing-bids-fixture";
-import { activate, announced, axe, focusOk, press, reflow, tabTo, THEMES, useTheme } from "./helpers";
+import { activate, announce, axe, focusOk, press, reducedMotionSame, reflow, tabTo, THEMES, useTheme } from "./helpers";
 
 // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 test.setTimeout(180_000);
@@ -19,6 +19,7 @@ for (const theme of THEMES) {
     await expect(page.getByRole("heading", { name: "Bids", exact: true })).toBeVisible();
     await axe(page, "RFQ detail");
     await reflow(page);
+    await reducedMotionSame(page, page.getByRole("button", { name: "Record Bid" }));
 
     await activate(page, page.getByRole("button", { name: "Record Bid" }));
     const sent = minute(-HOUR);
@@ -38,11 +39,10 @@ for (const theme of THEMES) {
     await tabTo(page, page.getByLabel("Line 2 not quoted"));
     await press(page, "Space");
     await axe(page, "bid sheet");
-    await activate(page, page.getByRole("button", { name: "Save Draft" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Save Draft" })));
     await expect(page.getByRole("row", { name: /^Total/ })).toContainText("45.00 USD");
-    await activate(page, page.getByRole("button", { name: "Submit Bid" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Submit Bid" })), "Received");
     await expect(page.getByText("Received. The figures stay sealed")).toBeVisible();
-    await announced(page, "Received");
     await axe(page, "bid received");
 
     await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -50,13 +50,13 @@ for (const theme of THEMES) {
     await page.goto(`/sourcing/rfqs/${rfqId}/comparison`);
     await expect(page.getByRole("button", { name: "Start Award" })).toBeVisible();
     await axe(page, "comparison");
-    await activate(page, page.getByRole("button", { name: "Start Award" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Start Award" })));
     await expect(page.getByRole("heading", { name: "Award AWD-0001" })).toBeVisible();
     await activate(page, page.getByRole("button", { name: "Set All to Lowest" }));
     await tabTo(page, page.getByLabel(/Award Rationale/));
     await page.keyboard.type("Best value across both lines");
     await axe(page, "award draft");
-    await activate(page, page.getByRole("button", { name: "Submit for Approval" }));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Submit for Approval" })), /Approval Pending/);
     await expect(page.getByText(/Approval Pending/)).toBeVisible();
     await focusOk(page, "after award submit");
     await axe(page, "award pending");
