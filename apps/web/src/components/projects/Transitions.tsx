@@ -14,6 +14,7 @@ export default function Transitions({ project, options, onUpdated, reload, statu
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [announced, setAnnounced] = useState(""); // A11Y-007: the status change is told, not only painted
   const origin = useRef<HTMLButtonElement | null>(null);
   const submit = async (option: Transition, inputReason = reason, inputOverride = override) => {
     setBusy(true); setError(null); setStale(false);
@@ -22,7 +23,7 @@ export default function Transitions({ project, options, onUpdated, reload, statu
         params: { path: { id: project.id } }, headers: { ...writeHeaders(), "If-Match": String(project.version) },
         body: { to: option.to, reason: inputReason || null, override: inputOverride },
       });
-      if (data) { onUpdated(data); setSelected(null); setReason(""); setOverride(false);
+      if (data) { onUpdated(data); setAnnounced(`Project status changed to ${label(data.status)}.`); setSelected(null); setReason(""); setOverride(false);
         // The pressed button is replaced by the new status's; with a dialog, Radix returns focus to the origin instead.
         if (!selected) focusSoon(() => statusRef.current); }
       else { setError(failure(error, "Changing project status")); setStale(response.status === 409 && error?.checks?.problem === "stale_version"); }
@@ -38,6 +39,7 @@ export default function Transitions({ project, options, onUpdated, reload, statu
       }}>{label(option.to)}</button>
       {!option.allowed && <p className="project-blocked">{option.blocked_reasons.join(" ")}</p>}
     </div>)}
+    <p role="status" className="visually-hidden">{announced}</p>
     {error && !selected && <p role="alert">{error}</p>}
     {stale && !selected && <button type="button" onClick={reload}>Reload project</button>}
     <Dialog.Root open={selected !== null} onOpenChange={open => { if (!open && !busy) setSelected(null); }}>

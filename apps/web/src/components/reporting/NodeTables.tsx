@@ -17,7 +17,7 @@ export type Row = { id: string; head: ReactNode; before: [string, ReactNode][]; 
 const ROWS = 50;
 
 export function Link({ href, navigate, children }: { href: string; navigate: (href: string) => void; children: ReactNode }) {
-  return <a href={href} onClick={e => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); navigate(href); } }}>{children}</a>;
+  return <a className="report-link" href={href} onClick={e => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); navigate(href); } }}>{children}</a>;
 }
 
 /** One `<tr>` per (record, currency); amounts are as served, never summed or converted. */
