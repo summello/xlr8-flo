@@ -15,7 +15,14 @@ from flo.kernel.audit import ActorKind, AuditActor, Outcome
 from flo.kernel.audit.writer import AuditConnection, AuditWriter
 from flo.kernel.authz import GrantedScopes
 from flo.kernel.config import Settings
-from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
+from flo.kernel.errors import (
+    ErrorCode,
+    ProblemError,
+    ProblemFieldError,
+    conflict,
+    expected_version,
+    stale,
+)
 from flo.kernel.money import quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
@@ -55,7 +62,6 @@ from flo.modules.org.service import (
 from flo.modules.projects.service import ProjectService
 from flo.modules.purchasing.schemas import PoAssetSource
 from flo.modules.purchasing.service import PurchaseOrderService, register_line_floor
-from flo.modules.vendors.schemas import conflict, expected_version, stale
 
 __all__ = ["AssetService", "StockService", "WarehouseService"]
 

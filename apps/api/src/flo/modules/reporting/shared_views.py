@@ -10,13 +10,12 @@ from flo.kernel.audit import ActorKind, AuditActor, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import GrantedScopes
 from flo.kernel.db.repo import ScopedRepo
-from flo.kernel.errors import ErrorCode, ProblemError
+from flo.kernel.errors import ErrorCode, ProblemError, conflict, expected_version, stale
 from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.service import matching_roots
 from flo.modules.reporting.schemas import SharedViewRead, SharedViewWrite
-from flo.modules.vendors.schemas import conflict, expected_version, stale
 
 FIELDS = (
     "name",

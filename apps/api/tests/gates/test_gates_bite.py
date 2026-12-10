@@ -222,7 +222,16 @@ def copy_import_linter_project(tmp_path: Path) -> Path:
         project / "flo" / "modules" / "b",
         *(
             project / "flo" / "modules" / name
-            for name in ("budget", "requisitions", "purchasing", "sourcing", "approvals")
+            for name in (
+                "budget",
+                "requisitions",
+                "purchasing",
+                "sourcing",
+                "approvals",
+                "assets",
+                "customfields",
+                "vendors",
+            )
         ),
         project / "flo" / "modules" / "reporting",
         project / "flo" / "kernel",
@@ -231,6 +240,9 @@ def copy_import_linter_project(tmp_path: Path) -> Path:
     ):
         make_package(package)
     (project / "flo" / "modules" / "b" / "values.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (project / "flo" / "modules" / "vendors" / "schemas.py").write_text(
+        "VALUE = 1\n", encoding="utf-8"
+    )
     (project / "flo" / "modules" / "b" / "__init__.py").write_text(
         "from .values import VALUE\n", encoding="utf-8"
     )
@@ -339,6 +351,37 @@ def test_module_boundary_rejects_cross_module_import_and_then_passes(tmp_path: P
     )
     violation.unlink()
     assert_accepts(run_import_linter(project))
+
+
+@pytest.mark.parametrize("module", ("assets", "customfields", "reporting"))
+def test_vendors_schemas_import_is_rejected_outside_vendors_and_then_passes(
+    tmp_path: Path, module: str
+) -> None:
+    project = copy_import_linter_project(tmp_path)
+    violation = project / "flo" / "modules" / module / "violation.py"
+    violation.write_text("from flo.modules.vendors.schemas import VALUE\n", encoding="utf-8")
+
+    assert_rejects(
+        run_import_linter(project),
+        "never import vendors.schemas",
+        f"flo.modules.{module}",
+    )
+    violation.unlink()
+    assert_accepts(run_import_linter(project))
+
+
+def test_unit_price_rounding_outside_kernel_money_is_rejected(tmp_path: Path) -> None:
+    """AGENTS 3.1: a raw 4-place quantize in modules/ bypasses kernel/money.quantize_unit_price."""
+    pattern = re.compile(r"\.quantize\(\s*Decimal\(\"0\.0001\"")
+    modules = ROOT / "apps" / "api" / "src" / "flo" / "modules"
+
+    def offenders(root: Path) -> list[str]:
+        return [str(p) for p in root.rglob("*.py") if pattern.search(p.read_text("utf-8"))]
+
+    assert offenders(modules) == []
+    planted = tmp_path / "planted.py"
+    planted.write_text('x = y.quantize(Decimal("0.0001"))\n', encoding="utf-8")
+    assert offenders(tmp_path) == [str(planted)]
 
 
 @pytest.mark.parametrize(

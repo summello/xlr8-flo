@@ -3605,7 +3605,7 @@ epics:
           - FIN-001
         dep:
           - E14-S07
-        st: review
+        st: done
       - id: E24-S05
         t: "Batch the export's per-row tag read (one query for all project rows)"
         k: chore

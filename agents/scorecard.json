@@ -12693,6 +12693,71 @@
         },
         "gate_s": 619
       }
+    },
+    {
+      "story": "E24-S04",
+      "kind": "chore",
+      "size": "S",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d688bd10-9c77-4b21-8ee9-163cdbdb9903",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25c74-67e7-72c2-ac56-26befc934697",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Moved conflict/expected_version/stale into flo.kernel.errors (vendors.schemas re-exports) and added kernel/money.quantize_unit_price for the two 4-place roundings; no behaviour change. Added a direct-import contract and a raw-quantize gate test, both plant-verified.",
+      "title": "Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors)",
+      "durations": {
+        "wall_s": 45259,
+        "author_s": 8748,
+        "review_s": {
+          "codex-a": 217,
+          "opus": 1455
+        },
+        "gate_s": 2589
+      }
     }
   ]
 }

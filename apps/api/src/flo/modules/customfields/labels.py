@@ -17,7 +17,14 @@ from psycopg.errors import UniqueViolation
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import GrantedScopes
-from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
+from flo.kernel.errors import (
+    ErrorCode,
+    ProblemError,
+    ProblemFieldError,
+    conflict,
+    expected_version,
+    stale,
+)
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.models import GROUP_EDITABLE, LabelRepository
@@ -36,7 +43,6 @@ from flo.modules.customfields.schemas import (
 from flo.modules.customfields.validation import bad, check_unit, visible
 from flo.modules.identity.service import is_permission_code
 from flo.modules.org.service import OrgService
-from flo.modules.vendors.schemas import conflict, expected_version, stale
 
 # whether the caller holds this permission code on the document's authorization target
 type Permits = Callable[[str], bool]
