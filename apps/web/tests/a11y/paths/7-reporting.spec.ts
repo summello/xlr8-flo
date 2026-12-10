@@ -23,13 +23,13 @@ for (const theme of THEMES) {
     await tabTo(page, facet(page).getByRole("group", { name: "Funding Source" }).getByLabel("Grant", { exact: true }));
     await press(page, "Space");
     await axe(page, "filter facet open");
-    await announce(page, () => activate(page, page.getByRole("button", { name: "Apply filters" })));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Apply filters" })), /Filters applied: 1\./);
     await expect(page).toHaveURL(new RegExp(`tag=${grantId}`));
     await axe(page, "filter applied");
 
     // Breakdown: type-ahead on the select, as macOS opens a popup on arrows.
     await tabTo(page, page.getByRole("combobox", { name: "Break down by" }));
-    await announce(page, () => page.keyboard.press("f"));
+    await announce(page, () => page.keyboard.press("f"), /Breakdown by Funding Source shown/);
     await expect(page.getByRole("table", { name: "By Funding Source" })).toBeVisible();
     await axe(page, "breakdown");
 

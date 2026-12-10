@@ -49,6 +49,7 @@ export default function Breakdown({ target, view, dimensions, navigate }: {
         {dimensions.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
       </select>
     </div></div>
+    <p className="visually-hidden" role="status">{data ? `Breakdown by ${data.group.name} shown, ${data.rows.length} rows.` : ""}</p>
     {by && !shown && <p className="dashboard-loading" role="status">Loading the breakdown…</p>}
     {by && shown?.error && <PanelError message={shown.error} reference={shown.reference} retry={() => setAttempt(n => n + 1)} />}
     {by && shown?.absent && <p>This breakdown is not available.</p>}

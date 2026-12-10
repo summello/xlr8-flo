@@ -53,7 +53,7 @@ for (const theme of THEMES) {
     const hits = await page.locator(".search-hit").all();
     for (const hit of hits) await tabTo(page, hit);
     for (let i = 1; i < hits.length; i++) await press(page, "Shift+Tab"); // back to the first hit; Tab past the last would leave the page
-    await announce(page, () => press(page, "Enter"));
+    await announce(page, () => press(page, "Enter"), /^Project$/);
     await expect(page).toHaveURL(new RegExp(`/projects/${uuid(1)}$`));
   });
 }

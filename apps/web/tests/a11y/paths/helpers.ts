@@ -80,7 +80,7 @@ const inventory = (page: Page) =>
   page.evaluate(() => {
     const seen = new Map<string, number>();
     return Array.from(document.querySelectorAll<HTMLElement>("main h1, main h2, main button, main a[href], main input:not([type=hidden]), main select, main textarea, main [role=button], main [role=tab]"))
-      .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; })
+      .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden" && !(e.closest("details:not([open])") && !e.closest("summary")); })
       .map(e => {
         const base = `${e.tagName}|${e.id || e.getAttribute("aria-label") || (e.textContent ?? "").trim().slice(0, 40)}`;
         const n = (seen.get(base) ?? 0) + 1;
@@ -101,19 +101,56 @@ const layout = (page: Page, keys: string[]) =>
       const r = e.getBoundingClientRect();
       const st = getComputedStyle(e);
       const icon = (e.textContent ?? "").trim() === "" ? e.querySelector("svg") : null; // an icon-only control is measured by its visible glyph: the 44px tap box of a help tip reaches over its label by design
-      return { e, key: `${base}#${n}`, r: icon ? icon.getBoundingClientRect() : r, shown: r.width > 0 && r.height > 0 && st.visibility !== "hidden", fixed: st.position === "fixed", floats: floating(e) };
+      return { e, key: `${base}#${n}`, r: icon ? icon.getBoundingClientRect() : r, shown: r.width > 0 && r.height > 0 && st.visibility !== "hidden" && !(e.closest("details:not([open])") && !e.closest("summary")), fixed: st.position === "fixed", floats: floating(e) };
     });
     const lost = wanted.filter(k => !rows.some(x => x.key === k && x.shown));
     const interactive = rows.filter(x => x.shown && !/^H\d$/.test(x.e.tagName));
     const overlaps: string[] = [];
+    const hit = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
     for (let a = 0; a < interactive.length; a++) for (let b = a + 1; b < interactive.length; b++) {
       const p = interactive[a]!, q = interactive[b]!;
       if (p.e.contains(q.e) || q.e.contains(p.e)) continue;
       // A sticky or fixed bar rides over scrolling content by design; focusOk proves it never hides the focused control.
       if (p.floats !== q.floats) continue;
-      const w = Math.min(p.r.right, q.r.right) - Math.max(p.r.left, q.r.left);
-      const h = Math.min(p.r.bottom, q.r.bottom) - Math.max(p.r.top, q.r.top);
-      if (w > 2 && h > 2) overlaps.push(`${p.key} over ${q.key}`);
+      if (hit(p.r, q.r)) overlaps.push(`${p.key} over ${q.key}`);
+    }
+    // Rendered text (headings, labels, paragraphs, list and table cells): each text node's line boxes, outside controls
+    // (a control's own text is part of the control). Compared with other text and with controls.
+    const CONTROL = "button, a[href], input, select, textarea, [role=button], [role=tab]";
+    const texts: { e: Element; label: string; r: DOMRect; floats: boolean }[] = [];
+    const walker = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const e = n.parentElement;
+      if (!e || !(n.nodeValue ?? "").trim() || e.closest(CONTROL) || getComputedStyle(e).visibility === "hidden") continue;
+      const closed = e.closest("details:not([open])"); // a closed disclosure paints only its summary
+      if (closed && !e.closest("summary")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const raw of Array.from(range.getClientRects())) {
+        // What is painted: clipped by every ancestor that clips (visually-hidden text, collapsed panels, scrollers).
+        let l = raw.left, t = raw.top, rt = raw.right, b = raw.bottom;
+        for (let a: Element | null = e; a && a !== document.body; a = a.parentElement) {
+          const st = getComputedStyle(a);
+          if (st.overflowX === "visible" && st.overflowY === "visible") continue;
+          const c = a.getBoundingClientRect();
+          l = Math.max(l, c.left); t = Math.max(t, c.top); rt = Math.min(rt, c.right); b = Math.min(b, c.bottom);
+        }
+        if (rt - l > 2 && b - t > 2) texts.push({ e, label: `${e.tagName}|${(n.nodeValue ?? "").trim().slice(0, 30)}`, r: new DOMRect(l, t, rt - l, b - t), floats: floating(e) });
+      }
+    }
+    for (let a = 0; a < texts.length; a++) {
+      const p = texts[a]!;
+      for (let b = a + 1; b < texts.length; b++) {
+        const q = texts[b]!;
+        if (p.e === q.e || p.floats !== q.floats) continue;
+        if (hit(p.r, q.r)) overlaps.push(`text "${p.label}" over text "${q.label}"`);
+      }
+      for (const c of interactive) {
+        if (c.floats !== p.floats || c.e.contains(p.e) || !hit(p.r, c.r)) continue;
+        // A unit or symbol drawn inside a field's own box (an adornment) is intentional containment.
+        const inside = /^(INPUT|SELECT|TEXTAREA)$/.test(c.e.tagName) && p.r.left >= c.r.left - 1 && p.r.right <= c.r.right + 1 && p.r.top >= c.r.top - 1 && p.r.bottom <= c.r.bottom + 1;
+        if (!inside) overlaps.push(`text "${p.label}" over ${c.key}`);
+      }
     }
     const clipped = rows.filter(x => x.shown && !x.fixed && (x.r.left < -1 || x.r.right > innerWidth + 1)).map(x => x.key);
     return { lost, overlaps, clipped, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
@@ -170,6 +207,9 @@ export async function reducedMotionSame(page: Page, still: Locator) {
 }
 
 /** Text of every live region, to compare before and after an async step (A11Y-007). */
+/** Text of every live region, one entry each (empty ones included, so indexes stay stable). */
+export const liveList = (page: Page) =>
+  page.evaluate(() => Array.from(document.querySelectorAll('[aria-live], [role="status"], [role="alert"]')).map(e => (e.textContent ?? "").trim()));
 export const live = (page: Page) =>
   page.evaluate(() => Array.from(document.querySelectorAll('[aria-live], [role="status"], [role="alert"]')).map(e => e.textContent ?? "").join("|"));
 
@@ -217,9 +257,16 @@ export async function helpPlacement(page: Page, state: string) {
 }
 
 /** A11Y-007: run `action`, then the live regions must say something new (and, if given, what `expected` names). */
-export async function announce(page: Page, action: () => Promise<unknown>, expected?: string | RegExp) {
-  const before = await live(page);
+export async function announce(page: Page, action: () => Promise<unknown>, expected: string | RegExp) {
+  if (!expected) throw new Error("announce needs the completion message it must hear");
+  const want = typeof expected === "string" ? new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) : expected;
+  const hits = async () => (await liveList(page)).filter(t => want.test(t));
+  const before = await hits();
   await action();
-  await expect.poll(() => live(page), { message: `a live region announces the result (was: ${before.slice(0, 80)})` }).not.toBe(before);
-  if (expected) await announced(page, expected);
+  
+  // The expected message must be one this action added: a copy already present before, or any other region changing, proves nothing.
+  await expect.poll(async () => {
+    const left = [...before];
+    return (await hits()).filter(t => { const k = left.indexOf(t); if (k < 0) return true; left.splice(k, 1); return false; });
+  }, { message: `no live region newly announced ${want} (before: ${before.join(" | ").slice(0, 80)})` }).not.toEqual([]);
 }

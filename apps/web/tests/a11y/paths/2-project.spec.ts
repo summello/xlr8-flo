@@ -19,7 +19,7 @@ for (const theme of THEMES) {
     await expect(page.locator("#project-bu_id option")).toHaveCount(2);
 
     // Required-field failure first: the summary takes focus (A11Y-006).
-    await announce(page, () => activate(page, page.getByRole("button", { name: "Create project", exact: true })));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Create project", exact: true })), /Review the fields below/);
     await expect(page.locator(".error-summary")).toBeFocused();
     await axe(page, "new project error summary");
 
@@ -28,7 +28,7 @@ for (const theme of THEMES) {
     for (const [label, value] of [["Project name", "Plant renewal"], ["Department", "D"], ["Ledger account", "L"]]) {
       await typeInto(page, page.getByLabel(new RegExp(`^${label}\\s*\\*?$`)), value!);
     }
-    await announce(page, () => activate(page, page.getByRole("button", { name: "Create project", exact: true })));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Create project", exact: true })), /Plant renewal/);
     await expect(page).toHaveURL(new RegExp(projectId));
     await expect(page.locator(".project-record-heading")).toBeVisible();
     await axe(page, "project record (draft)");

@@ -73,8 +73,30 @@ test("content that differs under reduced motion fails the reduced-motion check",
   await expect(reducedMotionSame(page, page.locator("#a"))).rejects.toThrow(/differs at|order under reduced motion/);
 });
 
-test("an async action with no live-region change fails the announce check", async ({ page }) => {
-  await page.setContent(screen("", "<script>a.onclick=()=>{note.textContent='Saved.'}</script>"));
+test("announce needs the new completion message: unrelated changes, a copy already there, a wrong or missing message all fail", async ({ page }) => {
+  const live = (extra = "") => screen("", `<p role="status" id="old">Saved.</p><p role="status" id="busy"></p>${extra}<script>a.onclick=()=>{note.textContent='Saved.'};b.onclick=()=>{busy.textContent='Loading…'};</script>`);
+  await page.setContent(live());
+  // The action adds a second "Saved.": heard.
   await announce(page, () => page.locator("#a").click(), "Saved.");
-  await expect(announce(page, () => page.locator("#b").click(), undefined)).rejects.toThrow(/live region announces/);
+  // "Saved." was already announced elsewhere and only an unrelated region changes: not the completion message.
+  await page.setContent(live());
+  await expect(announce(page, () => page.locator("#b").click(), "Saved.")).rejects.toThrow(/newly announced/);
+  // A wrong message, and no message required at all.
+  await page.setContent(live());
+  await expect(announce(page, () => page.locator("#a").click(), "Draft saved.")).rejects.toThrow(/newly announced/);
+  await expect(announce(page, () => page.locator("#a").click(), undefined as never)).rejects.toThrow(/needs the completion message/);
+});
+
+test("text that overlaps a heading, other text or a control at 640px fails the reflow check", async ({ page }) => {
+  const body = `<h2 id="sub">Subheading</h2><p id="para">Ordinary paragraph text that should never sit under another line.</p><button id="c">Gamma</button>`;
+  await page.setContent(screen("", body));
+  await reflow(page);
+  for (const [name, css] of [
+    ["a paragraph over a heading", "@media (max-width:700px){#para{position:relative;top:-2.2em}}"],
+    ["a heading over the page title", "@media (max-width:700px){#sub{position:relative;top:-5em}}"],
+    ["a paragraph over a control", "@media (max-width:700px){#para{position:absolute;top:0;left:0}#c{position:absolute;top:0;left:0}}"],
+  ] as const) {
+    await page.setContent(screen(css, body));
+    await expect(reflow(page), name).rejects.toThrow(/overlapping at 640px/);
+  }
 });

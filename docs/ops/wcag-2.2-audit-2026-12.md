@@ -46,7 +46,7 @@ in the same header position (3.2.6). The sign-in screen is checked for paste and
 | 1.4.3 Contrast (Minimum) | command menu footer, light theme, 3.74:1 on the translucent panel | path 8 | `--fg-secondary` in `base.css` |
 | 4.1.3 Status Messages | project status change was only painted | path 2 | a `role="status"` line in `projects/Transitions.tsx` |
 | 4.1.3 | sign-in steps (MFA, organization chooser) had no live announcement | path 1 | a polite hidden line in `auth/Screens.tsx` |
-| 4.1.3 | bid sheet Save Draft, bell Mark All as Read, report Apply and Clear filters were silent | paths 5, 9, 7 | `role="status"` lines in `BidSheet.tsx`, `NotificationBell.tsx`, `FilterFacet.tsx` |
+| 4.1.3 | bid sheet Save Draft, bell Mark All as Read, report Apply and Clear filters and the breakdown result were silent | paths 5, 9, 7 | `role="status"` lines in `BidSheet.tsx`, `NotificationBell.tsx`, `FilterFacet.tsx`, `Breakdown.tsx` |
 | 2.4.3 Focus Order | Save Display and Save Notifications disable the pressed button, which dropped focus to the body | path 9 | the result line takes focus (`settings/preferences.tsx`) |
 | 2.4.3 | a record's title resolving a frame late cancelled the route-change focus, so focus stayed on the body after creating a project | path 2 | `useFocusOnRouteChange` no longer cancels its frame (`lib/focus.ts`) |
 | 2.4.3 | the project status button is replaced after the record reloads; focus gave up after 10 frames | path 2 | `focusSoon(..., 120)` in `projects/Transitions.tsx` |
@@ -73,7 +73,7 @@ checkable the row says what the manual part is.
 | 1.4.1 | Use of Color | pass | MASTER §8 (status needs icon or text); axe `link-in-text-block`; money signs in parentheses |
 | 1.4.2 | Audio Control | not applicable | no audio |
 | 1.4.3 | Contrast (Minimum) | fail-fixed | axe `color-contrast` in both themes at every state; command menu footer fixed |
-| 1.4.4 | Resize Text | pass | 640 px viewport (200 % of 1280) in `reflow`, paths 1 to 9: every control and heading present at full size is still visible, none overlap (sticky bars excepted), none clipped at a side edge, no sideways scroll. Plants: `guards.spec.ts` (lost, overlap, clipped) |
+| 1.4.4 | Resize Text | pass | 640 px viewport (200 % of 1280) in `reflow`, paths 1 to 9: every control and heading present at full size is still visible; no control, heading, label, paragraph or table text overlaps another text line or control (sticky bars, text clipped by its own container, closed disclosures and a unit drawn inside its field excepted); none clipped at a side edge; no sideways scroll. Plants: `guards.spec.ts` (lost, control overlap, text overlap, clipped) |
 | 1.4.5 | Images of Text | pass | none in the UI; the sign-in backdrop has no text |
 | 1.4.10 | Reflow | fail-fixed | the same checks at 320 px, paths 1 to 9; the inbox sort fix |
 | 1.4.11 | Non-text Contrast | pass | axe `color-contrast` plus MASTER §2.7 `contrast.test.ts` pairs; focus ring |
@@ -113,7 +113,7 @@ checkable the row says what the manual part is.
 | 3.3.7 | Redundant Entry | pass | forms keep input after a failure; the PO create form needs nothing the award already holds |
 | 3.3.8 | Accessible Authentication (Minimum) | pass | `routes.spec.ts`: paste allowed, `autocomplete="username"` and `"current-password"`, no captcha or puzzle; TOTP code is typed or pasted |
 | 4.1.2 | Name, Role, Value | fail-fixed | axe `aria-*`, `button-name`; the command menu listbox |
-| 4.1.3 | Status Messages | fail-fixed | every async action in paths 1 to 9 asserts the live-region text changed (`announce`) and, where named, what it says; five regions added (see the table above). Plant: removing the export `role="status"` fails path 7 |
+| 4.1.3 | Status Messages | fail-fixed | every async action in paths 1 to 9 must produce a completion message that the action itself newly added to a live region (`announce`: mandatory expected text, compared with the regions before the action, so a copy already present or an unrelated region changing proves nothing). Plants: `guards.spec.ts` (copy already there, wrong message, none required); six regions added (see the table above). Plant: removing the export `role="status"` fails path 7 |
 | 4.1.1 | Parsing | not applicable | removed from WCAG 2.2 |
 
 ## Known limits of the automated evidence

@@ -21,7 +21,7 @@ for (const theme of THEMES) {
     const panel = page.getByRole("region", { name: "Notifications" });
     await expect(panel).toBeVisible();
     await axe(page, "notification panel");
-    await announce(page, () => activate(page, panel.getByRole("button", { name: "Mark All as Read" })));
+    await announce(page, () => activate(page, panel.getByRole("button", { name: "Mark All as Read" })), "All notifications marked as read.");
     await expect(panel.getByRole("button", { name: "Mark All as Read" })).toBeDisabled();
     await press(page, "Escape");
     await expect(bell).toBeFocused();
@@ -49,7 +49,7 @@ for (const theme of THEMES) {
     await expect(page.getByText("Saved.")).toBeVisible();
     await tabTo(page, page.getByRole("checkbox", { name: "Approval requested: In the App" }));
     await press(page, "Space");
-    await announce(page, () => activate(page, page.getByRole("button", { name: "Save Notifications" })));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Save Notifications" })), /Saved\./);
     await expect(page.getByText("Saved.")).toHaveCount(2);
     await axe(page, "preferences saved");
   });

@@ -24,7 +24,7 @@ for (const theme of THEMES) {
     await reducedMotionSame(page, page.getByRole("button", { name: "Create Draft POs" }));
     await tabTo(page, page.getByLabel("Override Reason"));
     await page.keyboard.type("Only stockist");
-    await announce(page, () => activate(page, page.getByRole("button", { name: "Create Draft POs" })));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Create Draft POs" })), /Created PO-0001/);
     await expect(page.getByRole("status", { name: "Created purchase orders" })).toBeFocused();
     await axe(page, "draft POs created");
 
@@ -35,7 +35,7 @@ for (const theme of THEMES) {
     await expect(page.getByRole("heading", { name: "PO-0007" })).toBeVisible();
     await axe(page, "PO editor");
     await typeInto(page, page.getByLabel("Tax, line 2"), "39");
-    await announce(page, () => activate(page, page.getByRole("button", { name: "Submit for Approval" })));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Submit for Approval" })), /^Purchase Order$/);
     await focusOk(page, "after submit");
     await axe(page, "PO submitted");
 

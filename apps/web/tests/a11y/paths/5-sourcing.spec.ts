@@ -39,7 +39,7 @@ for (const theme of THEMES) {
     await tabTo(page, page.getByLabel("Line 2 not quoted"));
     await press(page, "Space");
     await axe(page, "bid sheet");
-    await announce(page, () => activate(page, page.getByRole("button", { name: "Save Draft" })));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Save Draft" })), "Draft saved.");
     await expect(page.getByRole("row", { name: /^Total/ })).toContainText("45.00 USD");
     await announce(page, () => activate(page, page.getByRole("button", { name: "Submit Bid" })), "Received");
     await expect(page.getByText("Received. The figures stay sealed")).toBeVisible();
@@ -50,7 +50,7 @@ for (const theme of THEMES) {
     await page.goto(`/sourcing/rfqs/${rfqId}/comparison`);
     await expect(page.getByRole("button", { name: "Start Award" })).toBeVisible();
     await axe(page, "comparison");
-    await announce(page, () => activate(page, page.getByRole("button", { name: "Start Award" })));
+    await announce(page, () => activate(page, page.getByRole("button", { name: "Start Award" })), /^Award$/);
     await expect(page.getByRole("heading", { name: "Award AWD-0001" })).toBeVisible();
     await activate(page, page.getByRole("button", { name: "Set All to Lowest" }));
     await tabTo(page, page.getByLabel(/Award Rationale/));

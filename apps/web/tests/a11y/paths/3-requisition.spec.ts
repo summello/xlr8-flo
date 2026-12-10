@@ -39,7 +39,7 @@ for (const theme of THEMES) {
     await announce(page, () => activate(page, page.getByRole("button", { name: "Submit for approval" })), /Reserved .* against/);
     await expect(page.getByRole("heading", { name: /Submitted for Approval/ })).toBeVisible();
     await axe(page, "requisition submitted");
-    await announce(page, () => activate(page, page.getByRole("link", { name: "View requisition" })));
+    await announce(page, () => activate(page, page.getByRole("link", { name: "View requisition" })), /Press brake/);
     await expect(page.getByRole("button", { name: "Withdraw requisition" })).toBeVisible();
     await axe(page, "requisition detail");
   });
