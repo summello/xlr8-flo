@@ -3730,7 +3730,7 @@ epics:
           - ACC-010
         dep:
           - E03-S06
-        st: in_progress
+        st: done
       - id: E19-S06
         t: Free-tier headroom monitors with 60/80/90 percent alerts and degradation
           behaviour
@@ -3787,7 +3787,7 @@ epics:
           - ACC-008
         dep:
           - E17-S08
-        st: todo
+        st: in_progress
 
   - id: E20
     name: Launch
@@ -3829,7 +3829,7 @@ epics:
           - OBS-006
         dep:
           - E03-S03
-        st: todo
+        st: review
       - id: E20-S04
         t: Per-tenant feature flags so incomplete modules are hidden, never half-exposed
         k: engine

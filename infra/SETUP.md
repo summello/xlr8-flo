@@ -666,3 +666,31 @@ the baseline and reached 15–16 during the after run, so these wall times are o
 than a controlled speedup claim. A setup-only sample under load measured 0.720 s for empty plus
 migrations and 0.273 s for a template clone. The planner records hosted wall times and the planted
 backend/E2E failure-run links after submitting the branch.
+
+## Backups and restore drills
+
+`backup.yml` (00:15 UTC daily) dumps production with `pg_dump -Fc`, encrypts it with `age`, and
+writes `db/daily/YYYY/MM/DD/flo.dump.age` to the `flo-backups` R2 bucket (day 01 also copies it to
+`db/monthly/YYYY/MM/`), copies attachments to `attachments/`, and writes `db/latest.json`.
+`restore-drill.yml` (03:00 UTC on the 1st) restores the latest dump into a throwaway Postgres,
+reconciles every tenant, hashes 50 sampled attachments and commits `docs/ops/restore-drills/YYYY-MM.md`
+to the `ops/restore-drills` branch. A failed run mails the repository owner. RPO 24 h, RTO 48 h.
+
+Operator setup (once, after merge):
+
+1. Create R2 bucket `flo-backups` with lifecycle rules `db/daily/` expire 30 days and `db/monthly/`
+   expire 365 days (the nightly run fails if either is missing). Create an R2 API token with
+   read/write on `flo-backups` and read on `flo-attachments`.
+2. `age-keygen`: public key becomes repository variable `BACKUP_AGE_RECIPIENT`; private key becomes
+   repository secret `BACKUP_AGE_IDENTITY` and keychain item `FLO_BACKUP_AGE_IDENTITY`.
+3. Secret Manager: `flo-r2-backup-access-key-id`, `flo-r2-backup-secret-access-key`. Service account
+   `flo-backup` with `secretAccessor` on those two and `flo-database-url`, bound to this repository's
+   `main` ref in the WIF provider; its email becomes repository secret `GCP_BACKUP_SA`.
+4. Run `backup.yml`, then `restore-drill.yml`, once by hand (Actions, Run workflow). The first
+   evidence file lands on `ops/restore-drills`.
+
+Restore production from a dump: download the key from `db/latest.json` (or a `db/monthly/` copy),
+`age -d -i <(security find-generic-password -a "$USER" -s FLO_BACKUP_AGE_IDENTITY -w) flo.dump.age |
+pg_restore --no-owner --no-acl -d "$NEW_BRANCH_URL"` into a new Neon branch, then point
+`flo-database-url` at it and redeploy. The app never deletes a stored object, so attachments are
+restored by copying `attachments/` back into `flo-attachments`.

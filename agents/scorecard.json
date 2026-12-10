@@ -12758,6 +12758,71 @@
         },
         "gate_s": 2589
       }
+    },
+    {
+      "story": "E19-S05",
+      "kind": "engine",
+      "size": "L",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 2,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "b127574b-d1c7-41ae-b9fb-b8fd13b1e2db",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25d7f-41fa-7312-92b2-835b766252db",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Adds nightly age-encrypted pg_dump + attachment mirror to R2 (backup.yml), a monthly restore drill into an ephemeral Postgres with reconcile and attachment hash checks that commits evidence to ops/restore-drills (restore-drill.yml, restore_drill.py), a text-level gate test, and the SETUP/README/TEMPLATE docs.",
+      "title": "Nightly pg_dump to R2, retention policy, monthly restore drill with committed evidence",
+      "durations": {
+        "wall_s": 10058,
+        "author_s": 4769,
+        "review_s": {
+          "codex-a": 405,
+          "opus": 697
+        },
+        "gate_s": 3
+      }
     }
   ]
 }
