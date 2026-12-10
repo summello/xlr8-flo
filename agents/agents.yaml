@@ -117,7 +117,7 @@ agents:
     accounts:
       A: default                 # claude / claude-personal
       B: ~/.claude-summello      # claude-summello
-    max_workers_per_account: 2   # 13 Oct 2026: raised from the pilot's 1 when the operator handed B four stories (B at 8% used).
+    max_workers_per_account: 3   # 10 Dec 2026, operator: B has headroom, A sparing (2 -> 3). 13 Oct 2026: raised from the pilot's 1 when the operator handed B four stories (B at 8% used).
                                  # Drop an account back to 1 if it caps more than once a day.
     roles: [author]
     allowed_kinds: [ledger, concurrency, migration, security, engine, api, chore, ui, crud, docs, test]
