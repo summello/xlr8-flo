@@ -9,8 +9,8 @@ import { titleCaseViolations, boardOverlaps, rawColours } from './lint.mjs';
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'project');
 const canvas = JSON.parse(readFileSync(join(dir, 'canvas.json'), 'utf8'));
 const AXE = process.env.AXE_CORE ?? join(dir, '..', '..', '..', 'apps', 'web', 'node_modules', 'axe-core', 'axe.min.js');
-const TAGS = ['TagsDetail', 'TagsDark', 'TagsEdit', 'TagsW375', 'TagsRequired', 'TagsRequiredHidden', 'TagsSheetRequired', 'TagsFinal', 'TagsRetired', 'TagsReadOnly', 'TagsEmpty', 'TagsLoading', 'TagsError', 'TagsSaveError', 'TagsFive'];
-const GRAD = ['GradReady', 'GradWarn', 'GradMet', 'GradDark', 'GradPartial', 'GradLoading', 'GradError', 'GradW375'];
+const TAGS = ['TagEditor', 'TagsDark', 'TagsEdit', 'TagsW375', 'TagsRequired', 'TagsRequiredHidden', 'TagsSheetRequired', 'TagsFinal', 'TagsRetired', 'TagsReadOnly', 'TagsEmpty', 'TagsLoading', 'TagsError', 'TagsSaveError', 'TagsFive'];
+const GRAD = ['Graduation', 'GradWarn', 'GradMet', 'GradDark', 'GradPartial', 'GradLoading', 'GradError', 'GradW375'];
 const width = (b) => (/W375/.test(b) ? 375 : 1440);
 
 async function open(page, b) {
@@ -72,7 +72,7 @@ test.describe('tags', () => {
     await expect(page.locator('input[type=radio][name=g-risk]')).toHaveCount(3);
   });
   test('keyboard: Edit Tags opens a dialog, Escape closes it and focus returns', async ({ page }) => {
-    await open(page, 'TagsDetail');
+    await open(page, 'TagEditor');
     await page.locator('#tg-edit').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Edit Tags' })).toBeVisible();
@@ -106,7 +106,7 @@ test.describe('tags', () => {
     await page.evaluate(() => { const s = document.querySelector('.tg-fcard .tg-vals'); for (let i = 0; i < 2; i++) s.appendChild(Object.assign(document.createElement('span'), { className: 'tag', textContent: 'x' })); });
     expect(await page.locator('.tg-fcard .tg-vals').first().locator('.tag').count()).toBeGreaterThan(3);
   });
-  for (const b of ['TagsDetail', 'TagsEdit', 'TagsFive', 'TagsEmpty', 'TagsLoading', 'TagsError']) {
+  for (const b of ['TagEditor', 'TagsEdit', 'TagsFive', 'TagsEmpty', 'TagsLoading', 'TagsError']) {
     test(`${b}: title case and no sideways scroll`, async ({ page }) => {
       await open(page, b);
       const texts = await page.evaluate(() => [...document.querySelectorAll('.page h2, .sheet h2, .page button, .sheet button, .page .link')].map((e) => e.textContent.trim()).filter(Boolean));
@@ -143,7 +143,7 @@ test.describe('graduation', () => {
 });
 
 test('axe fails on a planted unlabelled checkbox', async ({ page }) => {
-  await open(page, 'TagsDetail');
+  await open(page, 'TagEditor');
   await page.evaluate(() => { const i = document.createElement('input'); i.type = 'checkbox'; document.querySelector('.page').appendChild(i); });
   expect((await axe(page)).join('\n')).toContain('label');
 });

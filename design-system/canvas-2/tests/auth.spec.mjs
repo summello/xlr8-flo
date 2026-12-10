@@ -31,7 +31,7 @@ test.describe('the page on the canvas', () => {
   test('Common Screens holds the access boards and nothing overlaps', () => {
     const mine = Object.entries(canvas.boards).filter(([, b]) => b.page === 'common-screens');
     expect(canvas.pages.find((p) => p.id === 'common-screens').name).toBe('Common Screens');
-    expect(mine.length).toBe(27);
+    expect(mine.length).toBe(49);
     for (const w of [1920, 1024, 768, 375]) expect(canvas.boards[`SignInW${w}.dc.html`].w).toBe(w);
   });
 });

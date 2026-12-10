@@ -193,7 +193,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"collapsed":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"navOpen":{"editor":"boolean","default":false},"view":{"editor":"enum","default":"ready","options":["ready","edit","required","requiredhidden","sheetrequired","final","retired","readonly","empty","loading","error","saveerror","five"]},"unread":{"editor":"enum","default":"3","options":["0","3","12"]},"$preview":{"width":1440,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"light","options":["light","dark"]},"collapsed":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"navOpen":{"editor":"boolean","default":false},"view":{"editor":"enum","default":"ready","options":["ready","edit","required","requiredhidden","sheetrequired","final","retired","readonly","empty","loading","error","saveerror","five"]},"unread":{"editor":"enum","default":"3","options":["0","3","12"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   componentDidMount() {
     if ((this.props.collapsed ?? 'auto') === 'auto') {

@@ -8,7 +8,7 @@ Source of the Claude Design canvas **XLR8 FLO Design System 2** (https://claude.
 
 | Page | State | Boards |
 |---|---|---|
-| Common Screens | built (sign in, two-step verification, sign up and verify, invitation); the remaining screens are listed in `HANDOFF-common-screens.md` | 27 |
+| Common Screens | built (sign in, two-step verification, sign up and verify, invitation); suspended-tenant notice and demo banner drawn (DECISIONS 6p, `../pages/tenant-status.md`), awaiting approval; the remaining screens are listed in `HANDOFF-common-screens.md` | 49 |
 | Vendors | built (DECISIONS 6h, `../pages/vendors.md`) | 60 |
 | Home and Reporting | notifications (bell, panel, `/notifications`) and Your Preferences drawn (DECISIONS 6o, `../pages/notifications-preferences.md`); reports, saved views and search registered in `HANDOFF-home-reporting.md` | 20 |
 | Cross-Cutting Surfaces | tags on documents drawn for approval, 15 boards (DECISIONS 6q, `../pages/tags-on-documents.md`); the rest registered |
@@ -33,4 +33,4 @@ ln -s "$(npm root -g)" node_modules      # once, gitignored
 DC_RUNTIME=... AXE_CORE=../../../apps/web/node_modules/axe-core/axe.min.js PORT=4180 npx playwright test --workers=1
 ```
 
-Port 4174 is the default so both canvases can be served at once. Specs: `auth.spec.mjs`, `vendors.spec.mjs`, `copy.spec.mjs`, `required.spec.mjs`, `lint.spec.mjs`, `pages.spec.mjs`, `css-sync.spec.mjs`, `home-reporting.spec.mjs`. The two onboarding decision panels for a vendor request are boards on the Approval Inbox page of the first canvas and are tested there (`../canvas/tests/vendor-decision.spec.mjs`).
+Port 4174 is the default so both canvases can be served at once. Specs: `auth.spec.mjs`, `vendors.spec.mjs`, `copy.spec.mjs`, `required.spec.mjs`, `lint.spec.mjs`, `pages.spec.mjs`, `css-sync.spec.mjs`, `home-reporting.spec.mjs`, `tenant-status.spec.mjs`. The two onboarding decision panels for a vendor request are boards on the Approval Inbox page of the first canvas and are tested there (`../canvas/tests/vendor-decision.spec.mjs`).
