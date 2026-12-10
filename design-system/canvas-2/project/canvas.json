@@ -1849,7 +1849,7 @@
     },
     "reg-org-admin-s": {
       "page": "org-admin",
-      "text": "• Organization and BU/OU Tree\n• Billing and Shipping Addresses\n• Master Data Lists\n• Fiscal Calendar and Period Close\n• FX Rates\n• Custom Field Definitions\n• Label Groups and Tags\n• Import Wizard\n• Tenant Export and Deletion\n• Drawn Below: Graduation Dashboard (E20-S06)",
+      "text": "• Organization and BU/OU Tree\n• Billing and Shipping Addresses\n• Master Data Lists\n• Fiscal Calendar and Period Close\n• FX Rates\n• Custom Field Definitions\n• Label Groups and Tags\n• Import Wizard\n• Tenant Export and Deletion",
       "w": 720,
       "x": 0,
       "y": 260,
@@ -1917,7 +1917,7 @@
     },
     "reg-cross-cutting-s": {
       "page": "cross-cutting",
-      "text": "• Drawn Below: Tags on Documents (E24-S08)\n• Attachment Upload and Quarantine States\n• Internal and Vendor-Facing Notes and Files",
+      "text": "• Attachment Upload and Quarantine States\n• Internal and Vendor-Facing Notes and Files",
       "w": 720,
       "x": 0,
       "y": 260,
