@@ -45,6 +45,10 @@ export default function PreferencesPage() {
   const [displayStatus, setDisplayStatus] = useState("");
   const [displayErrors, setDisplayErrors] = useState<Failure[]>([]);
   const [notifyStatus, setNotifyStatus] = useState("");
+  // The Save button disables while it saves, which drops focus to the body: the result line takes it (2.4.3, A11Y-007).
+  const displayLine = useRef<HTMLSpanElement>(null), notifyLine = useRef<HTMLSpanElement>(null);
+  useEffect(() => { if (displayStatus === "Saved.") displayLine.current?.focus(); }, [displayStatus]);
+  useEffect(() => { if (notifyStatus === "Saved.") notifyLine.current?.focus(); }, [notifyStatus]);
   const [notifyErrors, setNotifyErrors] = useState<Failure[]>([]);
   const [busy, setBusy] = useState<"" | "display" | "notify">("");
   const displayHeading = useRef<HTMLHeadingElement>(null);
@@ -242,7 +246,7 @@ export default function PreferencesPage() {
         </p>
         <div className="preferences-actions">
           <button disabled={busy !== "" || changedDisplay.length === 0} onClick={() => void saveDisplay()} type="button">Save Display</button>
-          <span role="status">{changedDisplay.length > 0 ? count(changedDisplay.length) : displayStatus}</span>
+          <span role="status" tabIndex={-1} ref={displayLine}>{changedDisplay.length > 0 ? count(changedDisplay.length) : displayStatus}</span>
         </div>
       </section>
 
@@ -283,7 +287,7 @@ export default function PreferencesPage() {
         </table>
         <div className="preferences-actions">
           <button disabled={busy !== "" || changedRows.length === 0} onClick={() => void saveNotifications()} type="button">Save Notifications</button>
-          <span role="status">{changedRows.length > 0 ? count(changedRows.length) : notifyErrors.length === 0 ? notifyStatus : ""}</span>
+          <span role="status" tabIndex={-1} ref={notifyLine}>{changedRows.length > 0 ? count(changedRows.length) : notifyErrors.length === 0 ? notifyStatus : ""}</span>
         </div>
       </section>
     </div>

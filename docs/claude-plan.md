@@ -772,7 +772,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 9/32 done
+#### M5 — Customer-ready · 10/32 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
@@ -803,7 +803,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E19-S06** Free-tier headroom monitors with 60/80/90 percent alerts and degradation behaviour | E19 | engine | M | OPS-001, OPS-004, OPS-005, OBS-002 | ~~E19-S05~~ |
 | ⬜ | **E19-S07** Business monitors: stuck approvals, balance drift, expiring documents, failed transmissions | E19 | engine | M | OBS-003, OBS-004, OBS-005 | E19-S06 |
 | ⬜ | **E19-S08** Performance baseline at reference load; cold start measured separately | E19 | test | L | PERF-001, PERF-002, PERF-003, PERF-006, OPS-006 | E19-S07 |
-| 👀 | **E19-S09** WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation | E19 | test | L | A11Y-001, A11Y-007, A11Y-011, A11Y-012, ACC-008 | ~~E17-S08~~ |
+| ✅ | **E19-S09** WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation | E19 | test | L | A11Y-001, A11Y-007, A11Y-011, A11Y-012, ACC-008 | ~~E17-S08~~ |
 | ⬜ | **E20-S01** Terms of Service, Privacy Policy, subprocessor list, DPA template | E20 | docs | M | LEG-001, LEG-002, LEG-003 | E19-S02 |
 | ⬜ | **E20-S02** Public status page and incident notification commitment | E20 | chore | M | SUP-003, LEG-004 | E19-S07 |
 | ✅ | **E20-S03** Correlation id surfaced in user errors; in-app feedback capture | E20 | ui | M | SUP-001, SUP-002, OBS-006 | ~~E03-S03~~ |

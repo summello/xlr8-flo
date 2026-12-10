@@ -3787,7 +3787,7 @@ epics:
           - ACC-008
         dep:
           - E17-S08
-        st: review
+        st: done
 
   - id: E20
     name: Launch

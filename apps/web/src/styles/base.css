@@ -18,6 +18,8 @@
     font-family: var(--font-ui);
     font-optical-sizing: auto;
     font-synthesis: none;
+    /* E19-S09, WCAG 2.4.11: keyboard focus scrolls clear of the sticky header (and the sticky action bars below). */
+    scroll-padding-block: calc(var(--header-h) + var(--space-2)) calc(var(--header-h) + var(--space-4));
   }
 
   html,
@@ -225,7 +227,8 @@
     background: var(--surface);
   }
 
-  .mobile-navigation-trigger {
+  /* E19-S09: doubled so `.icon-button { display: inline-flex }` below cannot show it on desktop (a 32 px target beside the breadcrumb, 2.5.8). */
+  .mobile-navigation-trigger.mobile-navigation-trigger {
     display: none;
   }
 
@@ -741,7 +744,7 @@
   .command-footer {
     padding: var(--space-2) var(--space-4);
     border-top: 1px solid var(--border);
-    color: var(--fg-muted);
+    color: var(--fg-secondary); /* E19-S09: the palette is translucent glass over the scrim; --fg-muted measured 3.74:1 there */
     font-size: var(--text-label);
     line-height: var(--leading-label);
   }
@@ -847,7 +850,7 @@
     gap: var(--space-2);
   }
 
-  .mobile-navigation-trigger {
+  .mobile-navigation-trigger.mobile-navigation-trigger {
     display: inline-flex;
   }
 

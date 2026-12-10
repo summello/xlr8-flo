@@ -12889,6 +12889,65 @@
         },
         "gate_s": 3
       }
+    },
+    {
+      "story": "E19-S09",
+      "kind": "test",
+      "size": "L",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 7,
+          "blockers": 7,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "3828fdd0-9559-4517-8c66-aa17c6fb6977",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25fcb-6565-7410-875a-4c9e79cfb418",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Added nine keyboard-only WCAG 2.2 AA path specs, route-wide target-size/title-name/help-placement checks, guard plants, the audit report and the screen-reader template. Fixed nine local failures found (focus obscured by sticky header, six target sizes, command-menu listbox ARIA and contrast, unannounced project status). Round 1: focusOk fails on body focus; reflow checks lost/overlap/clipped at 640 and 320; reducedMotionSame and announce on all nine paths; audit statuses normalised; plants in guards.spec.ts (10). Remediation: auth step announcer, BidSheet/bell/filter status lines, preferences result-line focus, route-change focus no longer cancelled, inbox sort at narrow width, help-tip margin. Round 2: announce takes a mandatory expected message and requires a copy newly added by the action (plants: copy already there, wrong, missing); reflow compares rendered text lines with other text and controls (plants). Breakdown result status line; route announcer follows the settled title.",
+      "title": "WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation",
+      "durations": {
+        "wall_s": 42239,
+        "author_s": 16987,
+        "review_s": {
+          "codex-a": 274
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

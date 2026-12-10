@@ -93,6 +93,7 @@ export default function NotificationBell({
   const [panel, setPanel] = useState<Panel>({ state: "loading" });
   const [retry, setRetry] = useState(0);
   const [markFailed, setMarkFailed] = useState(false);
+  const [marked, setMarked] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -164,6 +165,7 @@ export default function NotificationBell({
   async function markAll() {
     setMarkFailed(false);
     if (!(await markAllRead())) return setMarkFailed(true);
+    setMarked("All notifications marked as read.");
     const readAt = new Date().toISOString();
     setPanel((now) =>
       now.state === "ready" ? { state: "ready", items: now.items.map((row) => ({ ...row, read_at: row.read_at ?? readAt })) } : now,
@@ -205,6 +207,7 @@ export default function NotificationBell({
         <Surface aria-labelledby={headingId} as="section" className="notification-panel" id={panelId} shadow="lg" tabIndex={-1}>
           <h2 id={headingId}>Notifications</h2>
           {markFailed && <MarkAllFailed />}
+          <p className="visually-hidden" role="status">{marked}</p>
           {panel.state === "loading" && <SkeletonRows count={3} />}
           {panel.state === "error" && (
             <div role="alert">
