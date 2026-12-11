@@ -551,6 +551,16 @@ Boards: `canvas-2/project/TenantStatus.dc.html` and the `Tn*` wrappers (Common S
 
 Self-review (inline, no sub-agents: DEGRADED against the two-assessment critique): states and keyboard path covered by `tests/tenant-status.spec.mjs`; one fix at 375 (amount alignment). Not run: impeccable detector.
 
+## 6r. Sign-up anti-abuse states and the demo email cap (11 Dec 2026; operator answer to 6p question 7, and the operator's order to draw the anti-abuse screens without further approval)
+
+314. **A demo tenant sends at most 10 emails a day** (operator, 11 Dec 2026). Applies to every send from a demo organization through the outbox. What happens at the cap (sends held or dropped, what the person sees, whether the 10 resets at midnight UTC) is not decided: the E18-S09 packet proposes it. PDFs and other external delivery from a demo tenant stay open (6p question 7, second half).
+315. **Sign-up has three anti-abuse states (TEN-012), drawn as `SignInSignupDomain`, `SignInSignupLimited`, `SignInVerifyLimited`.** There is no challenge widget: TEN-012 names email verification, rate limiting per IP and per domain, and disposable-domain blocking, and none of them needs the person to solve anything.
+   - **Provider refused:** one field error under Work Email, `Use your work email. We cannot create accounts for this email provider.`, with the summary `Fix 1 thing to continue`. Every other entry is kept. The message never names the blocked list.
+   - **Rate limited (429):** a warning summary, `Too many sign-up attempts`, then `Nothing was created. Everything you entered is kept. Try again in 15 minutes.` The time comes from `Retry-After`. The text never says whether the IP or the domain limit fired, and `Create account` stays enabled (DECISIONS 66).
+   - **Resend limit:** on the verify screen a warning, `Too many links requested`, then `Try again in 40 minutes, or use a different email. Links already sent still work until they expire.` `Resend link` is disabled; `Use a different email` stays. The conditional wording of the screen is unchanged (AUTH-007).
+   - **Nothing in any state reveals whether an address already has an account** (AUTH-007).
+316. **The error summary count is grammatical:** `Fix 1 thing to continue`, `Fix 2 things to continue`. The invitation board's `Fix 1 things` was a copy error and is corrected in the shared component.
+
 ## 7. Findings to feed back into MASTER.md (amended 9 Oct 2026, see 97)
 
 - **The MASTER amendment is deferred until after Budget Transfer (item 84), which is now built: the next session can draft it for the operator.** It would fold in the items below plus the ancestry state rows (6f item 86).

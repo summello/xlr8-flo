@@ -31,7 +31,7 @@ test.describe('the page on the canvas', () => {
   test('Common Screens holds the access boards and nothing overlaps', () => {
     const mine = Object.entries(canvas.boards).filter(([, b]) => b.page === 'common-screens');
     expect(canvas.pages.find((p) => p.id === 'common-screens').name).toBe('Common Screens');
-    expect(mine.length).toBe(49);
+    expect(mine.length).toBe(52);
     for (const w of [1920, 1024, 768, 375]) expect(canvas.boards[`SignInW${w}.dc.html`].w).toBe(w);
   });
 });
@@ -190,7 +190,7 @@ test.describe('invitation acceptance', () => {
     await page.getByLabel('I agree to the terms of service and privacy notice.').check();
     await page.getByRole('button', { name: 'Accept and create account' }).click();
     const sum = page.getByRole('alert');
-    await expect(sum).toContainText('Fix 1 things to continue');
+    await expect(sum).toContainText('Fix 1 thing to continue');
     await expect(page.locator('#iv-pw-e')).toContainText('too common or has appeared in a breach');
     await expect(sum).toBeFocused();
     await expect(page.getByLabel('Full name')).toHaveValue('Marcus Lee');

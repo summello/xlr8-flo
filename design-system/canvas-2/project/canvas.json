@@ -1573,6 +1573,36 @@
       "w": 1440,
       "x": 0,
       "y": 600
+    },
+    "SignInSignupDomain.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Sign-Up, Email Provider Refused",
+      "w": 1440,
+      "x": 4560,
+      "y": 3720
+    },
+    "SignInSignupLimited.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Sign-Up, Too Many Attempts",
+      "w": 1440,
+      "x": 6080,
+      "y": 3720
+    },
+    "SignInVerifyLimited.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Sign-Up, Resend Limit Reached",
+      "w": 1440,
+      "x": 7600,
+      "y": 3720
     }
   },
   "order": [
@@ -1594,6 +1624,9 @@
     "SignInSignup.dc.html",
     "SignInSignupErrors.dc.html",
     "SignInVerify.dc.html",
+    "SignInSignupDomain.dc.html",
+    "SignInSignupLimited.dc.html",
+    "SignInVerifyLimited.dc.html",
     "SignInInvite.dc.html",
     "SignInInviteErrors.dc.html",
     "SignInInviteNetwork.dc.html",

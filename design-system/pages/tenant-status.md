@@ -46,4 +46,4 @@ Widths 1920, 1440, 1024, 768, 375: the sentence wraps, nothing truncates. Loadin
 
 ## Open
 
-Not settled here: whether sign-in is allowed during grace, which POSTs stay allowed (sign-out, export jobs, notification read marks), the after-grace screen, outbound email and PDFs from the demo organization, who sees the date and any reason, and the full data export screen (E18-S07, not drawn).
+Not settled here: whether sign-in is allowed during grace, which POSTs stay allowed (sign-out, export jobs, notification read marks), the after-grace screen, outbound email (demo: capped at 10 a day, DECISIONS 314; the rest open) and PDFs from the demo organization, who sees the date and any reason, and the full data export screen (E18-S07, not drawn).
