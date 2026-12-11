@@ -45,7 +45,7 @@ for (const width of [375, 768, 1024, 1440])
 test("canvas keyboard moves by token grid, Shift moves five, and Delete restores focus", async ({page}) => {
  const state=await stubBuilder(page);await page.goto(`/admin/approval-workflows/${workflowId}`);
  const start=page.locator('[data-node="start"]');await start.waitFor();await start.focus();await page.keyboard.press("ArrowRight");await page.keyboard.press("Shift+ArrowDown");await keyPress(page,"Check");expect(state.graph.layout?.start).toEqual({x:60,y:140});
- await keyPress(page,"Add End");const extra=page.locator('[data-node^="end_"]');await extra.focus();await page.keyboard.press("Delete");await expect(page.getByRole("heading",{name:"Workflow",exact:true})).toBeFocused();await keyPress(page,"Check");expect(state.graph.nodes).toHaveLength(2);
+ await keyPress(page,"Add End");await expect(page.getByRole("heading",{name:/^Inspector:/})).toBeFocused();const extra=page.locator('[data-node^="end_"]');await extra.focus();await page.keyboard.press("Delete");await expect(page.getByRole("heading",{name:"Workflow",exact:true})).toBeFocused();await keyPress(page,"Check");expect(state.graph.nodes).toHaveLength(2);
 });
 
 test("required fields and empty approvers show focused errors after saving and preserve input", async ({page}) => {
