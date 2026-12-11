@@ -54,9 +54,9 @@ test('rate limited: warning, nothing created, form kept and submit still enabled
   await expect(page.locator('#su-email')).toHaveValue('dev.patel@northwind.example');
 });
 
-test('resend limit: resend disabled, other way out stays, copy still conditional', async ({ page }) => {
+test('resend paused: resend disabled, other way out stays, copy still conditional', async ({ page }) => {
   await open(page, 'SignInVerifyLimited.dc.html');
-  await expect(page.getByRole('alert').first()).toContainText('Too many links requested');
+  await expect(page.getByRole('alert').first()).toContainText('Resend paused');
   await expect(page.getByRole('button', { name: 'Resend link' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Use a different email' })).toBeEnabled();
   await expect(page.locator('main')).toContainText('If dev.patel@northwind.example can create an account');

@@ -1599,7 +1599,7 @@
       "h": 900,
       "is_interactive": true,
       "page": "common-screens",
-      "title": "Sign-Up, Resend Limit Reached",
+      "title": "Sign-Up, Resend Paused",
       "w": 1440,
       "x": 7600,
       "y": 3720
