@@ -114,7 +114,7 @@ export default function NotificationsPage({ navigate }: { navigate: (href: strin
         <span className="notification-toolbar-end">
           <HelpTip term="notifications" />
           <a href="/settings/preferences#notifications">Notification Settings</a>
-          <button disabled={unreadCount === 0} onClick={() => void markAll()} type="button">Mark All as Read</button>
+          <button aria-disabled={unreadCount === 0} onClick={() => { if (unreadCount > 0) void markAll(); }} type="button">Mark All as Read</button>
         </span>
       </div>
       {markFailed && <MarkAllFailed />}

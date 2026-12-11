@@ -921,7 +921,8 @@ button.notification-row { width: 100%; border: 0; background: transparent; color
 .notification-toolbar-end { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
 .notification-bell :focus-visible, .notification-page :focus-visible { outline: 2px solid var(--ring); outline-offset: var(--space-1); }
 .notification-bell button:not(.icon-button):not(.notification-row), .notification-page button:not([role="tab"]):not(.notification-row) { min-height: var(--touch-target); padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); color: var(--fg); cursor: pointer; }
-.notification-bell button:disabled, .notification-page button:disabled { color: var(--fg-muted); cursor: not-allowed; }
+.notification-bell button:disabled, .notification-page button:disabled,
+.notification-bell button[aria-disabled="true"], .notification-page button[aria-disabled="true"] { color: var(--fg-muted); cursor: not-allowed; }
 .notification-footer a, .notification-toolbar a { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .notification-bell *, .notification-page * { transition: none; animation: none; } }
 

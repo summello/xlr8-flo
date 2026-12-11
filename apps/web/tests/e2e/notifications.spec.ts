@@ -41,6 +41,8 @@ test("keyboard only: Tab to bell, Enter, Tab to a row, Enter navigates; Escape r
   await expect(page.getByRole("link", { name: /Approval requested 1/ })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/approvals$/);
+  // The new route takes focus on a later frame; focusing the bell before that lets main steal it back.
+  await expect(page.locator("#main-content")).toBeFocused();
   // Tab past View All closes the panel.
   await bell.focus();
   await page.keyboard.press("Enter");

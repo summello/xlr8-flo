@@ -228,7 +228,7 @@ export default function NotificationBell({
           )}
           
           <div className="notification-footer">
-            <button disabled={count === 0 || panel.state === "loading"} onClick={() => void markAll()} type="button">Mark All as Read</button>
+            <button aria-disabled={count === 0 || panel.state === "loading"} onClick={() => { if (count > 0 && panel.state !== "loading") void markAll(); }} type="button">Mark All as Read</button>
             <a href="/notifications" onClick={(event) => { event.preventDefault(); setOpen(false); navigate("/notifications"); }}>View All</a>
           </div>
         </Surface>
