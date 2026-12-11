@@ -320,7 +320,10 @@ def test_nothing_startable_because_no_pre_flight_record_asks_the_operator_once_p
     out = S.plan(facts(next=[], needs_preflight=["N1", "N2"]), ctx())
     assert out == [
         {
-            "need": "nothing can start: N1 (no pre-flight record) and 1 others lack a passing pre-flight; run flo preflight",
+            "need": (
+                "nothing can start: N1 (no pre-flight record) and 1 others lack a passing "
+                "pre-flight; run flo preflight"
+            ),
             "story": "N1",
         }
     ]
