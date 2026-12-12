@@ -187,6 +187,9 @@ const picture = (page: Page) =>
 
 /** P2 / A11Y-010: with reduced motion the main screen keeps the same content and order, and `still` remains operable. */
 export async function reducedMotionSame(page: Page, still: Locator) {
+  // The two pictures are taken a reload apart; a screen that prints the current time (the preferences preview) would
+  // differ across a minute boundary. Freeze Date only: timers and animations keep running.
+  await page.clock.setFixedTime(new Date("2026-12-12T12:00:00Z"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
   await expect(still).toBeVisible();
