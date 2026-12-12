@@ -3474,7 +3474,7 @@ epics:
           - OPS-002
         dep:
           - E18-S01
-        st: todo
+        st: in_progress
       - id: E18-S04
         t: Plan limits, server-side quota enforcement, actionable limit errors
         k: engine
