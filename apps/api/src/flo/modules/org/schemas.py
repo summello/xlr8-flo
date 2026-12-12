@@ -218,3 +218,17 @@ class CodesRead(BaseModel):
         return any(
             c.status not in ("usable", "missing") for c in (self.department, self.ledger_account)
         )
+
+
+class TenantMau(BaseModel):
+    org_id: UUID
+    code: str
+    name: str
+    mau: int
+
+
+class MauReport(BaseModel):
+    window_days: int
+    as_of: date
+    total: int
+    tenants: list[TenantMau]

@@ -48,7 +48,8 @@ from flo.modules.budget.reconcile import job_handler, reconcile_all
 from flo.modules.imports.jobs import handlers as import_handlers
 from flo.modules.notifications import digest as notification_digest
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
-from flo.modules.org.schemas import FxIngestReport
+from flo.modules.org.mau import mau_report
+from flo.modules.org.schemas import FxIngestReport, MauReport
 from flo.modules.reporting import service as reporting
 from flo.modules.requisitions.service import expire_org
 from flo.modules.sourcing import lifecycle as rfq_lifecycle
@@ -520,6 +521,29 @@ async def quota_health(
     """Report current free-tier usage and any pre-agreed graduation action."""
 
     return await build_quota_report(collectors, email_daily_cap=settings.email_daily_cap)
+
+
+def _read_mau(settings: Settings) -> MauReport:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    try:
+        with psycopg.connect(settings.database_url.get_secret_value()) as connection:
+            return mau_report(connection, now=datetime.now(UTC))
+    except psycopg.Error:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE) from None
+
+
+@router.get(
+    "/internal/metrics/mau",
+    response_model=MauReport,
+    include_in_schema=False,
+)
+@public_route
+async def mau_metrics(
+    settings: Annotated[Settings, Depends(get_internal_settings)],
+) -> MauReport:
+    """Distinct authenticated users in the last 30 days, per tenant and in total (TEN-003)."""
+    return await asyncio.to_thread(_read_mau, settings)
 
 
 @router.post(
