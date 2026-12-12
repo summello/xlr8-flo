@@ -3550,6 +3550,7 @@ epics:
           - PRIV-004
         dep:
           - E18-S01
+          - E18-S03
         st: todo
 
   - id: E24
