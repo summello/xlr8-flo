@@ -283,10 +283,12 @@ def test_funding_figures_and_no_writes_any_table(lines_db):
             )
             assert Decimal(funding["available"]) == get_balance(db[0], Scope(db[1]), p.id).available
             after = snapshot()
-            # Session middleware touches last_seen_at on every authenticated read.
+            # Session middleware touches last_seen_at on every authenticated read,
+            # and MAU metering (E18-S03) records the day's first one.
             import json
 
             for data in (before, after):
+                data.pop("mau_day", None)
                 data["auth_session"] = [
                     {
                         k: v
