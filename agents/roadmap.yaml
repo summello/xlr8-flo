@@ -3544,7 +3544,9 @@ epics:
         t: Demo tenant with representative seed data, visibly marked non-production
         k: chore
         s: M
-        tags: []
+        tags:
+          - migration
+          - concurrency
         reqs:
           - TEN-011
           - PRIV-004
@@ -3738,7 +3740,9 @@ epics:
           behaviour
         k: engine
         s: M
-        tags: []
+        tags:
+          - migration
+          - concurrency
         reqs:
           - OPS-001
           - OPS-004

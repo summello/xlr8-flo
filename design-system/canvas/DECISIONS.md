@@ -540,7 +540,7 @@ Numbers 300 to 319 are this block's (the common-screens block by the other canva
 
 ## 6p. Suspended tenant notice and demo-tenant banner (10 Dec 2026; Claude, canvas pass for E18-S06 and E18-S09; awaiting operator approval)
 
-Boards: `canvas-2/project/TenantStatus.dc.html` and the `Tn*` wrappers (Common Screens). Page spec: `design-system/pages/tenant-status.md`. All *(Claude)* until approved; D-69 (30 days, writes blocked at once) is the operator's.
+Boards: `canvas-2/project/TenantStatus.dc.html` and the `Tn*` wrappers (Common Screens). Page spec: `design-system/pages/tenant-status.md`. All *(Claude)* until approved; D-69 (30 days, writes blocked at once) is the operator's. Items 276 and 281 (the demo strip and tab title) approved 13 Dec 2026 under the operator's delegation ("keep going autonomously with recommended option"); the suspended notices (E18-S06) are not approved.
 
 276. **One status strip in the shell**, under the header and pinned with it, on every signed-in page: icon, title, one sentence. No close or collapse control, so it cannot be dismissed. Warning tint for suspended, info tint for demo, both from the §2.3 tokens; the words carry the meaning. Suspended sits above demo when both apply. No new component beyond the strip.
 277. **A blocked action is absent, not disabled** (45, 52): create, edit and decide controls are not rendered, and where a person came to act (a decision card, a create route) one sentence says why. Export, search, filters and reading are unchanged.

@@ -1,6 +1,6 @@
 # Tenant status: suspended notice and demo banner (E18-S06, E18-S09)
 
-Drawn in `design-system/canvas-2/project/TenantStatus.dc.html` and the `Tn*` boards (Common Screens). Decisions: `canvas/DECISIONS.md` 6p (276 to 281). Not approved yet: do not cite from a packet until the operator approves.
+Drawn in `design-system/canvas-2/project/TenantStatus.dc.html` and the `Tn*` boards (Common Screens). Decisions: `canvas/DECISIONS.md` 6p (276 to 281). Demo rows: Items 276 and 281 (the demo strip and tab title) approved 13 Dec 2026 under the operator's delegation ("keep going autonomously with recommended option"); the suspended notices (E18-S06) are not approved. Do not cite the suspended rows from a packet until the operator approves.
 
 Requirements: TEN-007, TEN-011, PRIV-004, UX-005, A11Y-004. Operator decision D-69.
 
