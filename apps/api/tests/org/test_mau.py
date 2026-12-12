@@ -7,10 +7,13 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import psycopg
+from fastapi import FastAPI
 
+from flo.api import internal
 from flo.api.auth import get_session_store
 from flo.api.health import app
 from flo.api.origin_auth import require_origin_secret
+from flo.kernel.errors import install_problem_details
 from flo.kernel.session.store import SessionStore
 from flo.modules.org.mau import mau_for_org, mau_report
 from flo.modules.org.provisioning import withdraw
@@ -56,7 +59,7 @@ def person(conn, email):
     return identity
 
 
-def test_authenticated_request_adds_one_row_per_day(bootstrap_db):
+def test_authenticated_request_adds_one_row_per_day(bootstrap_db, caplog):
     conn = bootstrap_db
     org = create(conn).org_id
     identity = admin_id(conn)
@@ -65,6 +68,7 @@ def test_authenticated_request_adds_one_row_per_day(bootstrap_db):
     for _ in range(2):
         assert store(conn).authenticate(token, DEVICE) is not None
     assert rows(conn) == [(org, identity, TODAY)]
+    assert "mau.record_failed" not in caplog.text  # the repeat is a no-op, not a swallowed error
     tomorrow = NOW + timedelta(days=1)
     assert store(conn, tomorrow).authenticate(token, DEVICE) is not None
     assert rows(conn) == [(org, identity, TODAY), (org, identity, tomorrow.date())]
@@ -238,5 +242,15 @@ def test_internal_mau_route_needs_the_origin_secret_and_no_session_will_do(
             down = await browser.get(path, headers=secret)
             assert down.status_code == 503 and "127.0.0.1" not in down.text
 
+    # health.app also checks the secret globally; the router's own guard must hold alone.
+    bare = FastAPI()
+    bare.include_router(internal.router)
+    install_problem_details(bare)
+
+    async def router_alone():
+        async with await client_for(bare) as browser:
+            assert (await browser.get(path)).status_code == 404
+
     asyncio.run(scenario())
+    asyncio.run(router_alone())
     assert path not in app.openapi()["paths"]
