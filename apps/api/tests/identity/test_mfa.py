@@ -90,6 +90,7 @@ def drop_mfa_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None
     connection.execute("DROP TABLE IF EXISTS session_security_event")
     connection.execute("DROP TABLE IF EXISTS auth_session")
     connection.execute("DROP FUNCTION IF EXISTS reject_session_security_event_mutation()")
+    connection.execute("DROP TABLE IF EXISTS organization_code")
     connection.execute("DROP TABLE IF EXISTS identity_membership")
     connection.execute("DROP TABLE IF EXISTS identity")
 
@@ -133,6 +134,8 @@ def mfa_database() -> Iterator[MfaDatabase]:
         "CREATE TABLE identity_membership (identity_id uuid PRIMARY KEY REFERENCES identity(id), "
         "org_id uuid NOT NULL)"
     )
+    # authenticate() needs the tenant's code row (E18-S01 P5).
+    connection.execute("CREATE TABLE organization_code (code text PRIMARY KEY, org_id uuid)")
     session_migration.upgrade(connection)
     connection.execute("ALTER TABLE auth_session ADD COLUMN org_id uuid")
     mfa_migration.upgrade(connection)

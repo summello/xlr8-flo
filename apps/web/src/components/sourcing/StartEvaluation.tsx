@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { failure, mutationHeaders, type Problem } from "../requisitions/api";
 import type { Rfq } from "./api";
+import ErrorReference from "../ui/ErrorReference";
 
 /** closed -> under_evaluation, then on to the evaluation screen. Not `disabled` while pending: a disabled button drops keyboard focus. */
 export default function StartEvaluation({ rfq, navigate }: { rfq: Rfq; navigate: (href: string) => void }) {
@@ -24,6 +25,6 @@ export default function StartEvaluation({ rfq, navigate }: { rfq: Rfq; navigate:
   };
   return <>
     <button type="button" aria-busy={busy || undefined} onClick={start}><ClipboardText aria-hidden="true" weight="regular" />{busy ? "Starting…" : "Start Evaluation"}</button>
-    {message && <p role="alert" className="field-error">{message}</p>}
+    {message && <p role="alert" className="field-error">{message}<ErrorReference /></p>}
   </>;
 }

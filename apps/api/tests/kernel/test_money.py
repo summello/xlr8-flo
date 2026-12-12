@@ -10,7 +10,13 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlalchemy.schema import CreateTable
 
 from flo.kernel.db.types import CurrencyCode, MoneyAmount, money_composite
-from flo.kernel.money import CurrencyMismatch, Money, currency_exponent, quantize
+from flo.kernel.money import (
+    CurrencyMismatch,
+    Money,
+    currency_exponent,
+    quantize,
+    quantize_unit_price,
+)
 
 
 class Base(DeclarativeBase):
@@ -128,3 +134,27 @@ def test_money_round_trip_through_postgres_preserves_scale_and_currency() -> Non
             assert loaded is not None
             assert loaded.price == Money(Decimal("123.4567"), "BHD")
             assert loaded.price.amount.as_tuple().exponent == -4
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    (
+        ("1.00005", "1.0001"),
+        ("1.00004", "1.0000"),
+        ("-1.00005", "-1.0001"),
+        ("2.5000", "2.5000"),
+    ),
+)
+def test_quantize_unit_price_is_four_places_half_up(value: str, expected: str) -> None:
+    assert quantize_unit_price(Decimal(value)) == Decimal(expected)
+
+
+def test_quantize_unit_price_rejects_float() -> None:
+    with pytest.raises(TypeError):
+        quantize_unit_price(1.5)  # type: ignore[arg-type]
+
+
+def test_change_order_q4_leaves_a_four_place_value_unchanged() -> None:
+    from flo.modules.purchasing.changes import _q4
+
+    assert _q4(Decimal("12.3400")) == "12.3400"

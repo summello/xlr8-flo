@@ -11,6 +11,7 @@ import DeleteDraftDialog from "../../components/drafts/DeleteDraftDialog";
 import WithdrawDialog from "../../components/requisitions/WithdrawDialog";
 import { failure, formatDateTime, mutationHeaders, type Problem, type Requisition, type RequisitionStatus } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 
@@ -41,7 +42,7 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
   }, [main.data?.delivery_address_id, main.data?.bu_id]);
   const [toast, setToast] = useState<string | null>(null);
 
-  if (main.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{main.error}</p><button type="button" onClick={main.reload}>Try again</button></section>;
+  if (main.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{main.error}</p><button type="button" onClick={main.reload}>Try again</button><ErrorReference /></section>;
   const row = main.data;
   if (!row) return <section className="req-page req-detail" aria-busy="true" aria-label="Requisition, loading">
     <CardSkeleton name="where it is" wide />

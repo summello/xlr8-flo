@@ -320,10 +320,20 @@ def test_nothing_startable_because_no_pre_flight_record_asks_the_operator_once_p
     out = S.plan(facts(next=[], needs_preflight=["N1", "N2"]), ctx())
     assert out == [
         {
-            "need": "nothing can start: N1 and others have no pre-flight record; run flo preflight",
+            "need": (
+                "nothing can start: N1 (no pre-flight record) and 1 others lack a passing "
+                "pre-flight; run flo preflight"
+            ),
             "story": "N1",
         }
     ]
+
+
+def test_failed_pre_flight_need_says_revise_not_rerun():
+    reasons = {"N1": "pre-flight verdict is 'fail', not 'pass'"}
+    [act] = S.plan(facts(next=[], needs_preflight=["N1"], preflight_reasons=reasons), ctx())
+    assert "verdict is 'fail'" in act["need"] and "do not just re-run" in act["need"]
+    assert "run flo preflight" not in act["need"]
 
 
 def test_no_pre_flight_need_when_a_story_can_start_or_starts_are_off():

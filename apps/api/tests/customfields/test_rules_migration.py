@@ -87,12 +87,12 @@ def test_up_down_up_on_seeded_data_and_database_rules(empty_database):
             [operand],
             actor,
         )
-        for error, sql, params in (
+        for error, statement, params in (
             (ObjectNotInPrerequisiteState, "UPDATE custom_field_rule SET version = 2", ()),
             (ObjectNotInPrerequisiteState, "DELETE FROM custom_field_rule", ()),
         ):
             with pytest.raises(error):
-                run(mine.org_id, sql, *params)
+                run(mine.org_id, statement, *params)
         with pytest.raises(ForeignKeyViolation):  # another tenant's definition as the target
             run(mine.org_id, RULE, uuid4(), mine.org_id, foreign, 1, None, [], actor)
         with pytest.raises(CheckViolation):  # a retire carries no operands

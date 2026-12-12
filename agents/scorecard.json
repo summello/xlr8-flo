@@ -12329,6 +12329,747 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E24-S03",
+      "kind": "ui",
+      "size": "S",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "773e811c-072d-4b12-8a60-5d0d98fd1121",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25a89-8f08-7d51-8752-eb207fd450d1",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Carried label_tag.swatch to the reporting API (DimensionTag, BreakdownRow; null for the (No value) row) and rendered <Tag> in the filter facet and breakdown row heads; client regenerated.",
+      "title": "Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08)",
+      "durations": {
+        "wall_s": 3556,
+        "author_s": 2777,
+        "review_s": {
+          "codex-a": 405
+        },
+        "gate_s": 0
+      }
+    },
+    {
+      "story": "E24-S01",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d1d2aa12-dbea-40ec-81b5-288637d041e0",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25ade-82fb-7441-a250-af82b8c1ad25",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Added the header notification bell with a 10-row panel and a /notifications inbox page (All/Unread, Load More), sharing one unread-count store with no polling (mount, route change, tab-visible, 60 s throttle). Web only: generated API types, tokens only, vitest plus Playwright and axe in both themes.",
+      "title": "Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4)",
+      "durations": {
+        "wall_s": 9780,
+        "author_s": 6436,
+        "review_s": {
+          "codex-a": 277
+        },
+        "gate_s": 0
+      }
+    },
+    {
+      "story": "E24-S05",
+      "kind": "chore",
+      "size": "S",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "9696f0df-913e-4c41-ad54-599a7264960a",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25b67-a9c0-7252-8f28-6d9eab355d9c",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "The export now reads every project row's tags with one held_many query instead of one query per row; output is unchanged. Tests compare it to the per-row read and count the queries.",
+      "title": "Batch the export's per-row tag read (one query for all project rows)",
+      "durations": {
+        "wall_s": 4398,
+        "author_s": 1850,
+        "review_s": {
+          "codex-a": 361
+        },
+        "gate_s": 0
+      }
+    },
+    {
+      "story": "E24-S02",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 4,
+          "blockers": 4,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "64bbcd3e-9990-4ada-b4a3-827507718adc",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25b8b-829f-7040-9f7c-725a706f1fd8",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Adds /settings/preferences with a Display card (theme, locale, time zone, live preview, PATCH with If-Match, no auto-retry on 409) and a Notifications card (per-event PUTs, locked rows read Always On, partial failure named), plus help, docs and Account menu link.",
+      "title": "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)",
+      "durations": {
+        "wall_s": 7088,
+        "author_s": 2881,
+        "review_s": {
+          "codex-a": 257
+        },
+        "gate_s": 0
+      }
+    },
+    {
+      "story": "E24-S06",
+      "kind": "chore",
+      "size": "S",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 2,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "5c557b05-d254-4735-af12-31f5d8a63efc",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25c37-eacf-7370-aac3-acfd79d632a0",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Moved the inline theme pre-paint script to public/theme-init.js and made vite preview serve the /* block CSP from _headers. Guards: vitest (no inline script, no defer/async/type, /* block parsing) and two e2e tests (zero CSP violations; with the app bundle aborted, only theme-init.js sets dark by DOMContentLoaded).",
+      "title": "CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light)",
+      "durations": {
+        "wall_s": 6065,
+        "author_s": 1686,
+        "review_s": {
+          "codex-a": 21,
+          "opus": 703
+        },
+        "gate_s": 2
+      }
+    },
+    {
+      "story": "E18-S01",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 4
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 4,
+          "findings": 6,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "9cecdd36-de40-4792-907e-751ac9406587",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25c4c-232f-7633-b800-3b0d4fe1cfb9",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Bootstrap now seeds 8 uom and 4 payment_term rows in its transaction and re-attaches a withdrawn tenant's membership-less administrator; a new operator CLI (modules/org/provisioning.py) withdraws a tenant as a tombstone before first business use, and SessionStore.authenticate rejects sessions whose tenant code row is gone.",
+      "title": "Operator tenant provisioning: idempotent, reversible, seeds admin and master data",
+      "durations": {
+        "wall_s": 47479,
+        "author_s": 12659,
+        "review_s": {
+          "codex-a": 207,
+          "opus": 1231
+        },
+        "gate_s": 619
+      }
+    },
+    {
+      "story": "E24-S04",
+      "kind": "chore",
+      "size": "S",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d688bd10-9c77-4b21-8ee9-163cdbdb9903",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25c74-67e7-72c2-ac56-26befc934697",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Moved conflict/expected_version/stale into flo.kernel.errors (vendors.schemas re-exports) and added kernel/money.quantize_unit_price for the two 4-place roundings; no behaviour change. Added a direct-import contract and a raw-quantize gate test, both plant-verified.",
+      "title": "Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors)",
+      "durations": {
+        "wall_s": 45259,
+        "author_s": 8748,
+        "review_s": {
+          "codex-a": 217,
+          "opus": 1455
+        },
+        "gate_s": 2589
+      }
+    },
+    {
+      "story": "E19-S05",
+      "kind": "engine",
+      "size": "L",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 2,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "b127574b-d1c7-41ae-b9fb-b8fd13b1e2db",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25d7f-41fa-7312-92b2-835b766252db",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Adds nightly age-encrypted pg_dump + attachment mirror to R2 (backup.yml), a monthly restore drill into an ephemeral Postgres with reconcile and attachment hash checks that commits evidence to ops/restore-drills (restore-drill.yml, restore_drill.py), a text-level gate test, and the SETUP/README/TEMPLATE docs.",
+      "title": "Nightly pg_dump to R2, retention policy, monthly restore drill with committed evidence",
+      "durations": {
+        "wall_s": 10058,
+        "author_s": 4769,
+        "review_s": {
+          "codex-a": 405,
+          "opus": 697
+        },
+        "gate_s": 3
+      }
+    },
+    {
+      "story": "E20-S03",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 3,
+          "blockers": 3,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "661f72f8-0cfa-4c60-9508-0dea00643f1a",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E20-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25e78-f6b5-7202-9a67-1cf8473e3be7",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Every error surface (ErrorSummary, PanelError, ~80 alert sites, the new 404 state) now shows a copyable correlation reference, with a vitest guard that fails on an alert-rendering file without one. Account menu gains Send Feedback, backed by a rate-limited tenant-scoped feedback table, an audited POST /api/v1/feedback and an operator GET /internal/feedback.",
+      "title": "Correlation id surfaced in user errors; in-app feedback capture",
+      "durations": {
+        "wall_s": 21443,
+        "author_s": 4705,
+        "review_s": {
+          "codex-a": 261,
+          "opus": 1574
+        },
+        "gate_s": 3
+      }
+    },
+    {
+      "story": "E19-S09",
+      "kind": "test",
+      "size": "L",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 7,
+          "blockers": 7,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "3828fdd0-9559-4517-8c66-aa17c6fb6977",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a25fcb-6565-7410-875a-4c9e79cfb418",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Added nine keyboard-only WCAG 2.2 AA path specs, route-wide target-size/title-name/help-placement checks, guard plants, the audit report and the screen-reader template. Fixed nine local failures found (focus obscured by sticky header, six target sizes, command-menu listbox ARIA and contrast, unannounced project status). Round 1: focusOk fails on body focus; reflow checks lost/overlap/clipped at 640 and 320; reducedMotionSame and announce on all nine paths; audit statuses normalised; plants in guards.spec.ts (10). Remediation: auth step announcer, BidSheet/bell/filter status lines, preferences result-line focus, route-change focus no longer cancelled, inbox sort at narrow width, help-tip margin. Round 2: announce takes a mandatory expected message and requires a copy newly added by the action (plants: copy already there, wrong, missing); reflow compares rendered text lines with other text and controls (plants). Breakdown result status line; route announcer follows the settled title.",
+      "title": "WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation",
+      "durations": {
+        "wall_s": 42239,
+        "author_s": 16987,
+        "review_s": {
+          "codex-a": 274
+        },
+        "gate_s": 0
+      }
+    },
+    {
+      "story": "E24-S07",
+      "kind": "api",
+      "size": "M",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 4
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 4,
+          "findings": 3,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "f5482955-3ce5-48e4-a78c-cd3e2f147584",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S07",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a26011-9f73-7c80-a7b7-12f186f8a62a",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added GET/PUT /documents/{type}/{id}/tags on the document-access registry (new tag_authorize, unit and final per taggable type) and a require_tags guard at the project, requisition, amendment, PO, vendor and RFQ submit entries, serialized with tag writes by the document's advisory lock.",
+      "title": "Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4)",
+      "durations": {
+        "wall_s": 76201,
+        "author_s": 29403,
+        "review_s": {
+          "codex-a": 269,
+          "opus": 1737
+        },
+        "gate_s": 2
+      }
+    },
+    {
+      "story": "E18-S03",
+      "kind": "engine",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "198ff890-b28e-42f8-9572-c831770ffcc0",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a26ae8-13d4-7e71-874e-624b7d83c91b",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Fully authenticated requests now record one row per organization, user and UTC day; an origin-secret-only route reports 30-day MAU per tenant and in total, and a metering failure never blocks sign-in.",
+      "title": "MAU metering: distinct authenticated users per rolling 30 days, per tenant and total",
+      "durations": {
+        "wall_s": 4573,
+        "author_s": 2055,
+        "review_s": {
+          "codex-a": 74
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

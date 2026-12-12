@@ -3514,6 +3514,16 @@
             "title": "Retired",
             "type": "boolean"
           },
+          "swatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TagSwatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tag_id": {
             "anyOf": [
               {
@@ -3542,6 +3552,7 @@
           "tag_id",
           "name",
           "retired",
+          "swatch",
           "trees",
           "totals"
         ],
@@ -6045,11 +6056,15 @@
           "retired": {
             "title": "Retired",
             "type": "boolean"
+          },
+          "swatch": {
+            "$ref": "#/components/schemas/TagSwatch"
           }
         },
         "required": [
           "id",
           "name",
+          "swatch",
           "retired"
         ],
         "title": "DimensionTag",
@@ -6675,6 +6690,33 @@
           "group_retired"
         ],
         "title": "DocumentTagRead",
+        "type": "object"
+      },
+      "DocumentTagsWrite": {
+        "additionalProperties": false,
+        "description": "Replace the tags in each named group; groups not named are untouched.",
+        "properties": {
+          "groups": {
+            "additionalProperties": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": "array"
+            },
+            "maxProperties": 50,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Groups",
+            "type": "object"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "title": "DocumentTagsWrite",
         "type": "object"
       },
       "DocumentType": {
@@ -8070,6 +8112,61 @@
           "deadline_at"
         ],
         "title": "ExtendDeadline",
+        "type": "object"
+      },
+      "FeedbackRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at"
+        ],
+        "title": "FeedbackRead",
+        "type": "object"
+      },
+      "FeedbackWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "correlation_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "route": {
+            "maxLength": 512,
+            "pattern": "^/[^?#]*$",
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "route"
+        ],
+        "title": "FeedbackWrite",
         "type": "object"
       },
       "FieldDefinitionCreate": {
@@ -33038,6 +33135,247 @@
         "summary": "Follow",
         "tags": [
           "collaboration"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_type}/{document_id}/tags": {
+      "get": {
+        "operationId": "document_tags_api_v1_documents__document_type___document_id__tags_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_type",
+            "required": true,
+            "schema": {
+              "title": "Document Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentTagRead"
+                  },
+                  "title": "Response Document Tags Api V1 Documents  Document Type   Document Id  Tags Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Document Tags",
+        "tags": [
+          "collaboration"
+        ]
+      },
+      "put": {
+        "operationId": "set_document_tags_api_v1_documents__document_type___document_id__tags_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_type",
+            "required": true,
+            "schema": {
+              "title": "Document Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTagsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentTagRead"
+                  },
+                  "title": "Response Set Document Tags Api V1 Documents  Document Type   Document Id  Tags Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Set Document Tags",
+        "tags": [
+          "collaboration"
+        ]
+      }
+    },
+    "/api/v1/feedback": {
+      "post": {
+        "operationId": "create_route_api_v1_feedback_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Create Route",
+        "tags": [
+          "support"
         ]
       }
     },

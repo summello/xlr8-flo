@@ -2753,6 +2753,7 @@ def cmd_facts(argv):
         # and naming a ## Blocked one idled the fleet two days with six pre-flight-ready packets behind it
         "needs_preflight": sorted((i for i in ready if not preflight_state(i)[0]),
                                   key=lambda i: "\n## Blocked" in (ROOT / "design" / f"{i}.md").read_text()),
+        "preflight_reasons": {i: preflight_state(i)[1] for i in ready if not preflight_state(i)[0]},
         "free_accounts": free_accounts("sonnet", sonnet) if sonnet.get("accounts") else [],
         "stories": out,
     }, indent=1))

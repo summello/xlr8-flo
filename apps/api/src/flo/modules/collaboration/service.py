@@ -28,6 +28,7 @@ from flo.modules.collaboration.schemas import (
     NoteRevisionRead,
     SubscriptionRead,
 )
+from flo.modules.customfields.service import DocumentTagRead, DocumentTagsWrite, read_tags, set_tags
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
@@ -72,6 +73,15 @@ class DocumentAccess:
     page: str | None = None
     # E17-S05. The document number a notice shows (D-25); None: reference None.
     reference: Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], str] | None = None
+    # E24-S07, taggable types only (all three or none). `tag_authorize` replaces write_permission
+    # for tag writes (write_guard and write_authorize never apply: D-31 keeps a past-draft document
+    # taggable). `unit` is the document's BU/OU (None: org-wide groups only); `final` is True once
+    # the document is past draft, when a required group may not be emptied.
+    tag_authorize: (
+        Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID, UUID | None], None] | None
+    ) = None
+    unit: Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], UUID | None] | None = None
+    final: Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], bool] | None = None
 
 
 _ACCESS: dict[str, DocumentAccess] = {}
@@ -135,9 +145,15 @@ class CollaborationService:
         return access.target(self.connection, self.scope, document_id)
 
     def authorize(
-        self, request: Request, document_type: str, document_id: UUID, *, write: bool = False
+        self,
+        request: Request,
+        document_type: str,
+        document_id: UUID,
+        *,
+        write: bool = False,
+        target: AuthorizationTarget | None = None,
     ) -> None:
-        target = self.document_target(document_type, document_id)
+        target = target or self.document_target(document_type, document_id)
         access = _ACCESS[document_type]
         if write and access.write_authorize is not None:
             access.write_authorize(self.connection, self.scope, document_id, self.actor_id)
@@ -149,6 +165,50 @@ class CollaborationService:
             access.write_guard(self.connection, self.scope, document_id)
         if not write and access.read_guard is not None:
             access.read_guard(self.connection, self.scope, document_id, self.actor_id)
+
+    def _tag_access(
+        self, document_type: str, document_id: UUID
+    ) -> tuple[DocumentAccess, AuthorizationTarget]:
+        access = _ACCESS.get(document_type)
+        if access is None or access.unit is None or access.final is None:
+            raise ProblemError(ErrorCode.NOT_FOUND)
+        # a missing or foreign id is a 404; resolved once for the whole request
+        return access, self.document_target(document_type, document_id)
+
+    def tags(
+        self, request: Request, document_type: str, document_id: UUID
+    ) -> list[DocumentTagRead]:
+        _, target = self._tag_access(document_type, document_id)
+        self.authorize(request, document_type, document_id, target=target)
+        return read_tags(
+            self.connection,
+            self.scope,
+            document_type,
+            document_id,
+            lambda code: permits(request, code, target),
+        )
+
+    def set_tags(
+        self, request: Request, document_type: str, document_id: UUID, body: DocumentTagsWrite
+    ) -> list[DocumentTagRead]:
+        access, target = self._tag_access(document_type, document_id)
+        if access.tag_authorize is not None:
+            access.tag_authorize(self.connection, self.scope, document_id, self.actor_id)
+        elif not permits(request, access.write_permission, target):
+            raise ProblemError(ErrorCode.FORBIDDEN)
+        final = access.final
+        assert final is not None and access.unit is not None
+        return set_tags(
+            self.connection,
+            self.scope,
+            AuditActor(ActorKind.USER, self.actor_id),
+            document_type,
+            document_id,
+            unit_id=access.unit(self.connection, self.scope, document_id),
+            groups=body.groups,
+            permits=lambda code: permits(request, code, target),
+            final=lambda: final(self.connection, self.scope, document_id),
+        )
 
     def linked_document(self, kind: str, id: UUID) -> tuple[str, UUID]:
         assert kind in {"note", "attachment"}

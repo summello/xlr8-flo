@@ -6,6 +6,7 @@ import Person from "../../ui/Person";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import { useLoad } from "../../requisitions/useLoad";
 import type { PoTransmission } from "../api";
+import ErrorReference from "../../ui/ErrorReference";
 import "../../../styles/vendors.css";
 import "../../../styles/projects.css";
 
@@ -52,7 +53,7 @@ const ChangeRecipient = forwardRef<HTMLButtonElement, { poId: string; vendorId: 
         onCloseAutoFocus={e => { e.preventDefault(); (opener as React.RefObject<HTMLButtonElement | null> | null)?.current?.focus(); }}>
         <Dialog.Title>Change Recipient</Dialog.Title>
         <Dialog.Description>The next send goes only to the contacts you choose. A suppressed address is never sent to.</Dialog.Description>
-        {contacts.error ? <p role="alert">{contacts.error} <button type="button" onClick={contacts.reload}>Try again</button></p>
+        {contacts.error ? <p role="alert">{contacts.error} <button type="button" onClick={contacts.reload}>Try again</button><ErrorReference /></p>
           : !contacts.data ? <p className="req-skeleton" role="status" aria-label="Loading contacts" />
           : <fieldset className="vendor-dialog-units" aria-describedby={fieldError ? `${uid}-error` : undefined}><legend className="t-label">Contacts</legend>
             {contacts.data.length === 0 && <p>This vendor has no contacts.</p>}
@@ -60,7 +61,7 @@ const ChangeRecipient = forwardRef<HTMLButtonElement, { poId: string; vendorId: 
               onChange={e => setChosen(s => e.target.checked ? [...s, c.id] : s.filter(x => x !== c.id))} /><Person name={c.name} email={c.email} /> <span className="req-sub">{c.type}</span>{c.suppressed && <span className="req-sub">Suppressed: never sent</span>}</label>)}
             {fieldError && <p role="alert" id={`${uid}-error`} className="field-error">{fieldError}</p>}
           </fieldset>}
-        {refusal && <p role="alert" className="field-error">{refusal}</p>}
+        {refusal && <p role="alert" className="field-error">{refusal}<ErrorReference /></p>}
         <div className="req-actions">
           <button type="button" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
           <button type="button" onClick={() => void submit()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Sending…" : "Send to These Contacts"}</button>

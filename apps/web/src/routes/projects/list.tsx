@@ -12,6 +12,7 @@ import type { GridQuery } from "../../lib/grid-params";
 import { isFieldFilters, type GridViewDefinition } from "../../lib/grid-preferences";
 import { formatDate, formatDateTime } from "../../lib/format";
 import type { components } from "../../api/generated/schema";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 
 type Extra = NonNullable<GridViewDefinition["extra"]>;
@@ -268,7 +269,7 @@ export default function ProjectList({ navigate }: { navigate: (href: string) => 
       <CustomFilters fields={fields} applied={extra.cf ?? []} apply={cf => changeExtra({ ...extra, cf: cf.length ? cf : undefined })} />
     </div>
     <p aria-live="polite">{extra.group_by ? "Sorting is disabled while grouped. Projects are ordered by group, number and id." : "Search, sort and save a personal project view."}</p>
-    {error && <div role="alert"><p>{error}</p><button onClick={() => setRetry(n => n + 1)}>Try again</button></div>}
+    {error && <div role="alert"><p>{error}</p><button onClick={() => setRetry(n => n + 1)}>Try again</button><ErrorReference /></div>}
     {valuesFailed && <div role="status"><p>Custom field values could not be loaded.</p><button onClick={() => setValuesFailed(false)}>Try again</button></div>}
     {!identity && !error && <p role="status">Loading your project views…</p>}
     {identity && <DataGrid ariaLabel="Projects data grid" columns={columns} endpoint="/api/v1/projects" loadPage={loadPage}

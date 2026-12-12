@@ -6,6 +6,7 @@ import { isSealed, type Comparison } from "../../../components/sourcing/comparis
 import { failure, mutationHeaders, type Problem } from "../../../components/requisitions/api";
 import { useLoad } from "../../../components/requisitions/useLoad";
 import type { Rfq } from "../../../components/sourcing/api";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/sourcing.css";
@@ -46,7 +47,7 @@ export default function RfqAward({ id, navigate }: { id: string; navigate: (href
 
   const back = <a href={`/sourcing/rfqs/${id}/comparison`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}/comparison`); }}>Back to the comparison</a>;
   const failed = rfq.error ?? comparison.error ?? award.error;
-  if (failed) return <section className="req-page cmp" aria-label="Award"><div role="alert"><p>{failed}</p><button type="button" onClick={() => { rfq.reload(); comparison.reload(); award.reload(); }}>Try again</button></div>{back}</section>;
+  if (failed) return <section className="req-page cmp" aria-label="Award"><div role="alert"><p>{failed}</p><button type="button" onClick={() => { rfq.reload(); comparison.reload(); award.reload(); }}>Try again</button><ErrorReference /></div>{back}</section>;
   if (!rfq.data || !comparison.data || award.loading) return <section className="req-page cmp" aria-label="Award" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading award" /></section>;
   if (!award.data) return <section className="req-page cmp" aria-label="Award"><div className="req-card"><h3>No Award Yet</h3><p>Start one from the comparison, choosing an award basis.</p>{back}</div></section>;
   return <section className="req-page cmp" aria-label="Award">

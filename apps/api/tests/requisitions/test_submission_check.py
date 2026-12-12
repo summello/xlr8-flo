@@ -123,7 +123,14 @@ def test_master_data_inactive_expired_future_unknown_and_closed_delivery(lines_d
     ledger = org.assert_usable("ledger_account", "L", today())
     uom = org.assert_usable("uom", "EA", today())
     org.update_master("ledger_account", ledger.id, MasterPatch(active=False))
-    org.update_master("uom", uom.id, MasterPatch(effective_to=today() - timedelta(days=1)))
+    # The seeded EA starts today, so move its start back before ending it yesterday.
+    org.update_master(
+        "uom",
+        uom.id,
+        MasterPatch(
+            effective_from=today() - timedelta(days=5), effective_to=today() - timedelta(days=1)
+        ),
+    )
     change(db, "org_address", address.id, "effective_to=%s", (today() - timedelta(days=1),))
     result = check(db, row)
     assert [(p.field, p.message) for p in result.problems] == [
@@ -276,10 +283,12 @@ def test_funding_figures_and_no_writes_any_table(lines_db):
             )
             assert Decimal(funding["available"]) == get_balance(db[0], Scope(db[1]), p.id).available
             after = snapshot()
-            # Session middleware touches last_seen_at on every authenticated read.
+            # Session middleware touches last_seen_at on every authenticated read,
+            # and MAU metering (E18-S03) records the day's first one.
             import json
 
             for data in (before, after):
+                data.pop("mau_day", None)
                 data["auth_session"] = [
                     {
                         k: v

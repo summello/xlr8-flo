@@ -233,8 +233,12 @@ def plan(facts: dict, ctx: dict) -> list[dict]:
     elif facts.get("needs_preflight"):
         # E23-S11, output only: every ready story lacks a pre-flight record, so the fleet would idle silently
         first = facts["needs_preflight"][0]
-        acts.append({"need": f"nothing can start: {first} and others have no pre-flight record; run flo preflight",
-                     "story": first})
+        why = (facts.get("preflight_reasons") or {}).get(first) or "no pre-flight record"
+        fix = ("run flo preflight" if why == "no pre-flight record" else
+               "re-run the pre-flight on the edited packet" if why == "packet changed since pre-flight" else
+               "revise the packet from .scratch/<S>.preflight.log or answer its ## Blocked; do not just re-run")
+        acts.append({"need": f"nothing can start: {first} ({why}) and {len(facts['needs_preflight']) - 1} others "
+                             f"lack a passing pre-flight; {fix}", "story": first})
     return acts
 
 

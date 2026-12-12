@@ -20,6 +20,7 @@ from psycopg.types.json import Jsonb
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
+from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, conflict
@@ -30,8 +31,13 @@ from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
 from flo.modules.approvals.schemas import OutcomeContext
 from flo.modules.approvals.service import require_workflow_for, start, withdraw
 from flo.modules.budget.service import CONSUMED_BY_ACTUAL, get_balance
-from flo.modules.customfields.service import DocumentKey, propagate
-from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
+from flo.modules.customfields.service import DocumentKey, permits_at, propagate, require_tags
+from flo.modules.identity.service import (
+    AuthorizationConnection,
+    AuthorizationResolver,
+    AuthorizationTarget,
+    ScopeType,
+)
 from flo.modules.org.schemas import OrgAddressRead
 from flo.modules.org.service import NumberingService, OrgService, today
 from flo.modules.projects.service import ProjectService, generated_for
@@ -1359,6 +1365,20 @@ class PurchaseOrderService:
                 )[cast(UUID, h["vendor_id"])]
                 if not found.eligible:
                     raise _not_eligible(found)
+            unit = cast(UUID, h["unit_id"])
+            require_tags(
+                self.connection,
+                self.scope,
+                "purchase_order",
+                id,
+                unit,
+                permits_at(
+                    self.connection,
+                    self.scope,
+                    actor,
+                    cast(TargetProtocol, AuthorizationTarget(ScopeType.BU, unit, "org_unit", unit)),
+                ),
+            )
             transition(self.connection, self.scope, id, "submit", actor, cast(int, h["version"]))
             record_base_conversion(self.connection, self.scope, id, "submit", actor)
             start(

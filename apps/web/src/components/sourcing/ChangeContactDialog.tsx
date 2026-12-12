@@ -6,6 +6,7 @@ import { apiClient } from "../../api/client";
 import { failure, mutationHeaders, type Problem } from "../requisitions/api";
 import { useLoad } from "../requisitions/useLoad";
 import type { Invitee, Rfq } from "./api";
+import ErrorReference from "../ui/ErrorReference";
 
 /** A bounced invitation: pick the vendor's contacts again (PATCH with the RFQ's revision), then resend (POST with a key). */
 export default function ChangeContactDialog({ rfq, invitee, onDone }: { rfq: Rfq; invitee: Invitee; onDone: () => void }) {
@@ -49,10 +50,10 @@ export default function ChangeContactDialog({ rfq, invitee, onDone }: { rfq: Rfq
         onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}>
         <Dialog.Title>Change Contact</Dialog.Title>
         <Dialog.Description>The email to {name} bounced. Choose who should receive the RFQ; it is sent again to them.</Dialog.Description>
-        {contacts.error ? <div role="alert"><p>{contacts.error}</p><button type="button" onClick={contacts.reload}>Try again</button></div>
+        {contacts.error ? <div role="alert"><p>{contacts.error}</p><button type="button" onClick={contacts.reload}>Try again</button><ErrorReference /></div>
           : !contacts.data ? <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading contacts" />
           : <fieldset className="perf-field"><legend>Send To</legend>{contacts.data.map(c => <label key={c.id}><input type="checkbox" checked={chosen.includes(c.id)} onChange={e => setChosen(list => e.target.checked ? [...list, c.id] : list.filter(id => id !== c.id))} /> <Person name={c.name} email={c.email} /></label>)}</fieldset>}
-        {message && <p role="alert" className="field-error">{message} Your choice is kept.</p>}
+        {message && <p role="alert" className="field-error">{message} Your choice is kept.<ErrorReference /></p>}
         <div className="req-actions">
           <button type="button" ref={keep} onClick={() => setOpen(false)} disabled={busy}>Keep Current Contact</button>
           <button type="button" onClick={() => void save()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Sending…" : "Save and Resend"}</button>

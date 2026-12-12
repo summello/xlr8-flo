@@ -98,6 +98,7 @@ __all__ = [
     "list_currencies",
     "period_for",
     "range_for",
+    "seed_master_data",
     "today",
     "unit_by_code",
     "unit_chain",
@@ -854,6 +855,61 @@ def create_organization(
             (org_id, name.strip(), base_currency),
         )
     return org_id
+
+
+# E18-S01 P1: neutral, jurisdiction-free master data every new tenant starts with.
+_SEED: tuple[tuple[str, str, str, dict[str, object]], ...] = (
+    *(
+        ("uom", code, name, cast(dict[str, object], {"dimension": dim}))
+        for code, name, dim in (
+            ("EA", "Each", "count"),
+            ("HR", "Hour", "time"),
+            ("DAY", "Day", "time"),
+            ("M", "Metre", "length"),
+            ("KG", "Kilogram", "mass"),
+            ("L", "Litre", "volume"),
+            ("M2", "Square metre", "area"),
+            ("LOT", "Lot", "other"),
+        )
+    ),
+    *(
+        ("payment_term", code, name, cast(dict[str, object], {"net_days": net}))
+        for code, name, net in (
+            ("DUE", "Due on receipt", 0),
+            ("NET30", "Net 30", 30),
+            ("NET45", "Net 45", 45),
+            ("NET60", "Net 60", 60),
+        )
+    ),
+)
+
+
+def seed_master_data(conn: psycopg.Connection[tuple[object, ...]], scope: Scope) -> int:
+    """Insert the neutral starter master data; returns rows inserted (re-runs insert none)."""
+    inserted = 0
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        for kind, code, name, attributes in _SEED:
+            validate_attributes(kind, attributes)
+            row = conn.execute(
+                """INSERT INTO master_record
+                (id, org_id, kind, code, name, attributes, effective_from, active)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, true)
+                ON CONFLICT (org_id, kind, code) DO NOTHING RETURNING id""",
+                (uuid4(), scope.org_id, kind, code, name, Jsonb(attributes), today()),
+            ).fetchone()
+            inserted += row is not None
+        if inserted:
+            audit_event(
+                cast(AuditConnection, conn),
+                scope,
+                actor=AuditActor(ActorKind.SYSTEM),
+                action="master_record.seed",
+                target_type="organization",
+                target_id=scope.org_id,
+                outcome=Outcome.SUCCESS,
+                after={"inserted": inserted},
+            )
+    return inserted
 
 
 def validate_tenant_label(label: str | None) -> str | None:

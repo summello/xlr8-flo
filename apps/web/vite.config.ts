@@ -1,5 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import type { Plugin, PreviewServer, ViteDevServer } from "vite";
 import { defineConfig } from "vitest/config";
@@ -175,6 +176,18 @@ function formFixture(): Plugin {
   return { ...plugin, configurePreviewServer: plugin.configureServer };
 }
 
+// `vite preview` does not serve public/_headers; give it the production CSP so the e2e suite sees violations.
+export function cspFromHeaders(headers: string): string {
+  const block = headers.match(/^\/\*[ \t]*\r?\n((?:[ \t]+.*(?:\r?\n|$))*)/m)?.[1] ?? "";
+  const csp = block.match(/^[ \t]*Content-Security-Policy:[ \t]*(.+)$/m)?.[1];
+  if (csp === undefined) throw new TypeError("public/_headers /* block has no Content-Security-Policy");
+  return csp.trim();
+}
+
+function productionCsp(): string {
+  return cspFromHeaders(readFileSync(new URL("./public/_headers", import.meta.url), "utf8"));
+}
+
 // `vite --mode walkthrough` (docs/ops/acc-008-walkthrough.md): one origin in front of the real API,
 // no fixtures. Every other mode keeps both fixtures; the e2e suite depends on them.
 export default defineConfig(({ mode }) => {
@@ -200,6 +213,7 @@ export default defineConfig(({ mode }) => {
           },
         }
       : {},
+    preview: { headers: { "Content-Security-Policy": productionCsp() } },
     test: {
       exclude: ["e2e/**", "tests/a11y/**", "tests/e2e/**", "node_modules/**"],
     },

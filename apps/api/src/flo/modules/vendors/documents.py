@@ -80,6 +80,18 @@ def draft_write(
         VendorService(connection, scope, actor).can_write_draft(id)
 
 
+def vendor_final(
+    connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID
+) -> bool:
+    row = connection.execute(
+        "SELECT status FROM vendor WHERE org_id = %(org_id)s AND id = %(id)s",
+        {"org_id": scope.org_id, "id": id},
+    ).fetchone()
+    if row is None:
+        raise ProblemError(ErrorCode.NOT_FOUND)
+    return row[0] != "draft"
+
+
 def register_access() -> None:
     """Attachments on a vendor use E09-S10's routes; read is vendor.view, write is `draft_write`."""
     register_document_access(
@@ -92,6 +104,9 @@ def register_access() -> None:
             draft_write,
             page="/vendors/{id}",
             reference=vendor_number,
+            # E24-S07: org-wide only; vendor.edit may tag during a pending change (D-31)
+            unit=lambda c, s, i: None,
+            final=vendor_final,
         )
     )
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import HelpTip from "../help/HelpTip";
 import { failure } from "../projects/api";
+import Tag from "../tags/Tag";
 import { checkDraft, filterLabels, type Dimension, type Draft } from "./filters";
 import { writeView, type View } from "./model";
 import PanelError from "./PanelError";
@@ -49,7 +50,7 @@ export default function FilterFacet({ view, dimensions, retry, navigate }: {
       const found = checkDraft(draft, dimensions);
       setProblems(found); setStatus("");
       if (found.length) return setRefusals(n => n + 1);
-      if (JSON.stringify(draft) !== key) go(draft);
+      if (JSON.stringify(draft) !== key) { go(draft); setStatus(`Filters applied: ${draft.tags.length + draft.noValue.length}.`); }
     }}>
       {applied.length > 0 && <p>Showing top-level projects, with all their sub-projects, that have: {applied.join("; ")}.</p>}
       {problems.length > 0 && <div role="alert" tabIndex={-1} ref={summary} id={summaryId}>
@@ -63,7 +64,7 @@ export default function FilterFacet({ view, dimensions, retry, navigate }: {
           {problem && <p className="grid-field-error" id={errorId}>{problem.message}</p>}
           {group.tags.filter(tag => !tag.retired || draft.tags.includes(tag.id) || view.tags?.includes(tag.id)).map(tag => <label key={tag.id}>
             <input type="checkbox" checked={draft.tags.includes(tag.id)} onChange={() => set({ tags: toggle(draft.tags, tag.id) })} />
-            {tag.retired ? `${tag.name} (retired)` : tag.name}
+            <Tag name={tag.name} swatch={tag.swatch} />{tag.retired && " (retired)"}
           </label>)}
           <label><input type="checkbox" value={group.id} checked={draft.noValue.includes(group.id)} onChange={() => set({ noValue: toggle(draft.noValue, group.id) })} />(No value)</label>
         </fieldset>;
@@ -72,7 +73,7 @@ export default function FilterFacet({ view, dimensions, retry, navigate }: {
         <button type="submit">Apply filters</button>
         <button type="button" onClick={() => {
           setForm({ key, draft: { tags: [], noValue: [] } }); setProblems([]);
-          setStatus(count ? "" : "No filters are applied.");
+          setStatus(count ? "Filters cleared." : "No filters are applied.");
           if (count) go({ tags: [], noValue: [] });
         }}>Clear filters</button>
       </div>

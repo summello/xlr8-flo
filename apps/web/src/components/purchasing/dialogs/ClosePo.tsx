@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import type { Po } from "../api";
+import ErrorReference from "../../ui/ErrorReference";
 import "../../../styles/vendors.css";
 import "../../../styles/projects.css";
 
@@ -46,7 +47,7 @@ export default function ClosePo({ po, onDone, onClosed }: { po: Po; onDone: () =
         <div className="req-field" data-invalid={fieldError ? true : undefined}><label className="t-label" htmlFor={`${uid}-reason`}>Reason (required)</label>
           <textarea id={`${uid}-reason`} ref={field} rows={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} aria-invalid={fieldError ? true : undefined} aria-describedby={fieldError ? `${uid}-error` : undefined} />
           {fieldError && <p role="alert" id={`${uid}-error`} className="field-error">{fieldError}</p>}</div>
-        {refusal && <p role="alert" className="field-error">{refusal.message} Your reason is kept.{refusal.stale && <> <button type="button" onClick={() => { setOpen(false); onDone(); }}>Reload</button></>}</p>}
+        {refusal && <p role="alert" className="field-error">{refusal.message} Your reason is kept.{refusal.stale && <> <button type="button" onClick={() => { setOpen(false); onDone(); }}>Reload</button></>}<ErrorReference /></p>}
         <div className="req-actions">
           <button type="button" ref={safe} onClick={() => setOpen(false)} disabled={busy}>Keep Open</button>
           <button type="button" onClick={() => void submit()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Closing…" : "Close Order"}</button>

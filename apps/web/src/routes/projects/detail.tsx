@@ -17,6 +17,7 @@ import "../../styles/projects.css";
 import KeyValue from "../../components/help/KeyValue";
 import CustomFieldFacts from "../../components/customfields/CustomFieldFacts";
 import type { HelpTermId } from "../../help/terms";
+import ErrorReference from "../../components/ui/ErrorReference";
 const OVERVIEW_HELP = { name: null, description: "description", department_code: "department", ledger_account_code: "ledger_account", currency: "currency", health: "health", percent_complete: "percent_complete", planned_start: "planned_start", planned_end: "planned_end", actual_start: "actual_start", actual_end: "actual_end", schedule_variance_days: "schedule_variance" } as const satisfies Record<string, HelpTermId | null>;
 const tabs = ["overview", "schedule", "risks", "budget"] as const;
 type Tab = typeof tabs[number];
@@ -62,7 +63,7 @@ export default function ProjectDetail({ id, navigate, onLoaded }: { id: string; 
   };
   return <section className="projects project-detail">
     {loading && !project && tab === "overview" ? <ProjectLoading /> : loading && <p role="status">Loading project… Previously loaded details are preserved.</p>}
-    {errors.length > 0 && <div role="alert">{errors.map(e => <p key={e}>{e}</p>)}<button onClick={() => { setLoading(true); void load(); }}>Retry project</button></div>}
+    {errors.length > 0 && <div role="alert">{errors.map(e => <p key={e}>{e}</p>)}<ErrorReference /><button onClick={() => { setLoading(true); void load(); }}>Retry project</button></div>}
     {project && <>
       <header className="project-record-heading"><p className="numeric">{project.number}</p><span ref={statusRef} role="group" tabIndex={-1} aria-label={"Project status: " + (statusLabel(project.status) ?? project.status)}><StatusPill docType="project" status={project.status as ProjectStatus} /></span>
         {project.codes_expired && <ExpiredCodeBadge />}

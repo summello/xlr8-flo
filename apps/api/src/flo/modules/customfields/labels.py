@@ -5,10 +5,10 @@ group then tag; `set_tags` locks document, then groups, then tags.
 """
 
 from collections.abc import Callable, Collection, Mapping, Sequence
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime
 from functools import cache
-from typing import cast
+from typing import NamedTuple, cast
 from uuid import UUID, uuid4
 
 import psycopg
@@ -16,8 +16,17 @@ from psycopg.errors import UniqueViolation
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
+from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes
-from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
+from flo.kernel.errors import (
+    ErrorCode,
+    ProblemError,
+    ProblemFieldError,
+    conflict,
+    expected_version,
+    stale,
+)
+from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.models import GROUP_EDITABLE, LabelRepository
@@ -34,9 +43,12 @@ from flo.modules.customfields.schemas import (
     ReportDimensionRead,
 )
 from flo.modules.customfields.validation import bad, check_unit, visible
-from flo.modules.identity.service import is_permission_code
+from flo.modules.identity.service import (
+    AuthorizationConnection,
+    AuthorizationResolver,
+    is_permission_code,
+)
 from flo.modules.org.service import OrgService
-from flo.modules.vendors.schemas import conflict, expected_version, stale
 
 # whether the caller holds this permission code on the document's authorization target
 type Permits = Callable[[str], bool]
@@ -359,6 +371,28 @@ def export_tags(
     ]
 
 
+def export_tags_many(
+    connection: Connection,
+    scope: Scope,
+    document_type: str,
+    document_ids: Sequence[UUID],
+    permits: Permits,
+) -> dict[UUID, list[DocumentTagRead]]:
+    """`export_tags` for many documents in one query; every id is a key."""
+    _check_type(document_type)
+    permits = cache(permits)
+    with _tx(connection, scope):
+        held = LabelRepository(connection, scope).held_many(document_type, document_ids)
+    return {
+        document_id: [
+            DocumentTagRead.model_validate(row)
+            for row in held.get(document_id, [])
+            if not row["sensitive"] and _readable(row, permits)
+        ]
+        for document_id in document_ids
+    }
+
+
 def _refuse(group_id: UUID, message: str, problem: str) -> ProblemError:
     return bad(f"tags.{group_id}", message, problem)
 
@@ -373,12 +407,13 @@ def set_tags(
     unit_id: UUID | None,
     groups: Mapping[UUID, Collection[UUID]],
     permits: Permits,
-    final: bool,
+    final: bool | Callable[[], bool],
 ) -> list[DocumentTagRead]:
     """Replace the document's tags in each named group; groups not named are untouched.
 
     `unit_id` is the document's unit (None: only org-wide groups are open). `final`: the document
-    is past submission (D-31 keeps it editable, but a required group may not be emptied).
+    is past submission (D-31 keeps it editable, but a required group may not be emptied); a callable
+    is evaluated after the document lock, so it judges the state a competing submit committed.
     """
     _check_type(document_type)
     permits = cache(permits)
@@ -386,6 +421,8 @@ def set_tags(
     named = sorted(groups)
     with _tx(connection, scope):
         repo.lock_document(document_type, document_id)
+        if callable(final):
+            final = final()
         found = {
             cast(UUID, row["id"]): row
             for row in repo.groups("AND id = ANY(%(ids)s) ORDER BY id FOR SHARE", {"ids": named})
@@ -486,26 +523,91 @@ def set_tags(
         return read_tags(connection, scope, document_type, document_id, permits)
 
 
+class MissingGroup(NamedTuple):
+    id: UUID
+    name: str
+    sensitive: bool
+    read_permission: str | None
+
+
 def missing_required(
     connection: Connection,
     scope: Scope,
     document_type: str,
     document_id: UUID,
     unit_id: UUID | None,
-) -> list[UUID]:
-    """Ids of active groups open for `unit_id` and required on `document_type` that the document
-    holds no tag of. The check a document's submit validation calls."""
+    *,
+    lock: bool = False,
+) -> list[MissingGroup]:
+    """Active groups open for `unit_id` and required on `document_type` that the document holds
+    no tag of. `lock=True` runs in the caller's open transaction and first takes the document's tag
+    lock (held to commit), so a concurrent `set_tags` and this check serialize."""
     _check_type(document_type)
     chain = OrgService(connection, scope).unit_chain(unit_id) if unit_id is not None else []
     repo = LabelRepository(connection, scope)
-    with _tx(connection, scope):
+    with nullcontext() if lock else _tx(connection, scope):
+        if lock:
+            repo.lock_document(document_type, document_id)
         required = repo.groups(
             "AND retired_at IS NULL AND %(document_type)s = ANY(required_on) "
-            "AND (unit_id IS NULL OR unit_id = ANY(%(chain)s))",
+            "AND (unit_id IS NULL OR unit_id = ANY(%(chain)s)) ORDER BY id",
             {"document_type": document_type, "chain": chain},
         )
         held = {row["group_id"] for row in repo.held(document_type, document_id)}
-    return sorted(cast(UUID, row["id"]) for row in required if row["id"] not in held)
+    return [
+        MissingGroup(
+            cast(UUID, row["id"]),
+            cast(str, row["name"]),
+            bool(row["sensitive"]),
+            cast(str | None, row["read_permission"]),
+        )
+        for row in required
+        if row["id"] not in held
+    ]
+
+
+def require_tags(
+    connection: Connection,
+    scope: Scope,
+    document_type: str,
+    document_id: UUID,
+    unit_id: UUID | None,
+    permits: Permits,
+) -> None:
+    """The submit guard: 422 `required_tags_missing` when a required group is empty. Call inside
+    the transaction that changes state. A group the submitter cannot read is not named (P3c)."""
+    permits = cache(permits)
+    missing = missing_required(connection, scope, document_type, document_id, unit_id, lock=True)
+    if not missing:
+        return
+    errors = [
+        ProblemFieldError(field=f"tags.{g.id}", message=f"Choose a {g.name}.")
+        for g in missing
+        if _readable({"read_permission": g.read_permission}, permits)
+    ]
+    if len(errors) < len(missing):
+        errors.append(
+            ProblemFieldError(
+                field="tags",
+                message="A required label you cannot see is missing. Ask an administrator.",
+            )
+        )
+    raise ProblemError(
+        ErrorCode.VALIDATION_FAILED,
+        detail="Choose the required labels before submitting.",
+        errors=tuple(errors),
+        checks={"problem": "required_tags_missing"},
+    )
+
+
+def permits_at(
+    connection: Connection, scope: Scope, actor_id: UUID | None, target: TargetProtocol
+) -> Permits:
+    """Whether `actor_id` holds a permission code at the document's target."""
+    resolver = AuthorizationResolver(cast(AuthorizationConnection, connection), scope)
+    return lambda code: (
+        actor_id is not None and resolver.check(IdentityId(actor_id), code, target).allowed
+    )
 
 
 def reportable_groups(

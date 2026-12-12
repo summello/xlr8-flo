@@ -6,6 +6,7 @@ import { qty } from "./model";
 import { formatDate, formatDateTime, label, type Decision, type Linked, type Requisition, type RequisitionLine, type StatusEvent } from "./api";
 import KeyValue from "../help/KeyValue";
 import type { HelpTermId } from "../../help/terms";
+import ErrorReference from "../ui/ErrorReference";
 
 const TONE_ICON = { neutral: Circle, info: Info, success: CheckCircle, warning: Warning, danger: XCircle } as const;
 
@@ -18,7 +19,7 @@ export function CardSkeleton({ name, wide }: { name: string; wide?: boolean }) {
 
 /** Initial load shows the skeleton; a refresh keeps the data on screen and says so (incremental). */
 export function CardState({ error, loading, hasData, name, retry, children }: { error: string | null; loading: boolean; hasData: boolean; name: string; retry: () => void; children: React.ReactNode }) {
-  if (error) return <div role="alert" className="req-card"><p><strong>Could not load {name}</strong></p><p>{error}</p><button type="button" onClick={retry}>Try again</button></div>;
+  if (error) return <div role="alert" className="req-card"><p><strong>Could not load {name}</strong></p><p>{error}</p><button type="button" onClick={retry}>Try again</button><ErrorReference /></div>;
   if (loading && !hasData) return <CardSkeleton name={name} />;
   return <div aria-busy={loading || undefined} className="req-refresh">{children}{loading && <p role="status" className="req-refreshing">Refreshing {name}…</p>}</div>;
 }

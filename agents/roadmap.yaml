@@ -3431,81 +3431,6 @@ epics:
 
   # ──────────────────── M5 — Customer-ready ────────────────────
 
-  - id: E24
-    name: Phase-1 screens and follow-ups (from the M4 release review)
-    milestone: M5
-    stories:
-      - id: E24-S01
-        t: "Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4)"
-        k: ui
-        s: M
-        tags:
-          - ui
-        reqs:
-          - XFN-005
-          - XFN-006
-        dep:
-          - E17-S02
-          - E17-S04
-        st: todo
-      - id: E24-S02
-        t: "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)"
-        k: ui
-        s: M
-        tags:
-          - ui
-        reqs:
-          - AUTH-001
-          - UX-007
-          - XFN-005
-        dep:
-          - E17-S06
-          - E17-S02
-        st: todo
-      - id: E24-S03
-        t: "Tag swatches on production screens: reporting filter facet, breakdown rows, project detail"
-        k: ui
-        s: S
-        tags:
-          - ui
-        reqs:
-          - TAG-012
-        dep:
-          - E16-S09
-          - E16-S13
-        st: todo
-      - id: E24-S04
-        t: "Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors)"
-        k: chore
-        s: S
-        tags:
-          - money
-        reqs:
-          - FIN-001
-        dep:
-          - E14-S07
-        st: todo
-      - id: E24-S05
-        t: "Batch the export's per-row tag read (one query for all project rows)"
-        k: chore
-        s: S
-        tags: []
-        reqs:
-          - PERF-004
-        dep:
-          - E16-S10
-        st: todo
-      - id: E24-S06
-        t: "CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light)"
-        k: chore
-        s: S
-        tags:
-          - security
-        reqs:
-          - SEC-007
-        dep:
-          - E04-S02
-        st: todo
   - id: E18
     name: Tenancy & commercial
     milestone: M5
@@ -3522,7 +3447,7 @@ epics:
           - TEN-002
         dep:
           - E05-S03
-        st: todo
+        st: done
       - id: E18-S02
         t: Self-serve signup with email verification and anti-abuse controls
         k: security
@@ -3549,7 +3474,7 @@ epics:
           - OPS-002
         dep:
           - E18-S01
-        st: todo
+        st: done
       - id: E18-S04
         t: Plan limits, server-side quota enforcement, actionable limit errors
         k: engine
@@ -3625,8 +3550,112 @@ epics:
           - PRIV-004
         dep:
           - E18-S01
+          - E18-S03
         st: todo
 
+  - id: E24
+    name: Phase-1 screens and follow-ups (from the M4 release review)
+    milestone: M5
+    stories:
+      - id: E24-S01
+        t: "Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-005
+          - XFN-006
+        dep:
+          - E17-S02
+          - E17-S04
+        st: done
+      - id: E24-S02
+        t: "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - AUTH-001
+          - UX-007
+          - XFN-005
+        dep:
+          - E17-S06
+          - E17-S02
+        st: done
+      - id: E24-S03
+        t: "Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08)"
+        k: ui
+        s: S
+        tags:
+          - ui
+        reqs:
+          - TAG-012
+        dep:
+          - E16-S09
+          - E16-S13
+        st: done
+      - id: E24-S04
+        t: "Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors)"
+        k: chore
+        s: S
+        tags:
+          - money
+        reqs:
+          - FIN-001
+        dep:
+          - E14-S07
+        st: done
+      - id: E24-S05
+        t: "Batch the export's per-row tag read (one query for all project rows)"
+        k: chore
+        s: S
+        tags: []
+        reqs:
+          - PERF-004
+        dep:
+          - E16-S10
+        st: done
+      - id: E24-S06
+        t: "CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light)"
+        k: chore
+        s: S
+        tags:
+          - security
+        reqs:
+          - SEC-007
+        dep:
+          - E04-S02
+        st: done
+      - id: E24-S07
+        t: "Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4)"
+        k: api
+        s: M
+        tags:
+          - auth
+        reqs:
+          - TAG-004
+          - TAG-006
+          - TAG-013
+          - TAG-014
+        dep:
+          - E16-S07
+        st: done
+      - id: E24-S08
+        t: "Tags on documents, UI: tag editor and swatches on the five detail screens"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - TAG-004
+          - TAG-012
+          - TAG-015
+        dep:
+          - E24-S07
+          - E16-S09
+        st: todo
   - id: E19
     name: Hardening
     milestone: M5
@@ -3702,7 +3731,7 @@ epics:
           - ACC-010
         dep:
           - E03-S06
-        st: todo
+        st: done
       - id: E19-S06
         t: Free-tier headroom monitors with 60/80/90 percent alerts and degradation
           behaviour
@@ -3759,7 +3788,7 @@ epics:
           - ACC-008
         dep:
           - E17-S08
-        st: todo
+        st: done
 
   - id: E20
     name: Launch
@@ -3794,13 +3823,14 @@ epics:
         s: M
         tags:
           - ui
+          - migration
         reqs:
           - SUP-001
           - SUP-002
           - OBS-006
         dep:
           - E03-S03
-        st: todo
+        st: done
       - id: E20-S04
         t: Per-tenant feature flags so incomplete modules are hidden, never half-exposed
         k: engine

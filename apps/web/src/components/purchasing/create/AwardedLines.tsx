@@ -6,6 +6,7 @@ import Money from "../../ui/Money";
 import Signal from "../../ui/Signal";
 import { formatQuantity, scaled } from "../../../lib/decimal";
 import type { AwardedLine, AwardedVendor } from "../api";
+import ErrorReference from "../../ui/ErrorReference";
 
 function Reason(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const f = useFieldContext();
@@ -34,7 +35,7 @@ export default function AwardedLines({ vendor, lines, canOverride, values, error
   return <section aria-labelledby={heading} className="po-create-vendor">
     <h3 id={`vendor-${vendor.vendor_id}`} tabIndex={-1}><span id={heading}>{vendor.vendor_name}</span></h3>
     {!vendor.eligible && <Signal tone="warning" label={vendor.reasons.length ? `Not eligible: ${vendor.reasons.join("; ")}` : "Not eligible"} />}
-    {vendorError && <p className="field-error" role="alert"><WarningCircle aria-hidden="true" weight="regular" /><span>{vendorError}</span></p>}
+    {vendorError && <p className="field-error" role="alert"><WarningCircle aria-hidden="true" weight="regular" /><span>{vendorError}</span><ErrorReference /></p>}
     {!vendor.eligible && (canOverride
       ? <Field id={`override-${vendor.vendor_id}`} label="Override Reason" required error={reasonError} help="Kept with the purchase order. You can order from this vendor because you approve RFQs.">
         <Reason value={reason} onChange={e => onReason(e.target.value)} />

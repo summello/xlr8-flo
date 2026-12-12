@@ -10,6 +10,7 @@ import { currentSend, FAILED, recovery, TERMINAL } from "../../components/purcha
 import { useResend } from "../../components/purchasing/transmissions/useResend";
 import { failure, type Problem } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/purchase-orders.css";
@@ -31,7 +32,7 @@ export default function PurchaseOrderIssued({ id, navigate }: { id: string; navi
   }, [id]);
   const back = <a href={`/purchase-orders/${id}`} onClick={e => { e.preventDefault(); navigate(`/purchase-orders/${id}`); }}>Back to the purchase order</a>;
   const error = po.error ?? rows.error;
-  if (error && !(po.data && rows.data)) return <section className="req-page" aria-label="Purchase order issued"><div role="alert"><p>{error}</p><button type="button" onClick={() => { po.reload(); rows.reload(); }}>Try again</button></div>{back}</section>;
+  if (error && !(po.data && rows.data)) return <section className="req-page" aria-label="Purchase order issued"><div role="alert"><p>{error}</p><button type="button" onClick={() => { po.reload(); rows.reload(); }}>Try again</button><ErrorReference /></div>{back}</section>;
   if (!po.data || !rows.data) return <section className="req-page" aria-label="Purchase order issued"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading the issued order" /></div></section>;
   if (po.data.status !== "issued") return <section className="req-page" aria-label="Purchase order issued"><p>This purchase order has not been issued.</p>{back}</section>;
   return <Moment po={po.data} id={id} rows={rows.data} setRows={rows.set} back={back} />;
@@ -103,14 +104,14 @@ function Moment({ po, id, rows, setRows, back }: { po: Po; id: string; rows: PoT
         <tbody>{current.map(r => <tr key={r.id}><td><Person name={r.recipient_name} email={r.recipient_email} /></td><td>v{po.revision + 1}</td><td><Signal tone={sentSignal(r).tone} label={sentSignal(r).label} /></td></tr>)}</tbody></table>
       </>}
       {plan && <div className="po-recovery">
-        <p ref={message} tabIndex={-1} role="alert">{failureText}{plan.focus === "message" && " The vendor's address reported this email as spam. Someone who can view this vendor's contacts can change the recipient."}</p>
+        <p ref={message} tabIndex={-1} role="alert">{failureText}{plan.focus === "message" && " The vendor's address reported this email as spam. Someone who can view this vendor's contacts can change the recipient."}<ErrorReference /></p>
         <div className="po-actions">
           {plan.actions.map(a => a === "resend"
             ? <button key={a} type="button" ref={resendRef} onClick={() => void resend()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Resending…" : "Resend"}</button>
             : <ChangeRecipient key={a} ref={changeRef} poId={id} vendorId={po.vendor_id} onSent={sent} />)}
         </div>
         {plan.actions.includes("resend") && <p className="req-sub">Sends the same version again. Nothing more is committed.</p>}
-        {refusal && <p role="alert" className="field-error">{refusal}</p>}
+        {refusal && <p role="alert" className="field-error">{refusal}<ErrorReference /></p>}
       </div>}
     </div>}
   </section>;

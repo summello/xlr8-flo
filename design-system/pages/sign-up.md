@@ -53,9 +53,17 @@ Heading `Check Your Email`. Body: `If <address> can create an account, a verific
 - Buttons: `Resend link` and `Use a different email`. Resend is limited to once a minute; the toast says `A new link is on its way. You can resend again in a minute.` Caption: `You can resend once a minute. Check your spam folder if it does not arrive.`
 - The verification token is single use, short lived, generated securely and invalidated after use (AUTH-008).
 
-## 4. Anti-abuse (open)
+## 4. Anti-abuse (DECISIONS 315)
 
-E18-S02 lists "anti-abuse controls" without naming one. **No challenge widget is drawn.** If the story adds one, it goes between the terms checkbox and the button, must have a non-visual alternative, must keep all typed input on failure, and needs its own state on this page. Do not guess; raise it in `notes.blocked`.
+TEN-012 asks for email verification, rate limiting per IP and per domain, and disposable-domain blocking. **No challenge widget.** Three states, drawn in `SignInSignupDomain`, `SignInSignupLimited` and `SignInVerifyLimited`:
+
+| State | Where | What the person sees |
+|---|---|---|
+| Provider refused | Work Email field, summary `Fix 1 thing to continue` | `Use your work email. We cannot create accounts for this email provider.` Input kept. |
+| Rate limited (429) | Warning summary above the form | `Too many sign-up attempts`, `Nothing was created. Everything you entered is kept. Try again in 15 minutes.` Time from `Retry-After`. Submit stays enabled. |
+| Resend paused | Warning summary on the verify screen | `Resend paused`, `You can ask for another link in 52 seconds. Links already sent still work until they expire.` `Resend link` disabled until the minute is up. Client-side cooldown only: the server answers every resend with the same silent 202. |
+
+Never say which limit fired, never name the blocked-domain list, never reveal whether an address has an account (AUTH-007). The warning summary takes focus (`role=alert`). The numbers in the copy are samples; the server supplies the real wait.
 
 ## 5. Tests
 

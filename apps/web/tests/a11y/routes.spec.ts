@@ -12,6 +12,7 @@ import { stubDashboard } from "../e2e/dashboard-fixture";
 import { stubReporting } from "../e2e/reporting-fixture";
 import { projectId } from "../e2e/projects-fixture";
 import { ROUTE_PATHS } from "../../src/routes/route-paths";
+import { helpPlacement, noTitleOnlyNames, targetSize } from "./paths/helpers";
 
 expect(ROUTE_PATHS, "MISSING: forms-kit route in the shared route manifest").toContain(
   "/_dev/forms",
@@ -48,9 +49,30 @@ for (const theme of ["light", "dark"] as const) {
       if (route === "/budget" || route === "/" || (route.startsWith("/reporting") && route !== "/reporting/exports") || route.endsWith("/dashboard")) await expect(page.locator(".dashboard-kpi").first()).toBeVisible();
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
+      // E19-S09, WCAG 2.2 additions on every route: 2.5.8, name not from title alone, 3.2.6.
+      await targetSize(page, route);
+      await noTitleOnlyNames(page, route);
+      await helpPlacement(page, route);
     });
   }
 }
+
+test("sign-in allows paste and declares its fields; no cognitive-function test (3.3.8, A11Y-012)", async ({ page }) => {
+  await page.route("**/api/v1/auth/sessions", route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ status: 401, type: "/unauthorized", correlation_id: "fixture" }) }));
+  await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { name: "Sign In", level: 1 })).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).toHaveAttribute("autocomplete", "username");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "current-password");
+  for (const label of ["Email", "Password"]) {
+    const pasted = await page.getByLabel(label, { exact: true }).evaluate(input => {
+      const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: new DataTransfer() });
+      input.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(pasted, `${label} blocks paste`).toBe(false);
+  }
+  expect(await page.locator('iframe, [class*="captcha" i], [id*="captcha" i], [class*="puzzle" i]').count()).toBe(0);
+});
 
 for (const theme of ["light", "dark"] as const) {
   for (const route of ["resubmit", "amend", "amend/review"]) {

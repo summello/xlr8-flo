@@ -12,6 +12,7 @@ import { isFull, isLate, parseAmount, sentInstant, type AnyBid, type Bid } from 
 import Person from "../../ui/Person";
 import ReplaceForm from "./ReplaceForm";
 import KeyValue from "../../help/KeyValue";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Props = { rfq: Rfq; invitee: Invitee; bid: AnyBid | undefined; opener: HTMLElement | null; onClose: () => void; onChanged: () => void };
 type Errors = Record<string, string>;
@@ -46,6 +47,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
   const [errors, setErrors] = useState<Errors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [late, setLate] = useState(false);
+  const [saved, setSaved] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const keys = useRef<Record<string, string>>({});
@@ -113,7 +115,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
     };
     const { data, error, response } = await apiClient.PATCH("/api/v1/sourcing/rfqs/{id}/bids/{bid_id}", { params: { path: { id: rfq.id, bid_id: current.id } }, headers: mutationHeaders(crypto.randomUUID(), current.row_version), body });
     if (!data || !isFull(data)) { report(error as Problem | undefined, response?.status, "Saving the bid"); return null; }
-    setBid(data); onChanged();
+    setBid(data); onChanged(); setSaved("Draft saved.");
     return data;
   };
 
@@ -168,7 +170,8 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
           <Dialog.Close className="appr-close" aria-label="Close" disabled={busy}><X aria-hidden="true" />Close</Dialog.Close>
         </header>
         {problems.length > 0 && <div role="alert" className="bid-summary"><strong>{problems.length === 1 ? "1 thing needs fixing" : `${problems.length} things need fixing`}. Your entries are kept.</strong><ul>{problems.map(([key, text]) => <li key={key}>{text}</li>)}</ul></div>}
-        {message && <p role="alert" className="field-error">{message}</p>}
+        {message && <p role="alert" className="field-error">{message}<ErrorReference /></p>}
+        <p role="status" className="visually-hidden">{saved}</p>
         {!keying && <div className="bid-readonly">
           {bid && <dl className="vendor-facts">
             <KeyValue label="Status" help="status"><span ref={statusValue} tabIndex={-1}>{bid.late ? "Late, Accepted By Override" : bid.status === "draft" ? "Draft" : "Submitted"}</span></KeyValue>

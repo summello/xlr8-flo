@@ -242,8 +242,9 @@ export default function CommandMenu({
 
           <div aria-label="Command results" className="command-results" id="command-results" role="listbox">
             {sections.map((section) => (
-              <section aria-labelledby={`command-group-${section.label}`} key={section.label}>
-                <h2 id={`command-group-${section.label}`}>{section.label}</h2>
+              <section aria-labelledby={`command-group-${section.label}`} key={section.label} role="group">
+                {/* E19-S09: a listbox holds groups of options; a heading or region inside it is invalid ARIA (4.1.2). */}
+                <h2 id={`command-group-${section.label}`} role="presentation">{section.label}</h2>
                 {section.label === "Records" && notice !== null ? (
                   <p className="command-status" role="status">{notice}</p>
                 ) : null}

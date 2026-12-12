@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiClient } from "../../api/client";
 import Money from "../ui/Money";
 import { formatDate, type CatalogueItem } from "./api";
+import ErrorReference from "../ui/ErrorReference";
 
 /** REQ-007/008. A failing search leaves the rest of the form working (partial state). */
 export default function Catalogue({ buId, onAdd }: { buId: string | null; onAdd: (item: CatalogueItem) => void }) {
@@ -29,7 +30,7 @@ export default function Catalogue({ buId, onAdd }: { buId: string | null; onAdd:
     <p className="field-help" id="catalogue-help">{buId ? "Previously requested, sourced or bought within your scope." : "Choose a project or business unit to see suggestions."}</p>
     {searching && rows === null && !failed ? <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading suggestions" /> : null}
     {searching && rows !== null && !failed ? <p role="status" className="req-refreshing">Searching the catalogue…</p> : null}
-    {failed ? <div role="alert"><p><strong>Could not load suggestions</strong></p><p>You can still add lines by hand.</p></div> :
+    {failed ? <div role="alert"><p><strong>Could not load suggestions</strong></p><p>You can still add lines by hand.</p><ErrorReference /></div> :
       rows !== null && (rows.length === 0 ? <p>Nothing in the catalogue matches. Add the line by hand.</p> :
         <ul className="req-suggestions">{rows.map(item => <li key={item.id}>
           <div><strong>{item.description}</strong>

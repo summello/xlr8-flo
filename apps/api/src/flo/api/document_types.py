@@ -100,6 +100,8 @@ def register_document_types() -> None:
             "requisition.edit",
             requisition_access,
             page="/requisitions/{id}",
+            unit=lambda c, s, i: RequisitionService(c, s).get(i).bu_id,
+            final=lambda c, s, i: RequisitionService(c, s).get(i).status != "draft",
             reference=lambda c, s, i: RequisitionService(c, s).get(i).number,
         )
     )
@@ -110,6 +112,8 @@ def register_document_types() -> None:
             "project.update",
             project_access,
             page="/projects/{id}",
+            unit=lambda c, s, i: ProjectService(c, s).get(i).bu_id,
+            final=lambda c, s, i: ProjectService(c, s).get(i).status != "draft",
             reference=lambda c, s, i: ProjectService(c, s).get(i).number,
         )
     )
@@ -121,6 +125,9 @@ def register_document_types() -> None:
             po_access,
             write_authorize=po_write,
             share_authorize=po_write,
+            tag_authorize=po_write,
+            unit=lambda c, s, i: PurchaseOrderService(c, s).unit_of(i),
+            final=lambda c, s, i: PurchaseOrderService(c, s).get(i).status != "draft",
             page="/purchase-orders/{id}",
             reference=lambda c, s, i: PurchaseOrderService(c, s).get(i).number,
         )

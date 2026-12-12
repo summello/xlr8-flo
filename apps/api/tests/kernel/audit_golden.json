@@ -4,6 +4,7 @@
   "{\"action\": \"fiscal_year.generate\", \"actor_kind\": \"system\", \"after\": [\"fiscal_year\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"fiscal_year\"}",
   "{\"action\": \"ledger.post\", \"actor_kind\": \"user\", \"after\": [\"amount\", \"bucket\", \"entry_id\", \"source_id\", \"source_type\", \"type\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"project\"}",
   "{\"action\": \"master_record.create\", \"actor_kind\": \"user\", \"after\": [\"active\", \"attributes\", \"code\", \"created_at\", \"effective_from\", \"effective_to\", \"id\", \"kind\", \"name\", \"updated_at\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"master_record\"}",
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org.base_currency.set\", \"actor_kind\": \"user\", \"after\": [\"base_currency\"], \"before\": [\"base_currency\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"org\"}",
   "{\"action\": \"org.bootstrap\", \"actor_kind\": \"system\", \"after\": [\"admin_email\", \"code\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org_address.create\", \"actor_kind\": \"user\", \"after\": [\"city\", \"country\", \"created_at\", \"created_by\", \"effective_from\", \"effective_to\", \"id\", \"kind\", \"line1\", \"line2\", \"postal_code\", \"region\", \"unit_id\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"org_address\"}",
@@ -26,6 +27,7 @@
  ],
  "approvals.decisions": [
   "{\"action\": \"approval.decision\", \"actor_kind\": \"user\", \"after\": [\"decision_id\", \"status\"], \"before\": [\"status\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"approval_instance\"}",
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org.bootstrap\", \"actor_kind\": \"system\", \"after\": [\"admin_email\", \"code\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"role.create\", \"actor_kind\": \"user\", \"after\": [\"code\", \"id\", \"is_system\", \"name\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
   "{\"action\": \"role.permission.grant\", \"actor_kind\": \"user\", \"after\": [\"permission\"], \"before\": [\"permission\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
@@ -39,6 +41,7 @@
   "{\"action\": \"approval.delegation.create\", \"actor_kind\": \"user\", \"after\": [\"delegate_id\", \"ends_at\", \"starts_at\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"approval_delegation\"}",
   "{\"action\": \"approval.delegation.revoke\", \"actor_kind\": \"user\", \"after\": [\"revoked_at\"], \"before\": [\"revoked_at\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"approval_delegation\"}",
   "{\"action\": \"approval.task.reassign\", \"actor_kind\": \"user\", \"after\": [\"approver_rule\", \"reason\"], \"before\": [\"approver_rule\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"approval_task\"}",
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org.bootstrap\", \"actor_kind\": \"system\", \"after\": [\"admin_email\", \"code\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"role.create\", \"actor_kind\": \"user\", \"after\": [\"code\", \"id\", \"is_system\", \"name\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
   "{\"action\": \"role.permission.grant\", \"actor_kind\": \"user\", \"after\": [\"permission\"], \"before\": [\"permission\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
@@ -48,6 +51,7 @@
   "{\"action\": \"workflow.version.create\", \"actor_kind\": \"user\", \"after\": [\"created_at\", \"created_by\", \"definition_id\", \"graph\", \"id\", \"published_at\", \"published_by\", \"row_version\", \"status\", \"version\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"workflow\"}"
  ],
  "approvals.service": [
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org.bootstrap\", \"actor_kind\": \"system\", \"after\": [\"admin_email\", \"code\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"role.create\", \"actor_kind\": \"user\", \"after\": [\"code\", \"id\", \"is_system\", \"name\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
   "{\"action\": \"role.permission.grant\", \"actor_kind\": \"user\", \"after\": [\"permission\"], \"before\": [\"permission\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
@@ -60,6 +64,7 @@
  ],
  "collaboration": [
   "{\"action\": \"master_record.create\", \"actor_kind\": \"user\", \"after\": [\"active\", \"attributes\", \"code\", \"created_at\", \"effective_from\", \"effective_to\", \"id\", \"kind\", \"name\", \"updated_at\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"master_record\"}",
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"note.create\", \"actor_kind\": \"user\", \"after\": [\"body\", \"visibility\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"note\"}",
   "{\"action\": \"note.edit\", \"actor_kind\": \"user\", \"after\": [\"body\", \"visibility\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"note\"}",
   "{\"action\": \"org.base_currency.set\", \"actor_kind\": \"user\", \"after\": [\"base_currency\"], \"before\": [\"base_currency\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"org\"}",
@@ -88,6 +93,7 @@
  "imports": [
   "{\"action\": \"import.commit\", \"actor_kind\": \"user\", \"after\": [\"committed\", \"skipped_errors\", \"unchanged\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"import_batch\"}",
   "{\"action\": \"import.upload\", \"actor_kind\": \"user\", \"after\": [\"file_sha256\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"import_batch\"}",
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org.bootstrap\", \"actor_kind\": \"system\", \"after\": [\"admin_email\", \"code\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"role.create\", \"actor_kind\": \"user\", \"after\": [\"code\", \"id\", \"is_system\", \"name\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
   "{\"action\": \"role.permission.grant\", \"actor_kind\": \"user\", \"after\": [\"permission\"], \"before\": [\"permission\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
@@ -96,6 +102,7 @@
  "invitation": [
   "{\"action\": \"invitation.accepted\", \"actor_kind\": \"user\", \"after\": [\"id\", \"invited_by\", \"org_id\", \"role_code\", \"scope_id\", \"scope_type\", \"used_at\", \"withdrawn_at\"], \"before\": null, \"device\": [true, \"Other browser on unknown platform\"], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"invitation\"}",
   "{\"action\": \"invitation.issued\", \"actor_kind\": \"user\", \"after\": [\"id\", \"invited_by\", \"org_id\", \"role_code\", \"scope_id\", \"scope_type\", \"used_at\", \"withdrawn_at\"], \"before\": null, \"device\": [true, \"test\"], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"invitation\"}",
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org.bootstrap\", \"actor_kind\": \"system\", \"after\": [\"admin_email\", \"code\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"role.create\", \"actor_kind\": \"user\", \"after\": [\"code\", \"id\", \"is_system\", \"name\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
   "{\"action\": \"role.permission.grant\", \"actor_kind\": \"user\", \"after\": [\"permission\"], \"before\": [\"permission\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"role\"}",
@@ -112,6 +119,7 @@
   "{\"action\": \"fiscal_year.generate\", \"actor_kind\": \"system\", \"after\": [\"fiscal_year\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"fiscal_year\"}",
   "{\"action\": \"ledger.post\", \"actor_kind\": \"user\", \"after\": [\"amount\", \"bucket\", \"entry_id\", \"source_id\", \"source_type\", \"type\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"project\"}",
   "{\"action\": \"master_record.create\", \"actor_kind\": \"user\", \"after\": [\"active\", \"attributes\", \"code\", \"created_at\", \"effective_from\", \"effective_to\", \"id\", \"kind\", \"name\", \"updated_at\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"master_record\"}",
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org.base_currency.set\", \"actor_kind\": \"user\", \"after\": [\"base_currency\"], \"before\": [\"base_currency\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"org\"}",
   "{\"action\": \"org.bootstrap\", \"actor_kind\": \"system\", \"after\": [\"admin_email\", \"code\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org_address.create\", \"actor_kind\": \"user\", \"after\": [\"city\", \"country\", \"created_at\", \"created_by\", \"effective_from\", \"effective_to\", \"id\", \"kind\", \"line1\", \"line2\", \"postal_code\", \"region\", \"unit_id\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"org_address\"}",
@@ -138,6 +146,7 @@
   "{\"action\": \"fiscal_year.generate\", \"actor_kind\": \"system\", \"after\": [\"fiscal_year\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"fiscal_year\"}",
   "{\"action\": \"ledger.post\", \"actor_kind\": \"user\", \"after\": [\"amount\", \"bucket\", \"entry_id\", \"source_id\", \"source_type\", \"type\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"project\"}",
   "{\"action\": \"master_record.create\", \"actor_kind\": \"user\", \"after\": [\"active\", \"attributes\", \"code\", \"created_at\", \"effective_from\", \"effective_to\", \"id\", \"kind\", \"name\", \"updated_at\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"master_record\"}",
+  "{\"action\": \"master_record.seed\", \"actor_kind\": \"system\", \"after\": [\"inserted\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org.base_currency.set\", \"actor_kind\": \"user\", \"after\": [\"base_currency\"], \"before\": [\"base_currency\"], \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"org\"}",
   "{\"action\": \"org.bootstrap\", \"actor_kind\": \"system\", \"after\": [\"admin_email\", \"code\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"organization\"}",
   "{\"action\": \"org_address.create\", \"actor_kind\": \"user\", \"after\": [\"city\", \"country\", \"created_at\", \"created_by\", \"effective_from\", \"effective_to\", \"id\", \"kind\", \"line1\", \"line2\", \"postal_code\", \"region\", \"unit_id\"], \"before\": null, \"device\": [false, null], \"outcome\": \"success\", \"reason\": null, \"target_type\": \"org_address\"}",

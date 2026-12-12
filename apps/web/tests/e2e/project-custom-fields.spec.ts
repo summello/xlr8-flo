@@ -150,6 +150,8 @@ test("keyboard only: every custom control is reachable and the form submits with
   await page.getByLabel(/^Link$/).fill("Plant");
   await page.getByRole("button", { name: /^Add PRJ-0001 Plant renewal/ }).focus();
   await page.keyboard.press("Enter");
+  // The pick hands focus to the search box on a later frame; typing before that lands the text in a control that is about to lose focus.
+  await expect(page.getByPlaceholder("Search records")).toBeFocused();
   await page.getByLabel(/^Note$/).fill("typed");
   await page.getByLabel(/^Note$/).press("Enter");
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`));

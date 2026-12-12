@@ -3,6 +3,7 @@ import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import type { Rfq } from "../api";
 import { isFull, sentInstant, type AnyBid } from "./api";
+import ErrorReference from "../../ui/ErrorReference";
 
 /** Before the deadline a submitted bid is corrected by a replacement: a new sent time and a reason; the original is never altered (SRC-010). */
 export default function ReplaceForm({ rfq, bid, onReplaced }: { rfq: Rfq; bid: AnyBid; onReplaced: (next: AnyBid) => void }) {
@@ -46,7 +47,7 @@ export default function ReplaceForm({ rfq, bid, onReplaced }: { rfq: Rfq; bid: A
     <div className="req-field" data-invalid={errors.reason ? "true" : undefined}><label className="t-label" htmlFor="replace-reason">Reason for Replacing</label>
       <textarea id="replace-reason" rows={2} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} aria-invalid={!!errors.reason || undefined} aria-describedby={errors.reason ? "replace-reason-error" : undefined} />
       {errors.reason && <p id="replace-reason-error" className="field-error">{errors.reason}</p>}</div>
-    {message && <p role="alert" className="field-error">{message} Your entries are kept.</p>}
+    {message && <p role="alert" className="field-error">{message} Your entries are kept.<ErrorReference /></p>}
     <div className="req-actions"><button type="button" disabled={busy} onClick={() => setOpen(false)}>Keep This Bid</button><button type="submit" disabled={busy} aria-busy={busy || undefined}>Replace Bid</button></div>
   </form>;
 }

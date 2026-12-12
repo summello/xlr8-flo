@@ -22,6 +22,7 @@ from flo.kernel.config import Settings
 from flo.kernel.identity import (
     IdentityAlreadyExistsError,
     IdentityConnection,
+    IdentityId,
     PasswordPolicyError,
     build_local_identity_provider,
 )
@@ -34,10 +35,9 @@ from flo.modules.identity.service import (
     IdentityAuthorizationService,
     ScopeType,
     add_identity_membership,
-    identity_organization,
     role_code,
 )
-from flo.modules.org.service import create_organization, validate_tenant_label
+from flo.modules.org.service import create_organization, seed_master_data, validate_tenant_label
 
 
 class BootstrapConflict(Exception):
@@ -49,6 +49,7 @@ class BootstrapResult:
     org_id: UUID
     admin_email: str
     created: bool
+    reused_identity: bool = False
 
 
 def _existing(
@@ -58,7 +59,12 @@ def _existing(
     if row is None:
         return None
     org_id = cast(UUID, row[0])
-    if identity_organization(cast(IdentityAuthorizationConnection, conn), email) != org_id:
+    member = conn.execute(
+        """SELECT 1 FROM identity_membership m JOIN identity i ON i.id = m.identity_id
+        WHERE lower(i.email) = %s AND m.org_id = %s""",
+        (email, org_id),
+    ).fetchone()
+    if member is None:
         raise BootstrapConflict
     return BootstrapResult(org_id, email, False)
 
@@ -97,8 +103,25 @@ async def bootstrap(
                 "VALUES (%s, %s, %s, %s)",
                 (code, org_id, org_name.strip(), tenant_label),
             )
-            provider = await build_local_identity_provider(cast(IdentityConnection, conn), settings)
-            admin_id = await provider.create_identity(email, password)
+            # P4: a withdrawn tenant's administrator (active, no membership) is re-attached.
+            # The row lock serializes concurrent bootstraps for the same email.
+            known = conn.execute(
+                "SELECT id, status FROM identity WHERE lower(email) = %s FOR UPDATE", (email,)
+            ).fetchone()
+            reused = known is not None
+            if known is not None:
+                # A separate statement: after the lock wait it sees the winner's membership.
+                taken = conn.execute(
+                    "SELECT 1 FROM identity_membership WHERE identity_id = %s", (known[0],)
+                ).fetchone()
+                if known[1] != "active" or taken is not None:
+                    raise BootstrapConflict
+                admin_id = IdentityId(cast(UUID, known[0]))
+            else:
+                provider = await build_local_identity_provider(
+                    cast(IdentityConnection, conn), settings
+                )
+                admin_id = await provider.create_identity(email, password)
             service_conn = cast(IdentityAuthorizationConnection, conn)
             add_identity_membership(service_conn, admin_id, org_id)
             scope = Scope(org_id)
@@ -122,7 +145,8 @@ async def bootstrap(
                     after_source={"admin_email": email, "code": code},
                     after_fields=("admin_email", "code"),
                 )
-            return BootstrapResult(org_id, email, True)
+            seed_master_data(conn, scope)
+            return BootstrapResult(org_id, email, True, reused)
     except UniqueViolation:
         with conn.transaction():
             existing = _existing(conn, code, email)
@@ -163,6 +187,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         if not result.created:
             print("already bootstrapped")
+        if result.reused_identity:
+            print(
+                "Administrator already exists; existing password kept. "
+                'Use "Forgot password" to reset.'
+            )
         print(
             f"Organization: {result.org_id}\nAdministrator: {result.admin_email}\n"
             "Next: sign in and enroll MFA."

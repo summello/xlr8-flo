@@ -19,6 +19,7 @@ from flo.kernel.logging import correlation_context
 from flo.kernel.outbox.store import OutboxConnection, OutboxStore
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.customfields.service import permits_at, require_tags
 from flo.modules.requisitions.schemas import LineSourcing
 from flo.modules.requisitions.service import mark_sourced, mark_unsourced, source_lines
 from flo.modules.sourcing.models import RfqRepository
@@ -31,7 +32,7 @@ from flo.modules.sourcing.schemas import (
     RfqVersionRead,
     invalid,
 )
-from flo.modules.sourcing.service import RfqService
+from flo.modules.sourcing.service import RfqService, rfq_access
 from flo.modules.sourcing.versions import diff, snapshot
 from flo.modules.vendors.schemas import ContactRead
 from flo.modules.vendors.service import VendorService
@@ -99,6 +100,15 @@ class RfqLifecycle(RfqService):
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             self._lock(id, "publish")
             self._check_publishable(id)
+            target = rfq_access(self.connection, self.scope, id)
+            require_tags(
+                self.connection,
+                self.scope,
+                "rfq",
+                id,
+                target.scope_id,
+                permits_at(self.connection, self.scope, self.actor_id, target),
+            )
             self.repo.execute(
                 "UPDATE rfq SET status = 'published', version = 1, published_at = now(), "
                 "updated_at = now(), edit_revision = edit_revision + 1 "

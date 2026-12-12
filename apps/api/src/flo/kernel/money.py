@@ -65,6 +65,12 @@ def quantize(amount: Decimal, currency: str) -> Decimal:
     return decimal_amount.quantize(quantum, rounding=ROUND_HALF_UP)
 
 
+def quantize_unit_price(value: Decimal) -> Decimal:
+    """Unit prices and unit costs: 4 places, NUMERIC(18,4), half up."""
+
+    return _require_decimal(value).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+
+
 def quantize_down(amount: Decimal, currency: str) -> Decimal:
     """Round a non-negative amount down to its ISO 4217 exponent (never over-releases a split)."""
 

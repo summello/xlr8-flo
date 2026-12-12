@@ -4,6 +4,7 @@ import { consumptionPercent } from "../../lib/money";
 import Money from "../ui/Money";
 import { failure, label, type Balance } from "./api";
 import KeyValue from "../help/KeyValue";
+import ErrorReference from "../ui/ErrorReference";
 export default function Budget({ id }: { id: string }) {
   const [balance, setBalance] = useState<Balance | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,7 +22,7 @@ export default function Budget({ id }: { id: string }) {
   useEffect(() => { void load(); }, [load]);
   return <section aria-label="Project budget">
     {loading && <p role="status">Loading budget… Previously loaded figures are preserved.</p>}
-    {error && <div role="alert"><p>{error}</p><button onClick={() => { setLoading(true); void load(); }}>Retry budget</button></div>}
+    {error && <div role="alert"><p>{error}</p><button onClick={() => { setLoading(true); void load(); }}>Retry budget</button><ErrorReference /></div>}
     {balance && <><p>As of {balance.as_of}</p><dl className="project-facts">
       {(["allocated", "reserved", "committed", "actual", "available"] as const).map(key => <KeyValue key={key} label={label(key)} help={key}><Money value={balance[key]} currency={balance.currency} /></KeyValue>)}
       <KeyValue label="Consumption" help="consumption" className="numeric">{consumptionPercent(balance.allocated, balance.available)}</KeyValue>

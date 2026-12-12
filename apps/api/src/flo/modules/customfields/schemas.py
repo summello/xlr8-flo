@@ -272,6 +272,14 @@ class DocumentTagRead(BaseModel):
     group_retired: bool
 
 
+class DocumentTagsWrite(BaseModel):
+    """Replace the tags in each named group; groups not named are untouched."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    groups: dict[UUID, Annotated[list[UUID], Field(max_length=100)]] = Field(max_length=50)
+
+
 class ActiveRule(NamedTuple):
     """The active rule of one target: its highest version row, when not a retire."""
 
@@ -305,6 +313,7 @@ class ImportField(NamedTuple):
 class DimensionTag(BaseModel):
     id: UUID
     name: str
+    swatch: TagSwatch
     retired: bool
 
 

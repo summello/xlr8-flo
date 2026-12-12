@@ -78,7 +78,10 @@ button.help-tip.help-tip {
 
 @media (min-width: 1024px) {
   button.help-tip.help-tip {
-    min-width: var(--icon-inline);
-    min-height: var(--icon-inline);
+    /* E19-S09, WCAG 2.5.8: 24 CSS px at least (1.5 x the 16 px glyph); the glyph itself stays --icon-inline. */
+    min-width: calc(var(--icon-inline) * 1.5);
+    min-height: calc(var(--icon-inline) * 1.5);
+    /* The taller box must not grow the label's row (the project facts skeleton reserves its height). */
+    margin-block: calc(var(--icon-inline) * -0.25);
   }
 }

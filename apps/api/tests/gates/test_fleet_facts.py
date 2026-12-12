@@ -253,9 +253,11 @@ def test_only_an_approval_is_carried_over_a_non_story_delta() -> None:
 
 
 def test_only_the_runners_own_milestone_stops_the_line() -> None:
-    ms = [{"id": "M3", "branch": "milestone/M3-sellable"},
-          {"id": "M4", "branch": "milestone/M4-phase1-complete"},
-          {"id": "MT", "branch": "main"}]
+    ms = [
+        {"id": "M3", "branch": "milestone/M3-sellable"},
+        {"id": "M4", "branch": "milestone/M4-phase1-complete"},
+        {"id": "MT", "branch": "main"},
+    ]
     head = "milestone/M4-phase1-complete"
     # main red after a milestone PR (failed deploy scan) and an old M3 red do not stop M4
     assert F.line_stopped(ms, {"MT", "M3"}, head) == []

@@ -8,6 +8,7 @@ import { MAX_INVITEES, relativeDeadline, type RfqCounts, type RfqListRow } from 
 import Person from "../../../components/ui/Person";
 import { failure, formatDate } from "../../../components/requisitions/api";
 import type { GridQuery } from "../../../lib/grid-params";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/sourcing.css";
@@ -70,7 +71,7 @@ export default function RfqList({ navigate }: { navigate: (href: string) => void
       const next = e.key === "ArrowRight" ? TABS[(i + 1) % TABS.length] : e.key === "ArrowLeft" ? TABS[(i + TABS.length - 1) % TABS.length] : e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[TABS.length - 1] : undefined;
       if (next) { e.preventDefault(); change(next[0]); document.getElementById(`rfq-tab-${next[0]}`)?.focus(); }
     }}>{text}{counts && <span className="req-tab-count"> {counts[name]}</span>}</button>)}</div>
-    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button></div>}
+    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button><ErrorReference /></div>}
     {!identity && !error && <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading RFQs" /></div>}
     {identity && <div role="tabpanel" id="rfq-panel" aria-labelledby={`rfq-tab-${tab}`}><DataGrid key={tab} ariaLabel="RFQs data grid" columns={columns} endpoint="/api/v1/sourcing/rfqs" loadPage={loadPage}
       emptyActionLabel="Show all RFQs" emptyMessage="No RFQs here. RFQs in this view appear here." filterLabel="Search RFQs" filterPlaceholder="Search number or title"

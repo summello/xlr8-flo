@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
+import ErrorReference from "../../ui/ErrorReference";
 
 /** SRC-011: the first thing an evaluator sees. `known` is the later "I have a conflict" action open to someone who declared none. */
 export default function Declaration({ id, known, onDone }: { id: string; known?: boolean; onDone: () => void }) {
@@ -45,7 +46,7 @@ export default function Declaration({ id, known, onDone }: { id: string; known?:
       <textarea id={`eval-detail-${known ? "later" : "first"}`} ref={detailRef} rows={3} maxLength={2000} value={detail} onChange={e => setDetail(e.target.value)} required aria-invalid={bad("detail")} aria-describedby={error?.field === "detail" ? "eval-detail-error" : undefined} />
       {error?.field === "detail" && <p role="alert" id="eval-detail-error" className="field-error">{error.text}</p>}
     </div>}
-    {message && <p role="alert" className="field-error">{message} Your entries are kept.</p>}
+    {message && <p role="alert" className="field-error">{message} Your entries are kept.<ErrorReference /></p>}
     <div className="req-actions"><button type="submit" aria-busy={busy || undefined} disabled={busy}>{busy ? "Saving…" : known ? "Declare Conflict" : "Save Declaration"}</button></div>
   </form>;
 }

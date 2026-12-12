@@ -6,6 +6,7 @@ import Field from "../form/Field";
 import Input from "../form/Input";
 import { focusSoon } from "../../lib/focus";
 import { failure, label, type Project, type Transition } from "./api";
+import ErrorReference from "../ui/ErrorReference";
 
 export default function Transitions({ project, options, onUpdated, reload, statusRef }: { statusRef: RefObject<HTMLElement | null>; project: Project; options: Transition[]; onUpdated: (p: Project) => void; reload: () => void }) {
   const [selected, setSelected] = useState<Transition | null>(null);
@@ -14,6 +15,7 @@ export default function Transitions({ project, options, onUpdated, reload, statu
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [announced, setAnnounced] = useState(""); // A11Y-007: the status change is told, not only painted
   const origin = useRef<HTMLButtonElement | null>(null);
   const submit = async (option: Transition, inputReason = reason, inputOverride = override) => {
     setBusy(true); setError(null); setStale(false);
@@ -22,9 +24,9 @@ export default function Transitions({ project, options, onUpdated, reload, statu
         params: { path: { id: project.id } }, headers: { ...writeHeaders(), "If-Match": String(project.version) },
         body: { to: option.to, reason: inputReason || null, override: inputOverride },
       });
-      if (data) { onUpdated(data); setSelected(null); setReason(""); setOverride(false);
+      if (data) { onUpdated(data); setAnnounced(`Project status changed to ${label(data.status)}.`); setSelected(null); setReason(""); setOverride(false);
         // The pressed button is replaced by the new status's; with a dialog, Radix returns focus to the origin instead.
-        if (!selected) focusSoon(() => statusRef.current); }
+        if (!selected) focusSoon(() => statusRef.current, 120); } // 120 frames: onUpdated reloads the record and its status mark returns only after that fetch
       else { setError(failure(error, "Changing project status")); setStale(response.status === 409 && error?.checks?.problem === "stale_version"); }
     } catch { setError(failure(undefined, "Changing project status")); }
     finally { setBusy(false); }
@@ -38,7 +40,8 @@ export default function Transitions({ project, options, onUpdated, reload, statu
       }}>{label(option.to)}</button>
       {!option.allowed && <p className="project-blocked">{option.blocked_reasons.join(" ")}</p>}
     </div>)}
-    {error && !selected && <p role="alert">{error}</p>}
+    <p role="status" className="visually-hidden">{announced}</p>
+    {error && !selected && <p role="alert">{error}<ErrorReference /></p>}
     {stale && !selected && <button type="button" onClick={reload}>Reload project</button>}
     <Dialog.Root open={selected !== null} onOpenChange={open => { if (!open && !busy) setSelected(null); }}>
       <Dialog.Portal><Dialog.Overlay className="project-dialog-overlay" />
@@ -51,7 +54,7 @@ export default function Transitions({ project, options, onUpdated, reload, statu
               <Input autoComplete="off" inputMode="text" required minLength={override ? 20 : 1} value={reason} onChange={e => setReason(e.target.value)} />
             </Field>
             {selected?.override_available && <label className="project-checkbox"><input type="checkbox" checked={override} required={!selected.allowed} onChange={e => setOverride(e.target.checked)} />Override closure</label>}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{error}<ErrorReference /></p>}
             {stale && <button type="button" onClick={reload}>Reload project</button>}
             <div className="project-actions"><button type="submit" disabled={busy}>{busy ? "Saving…" : "Confirm transition"}</button><Dialog.Close disabled={busy}>Cancel</Dialog.Close></div>
           </form>

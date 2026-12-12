@@ -14,6 +14,7 @@ import {
   CONTACT_LABELS, CONTACT_TYPES, EMPTY, clientProblems, complete, duplicateBody, hasAnswer, matchText, problemFor,
   type Answer, type ContactType, type Form, type Problem, type Question,
 } from "./model";
+import ErrorReference from "../../ui/ErrorReference";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/vendors.css";
@@ -234,7 +235,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
     </div>
   </section>;
   if (id && load.loading && !load.data) return <section className="req-page" aria-label="Request a vendor"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading the draft" /></div></section>;
-  if (id && load.error && !load.data) return <section className="req-page" aria-label="Request a vendor"><div role="alert" className="req-notice"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button></div></section>;
+  if (id && load.error && !load.data) return <section className="req-page" aria-label="Request a vendor"><div role="alert" className="req-notice"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button><ErrorReference /></div></section>;
   const locked = Boolean(id && load.data && load.data.status !== "draft");
   const choices = (q: Question) => q.choices ?? [];
 
@@ -311,7 +312,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
       </div>
       <aside className="req-side">
         <section className="req-card" aria-labelledby="vr-docs-title" id="vr-docs" tabIndex={-1}><header className="req-card-head"><h2 id="vr-docs-title">Documents</h2></header>
-          {docList.error ? <div role="alert" className="req-notice"><p>{docList.error}</p><button type="button" onClick={docList.reload}>Try again</button></div> : (docList.data ?? []).length === 0 ? <p>{saved ? "No document types are required." : "Save the draft to attach documents."}</p> :
+          {docList.error ? <div role="alert" className="req-notice"><p>{docList.error}</p><button type="button" onClick={docList.reload}>Try again</button><ErrorReference /></div> : (docList.data ?? []).length === 0 ? <p>{saved ? "No document types are required." : "Save the draft to attach documents."}</p> :
             <ul className="vendor-list-plain">{(docList.data ?? []).map(d => <li key={d.type_code}>
               <strong>{d.type_code}</strong>{d.required ? " · required" : ""}
               <Signal tone={d.state === "missing" ? "danger" : "success"} label={d.state === "missing" ? "Missing" : "Attached"} />

@@ -6,6 +6,7 @@ import Person from "../ui/Person";
 import { failure, type Attachment } from "./api";
 import { useLoad } from "./useLoad";
 import { formatNumber } from "../../lib/format";
+import ErrorReference from "../ui/ErrorReference";
 
 const SCAN = {
   clean: { word: "Clean", Icon: CheckCircle, why: null },
@@ -42,8 +43,8 @@ export default function Attachments({ id, documentType = "requisition", onUpload
     {!id ? <p>Save the draft to attach files</p> : <>
       <input ref={input} type="file" className="visually-hidden" tabIndex={-1} aria-label="Choose a file to upload" onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
       <button type="button" aria-busy={busy || undefined} onClick={() => input.current?.click()}><UploadSimple aria-hidden="true" weight="regular" />{busy ? "Uploading" : "Upload file"}</button>
-      {problem && <p role="alert" className="field-error">{problem}</p>}
-      {list.error ? <div role="alert"><p>{list.error}</p><button type="button" onClick={list.reload}>Try again</button></div> :
+      {problem && <p role="alert" className="field-error">{problem}<ErrorReference /></p>}
+      {list.error ? <div role="alert"><p>{list.error}</p><button type="button" onClick={list.reload}>Try again</button><ErrorReference /></div> :
         list.loading && !list.data ? <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading files" /> :
         (list.data ?? []).length === 0 ? <p>No files yet. Quotes and drawings help the approver. Each file is scanned before anyone can open it.</p> :
         <><ul className="req-files" aria-busy={list.loading || undefined}>{(list.data ?? []).map(file => {

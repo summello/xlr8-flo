@@ -60,3 +60,16 @@ source_modules =
     flo.modules.approvals
 forbidden_modules =
     flo.modules.reporting
+
+# E24-S04: the shared problem helpers live in flo.kernel.errors; these modules must not reach
+# into vendors for them (or anything else of vendors' schemas).
+[importlinter:contract:no-vendors-schemas-for-helpers]
+name = Assets, customfields and reporting never import vendors.schemas
+type = forbidden
+source_modules =
+    flo.modules.assets
+    flo.modules.customfields
+    flo.modules.reporting
+forbidden_modules =
+    flo.modules.vendors.schemas
+allow_indirect_imports = True

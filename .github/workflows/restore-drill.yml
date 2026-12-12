@@ -1,0 +1,146 @@
+# E19-S05: monthly restore drill (REL-006, OPS-003). Restores the latest backup into an ephemeral
+# Postgres, reconciles every tenant, hashes a sample of attachments, and commits dated evidence to
+# the ops/restore-drills branch (never main).
+name: restore-drill
+
+on:
+  schedule:
+    - cron: "0 3 1 * *"
+  workflow_dispatch:
+
+concurrency: restore-drill
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  drill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: drill
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      R2_ENDPOINT_URL: ${{ vars.R2_ENDPOINT_URL }}
+      GCP_PROJECT: ${{ secrets.GCP_PROJECT }}
+      DRILL_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/drill
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_BACKUP_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Read the backup R2 secrets into masked environment
+        run: |
+          set -euo pipefail
+          case "$R2_ENDPOINT_URL" in
+            https://*.r2.cloudflarestorage.com) ;;
+            *) echo "::error::R2_ENDPOINT_URL must be the account-scoped HTTPS R2 endpoint"; exit 1 ;;
+          esac
+          for pair in AWS_ACCESS_KEY_ID:flo-r2-backup-access-key-id \
+                      AWS_SECRET_ACCESS_KEY:flo-r2-backup-secret-access-key; do
+            name=${pair%%:*}
+            value=$(gcloud secrets versions access latest --secret="${pair#*:}" --project="$GCP_PROJECT")
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Install postgresql-client-17 and age
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age
+
+      - name: Download the latest backup and verify its hash
+        run: |
+          set -euo pipefail
+          aws s3 cp s3://flo-backups/db/latest.json latest.json --endpoint-url "$R2_ENDPOINT_URL" --no-progress
+          key=$(jq -r .key latest.json)
+          aws s3 cp "s3://flo-backups/${key}" flo.dump.age --endpoint-url "$R2_ENDPOINT_URL" --no-progress
+          test "$(sha256sum flo.dump.age | cut -d' ' -f1)" = "$(jq -r .sha256 latest.json)" \
+            || { echo "::error::downloaded backup does not match the sha256 in latest.json"; exit 1; }
+
+      - name: Decrypt and restore into the throwaway Postgres
+        env:
+          # Only this step sees the private key: no install, action or other step does.
+          BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+        run: |
+          set -euo pipefail
+          start=$SECONDS
+          age -d -i <(printf %s "$BACKUP_AGE_IDENTITY") flo.dump.age \
+            | pg_restore --no-owner --no-acl --exit-on-error -d "$DRILL_DATABASE_URL"
+          echo "RESTORE_SECONDS=$((SECONDS - start))" >> "$GITHUB_ENV"
+
+      - name: Reconcile every tenant and sample attachments
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.11.28
+          uv sync --frozen --project apps/api
+          uv run --frozen --project apps/api python apps/api/scripts/restore_drill.py check \
+            --database-url "$DRILL_DATABASE_URL" --sample 50 --out sample.json | tee check.json
+
+      - name: Download and verify the sampled attachments
+        run: |
+          set -euo pipefail
+          mkdir drill-objects
+          jq -r '.[].storage_key' sample.json | while read -r k; do
+            mkdir -p "drill-objects/$(dirname "$k")"
+            aws s3 cp "s3://flo-backups/attachments/${k}" "drill-objects/${k}" \
+              --endpoint-url "$R2_ENDPOINT_URL" --no-progress
+          done
+          uv run --frozen --project apps/api python apps/api/scripts/restore_drill.py verify --sample sample.json --dir drill-objects \
+            | tee verify.json
+
+      - name: Render the evidence file
+        run: |
+          set -euo pipefail
+          export MONTH=$(date -u +%Y-%m)
+          export BACKUP_KEY=$(jq -r .key latest.json) BACKUP_BYTES=$(jq -r .bytes latest.json)
+          export BACKUP_SHA=$(jq -r .sha256 latest.json) BACKUP_FINISHED=$(jq -r .finished_at latest.json)
+          export PG_RESTORE_EXIT=0
+          export ORGANIZATIONS=$(jq -r .organizations check.json) DRIFT_ROWS=$(jq -r .drift_rows check.json)
+          for t in project ledger_entry purchase_order audit_log attachment_version; do
+            export "COUNT_${t}=$(jq -r ".${t}" check.json)"
+          done
+          export SAMPLED=$(jq -r .sampled verify.json) VERIFIED=$(jq -r .verified verify.json)
+          export RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" GIT_SHA=$GITHUB_SHA
+          envsubst < docs/ops/restore-drills/TEMPLATE.md > "$RUNNER_TEMP/evidence.md"
+          echo "MONTH=$MONTH" >> "$GITHUB_ENV"
+
+      - name: Commit the evidence to ops/restore-drills
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin ops/restore-drills >/dev/null; then
+            git fetch origin ops/restore-drills
+            git checkout -q -B ops/restore-drills origin/ops/restore-drills
+          else
+            git checkout -q -B ops/restore-drills "$(git rev-list --max-parents=0 origin/main | tail -1)"
+          fi
+          mkdir -p docs/ops/restore-drills
+          cp "$RUNNER_TEMP/evidence.md" "docs/ops/restore-drills/${MONTH}.md"
+          git add "docs/ops/restore-drills/${MONTH}.md"
+          git commit -q -m "docs: restore drill ${MONTH}"
+          git push origin ops/restore-drills

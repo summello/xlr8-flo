@@ -75,6 +75,10 @@ test("breakdown: rows as served, overlap said only when true, never a total", as
   await expect(page).toHaveURL(new RegExp(`by=${fundingId}`));
   const table = page.getByRole("table", { name: "By Funding Source" });
   await expect(table.locator("tbody th")).toHaveText(["Grant", "Loan", "Old (retired)", "(No value)"]);
+  await expect(table.locator("tbody th .tag")).toHaveCount(3);
+  await expect(table.locator("tbody th .tag").first()).toHaveAttribute("data-swatch", "teal");
+  await page.locator("html").evaluate(root => { root.style.filter = "saturate(0)"; });
+  await expect(table.locator("tbody th")).toHaveText(["Grant", "Loan", "Old (retired)", "(No value)"]);
   const request = fixture.requests.find(r => r.path.endsWith("/breakdown"))!;
   expect(request.query.get("group_id")).toBe(fundingId);
   expect(sent(request)).toEqual(expected);
@@ -107,7 +111,7 @@ test("a draft with tags and (No value) in one group, or 11 tags, is refused and 
   await expect(box(page, "Funding Source", "(No value)")).toBeChecked();
   await expect(page).toHaveURL(/\/reporting$/);
 
-  const many = [{ ...dimensions[0]!, tags: Array.from({ length: 11 }, (_, i) => ({ id: `cccccccc-0000-4000-8000-0000000000${10 + i}`, name: `T${i}`, retired: false })) }];
+  const many = [{ ...dimensions[0]!, tags: Array.from({ length: 11 }, (_, i) => ({ id: `cccccccc-0000-4000-8000-0000000000${10 + i}`, name: `T${i}`, retired: false, swatch: "teal" as const })) }];
   await stubReporting(page, { dimensions: many });
   await open(page);
   for (let i = 0; i < 11; i++) await box(page, "Funding Source", `T${i}`).check();

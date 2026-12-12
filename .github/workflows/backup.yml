@@ -1,0 +1,138 @@
+# E19-S05: nightly encrypted backup of production Postgres and the attachment bucket to R2
+# (REL-004). Runs here, not in Cloud Run, so pg_dump and the backup credentials stay out of the
+# production image. A failed scheduled run mails the repository owner (P8).
+name: backup
+
+on:
+  schedule:
+    - cron: "15 0 * * *"
+  workflow_dispatch:
+
+concurrency: backup
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      R2_ENDPOINT_URL: ${{ vars.R2_ENDPOINT_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      GCP_PROJECT: ${{ secrets.GCP_PROJECT }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_BACKUP_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Read the backup secrets into masked environment
+        run: |
+          set -euo pipefail
+          case "$R2_ENDPOINT_URL" in
+            https://*.r2.cloudflarestorage.com) ;;
+            *) echo "::error::R2_ENDPOINT_URL must be the account-scoped HTTPS R2 endpoint"; exit 1 ;;
+          esac
+          test -n "$BACKUP_AGE_RECIPIENT" || { echo "::error::BACKUP_AGE_RECIPIENT is not set"; exit 1; }
+          for pair in DATABASE_URL:flo-database-url \
+                      AWS_ACCESS_KEY_ID:flo-r2-backup-access-key-id \
+                      AWS_SECRET_ACCESS_KEY:flo-r2-backup-secret-access-key; do
+            name=${pair%%:*}
+            value=$(gcloud secrets versions access latest --secret="${pair#*:}" --project="$GCP_PROJECT")
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+            case "$name" in
+              AWS_ACCESS_KEY_ID) echo "RCLONE_CONFIG_R2_ACCESS_KEY_ID=$value" >> "$GITHUB_ENV" ;;
+              AWS_SECRET_ACCESS_KEY) echo "RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$value" >> "$GITHUB_ENV" ;;
+            esac
+          done
+
+      - name: Install postgresql-client-17, age and rclone
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age rclone
+
+      - name: Derive the direct Neon URL (pg_dump needs a session, not the pooler)
+        run: |
+          set -euo pipefail
+          direct=$(printf %s "$DATABASE_URL" | sed -E 's#(@[^/:?]*)-pooler#\1#')
+          if [ "$direct" = "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL has no -pooler host label; refusing to dump a non-Neon URL"
+            exit 1
+          fi
+          echo "::add-mask::$direct"
+          echo "DIRECT_DATABASE_URL=$direct" >> "$GITHUB_ENV"
+
+      - name: Dump, encrypt and upload (plaintext never touches disk or R2)
+        run: |
+          set -euo pipefail
+          started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          day=$(date -u +%Y/%m/%d)
+          key="db/daily/${day}/flo.dump.age"
+          # Ciphertext is hashed and counted from the same stream that is uploaded; nothing lands on disk.
+          mkdir fifos && mkfifo fifos/sha fifos/size
+          sha256sum < fifos/sha | cut -d' ' -f1 > sha.txt &
+          wc -c < fifos/size | tr -d ' ' > size.txt &
+          if ! { pg_dump -Fc --no-owner --no-acl "$DIRECT_DATABASE_URL" | age -r "$BACKUP_AGE_RECIPIENT" \
+                 | tee fifos/sha fifos/size \
+                 | aws s3 cp - "s3://flo-backups/${key}" --endpoint-url "$R2_ENDPOINT_URL" --no-progress \
+                     --expected-size 5368709120; }; then
+            wait || true
+            aws s3 rm "s3://flo-backups/${key}" --endpoint-url "$R2_ENDPOINT_URL" || true
+            echo "::error::dump, encrypt or upload failed; partial object removed"
+            exit 1
+          fi
+          wait
+          sha=$(cat sha.txt)
+          bytes=$(cat size.txt)
+          test "$bytes" -gt 0
+          if [ "$(date -u +%d)" = 01 ]; then
+            aws s3 cp "s3://flo-backups/${key}" "s3://flo-backups/db/monthly/$(date -u +%Y/%m)/flo.dump.age" \
+              --endpoint-url "$R2_ENDPOINT_URL" --no-progress
+          fi
+          echo "BACKUP_KEY=$key" >> "$GITHUB_ENV"
+          echo "BACKUP_SHA=$sha" >> "$GITHUB_ENV"
+          echo "BACKUP_BYTES=$bytes" >> "$GITHUB_ENV"
+          echo "BACKUP_STARTED=$started" >> "$GITHUB_ENV"
+
+      - name: Mirror attachments (copy only; the app never deletes a stored object)
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ vars.R2_ENDPOINT_URL }}
+          RCLONE_S3_NO_CHECK_BUCKET: "true"
+        run: |
+          set -euo pipefail
+          rclone copy R2:flo-attachments R2:flo-backups/attachments --transfers 8
+
+      - name: Write db/latest.json
+        run: |
+          set -euo pipefail
+          jq -n --arg key "$BACKUP_KEY" --argjson bytes "$BACKUP_BYTES" --arg sha "$BACKUP_SHA" \
+            --arg started "$BACKUP_STARTED" --arg finished "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg git "$GITHUB_SHA" \
+            '{key:$key,bytes:$bytes,sha256:$sha,started_at:$started,finished_at:$finished,git_sha:$git}' \
+            > latest.json
+          aws s3 cp latest.json s3://flo-backups/db/latest.json --endpoint-url "$R2_ENDPOINT_URL" --no-progress
+
+      - name: Verify the retention rules still exist (30 day dailies, 365 day monthlies)
+        run: |
+          set -euo pipefail
+          aws s3api get-bucket-lifecycle-configuration --bucket flo-backups \
+            --endpoint-url "$R2_ENDPOINT_URL" > lifecycle.json
+          jq -e '[.Rules[] | select(.Status == "Enabled")
+                  | {p: (.Filter.Prefix // .Prefix), d: .Expiration.Days}]
+                 | (map(select(.p == "db/daily/" and .d == 30)) | length == 1)
+                   and (map(select(.p == "db/monthly/" and .d == 365)) | length == 1)' lifecycle.json \
+            || { echo "::error::flo-backups lifecycle rules for db/daily/ (30d) or db/monthly/ (365d) missing"; exit 1; }
