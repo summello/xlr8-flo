@@ -8,7 +8,7 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 | | |
 |---|---|
 | Milestone | **M5 — Customer-ready** |
-| Stories | 270 / 293 done |
+| Stories | 270 / 294 done |
 | Branch | milestone/M5-customer-ready |
 | In flight | — |
 | Blocked | — |
@@ -46,6 +46,7 @@ Multi-tenant SaaS. Free-tier infrastructure until 10 paying customers or 200 MAU
 - Custom fields: relational definitions + JSONB values, not EAV (D-12)
 - No Terraform yet — deploy scripts in CI (D-13)
 - Modular monolith with `import-linter`-enforced boundaries (D-15)
+- **The outbox may have a third, signup scope** (operator, 12 Dec 2026, E18-S02): a signup is neither tenant- nor identity-scoped. The `outbox` table is not the `jobs` queue; this is not a tenancy violation.
 - First sellable release is **M3**, the full money loop including RFQ (D-16)
 - **One public origin**, `xlr8flo.summello.com`; Cloudflare path-splits `/api/*` to Cloud Run, the rest to Pages. No CORS anywhere — if a story needs it, D-17 has been violated (D-17)
 - **M2 (10 Oct 2026, full text in `docs/m2-decisions.md`):** a project-linked requisition **reserves at submit** (D-M2-15, D-21), with at most one live reservation per requisition, tracked in funding rounds (`docs/m2-conventions.md` L). Approval keeps it and generates the sub-project; a standalone request reserves at approval (D-M2-5). Return-for-changes keeps the reservation; reject (to draft or permanent), withdraw, cancel and expiry release it once. Approval-group membership is **live** (D-M2-2, D-M2-9). The material-change list is fixed: amount, project, ledger account, catalogue item, line count (D-M2-13, canvas 79). Only the requester withdraws, until sourcing starts (canvas 78). Workflow conditions use the estimate only (canvas 83). Approval depth is 1..50, default 10.

@@ -3790,6 +3790,16 @@ epics:
         dep:
           - E17-S08
         st: done
+      - id: E19-S10
+        t: Headroom metrics for the remaining free-tier limits in plan section 2.2
+        k: engine
+        s: S
+        tags: []
+        reqs:
+          - OPS-001
+        dep:
+          - E19-S06
+        st: todo
 
   - id: E20
     name: Launch
