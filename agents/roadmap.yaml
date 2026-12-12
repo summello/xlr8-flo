@@ -3648,6 +3648,7 @@ epics:
         s: M
         tags:
           - ui
+          - security
         reqs:
           - TAG-004
           - TAG-012
