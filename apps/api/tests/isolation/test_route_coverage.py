@@ -150,6 +150,9 @@ COVERED = {
     ("GET", "/internal/feedback"): (
         "support/test_feedback.py::test_internal_feedback_origin_secret_and_no_identity_field"
     ),
+    ("GET", "/internal/metrics/mau"): (
+        "org/test_mau.py::test_internal_mau_route_needs_the_origin_secret_and_no_session_will_do"
+    ),
     ("POST", "/api/v1/assets/from-po"): FROM_PO_ROUTES,
     ("GET", "/api/v1/assets/from-po/{po_id}/lines/{line_no}"): FROM_PO_ROUTES,
     ("GET", "/api/v1/assets/{id}"): ASSET_ROUTES,

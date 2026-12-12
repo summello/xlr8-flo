@@ -12,6 +12,7 @@ GLOBAL_TENANT_LINK_TABLES = {
     "invitation_token": "public invitation links resolve a token before any tenant scope exists",
     "identity_membership": "Session store resolves an identity's organization before scope exists",
     "organization_code": "Operator bootstrap resolves a global code before scope exists",
+    "mau_day": "Session store records activity before tenant scope exists",
 }
 
 HTTP_METHODS = {"delete", "get", "head", "options", "patch", "post", "put", "trace"}
