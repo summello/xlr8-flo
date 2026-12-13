@@ -3,7 +3,7 @@
 import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -44,7 +44,10 @@ from tests.requisitions.test_lines import lines_db as lines_db  # noqa: F401
 from tests.sourcing.test_rfq import refused, sql
 from tests.vendors.test_vendors import regrant
 
-TODAY = datetime.now(UTC).date()
+
+def today() -> date:
+    """Read at each call: a run that crosses midnight UTC issues its orders "tomorrow"."""
+    return datetime.now(UTC).date()
 
 
 def draft_po(db, qty="3", total="1000"):
@@ -73,7 +76,9 @@ def assets(db, connection=None, config=None):
 
 
 def request(po_id, quantity, **extra):
-    return AssetsFromPo(po_id=po_id, line_no=1, quantity=quantity, acquisition_date=TODAY, **extra)
+    return AssetsFromPo(
+        po_id=po_id, line_no=1, quantity=quantity, acquisition_date=today(), **extra
+    )
 
 
 def make(db, po_id, quantity, **extra):
@@ -223,7 +228,7 @@ def test_only_issued_orders_with_whole_quantities_make_assets(lifecycle_db):
         ErrorCode.NOT_FOUND,
     )
     assert refused_line.checks["problem"] == "po_line_not_found"
-    early = request(po.id, 1).model_copy(update={"acquisition_date": TODAY - timedelta(days=1)})
+    early = request(po.id, 1).model_copy(update={"acquisition_date": today() - timedelta(days=1)})
     refusal = refused(lambda: assets(db).create_from_po(early), ErrorCode.VALIDATION_FAILED)
     assert refusal.checks["problem"] == "acquisition_before_issue"
     # no lifecycle action reaches these until goods receipt, so set the stored row itself
@@ -373,7 +378,7 @@ def wire(po_id, quantity=1):
         "po_id": str(po_id),
         "line_no": 1,
         "quantity": quantity,
-        "acquisition_date": str(TODAY),
+        "acquisition_date": str(today()),
     }
 
 
