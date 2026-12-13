@@ -11,6 +11,32 @@ below, stores the latest reading in `platform_quota_state` and logs an alert on 
 | `r2_storage` | R2 object listing | 10 GB | 8 GB |
 | `email_sends` | `outbox`, rolling 24 hours | 100/day | 80/day |
 | `artifact_registry` | Artifact Registry image sizes | 0.5 GB | 0.4 GB |
+| `cloud_run_vcpu_seconds` | Cloud Monitoring CPU allocation time, this calendar month | 180,000 vCPU-s | none: the limit |
+| `cloud_run_memory_gib_seconds` | Cloud Monitoring memory allocation time, this calendar month | 360,000 GiB-s | none: the limit |
+| `email_sends_month` | `outbox`, since the 1st 00:00 UTC | 3,000/mo | none: the limit |
+| `log_ingest_bytes` | Cloud Monitoring billed log bytes, this calendar month, whole project | 50 GiB/mo | none: the limit |
+
+The last four are not graduation triggers and are not on the operator dashboard. Their steps are
+shares of the free-tier limit itself. No log series at all is a failed reading, not zero.
+
+## Coverage of `docs/claude-plan.md` section 2.2
+
+OPS-001 is **partly** met: the rows below that say why are not measured.
+
+| Concern | Measured by | Not measured, and why |
+|---|---|---|
+| Static web | | Pages builds: needs a Cloudflare API token |
+| API compute | `cloud_run_requests`, `cloud_run_vcpu_seconds`, `cloud_run_memory_gib_seconds` | |
+| Database | `neon_storage`, `neon_compute` | |
+| Object storage | `r2_storage` | Class A and B operations: needs a Cloudflare API token |
+| Email | `email_sends`, `email_sends_month` | |
+| Cron | | Worker cron requests: needs a Cloudflare API token |
+| DNS / TLS / WAF / CDN | | No numeric limit |
+| Logs | `log_ingest_bytes` | |
+| Secrets | | Versions and accesses: needs another IAM grant |
+| CI | | Minutes are unmetered for this public repository |
+| Registry | `artifact_registry` | |
+| FX rates | | No numeric limit |
 
 Readers: the operator, from Cloud Run logs and the route's JSON; the dashboard at `/operator/graduation` reads the table.
 Only an MFA-enrolled sign-in whose email is listed in the repository variable `OPERATOR_EMAILS`

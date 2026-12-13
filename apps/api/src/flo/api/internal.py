@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import random
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Annotated, Literal, cast
@@ -74,7 +75,7 @@ TokenProvider = Callable[[float], str]
 TickProcessor = Callable[[], Awaitable["TickReport"]]
 
 
-QuotaUnit = Literal["bytes", "requests", "emails", "seconds"]
+QuotaUnit = Literal["bytes", "requests", "emails", "seconds", "gib_seconds"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +143,43 @@ QUOTA_POLICIES: dict[str, QuotaPolicy] = {
         thresholds=(60, 80, 90),
         action="Prune to 3 images (automate first)",
         cost="~$0",
+    ),
+    # E19-S10: not graduation triggers, so the steps are shares of the free-tier limit itself
+    "cloud_run_vcpu_seconds": QuotaPolicy(
+        label="Cloud Run vCPU",
+        limit=180_000,
+        trigger=180_000,
+        unit="seconds",
+        thresholds=(60, 80, 90),
+        action="Still free; set min-instances=1 for latency",
+        cost="~$8–15/mo",
+    ),
+    "cloud_run_memory_gib_seconds": QuotaPolicy(
+        label="Cloud Run memory",
+        limit=360_000,
+        trigger=360_000,
+        unit="gib_seconds",
+        thresholds=(60, 80, 90),
+        action="Still free; set min-instances=1 for latency",
+        cost="~$8–15/mo",
+    ),
+    "email_sends_month": QuotaPolicy(
+        label="Email (month)",
+        limit=3_000,
+        trigger=3_000,
+        unit="emails",
+        thresholds=(60, 80, 90),
+        action="Move to Resend's paid tier",
+        cost="$20/mo",
+    ),
+    "log_ingest_bytes": QuotaPolicy(
+        label="Log ingest",
+        limit=50 * 1024**3,
+        trigger=50 * 1024**3,
+        unit="bytes",
+        thresholds=(60, 80, 90),
+        action="Lower the log level or add an exclusion",
+        cost="$0.50/GiB",
     ),
 }
 
@@ -241,8 +279,25 @@ def _mapping(value: object, field: str) -> Mapping[str, object]:
     return cast(Mapping[str, object], value)
 
 
+def _month_start(now: datetime | None) -> tuple[datetime, datetime]:
+    """00:00 UTC on the 1st, and now: the window of every monthly free-tier limit."""
+
+    end = now or datetime.now(UTC)
+    if end.tzinfo is None:
+        raise ValueError("quota clock must be timezone-aware")
+    end = end.astimezone(UTC)
+    return end.replace(day=1, hour=0, minute=0, second=0, microsecond=0), end
+
+
+def _int64(value: Mapping[str, object]) -> int:
+    raw = value.get("int64Value")
+    if not isinstance(raw, str) or not raw.isdecimal():
+        raise RuntimeError("Cloud Monitoring returned an invalid count")
+    return int(raw)
+
+
 class GoogleCloudUsage:
-    """Read Cloud Run and Artifact Registry usage with the runtime identity."""
+    """Read Cloud Run, Cloud Logging and Artifact Registry usage with the runtime identity."""
 
     def __init__(
         self,
@@ -278,36 +333,64 @@ class GoogleCloudUsage:
                 raise RuntimeError("provider returned an invalid next-page token")
             page_token = raw_token
 
-    def cloud_run_requests_this_month(self, now: datetime | None = None) -> int:
-        end = now or datetime.now(UTC)
-        if end.tzinfo is None:
-            raise ValueError("quota clock must be timezone-aware")
-        start = end.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    def _month_points(
+        self, metric_type: str, now: datetime | None, *, service: bool = True
+    ) -> Iterator[Mapping[str, object]]:
+        start, end = _month_start(now)
         base_url = (
             "https://monitoring.googleapis.com/v3/projects/"
             f"{urllib.parse.quote(self._project, safe='')}/timeSeries"
         )
-        query = {
-            "filter": (
-                'metric.type="run.googleapis.com/request_count" '
-                'AND resource.type="cloud_run_revision" '
+        series_filter = f'metric.type="{metric_type}"'
+        if service:
+            series_filter += (
+                ' AND resource.type="cloud_run_revision" '
                 f'AND resource.labels.service_name="{self._service}"'
-            ),
+            )
+        query = {
+            "filter": series_filter,
             "interval.startTime": start.isoformat().replace("+00:00", "Z"),
-            "interval.endTime": end.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+            "interval.endTime": end.isoformat().replace("+00:00", "Z"),
             "view": "FULL",
             "pageSize": "100000",
         }
-        total = 0
         for page in self._pages(base_url, query):
             for series in _objects(page.get("timeSeries"), "timeSeries"):
                 for point in _objects(series.get("points"), "points"):
-                    value = _mapping(point.get("value"), "point value")
-                    raw_count = value.get("int64Value")
-                    if not isinstance(raw_count, str) or not raw_count.isdecimal():
-                        raise RuntimeError("Cloud Monitoring returned an invalid request count")
-                    total += int(raw_count)
-        return total
+                    yield _mapping(point.get("value"), "point value")
+
+    def cloud_run_requests_this_month(self, now: datetime | None = None) -> int:
+        points = self._month_points("run.googleapis.com/request_count", now)
+        return sum(_int64(value) for value in points)
+
+    def _allocation_time(self, metric: str, now: datetime | None) -> int:
+        points: list[float] = []
+        for value in self._month_points(f"run.googleapis.com/container/{metric}", now):
+            seconds = value.get("doubleValue")
+            if seconds is None:
+                points.append(_int64(value))
+            elif isinstance(seconds, int | float) and math.isfinite(seconds) and seconds >= 0:
+                points.append(seconds)
+            else:
+                raise RuntimeError("Cloud Monitoring returned an invalid allocation time")
+        # fsum, not +=: ten 0.1 points must floor to 1, not to 0.999...
+        return math.floor(math.fsum(points))
+
+    def cloud_run_vcpu_seconds_this_month(self, now: datetime | None = None) -> int:
+        return self._allocation_time("cpu/allocation_time", now)
+
+    def cloud_run_memory_gib_seconds_this_month(self, now: datetime | None = None) -> int:
+        return self._allocation_time("memory/allocation_time", now)
+
+    def log_ingest_bytes_this_month(self, now: datetime | None = None) -> int:
+        points = self._month_points(
+            "logging.googleapis.com/billing/bytes_ingested", now, service=False
+        )
+        counts = [_int64(value) for value in points]
+        if not counts:
+            # a project always logs something: no series is a wrong name or filter, not zero
+            raise RuntimeError("Cloud Monitoring returned no log ingest series")
+        return sum(counts)
 
     def artifact_registry_bytes(self) -> int:
         base_url = (
@@ -339,7 +422,7 @@ async def _neon_storage_bytes(settings: Settings) -> int:
     return row[0]
 
 
-async def _email_sends_24h(settings: Settings) -> int:
+async def _count_emails(settings: Settings, query: str, params: tuple[object, ...]) -> int:
     if settings.database_url is None:
         raise RuntimeError("DATABASE_URL is not configured")
     connection = await psycopg.AsyncConnection.connect(settings.database_url.get_secret_value())
@@ -349,13 +432,26 @@ async def _email_sends_24h(settings: Settings) -> int:
         # account's, so tenant and identity rows both count.
         await connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
         await connection.execute("SET LOCAL app.worker = 'jobs'")
-        cursor = await connection.execute(EMAIL_SENDS_24H_SQL)
+        cursor = await connection.execute(query, params)
         row = await cursor.fetchone()
     finally:
         await connection.close()
     if row is None or not isinstance(row[0], int) or row[0] < 0:
         raise RuntimeError("PostgreSQL returned an invalid email count")
     return row[0]
+
+
+async def _email_sends_24h(settings: Settings) -> int:
+    return await _count_emails(settings, EMAIL_SENDS_24H_SQL, ())
+
+
+async def _email_sends_month(settings: Settings, now: datetime | None = None) -> int:
+    start, _ = _month_start(now)
+    return await _count_emails(
+        settings,
+        "SELECT count(*) FROM outbox WHERE topic = 'email' AND sent_at >= %s",
+        (start,),
+    )
 
 
 def _neon_compute_seconds(
@@ -399,6 +495,21 @@ def get_quota_collectors(
     async def artifact_registry_bytes() -> int:
         return await asyncio.to_thread(lambda: GoogleCloudUsage(settings).artifact_registry_bytes())
 
+    async def vcpu_seconds() -> int:
+        return await asyncio.to_thread(
+            lambda: GoogleCloudUsage(settings).cloud_run_vcpu_seconds_this_month()
+        )
+
+    async def memory_gib_seconds() -> int:
+        return await asyncio.to_thread(
+            lambda: GoogleCloudUsage(settings).cloud_run_memory_gib_seconds_this_month()
+        )
+
+    async def log_ingest_bytes() -> int:
+        return await asyncio.to_thread(
+            lambda: GoogleCloudUsage(settings).log_ingest_bytes_this_month()
+        )
+
     async def neon_compute_seconds() -> int:
         return await asyncio.to_thread(_neon_compute_seconds, settings)
 
@@ -409,6 +520,10 @@ def get_quota_collectors(
         "email_sends": lambda: _email_sends_24h(settings),
         "r2_storage": r2_storage_bytes,
         "artifact_registry": artifact_registry_bytes,
+        "cloud_run_vcpu_seconds": vcpu_seconds,
+        "cloud_run_memory_gib_seconds": memory_gib_seconds,
+        "email_sends_month": lambda: _email_sends_month(settings),
+        "log_ingest_bytes": log_ingest_bytes,
     }
 
 

@@ -4,9 +4,12 @@ import asyncio
 import logging
 import urllib.parse
 from collections.abc import Iterator, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
+from uuid import UUID, uuid4
 
 import httpx
+import psycopg
 import pytest
 from fastapi import FastAPI
 
@@ -27,6 +30,8 @@ from flo.api.origin_auth import ORIGIN_SECRET_HEADER, get_origin_settings
 from flo.kernel.config import Settings
 from flo.kernel.errors import install_problem_details
 from flo.modules.ops import quota
+from flo.modules.ops.graduation import GRADUATION_TRIGGERS
+from flo.modules.ops.service import uploads_paused
 
 _TEST_ORIGIN_SECRET = "test-origin-shared-secret-at-least-32-bytes"
 
@@ -92,6 +97,10 @@ def test_quota_endpoint_reports_every_required_metric_with_current_percentages(
         "artifact_registry",
         "email_sends",
         "neon_compute",
+        "cloud_run_vcpu_seconds",
+        "cloud_run_memory_gib_seconds",
+        "email_sends_month",
+        "log_ingest_bytes",
     }
     assert {
         name: (metric["current"], metric["percentage"])
@@ -103,6 +112,10 @@ def test_quota_endpoint_reports_every_required_metric_with_current_percentages(
         "artifact_registry": (100_000_000, 20.0),
         "email_sends": (25, 25.0),
         "neon_compute": (36_000, 10.0),
+        "cloud_run_vcpu_seconds": (0, 0.0),
+        "cloud_run_memory_gib_seconds": (0, 0.0),
+        "email_sends_month": (0, 0.0),
+        "log_ingest_bytes": (0, 0.0),
     }
     # 256 MB is 64% of the 400 MB trigger (50% of the cap): the steps follow the trigger
     assert [(a["metric"], a["threshold_percent"]) for a in document["alerts"]] == [
@@ -120,7 +133,7 @@ def test_quota_authentication_rejects_before_opening_a_database_connection(
             return (256_000_000,)
 
     class FakeConnection:
-        async def execute(self, _: str) -> FakeCursor:
+        async def execute(self, *_: object) -> FakeCursor:
             return FakeCursor()
 
         async def close(self) -> None:
@@ -137,6 +150,15 @@ def test_quota_authentication_rejects_before_opening_a_database_connection(
 
         def artifact_registry_bytes(self) -> int:
             return 100_000_000
+
+        def cloud_run_vcpu_seconds_this_month(self) -> int:
+            return 1
+
+        def cloud_run_memory_gib_seconds_this_month(self) -> int:
+            return 1
+
+        def log_ingest_bytes_this_month(self) -> int:
+            return 1
 
     class FakeStorage:
         def usage_bytes(self) -> int:
@@ -181,7 +203,7 @@ def test_quota_authentication_rejects_before_opening_a_database_connection(
     assert missing.status_code == 404
     assert wrong.status_code == 404
     assert correct.status_code == 200
-    assert database_connections == 2  # the Neon size and the email count
+    assert database_connections == 3  # the Neon size and the two email counts
 
 
 @pytest.mark.parametrize(
@@ -426,3 +448,189 @@ def test_jobs_tick_is_absent_from_public_openapi_even_when_router_is_mounted() -
     documented_app.include_router(internal.router)
 
     assert "/internal/jobs/tick" not in documented_app.openapi()["paths"]
+
+
+# E19-S10, OPS-001: the four further section 2.2 limits
+
+NEW_METRICS = (
+    "cloud_run_vcpu_seconds",
+    "cloud_run_memory_gib_seconds",
+    "email_sends_month",
+    "log_ingest_bytes",
+)
+
+
+def _monitoring(
+    *pages: list[dict[str, object]],
+) -> tuple[GoogleCloudUsage, list[dict[str, list[str]]]]:
+    queries: list[dict[str, list[str]]] = []
+
+    def request_json(url: str, token: str, timeout: float) -> dict[str, object]:
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        queries.append(query)
+        index = int(query.get("pageToken", ["0"])[0])
+        page: dict[str, object] = {"timeSeries": [{"points": [{"value": v} for v in pages[index]]}]}
+        if index + 1 < len(pages):
+            page["nextPageToken"] = str(index + 1)
+        return page
+
+    usage = GoogleCloudUsage(
+        Settings(gcp_project="flo-test-project", cloud_run_service="flo-api"),
+        request_json=request_json,
+        token_provider=lambda _: "token",
+    )
+    return usage, queries
+
+
+@pytest.mark.parametrize(
+    "method",
+    ["cloud_run_vcpu_seconds_this_month", "cloud_run_memory_gib_seconds_this_month"],
+)
+def test_allocation_time_is_the_floored_sum_of_every_page(method: str) -> None:
+    usage, queries = _monitoring(
+        [{"doubleValue": 10.6}, {"doubleValue": 0.6}], [{"doubleValue": 2.5}, {"int64Value": "3"}]
+    )
+
+    assert getattr(usage, method)() == 16
+    assert len(queries) == 2
+    empty, _ = _monitoring([])
+    assert getattr(empty, method)() == 0
+
+
+def test_allocation_time_sum_does_not_lose_a_unit_to_float_rounding() -> None:
+    usage, _ = _monitoring([{"doubleValue": 0.1}] * 10)
+
+    assert usage.cloud_run_vcpu_seconds_this_month() == 1
+
+
+def test_no_log_series_is_a_failed_reading_not_zero() -> None:
+    usage, _ = _monitoring([])
+
+    async def logs() -> int:
+        return usage.log_ingest_bytes_this_month()
+
+    collectors = _collectors({}) | {"log_ingest_bytes": logs}
+    readings = asyncio.run(collect_quota_readings(collectors))
+
+    assert [(r.metric, r.current, r.error) for r in readings if r.error] == [
+        ("log_ingest_bytes", None, "collector_failed")
+    ]
+
+
+def test_month_queries_start_on_the_first_and_only_cloud_run_names_the_service() -> None:
+    now = datetime(2026, 12, 13, 15, 30, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    usage, queries = _monitoring([{"int64Value": "4"}])
+
+    usage.cloud_run_vcpu_seconds_this_month(now)
+    usage.cloud_run_memory_gib_seconds_this_month(now)
+    assert usage.log_ingest_bytes_this_month(now) == 4
+
+    cpu, memory, logs = (query["filter"][0] for query in queries)
+    assert 'metric.type="run.googleapis.com/container/cpu/allocation_time"' in cpu
+    assert 'metric.type="run.googleapis.com/container/memory/allocation_time"' in memory
+    assert all('resource.labels.service_name="flo-api"' in f for f in (cpu, memory))
+    assert logs == 'metric.type="logging.googleapis.com/billing/bytes_ingested"'
+    assert {query["interval.startTime"][0] for query in queries} == {"2026-12-01T00:00:00Z"}
+    assert {query["interval.endTime"][0] for query in queries} == {"2026-12-13T10:00:00Z"}
+
+
+@pytest.mark.parametrize("bad", [{"doubleValue": "NaN"}, {"doubleValue": -1.0}, {}])
+def test_a_bad_allocation_shape_fails_that_metric_only(bad: dict[str, object]) -> None:
+    usage, _ = _monitoring([bad])
+
+    async def vcpu() -> int:
+        return usage.cloud_run_vcpu_seconds_this_month()
+
+    collectors = _collectors({}) | {"cloud_run_vcpu_seconds": vcpu}
+    readings = asyncio.run(collect_quota_readings(collectors))
+
+    assert {r.metric: r.error for r in readings if r.error} == {
+        "cloud_run_vcpu_seconds": "collector_failed"
+    }
+
+
+def test_month_email_count_takes_every_scope_and_leaves_out_last_month(
+    migrated_database: str,
+) -> None:
+    now = datetime(2026, 12, 13, tzinfo=UTC)
+    with psycopg.connect(migrated_database) as connection:
+        identity = connection.execute(
+            "INSERT INTO identity (id, email, password_hash) "
+            "VALUES (%s, %s, '$argon2id$test-placeholder') RETURNING id",
+            (uuid4(), f"{uuid4().hex}@example.test"),
+        ).fetchone()
+        assert identity is not None
+        for org_id, identity_id, sent_at in (
+            (uuid4(), None, "2026-12-01 00:00:00+00"),
+            (None, identity[0], "2026-12-05 00:00:00+00"),
+            (uuid4(), None, "2026-11-30 23:59:59+00"),
+        ):
+            connection.execute(
+                "SELECT set_config('app.org_id', %s, true)", (str(org_id or UUID(int=0)),)
+            )
+            connection.execute(
+                "INSERT INTO outbox (id, org_id, identity_id, topic, payload, idempotency_key, "
+                "state, provider_message_id, sent_at, correlation_id, expires_at) "
+                "VALUES (%s, %s, %s, 'email', '{}', %s, 'sent', 'm', %s, 'c', %s)",
+                (
+                    uuid4(),
+                    org_id,
+                    identity_id,
+                    uuid4().hex,
+                    sent_at,
+                    None if identity_id is None else datetime.now(UTC) + timedelta(days=1),
+                ),
+            )
+    settings = Settings(database_url=migrated_database)
+
+    assert asyncio.run(internal._email_sends_month(settings, now)) == 2
+
+
+@pytest.mark.parametrize("metric", NEW_METRICS)
+@pytest.mark.parametrize("percent", [60, 80, 90, 100])
+def test_new_limits_alert_at_their_share_and_pause_no_upload(
+    metric: str,
+    percent: int,
+    caplog: pytest.LogCaptureFixture,
+    migrated_database: str,
+) -> None:
+    current = QUOTA_POLICIES[metric].limit * percent // 100
+
+    with caplog.at_level(logging.ERROR, logger="flo.modules.ops.quota"):
+        report = asyncio.run(
+            internal.quota_health(
+                _collectors({metric: current}), Settings(database_url=migrated_database)
+            )
+        )
+
+    assert isinstance(report, internal.QuotaReport)
+    assert [(a.metric, a.threshold_percent) for a in report.alerts] == [(metric, percent)]
+    assert caplog.text.count("quota.alert ") == 1
+    with psycopg.connect(migrated_database) as connection:
+        assert not uploads_paused(connection)
+
+
+def test_new_limits_are_not_graduation_triggers() -> None:
+    assert len(GRADUATION_TRIGGERS) == 9
+    assert not {trigger.metric for trigger in GRADUATION_TRIGGERS} & set(NEW_METRICS)
+    assert len(QUOTA_POLICIES) == 10
+
+
+def test_the_headroom_doc_covers_every_section_2_2_row() -> None:
+    root = Path(__file__).parents[3]
+
+    def concerns(path: str, heading: str) -> dict[str, list[str]]:
+        section = (root / path).read_text().split(heading, 1)[1]
+        section = section.split("\n## ")[0].split("\n### ")[0]
+        rows = [line.split("|")[1:-1] for line in section.splitlines() if line.startswith("|")]
+        return {cells[0].strip(): [c.strip() for c in cells[1:]] for cells in rows[2:]}
+
+    plan = concerns("docs/claude-plan.md", "### 2.2 Components")
+    doc = concerns(
+        "docs/ops/free-tier-headroom.md", "## Coverage of `docs/claude-plan.md` section 2.2"
+    )
+
+    assert set(doc) == set(plan)
+    assert all(measured or reason for measured, reason in doc.values())
+    named = {m.strip("` ") for measured, _ in doc.values() for m in measured.split(",") if m}
+    assert named == set(QUOTA_POLICIES)

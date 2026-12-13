@@ -36,7 +36,16 @@ def test_one_edited_cost_is_noticed():
 
 def test_every_row_has_an_owner_and_names_a_measured_metric_or_none():
     assert {t.owner for t in GRADUATION_TRIGGERS} == {"Operator"}
-    assert {t.metric for t in GRADUATION_TRIGGERS if t.metric} == set(QUOTA_POLICIES)
+    # E19-S10 P3: these are headroom metrics only, not graduation triggers
+    headroom_only = {
+        "cloud_run_vcpu_seconds",
+        "cloud_run_memory_gib_seconds",
+        "email_sends_month",
+        "log_ingest_bytes",
+    }
+    assert {t.metric for t in GRADUATION_TRIGGERS if t.metric} == set(
+        QUOTA_POLICIES
+    ) - headroom_only
     assert {t.id for t in GRADUATION_TRIGGERS if t.metric is None} == {
         "cold_start_complaints",
         "ci_minutes",

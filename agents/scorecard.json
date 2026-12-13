@@ -13335,6 +13335,63 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E19-S10",
+      "kind": "engine",
+      "size": "S",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "03dc4674-8c01-48c0-b88e-737c3cb9ac78",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S10",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a26f19-2c4f-7a61-b3e2-f5304c5f8dfb",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Added headroom metrics for Cloud Run vCPU and memory time, monthly email sends and log ingest, and documented which section 2.2 limits stay unmeasured.",
+      "title": "Headroom metrics for the remaining free-tier limits in plan section 2.2",
+      "durations": {
+        "wall_s": 7804,
+        "author_s": 4201,
+        "review_s": {
+          "codex-a": 416
+        },
+        "gate_s": 0
+      }
     }
   ]
 }
