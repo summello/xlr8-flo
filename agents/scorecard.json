@@ -13070,6 +13070,72 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E19-S06",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "migration",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "2286225e-cb34-4b02-a560-104256dc3d10",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a26ccc-3a2f-7fd3-9114-6f8cdf39ef94",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Free-tier readings are now stored per metric and alert once per upward 60/80/90/100 crossing of the section 7 trigger, with a new Neon compute metric. Attachment uploads pause only at the storage plan limit; other degradations are proven by tests.",
+      "title": "Free-tier headroom monitors with 60/80/90 percent alerts and degradation behaviour",
+      "durations": {
+        "wall_s": 11528,
+        "author_s": 3646,
+        "review_s": {
+          "codex-a": 400,
+          "opus": 1600
+        },
+        "gate_s": 824
+      }
     }
   ]
 }

@@ -132,6 +132,9 @@ class Settings(BaseSettings):
         default="flo",
         validation_alias="ARTIFACT_REGISTRY_REPOSITORY",
     )
+    # read-only Neon API key for the compute-hours monitor; empty means "Not measured"
+    neon_project_id: str | None = Field(default=None, validation_alias="NEON_PROJECT_ID")
+    neon_api_key: SecretStr | None = Field(default=None, validation_alias="NEON_API_KEY")
     quota_timeout_seconds: float = Field(default=5.0, gt=0, le=15)
     readiness_timeout_seconds: float = Field(default=1.0, gt=0, le=5)
     readiness_cache_ttl_seconds: float = Field(default=2.0, gt=0, le=5)

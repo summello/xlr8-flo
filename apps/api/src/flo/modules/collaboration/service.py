@@ -36,6 +36,7 @@ from flo.modules.identity.service import (
     active_user_ids,
 )
 from flo.modules.notifications.service import notify
+from flo.modules.ops.service import uploads_paused
 
 __all__ = [
     "CollaborationService",
@@ -583,6 +584,12 @@ class CollaborationService:
                 version = self._attachment(id).version + 1
             else:
                 id, version = uuid4(), 1
+            if uploads_paused(self.connection):
+                raise ProblemError(
+                    ErrorCode.SERVICE_UNAVAILABLE,
+                    detail="Uploads are paused: storage is full. Nothing was lost. "
+                    "Ask your administrator.",
+                )
             key = opaque_storage_key()
             # ponytail: rollback can leave an orphan; add a sweep when retention is decided.
             self.storage.put(key, upload.data, content_type=result.media_type)

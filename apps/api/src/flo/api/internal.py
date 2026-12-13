@@ -18,6 +18,7 @@ from uuid import UUID
 import psycopg
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.responses import JSONResponse
 
 from flo.api.authz_factory import production_authorization_resolver
 from flo.api.origin_auth import require_origin_secret
@@ -47,6 +48,8 @@ from flo.modules.approvals.schemas import ReminderReport
 from flo.modules.budget.reconcile import job_handler, reconcile_all
 from flo.modules.imports.jobs import handlers as import_handlers
 from flo.modules.notifications import digest as notification_digest
+from flo.modules.ops import quota
+from flo.modules.ops.graduation import NEON_COMPUTE_LIMIT_SECONDS, NEON_COMPUTE_TRIGGER_SECONDS
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
 from flo.modules.org.mau import mau_report
 from flo.modules.org.schemas import FxIngestReport, MauReport
@@ -71,10 +74,15 @@ TokenProvider = Callable[[float], str]
 TickProcessor = Callable[[], Awaitable["TickReport"]]
 
 
+QuotaUnit = Literal["bytes", "requests", "emails", "seconds"]
+
+
 @dataclass(frozen=True, slots=True)
 class QuotaPolicy:
-    limit: int
-    unit: Literal["bytes", "requests", "emails"]
+    label: str
+    limit: int  # the free plan's cap
+    trigger: int  # the graduation-plan figure the steps are measured against
+    unit: QuotaUnit
     thresholds: tuple[int, ...]
     action: str
     cost: str
@@ -82,41 +90,64 @@ class QuotaPolicy:
 
 QUOTA_POLICIES: dict[str, QuotaPolicy] = {
     "neon_storage": QuotaPolicy(
+        label="Neon storage",
         limit=512 * _DECIMAL_MB,
+        trigger=400 * _DECIMAL_MB,
         unit="bytes",
         thresholds=(60, 80, 90),
         action="Archive audit partitions to R2 first; then Neon Launch",
         cost="$19/mo",
     ),
+    "neon_compute": QuotaPolicy(
+        label="Neon compute",
+        limit=NEON_COMPUTE_LIMIT_SECONDS,
+        trigger=NEON_COMPUTE_TRIGGER_SECONDS,
+        unit="seconds",
+        thresholds=(60, 80, 90),
+        action="Neon Launch",
+        cost="included",
+    ),
     "cloud_run_requests": QuotaPolicy(
+        label="Cloud Run requests",
         limit=2_000_000,
+        trigger=1_600_000,
         unit="requests",
         thresholds=(60, 80, 90),
         action="Still free; set min-instances=1 for latency",
         cost="~$8–15/mo",
     ),
     "r2_storage": QuotaPolicy(
+        label="R2 storage",
         limit=10 * _DECIMAL_GB,
+        trigger=8 * _DECIMAL_GB,
         unit="bytes",
         thresholds=(60, 80, 90),
         action="Pay-as-you-go",
         cost="~$0.15/mo per 10 GB",
     ),
     "email_sends": QuotaPolicy(
+        label="Email",
         limit=EMAIL_DAILY_CAP,  # the report uses settings.email_daily_cap
+        trigger=80,
         unit="emails",
-        thresholds=(80,),
+        thresholds=(60, 80, 90),
         action="Transactional sends continue and digests wait; move to Resend's paid tier",
         cost="$20/mo",
     ),
     "artifact_registry": QuotaPolicy(
+        label="Artifact Registry",
         limit=_DECIMAL_GB // 2,
+        trigger=4 * _DECIMAL_GB // 10,
         unit="bytes",
-        thresholds=(80,),
+        thresholds=(60, 80, 90),
         action="Prune to 3 images (automate first)",
         cost="~$0",
     ),
 }
+
+
+class QuotaNotConfigured(Exception):
+    """The collector has no credentials here: not measured, which is not a failure."""
 
 
 class QuotaAlert(BaseModel):
@@ -131,10 +162,16 @@ class QuotaAlert(BaseModel):
 class QuotaMetric(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    current: int = Field(ge=0)
+    current: int | None = Field(ge=0)
     limit: int = Field(gt=0)
-    unit: Literal["bytes", "requests", "emails"]
-    percentage: float = Field(ge=0)
+    trigger: int = Field(gt=0)
+    unit: QuotaUnit
+    percentage: float | None = Field(ge=0)  # of the limit
+    share_percent: float | None = Field(ge=0)  # of the trigger
+    step: Literal[0, 60, 80, 90, 100]
+    measured_at: datetime | None
+    stale: bool
+    error: str | None
     alert: QuotaAlert | None = None
 
 
@@ -321,6 +358,27 @@ async def _email_sends_24h(settings: Settings) -> int:
     return row[0]
 
 
+def _neon_compute_seconds(
+    settings: Settings, *, request_json: JsonRequester = _authorized_json
+) -> int:
+    """Compute time used in the current Neon billing period, from the project document."""
+
+    if not settings.neon_project_id or not (
+        settings.neon_api_key and settings.neon_api_key.get_secret_value()
+    ):
+        raise QuotaNotConfigured
+    document = request_json(
+        "https://console.neon.tech/api/v2/projects/"
+        f"{urllib.parse.quote(settings.neon_project_id, safe='')}",
+        settings.neon_api_key.get_secret_value(),
+        settings.quota_timeout_seconds,
+    )
+    seconds = _mapping(document.get("project"), "project").get("compute_time_seconds")
+    if type(seconds) is not int or seconds < 0:
+        raise RuntimeError("Neon returned an invalid compute time")
+    return seconds
+
+
 def get_internal_settings() -> Settings:
     return Settings()
 
@@ -328,20 +386,25 @@ def get_internal_settings() -> Settings:
 def get_quota_collectors(
     settings: Annotated[Settings, Depends(get_internal_settings)],
 ) -> Mapping[str, QuotaCollector]:
-    google = GoogleCloudUsage(settings)
-
     async def r2_storage_bytes() -> int:
         storage = create_storage(settings)
         return await asyncio.to_thread(storage.usage_bytes)
 
+    # built inside each collector: a missing project or a failed token fetch hides only that one
     async def cloud_run_requests() -> int:
-        return await asyncio.to_thread(google.cloud_run_requests_this_month)
+        return await asyncio.to_thread(
+            lambda: GoogleCloudUsage(settings).cloud_run_requests_this_month()
+        )
 
     async def artifact_registry_bytes() -> int:
-        return await asyncio.to_thread(google.artifact_registry_bytes)
+        return await asyncio.to_thread(lambda: GoogleCloudUsage(settings).artifact_registry_bytes())
+
+    async def neon_compute_seconds() -> int:
+        return await asyncio.to_thread(_neon_compute_seconds, settings)
 
     return {
         "neon_storage": lambda: _neon_storage_bytes(settings),
+        "neon_compute": neon_compute_seconds,
         "cloud_run_requests": cloud_run_requests,
         "email_sends": lambda: _email_sends_24h(settings),
         "r2_storage": r2_storage_bytes,
@@ -438,24 +501,10 @@ def get_tick_processor(
     return process
 
 
-def _alert(metric: str, current: int, policy: QuotaPolicy) -> QuotaAlert | None:
-    crossed = tuple(
-        threshold for threshold in policy.thresholds if current * 100 >= policy.limit * threshold
-    )
-    if not crossed:
-        return None
-    return QuotaAlert(
-        metric=metric,
-        threshold_percent=max(crossed),
-        action=policy.action,
-        cost=policy.cost,
-    )
-
-
-async def build_quota_report(
+async def collect_quota_readings(
     collectors: Mapping[str, QuotaCollector], *, email_daily_cap: int = EMAIL_DAILY_CAP
-) -> QuotaReport:
-    """Collect every required metric and fail loudly if a mapping disappears."""
+) -> list[quota.Reading]:
+    """Run every required collector; one failing never hides the others."""
 
     expected = set(QUOTA_POLICIES)
     actual = set(collectors)
@@ -464,42 +513,77 @@ async def build_quota_report(
     if unexpected := actual - expected:
         raise RuntimeError(f"unexpected quota collectors: {', '.join(sorted(unexpected))}")
 
-    async def collect(metric: str) -> int:
+    async def collect(metric: str) -> quota.Reading:
+        policy = QUOTA_POLICIES[metric]
+        if metric == "email_sends":
+            policy = replace(policy, limit=email_daily_cap)
+        value: int | None = None
+        error: str | None = None
         try:
             value = await collectors[metric]()
+            if value < 0:
+                raise RuntimeError("negative value")
+        except QuotaNotConfigured:
+            error = "not_configured"
         except Exception:
+            # the metric id only: provider text can carry hosts and credentials (SEC-011)
             _logger.error("quota collection failed metric=%s", metric)
-            raise ProblemError(
-                ErrorCode.SERVICE_UNAVAILABLE,
-                checks={metric: "error"},
-            ) from None
-        if value < 0:
-            raise RuntimeError(f"quota collector returned a negative value for {metric}")
-        return value
-
-    names = tuple(QUOTA_POLICIES)
-    values = await asyncio.gather(*(collect(name) for name in names))
-    metrics: dict[str, QuotaMetric] = {}
-    alerts: list[QuotaAlert] = []
-    for name, current in zip(names, values, strict=True):
-        policy = QUOTA_POLICIES[name]
-        if name == "email_sends":
-            policy = replace(policy, limit=email_daily_cap)
-        alert = _alert(name, current, policy)
-        if alert is not None:
-            alerts.append(alert)
-            _logger.warning(
-                "quota threshold crossed metric=%s threshold_percent=%d action=%s cost=%s",
-                alert.metric,
-                alert.threshold_percent,
-                alert.action,
-                alert.cost,
-            )
-        metrics[name] = QuotaMetric(
-            current=current,
+            value, error = None, "collector_failed"
+        return quota.Reading(
+            metric=metric,
+            current=value,
+            trigger=policy.trigger,
             limit=policy.limit,
             unit=policy.unit,
-            percentage=round(current * 100 / policy.limit, 2),
+            action=policy.action,
+            cost=policy.cost,
+            error=error,
+        )
+
+    return list(await asyncio.gather(*(collect(metric) for metric in QUOTA_POLICIES)))
+
+
+def _record_quota(settings: Settings, readings: list[quota.Reading]) -> dict[str, quota.State]:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    try:
+        with psycopg.connect(
+            settings.database_url.get_secret_value(), autocommit=True
+        ) as connection:
+            return {reading.metric: quota.record(connection, reading) for reading in readings}
+    except psycopg.Error:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE) from None
+
+
+def build_quota_report(
+    readings: list[quota.Reading], states: Mapping[str, quota.State]
+) -> QuotaReport:
+    metrics: dict[str, QuotaMetric] = {}
+    alerts: list[QuotaAlert] = []
+    for reading in readings:
+        state = states[reading.metric]
+        alert = None
+        if state.step and state.error is None:
+            alert = QuotaAlert(
+                metric=reading.metric,
+                threshold_percent=state.step,
+                action=reading.action,
+                cost=reading.cost,
+            )
+            alerts.append(alert)
+        metrics[reading.metric] = QuotaMetric(
+            current=state.current,
+            limit=reading.limit,
+            trigger=reading.trigger,
+            unit=QUOTA_POLICIES[reading.metric].unit,
+            percentage=None
+            if state.current is None
+            else round(state.current * 100 / reading.limit, 2),
+            share_percent=None if state.share_percent is None else float(state.share_percent),
+            step=cast(Literal[0, 60, 80, 90, 100], state.step),
+            measured_at=state.measured_at,
+            stale=state.stale,
+            error=state.error,
             alert=alert,
         )
     return QuotaReport(metrics=metrics, alerts=tuple(alerts))
@@ -517,10 +601,16 @@ router = APIRouter(dependencies=[Depends(require_origin_secret)])
 async def quota_health(
     collectors: Annotated[Mapping[str, QuotaCollector], Depends(get_quota_collectors)],
     settings: Annotated[Settings, Depends(get_internal_settings)],
-) -> QuotaReport:
-    """Report current free-tier usage and any pre-agreed graduation action."""
+) -> QuotaReport | JSONResponse:
+    """Measure, persist and report free-tier usage; 503 when any collector failed."""
 
-    return await build_quota_report(collectors, email_daily_cap=settings.email_daily_cap)
+    readings = await collect_quota_readings(collectors, email_daily_cap=settings.email_daily_cap)
+    states = await asyncio.to_thread(_record_quota, settings, readings)
+    report = build_quota_report(readings, states)
+    if any(reading.error == "collector_failed" for reading in readings):
+        # the cron run must still fail loudly; the body carries what did measure
+        return JSONResponse(report.model_dump(mode="json"), status_code=503)
+    return report
 
 
 def _read_mau(settings: Settings) -> MauReport:

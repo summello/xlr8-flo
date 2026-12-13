@@ -518,13 +518,14 @@ def test_outbox_payload_has_an_attachments_key_only_when_given(outbox_database) 
     ]
 
 
-@pytest.mark.parametrize(("count", "alerted"), [(80, True), (79, False)])
+@pytest.mark.parametrize(("count", "step"), [(80, 100), (79, 90)])
 def test_email_sends_quota_counts_sent_rows_of_the_last_24_hours(
-    outbox_database, count: int, alerted: bool
+    outbox_database, count: int, step: int
 ) -> None:
     import asyncio
 
-    from flo.api.internal import _email_sends_24h, build_quota_report
+    from flo.api.internal import _email_sends_24h, collect_quota_readings
+    from flo.modules.ops.quota import step_for
 
     connection = outbox_database
     org_id = uuid4()
@@ -543,8 +544,9 @@ def test_email_sends_quota_counts_sent_rows_of_the_last_24_hours(
 
     from tests.test_internal import _collectors
 
-    report = asyncio.run(build_quota_report(_collectors({"email_sends": count})))
-    assert [a.metric for a in report.alerts] == (["email_sends"] if alerted else [])
+    readings = asyncio.run(collect_quota_readings(_collectors({"email_sends": count})))
+    [email] = [r for r in readings if r.metric == "email_sends"]
+    assert step_for(email.current, email.trigger) == step  # against the 80/day trigger
 
 
 def test_dispatcher_forwards_a_subject_only_when_the_payload_has_one() -> None:

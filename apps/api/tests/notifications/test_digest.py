@@ -284,7 +284,7 @@ def test_email_sends_24h_matches_the_monitor_and_the_quota_uses_the_setting(head
     assert asyncio.run(internal._email_sends_24h(settings)) == 3
     from tests.test_internal import _collectors
 
-    values = dict.fromkeys(internal.QUOTA_POLICIES, 1) | {"email_sends": 40}
+    values = dict.fromkeys(internal.QUOTA_POLICIES, 1) | {"email_sends": 64}
     report = asyncio.run(internal.quota_health(_collectors(values), settings))
     assert report.metrics["email_sends"].limit == 50
     assert [a.metric for a in report.alerts] == ["email_sends"]

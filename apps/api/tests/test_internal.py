@@ -18,7 +18,7 @@ from flo.api.internal import (
     QuotaCollector,
     TickComponentSummary,
     TickReport,
-    build_quota_report,
+    collect_quota_readings,
     get_internal_settings,
     get_quota_collectors,
     get_tick_processor,
@@ -26,6 +26,7 @@ from flo.api.internal import (
 from flo.api.origin_auth import ORIGIN_SECRET_HEADER, get_origin_settings
 from flo.kernel.config import Settings
 from flo.kernel.errors import install_problem_details
+from flo.modules.ops import quota
 
 _TEST_ORIGIN_SECRET = "test-origin-shared-secret-at-least-32-bytes"
 
@@ -48,11 +49,14 @@ def _collectors(values: Mapping[str, int]) -> dict[str, QuotaCollector]:
     return collectors
 
 
-def _get_quota(collectors: Mapping[str, QuotaCollector]) -> httpx.Response:
+def _get_quota(collectors: Mapping[str, QuotaCollector], database_url: str) -> httpx.Response:
     async def request() -> httpx.Response:
         app.dependency_overrides[get_quota_collectors] = lambda: collectors
         app.dependency_overrides[get_origin_settings] = lambda: Settings(
             origin_shared_secret=_TEST_ORIGIN_SECRET
+        )
+        app.dependency_overrides[get_internal_settings] = lambda: Settings(
+            database_url=database_url
         )
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(
@@ -65,16 +69,19 @@ def _get_quota(collectors: Mapping[str, QuotaCollector]) -> httpx.Response:
     return asyncio.run(request())
 
 
-def test_quota_endpoint_reports_all_four_required_metrics_with_current_percentages() -> None:
+def test_quota_endpoint_reports_every_required_metric_with_current_percentages(
+    migrated_database: str,
+) -> None:
     values = {
         "neon_storage": 256_000_000,
         "cloud_run_requests": 500_000,
         "r2_storage": 1_000_000_000,
         "artifact_registry": 100_000_000,
         "email_sends": 25,
+        "neon_compute": 36_000,
     }
 
-    response = _get_quota(_collectors(values))
+    response = _get_quota(_collectors(values), migrated_database)
 
     assert response.status_code == 200
     document = response.json()
@@ -84,6 +91,7 @@ def test_quota_endpoint_reports_all_four_required_metrics_with_current_percentag
         "r2_storage",
         "artifact_registry",
         "email_sends",
+        "neon_compute",
     }
     assert {
         name: (metric["current"], metric["percentage"])
@@ -94,8 +102,12 @@ def test_quota_endpoint_reports_all_four_required_metrics_with_current_percentag
         "r2_storage": (1_000_000_000, 10.0),
         "artifact_registry": (100_000_000, 20.0),
         "email_sends": (25, 25.0),
+        "neon_compute": (36_000, 10.0),
     }
-    assert document["alerts"] == []
+    # 256 MB is 64% of the 400 MB trigger (50% of the cap): the steps follow the trigger
+    assert [(a["metric"], a["threshold_percent"]) for a in document["alerts"]] == [
+        ("neon_storage", 60)
+    ]
 
 
 def test_quota_authentication_rejects_before_opening_a_database_connection(
@@ -143,6 +155,11 @@ def test_quota_authentication_rejects_before_opening_a_database_connection(
     monkeypatch.setattr(internal.psycopg.AsyncConnection, "connect", connect)
     monkeypatch.setattr(internal, "GoogleCloudUsage", lambda _: FakeGoogleUsage())
     monkeypatch.setattr(internal, "create_storage", lambda _: FakeStorage())
+
+    def record(_: Settings, readings: list[quota.Reading]) -> dict[str, quota.State]:
+        return {r.metric: quota.State(r.current, 0, None, None, False, r.error) for r in readings}
+
+    monkeypatch.setattr(internal, "_record_quota", record)
 
     async def request_all_three_outcomes() -> tuple[httpx.Response, httpx.Response, httpx.Response]:
         transport = httpx.ASGITransport(app=quota_app)
@@ -195,6 +212,7 @@ def test_quota_authentication_rejects_before_opening_a_database_connection(
             "Transactional sends continue and digests wait; move to Resend's paid tier",
             "$20/mo",
         ),
+        ("neon_compute", 90, "Neon Launch", "included"),
     ),
 )
 def test_threshold_fixture_emits_the_pre_agreed_action_and_cost(
@@ -203,13 +221,18 @@ def test_threshold_fixture_emits_the_pre_agreed_action_and_cost(
     action: str,
     cost: str,
     caplog: pytest.LogCaptureFixture,
+    migrated_database: str,
 ) -> None:
-    policy = QUOTA_POLICIES[metric]
-    current = policy.limit * threshold // 100
+    current = QUOTA_POLICIES[metric].trigger * threshold // 100
 
-    with caplog.at_level(logging.WARNING, logger="flo.api.internal"):
-        report = asyncio.run(build_quota_report(_collectors({metric: current})))
+    with caplog.at_level(logging.ERROR, logger="flo.modules.ops.quota"):
+        report = asyncio.run(
+            internal.quota_health(
+                _collectors({metric: current}), Settings(database_url=migrated_database)
+            )
+        )
 
+    assert isinstance(report, internal.QuotaReport)
     assert len(report.alerts) == 1
     assert report.alerts[0].model_dump() == {
         "metric": metric,
@@ -218,7 +241,7 @@ def test_threshold_fixture_emits_the_pre_agreed_action_and_cost(
         "cost": cost,
     }
     assert f"metric={metric}" in caplog.text
-    assert f"threshold_percent={threshold}" in caplog.text
+    assert f"step={threshold}" in caplog.text
     assert f"action={action}" in caplog.text
     assert f"cost={cost}" in caplog.text
 
@@ -228,11 +251,12 @@ def test_quota_contract_fails_as_missing_when_a_metric_mapping_is_deleted() -> N
     del collectors["r2_storage"]
 
     with pytest.raises(RuntimeError, match="MISSING quota collectors: r2_storage"):
-        asyncio.run(build_quota_report(collectors))
+        asyncio.run(collect_quota_readings(collectors))
 
 
 def test_quota_failure_discloses_no_secret_in_body_or_logs(
     caplog: pytest.LogCaptureFixture,
+    migrated_database: str,
 ) -> None:
     secret = "postgresql://flo:private@internal.example/flo"
     collectors = _collectors({})
@@ -242,10 +266,10 @@ def test_quota_failure_discloses_no_secret_in_body_or_logs(
 
     collectors["neon_storage"] = fail
     with caplog.at_level(logging.ERROR):
-        response = _get_quota(collectors)
+        response = _get_quota(collectors, migrated_database)
 
     assert response.status_code == 503
-    assert response.json()["checks"] == {"neon_storage": "error"}
+    assert response.json()["metrics"]["neon_storage"]["error"] == "collector_failed"
     assert secret not in response.text
     assert "private" not in response.text
     assert secret not in caplog.text

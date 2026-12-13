@@ -212,7 +212,7 @@ security add-generic-password -U -a "$USER" -s FLO_PROD_RESEND_WEBHOOK_SECRET -w
 
 ## 6. Create one Secret Manager secret per value
 
-Create eight secret resources. Pipe each keychain value directly into a new version, and generate
+Create nine secret resources (the ninth, `flo-neon-api-key`, is described below). Pipe each keychain value directly into a new version, and generate
 the 32-byte urlsafe-base64 MFA encryption key directly into Secret Manager:
 
 ```bash
@@ -242,10 +242,23 @@ security find-generic-password -a "$USER" -s FLO_PROD_RESEND_WEBHOOK_SECRET -w \
   | gcloud secrets versions add flo-resend-webhook-secret --data-file=-
 ```
 
+**Neon compute monitor (`flo-neon-api-key`).** Create the secret **before** the next deploy: a
+missing secret fails it. In the Neon console create a **read-only** API key scoped to the production
+project only, store it in the keychain as `FLO_PROD_NEON_API_KEY`, then:
+
+```bash
+gcloud secrets create flo-neon-api-key --replication-policy=automatic
+security find-generic-password -a "$USER" -s FLO_PROD_NEON_API_KEY -w \
+  | tr -d '\n' | gcloud secrets versions add flo-neon-api-key --data-file=-
+```
+
+Set the project id as the repository **variable** `NEON_PROJECT_ID` (it is not secret). Without it
+the metric reads "Not measured". Secret Manager's free tier counts active versions: disable old ones.
+
 Grant `flo-runtime` access on each secret resource, not all secrets in the project:
 
 ```bash
-for secret_name in flo-database-url flo-origin-shared-secret flo-r2-access-key-id flo-r2-secret-access-key flo-resend-api-key flo-resend-domain-api-key flo-resend-webhook-secret flo-mfa-encryption-key; do
+for secret_name in flo-database-url flo-origin-shared-secret flo-r2-access-key-id flo-r2-secret-access-key flo-resend-api-key flo-resend-domain-api-key flo-resend-webhook-secret flo-mfa-encryption-key flo-neon-api-key; do
   gcloud secrets add-iam-policy-binding "$secret_name" \
     --member='serviceAccount:flo-runtime@GCP_PROJECT_ID.iam.gserviceaccount.com' \
     --role='roles/secretmanager.secretAccessor'
@@ -355,7 +368,7 @@ deploys `flo-api` with:
 
 - 1 GiB memory, 2 CPUs, concurrency 80, minimum instances 0
 - runtime identity `flo-runtime`
-- eight Secret Manager references: `flo-database-url`, `flo-origin-shared-secret`,
+- nine Secret Manager references, including `flo-neon-api-key`: `flo-database-url`, `flo-origin-shared-secret`,
   `flo-r2-access-key-id`, `flo-r2-secret-access-key`, `flo-resend-api-key`,
   `flo-resend-domain-api-key`, `flo-resend-webhook-secret`, and
   `flo-mfa-encryption-key`, never literal secret environment values
@@ -429,21 +442,14 @@ curl --fail --silent --show-error \
   https://xlr8flo.summello.com/api/internal/health/quota
 ```
 
-The document must contain exactly `neon_storage`, `cloud_run_requests`, `r2_storage`,
-`artifact_registry`, and `email_sends`, each with `current`, `limit`, `unit`, and `percentage`. A crossed policy also
-appears in `alerts` and emits a structured warning containing its pre-agreed action and cost:
+The document must contain exactly `neon_storage`, `neon_compute`, `cloud_run_requests`,
+`r2_storage`, `artifact_registry` and `email_sends`. Metrics, steps, actions, costs and the
+`quota.alert` log record are in `docs/ops/free-tier-headroom.md`; fallbacks are in
+`docs/ops/free-tier-fallbacks.md`.
 
-| Metric | Alerts | Action | Cost |
-|---|---:|---|---:|
-| Neon storage, 512 MB | 60 / 80 / 90 % | Archive audit partitions to R2 first; then Neon Launch | $19/mo |
-| Cloud Run, 2M requests/month | 60 / 80 / 90 % | Still free; set `min-instances=1` for latency | ~$8–15/mo |
-| R2 storage, 10 GB | 60 / 80 / 90 % | Pay-as-you-go | ~$0.15/mo per 10 GB |
-| Artifact Registry, 0.5 GB | 80 % | Prune to 3 images (automate first) | ~$0 |
-| Email sends, 100/day | 80 % | Transactional sends continue and digests wait; move to Resend's paid tier | $20/mo |
-
-The Cloudflare Cron Trigger calls this endpoint every minute through the scheduled Worker handler.
-The edge Worker adds the same encrypted header for manual and scheduled calls; the value never
-appears in this command, the response, or Worker logs.
+The Cloudflare Cron Trigger calls this endpoint every 15 minutes through the scheduled Worker
+handler. The edge Worker adds the same encrypted header for manual and scheduled calls; the value
+never appears in this command, the response, or Worker logs.
 
 ### Registry pruning after four deploys
 
