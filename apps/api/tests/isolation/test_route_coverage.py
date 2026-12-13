@@ -813,6 +813,10 @@ COVERED = {
     ): "budget/test_reconcile.py::test_internal_trigger_rejects_tenant_session",
     (
         "POST",
+        "/internal/jobs/business-monitors",
+    ): "ops/test_monitors.py::test_route_needs_the_origin_secret_reads_only_and_fails_loudly",
+    (
+        "POST",
         "/internal/jobs/requisition-expiry",
     ): "requisitions/test_expiry.py::test_internal_expiry_rejects_missing_key_and_origin",
     ("GET", "/api/v1/projects/{project_id}/balance/aggregate"): (

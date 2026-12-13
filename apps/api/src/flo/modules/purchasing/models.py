@@ -28,7 +28,7 @@ READ_STATE = (
 TRANSMISSION_FROM = (
     "FROM po_transmission t LEFT JOIN outbox o ON o.org_id = t.org_id AND o.id = t.outbox_id"
 )
-_LATEST_ATTEMPT = (
+LATEST_ATTEMPT = (
     "t.attempt = (SELECT max(m.attempt) FROM po_transmission m "
     "WHERE m.org_id = t.org_id AND m.po_id = t.po_id)"
 )
@@ -36,13 +36,13 @@ NEEDS_ATTENTION = ("failed", "bounced", "complained", "address_suppressed")
 # an issued PO whose latest attempt has any row that needs a person (alias `p` is the PO)
 ATTENTION_SQL = (
     f"EXISTS (SELECT 1 {TRANSMISSION_FROM} WHERE t.org_id = p.org_id AND t.po_id = p.id "
-    f"AND {_LATEST_ATTEMPT} AND {READ_STATE} IN {NEEDS_ATTENTION})"
+    f"AND {LATEST_ATTEMPT} AND {READ_STATE} IN {NEEDS_ATTENTION})"
 )
 # the latest attempt's rows for the POs in `%(ids)s`, worst first (`failed` ... `delivered`)
 WORST_SENT_SQL = (
     f"SELECT DISTINCT ON (t.po_id) t.po_id, {READ_STATE}, COALESCE(t.result_at, o.sent_at) "
     f"{TRANSMISSION_FROM} WHERE t.org_id = %(org_id)s AND t.po_id = ANY(%(ids)s) "
-    f"AND {_LATEST_ATTEMPT} ORDER BY t.po_id, CASE {READ_STATE} WHEN 'failed' THEN 0 "
+    f"AND {LATEST_ATTEMPT} ORDER BY t.po_id, CASE {READ_STATE} WHEN 'failed' THEN 0 "
     "WHEN 'bounced' THEN 1 WHEN 'complained' THEN 2 WHEN 'address_suppressed' THEN 3 "
     "WHEN 'queued' THEN 4 WHEN 'sent' THEN 5 ELSE 6 END, t.created_at"
 )

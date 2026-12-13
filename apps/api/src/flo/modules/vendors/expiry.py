@@ -1,6 +1,5 @@
 """Daily vendor-document expiry notices through the outbox (VEN-011, OBS-004)."""
 
-import logging
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import date
@@ -28,33 +27,13 @@ from flo.modules.identity.service import (
 )
 from flo.modules.notifications.service import channels_for, email_link, subject_for
 from flo.modules.org.service import today
-from flo.modules.vendors.documents import EXPIRING_DAYS, KIND
+from flo.modules.vendors.documents import EXPIRING_DAYS
 from flo.modules.vendors.models import VendorRepository
 from flo.modules.vendors.service import VendorService
 
 Connection = psycopg.Connection[tuple[object, ...]]
 JOB_KIND = "vendor-document-expiry"
 ROLE = "vendor-manager"
-_logger = logging.getLogger(__name__)
-
-
-def expired_required_count(conn: Connection, scope: Scope, on: date) -> int:
-    """Expired documents of required types: the business-monitor figure (OBS-004)."""
-    with tenant_transaction(cast(RlsSession, conn), scope):
-        row = (
-            VendorRepository(conn, scope)
-            .execute(
-                "SELECT count(*) FROM vendor_document d WHERE d.org_id = %(org_id)s "
-                "AND d.expiry_date < %(on)s AND EXISTS (SELECT 1 FROM master_record m "
-                "WHERE m.org_id = d.org_id AND m.kind = %(kind)s AND m.code = d.type_code "
-                "AND m.active AND m.effective_from <= %(on)s "
-                "AND (m.effective_to IS NULL OR m.effective_to >= %(on)s) "
-                "AND m.attributes @> '{\"required\": true}'::jsonb)",
-                {"on": on, "kind": KIND},
-            )
-            .fetchone()
-        )
-    return cast(int, row[0]) if row else 0
 
 
 def _digest_key(scope: Scope, user: UUID, on: date) -> str:
@@ -168,18 +147,6 @@ def run_org(conn: Connection, scope: Scope, *, on: date | None = None) -> int:
                 "ELSE notified_expired_at END WHERE org_id = %(org_id)s AND id = ANY(%(ids)s)",
                 {"expired": expired, "ids": expiring + expired},
             )
-    count = expired_required_count(conn, scope, on)
-    if count:
-        _logger.error(
-            "business_monitor=expired_vendor_documents org_id=%s count=%s",
-            scope.org_id,
-            count,
-            extra={
-                "business_monitor": "expired_vendor_documents",
-                "org_id": str(scope.org_id),
-                "count": count,
-            },
-        )
     return digests
 
 

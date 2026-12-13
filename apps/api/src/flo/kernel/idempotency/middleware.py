@@ -274,6 +274,12 @@ class IdempotencyMiddleware:
             await self._app(scope, receive, send)
             return
 
+        # Internal job triggers need the key but never replay (m1-conventions C), even when the
+        # caller also carries a tenant session: a stored response would skip the job.
+        if path.startswith("/internal/"):
+            await self._app(scope, receive, send)
+            return
+
         tenant_scope = _active_tenant_scope()
         if tenant_scope is None:
             _logger.warning(

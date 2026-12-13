@@ -13392,6 +13392,71 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E19-S07",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "c91b0d23-8109-4c17-b0ac-268b88ea81ba",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S07",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a270bc-6e3c-7972-b72e-a1d72b695e31",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "A daily 06:30 UTC job logs one alert per organization for stuck approvals, balance drift, expired vendor documents and failed sends; it only reads. The two older monitor log lines, one carrying an amount, are removed.",
+      "title": "Business monitors: stuck approvals, balance drift, expiring documents, failed transmissions",
+      "durations": {
+        "wall_s": 36343,
+        "author_s": 14092,
+        "review_s": {
+          "codex-a": 327,
+          "opus": 1724
+        },
+        "gate_s": 1
+      }
     }
   ]
 }

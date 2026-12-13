@@ -108,6 +108,7 @@ async function runScheduledWork(environment: WorkerEnvironment, scheduledTime: n
       : hour === 3 ? "/internal/jobs/requisition-expiry"
       : hour === 4 ? "/internal/jobs/vendor-document-expiry"
       : hour === 5 ? "/internal/jobs/email-domain-check"
+      : hour === 6 ? "/internal/jobs/business-monitors"
       : hour === 7 ? "/internal/jobs/approval-reminders" : null;
     if (path) {
       work.push(fetch(internalJobRequest(path, origin, environment)).then(response => {

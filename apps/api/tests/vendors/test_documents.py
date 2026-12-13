@@ -15,7 +15,7 @@ from flo.modules.identity.service import AuthorizationTarget, IdentityAuthorizat
 from flo.modules.org.schemas import MasterCreate, SettingPut
 from flo.modules.vendors import expiry
 from flo.modules.vendors.schemas import DocumentCreate, VendorCreate
-from flo.modules.vendors.service import VendorService
+from flo.modules.vendors.service import VendorService, expired_required_count
 from tests.collaboration.test_attachments import upload
 from tests.imports.test_upload import MemoryStorage
 from tests.isolation.test_real_sessions import client, headers, login
@@ -145,7 +145,7 @@ def test_document_state_precedence_boundaries_and_vendor_status(header_db):
     assert states(db, vendor.id)["TAX"].state == "expired"
     # an expired required document leaves the vendor's status untouched (decision 123)
     assert service(db).get(vendor.id).status == vendor.status
-    assert expiry.expired_required_count(db[0], Scope(db[1]), ON) == 1
+    assert expired_required_count(db[0], Scope(db[1]), ON) == 1
 
 
 def test_add_validates_type_attachment_and_duplicates(header_db):
@@ -532,28 +532,21 @@ def test_document_type_master_attributes(header_db):
         assert caught.value.code is ErrorCode.VALIDATION_FAILED, attributes
 
 
-def test_expired_required_count_honours_effective_window_and_emits_business_monitor(
-    header_db, caplog
-):
+def test_expired_required_count_honours_effective_window(header_db):
     db = header_db
     types(db, TAX=True)
     manager(db)
     vendor = new_vendor(db)
     scope = Scope(db[1])
     add(db, vendor.id, "TAX", ON - timedelta(days=1))
-    assert expiry.expired_required_count(db[0], scope, ON) == 1
-    with caplog.at_level("ERROR"):
-        expiry.run_org(db[0], scope, on=ON)
-    [event] = [r for r in caplog.records if getattr(r, "business_monitor", None)]
-    assert event.business_monitor == "expired_vendor_documents"
-    assert event.org_id == str(db[1]) and event.count == 1
+    assert expired_required_count(db[0], scope, ON) == 1
     # the requirement ended before the reporting date: not counted, no event
     sql(
         db,
         "UPDATE master_record SET effective_to=%s WHERE kind='vendor_document_type'",
         (ON - timedelta(days=10),),
     )
-    assert expiry.expired_required_count(db[0], scope, ON) == 0
+    assert expired_required_count(db[0], scope, ON) == 0
     # and not yet started
     sql(
         db,
@@ -561,11 +554,7 @@ def test_expired_required_count_honours_effective_window_and_emits_business_moni
         "WHERE kind='vendor_document_type'",
         (ON + timedelta(days=10),),
     )
-    assert expiry.expired_required_count(db[0], scope, ON) == 0
-    caplog.clear()
-    with caplog.at_level("ERROR"):
-        expiry.run_org(db[0], scope, on=ON)
-    assert not [r for r in caplog.records if getattr(r, "business_monitor", None)]
+    assert expired_required_count(db[0], scope, ON) == 0
 
 
 def test_second_same_day_run_sends_no_second_digest_and_defers_new_documents(header_db):

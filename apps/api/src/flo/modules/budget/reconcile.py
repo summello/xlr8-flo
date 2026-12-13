@@ -1,6 +1,5 @@
 """Report ledger drift from a consistent snapshot; never repair posted money."""
 
-import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -16,8 +15,6 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget.ledger import LedgerRepository
 from flo.modules.budget.models import LedgerBucket
-
-logger = logging.getLogger(__name__)
 
 
 class ReconcileStatus(BaseModel):
@@ -99,22 +96,6 @@ def reconcile_org(conn: psycopg.Connection[tuple[object, ...]], scope: Scope) ->
                 LedgerRepository(conn, scope), run_id, started, 0, 0, "failed", type(exc).__name__
             )
         return run_id
-    if drift:
-        largest = max(
-            (difference(cast(Decimal, r[4]), cast(Decimal, r[3])) for r in drift), key=abs
-        )
-        logger.error(
-            "business_monitor=unreconciled_balance org_id=%s projects=%s difference=%s",
-            scope.org_id,
-            len({r[0] for r in drift}),
-            format(largest, ".4f"),
-            extra={
-                "business_monitor": "unreconciled_balance",
-                "org_id": str(scope.org_id),
-                "projects": len({r[0] for r in drift}),
-                "difference": format(largest, ".4f"),
-            },
-        )
     return run_id
 
 

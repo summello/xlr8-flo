@@ -49,7 +49,7 @@ from flo.modules.approvals.schemas import ReminderReport
 from flo.modules.budget.reconcile import job_handler, reconcile_all
 from flo.modules.imports.jobs import handlers as import_handlers
 from flo.modules.notifications import digest as notification_digest
-from flo.modules.ops import quota
+from flo.modules.ops import monitors, quota
 from flo.modules.ops.graduation import NEON_COMPUTE_LIMIT_SECONDS, NEON_COMPUTE_TRIGGER_SECONDS
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
 from flo.modules.org.mau import mau_report
@@ -829,6 +829,38 @@ async def requisition_expiry(
     second call expires nothing already expired and releases nothing twice.
     """
     return await asyncio.to_thread(_run_requisition_expiry, settings)
+
+
+class BusinessMonitorReport(BaseModel):
+    organizations: int
+    alerts: int
+
+
+def _run_business_monitors(settings: Settings) -> BusinessMonitorReport:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    # autocommit: each figure is read in its own tenant transaction.
+    with (
+        psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as connection,
+        correlation_context("business-monitors"),
+    ):
+        report = monitors.run(connection, now=datetime.now(UTC))
+    if report.failures:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE)
+    return BusinessMonitorReport(organizations=report.organizations, alerts=report.alerts)
+
+
+@router.post(
+    "/internal/jobs/business-monitors",
+    response_model=BusinessMonitorReport,
+    include_in_schema=False,
+)
+@public_route
+async def business_monitors(
+    settings: Annotated[Settings, Depends(get_internal_settings)],
+) -> BusinessMonitorReport:
+    """Require origin secret and Idempotency-Key; never replayed: it only reads and logs."""
+    return await asyncio.to_thread(_run_business_monitors, settings)
 
 
 def _run_approval_reminders(settings: Settings) -> ReminderReport:

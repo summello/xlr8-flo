@@ -212,6 +212,18 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
             self.scoped_params({"key": idempotency_key}),
         ).rowcount
 
+    def count_dead(self, since: datetime) -> int:
+        """Dead rows created since `since`; a demo tenant's suppressed sends are not failures."""
+        row = self._connection.execute(
+            "SELECT count(*) FROM outbox WHERE org_id = %(org_id)s AND state = 'dead' "
+            "AND created_at >= %(since)s "
+            "AND COALESCE(last_error, '') NOT LIKE 'demo tenant:%%'",
+            self.scoped_params({"since": since}),
+        ).fetchone()
+        if row is None:
+            raise RuntimeError("dead-outbox count returned no row")
+        return cast(int, _value(row, 0, "count"))
+
     def list_dead(self, limit: int = 100) -> list[OutboxRecord]:
         if limit < 1 or limit > 1000:
             raise ValueError("dead-outbox limit must be between 1 and 1000")

@@ -3558,7 +3558,7 @@ epics:
           - E18-S01
           - E18-S02
           - E18-S03
-        st: in_progress
+        st: review
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)
@@ -3769,7 +3769,7 @@ epics:
           - OBS-005
         dep:
           - E19-S06
-        st: in_progress
+        st: done
       - id: E19-S08
         t: Performance baseline at reference load; cold start measured separately
         k: test

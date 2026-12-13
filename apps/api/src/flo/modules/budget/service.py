@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import cast
 from uuid import UUID
@@ -115,6 +115,7 @@ __all__ = [
     "reserve",
     "reverse_entry",
     "transfer",
+    "unreconciled_count",
 ]
 
 
@@ -383,6 +384,24 @@ def daily_movements(
             DailyMovement(*cast(tuple[UUID, UUID, bool, str, str, date, Decimal, int], r))
             for r in rows
         ]
+
+
+def unreconciled_count(
+    conn: psycopg.Connection[tuple[object, ...]], scope: Scope, now: datetime
+) -> int:
+    """Drift rows of the latest reconcile run, at least 1, when it drifted, failed or is over
+    48 hours old; 0 when healthy or never run. Reads the run record only, never repairs."""
+    row = (
+        LedgerRepository(conn, scope)
+        .execute(
+            "SELECT status, drift_rows, started_at FROM reconcile_run WHERE org_id = %(org_id)s "
+            "ORDER BY started_at DESC, id DESC LIMIT 1"
+        )
+        .fetchone()
+    )
+    if row is None or (row[0] == "ok" and cast(datetime, row[2]) >= now - timedelta(hours=48)):
+        return 0
+    return max(cast(int, row[1]), 1)
 
 
 def ledger_entry_count(conn: psycopg.Connection[tuple[object, ...]], scope: Scope) -> int:

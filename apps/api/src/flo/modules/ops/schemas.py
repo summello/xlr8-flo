@@ -18,6 +18,12 @@ class _Frozen(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class MonitorReport(_Frozen):
+    organizations: int
+    alerts: int
+    failures: int
+
+
 class BusinessFigure(_Frozen):
     current: int | None
     target: int
