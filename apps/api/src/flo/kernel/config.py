@@ -136,6 +136,9 @@ class Settings(BaseSettings):
     neon_project_id: str | None = Field(default=None, validation_alias="NEON_PROJECT_ID")
     neon_api_key: SecretStr | None = Field(default=None, validation_alias="NEON_API_KEY")
     quota_timeout_seconds: float = Field(default=5.0, gt=0, le=15)
+    # E20-S06 B1: whitespace-separated, not a list (pydantic reads lists as JSON, and a comma would
+    # split the deploy's --set-env-vars string). Empty means nobody is an operator.
+    operator_emails: str = Field(default="", validation_alias="OPERATOR_EMAILS")
     readiness_timeout_seconds: float = Field(default=1.0, gt=0, le=5)
     readiness_cache_ttl_seconds: float = Field(default=2.0, gt=0, le=5)
     graceful_shutdown_timeout_seconds: int = Field(default=30, ge=1, le=300)

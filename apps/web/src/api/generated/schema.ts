@@ -1926,6 +1926,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operator/graduation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Graduation
+         * @description MAU, paying customers and the section 7 triggers, across all tenants.
+         */
+        get: operations["read_graduation_api_v1_operator_graduation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org/base-currency": {
         parameters: {
             query?: never;
@@ -6548,6 +6568,15 @@ export interface components {
             /** Totals */
             totals: components["schemas"]["SummaryCurrency"][];
         };
+        /** BusinessFigure */
+        BusinessFigure: {
+            /** Current */
+            current: number | null;
+            /** Reason */
+            reason: string | null;
+            /** Target */
+            target: number;
+        };
         /** CalendarPut */
         CalendarPut: {
             /**
@@ -8359,6 +8388,33 @@ export interface components {
             /** Newest Rate Date */
             newest_rate_date: string | null;
         };
+        /** GraduationRead */
+        GraduationRead: {
+            customers: components["schemas"]["BusinessFigure"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            mau: components["schemas"]["MauFigure"];
+            summary: components["schemas"]["GraduationSummary"];
+            /** Triggers */
+            triggers: components["schemas"]["TriggerRow"][];
+        };
+        /** GraduationSummary */
+        GraduationSummary: {
+            /** Measured */
+            measured: number;
+            /** Needing Action */
+            needing_action: number;
+            /** Not Measured */
+            not_measured: number;
+            /**
+             * Worst Step
+             * @enum {integer}
+             */
+            worst_step: 0 | 60 | 80 | 90 | 100;
+        };
         /**
          * GridPreferences
          * @description A grid's saved density and views; each view is stored as given beyond id and name.
@@ -9682,6 +9738,17 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** MauFigure */
+        MauFigure: {
+            /** Current */
+            current: number | null;
+            /** Reason */
+            reason: string | null;
+            /** Target */
+            target: number;
+            /** Window Days */
+            window_days: number;
         };
         /** MeRead */
         MeRead: {
@@ -13650,6 +13717,40 @@ export interface components {
             tree: components["schemas"]["TreeNode"];
             /** Truncated */
             truncated: boolean;
+        };
+        /** TriggerRow */
+        TriggerRow: {
+            /** Action */
+            action: string;
+            /** Cost */
+            cost: string;
+            /** Current */
+            current: string | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Measured At */
+            measured_at: string | null;
+            /** Owner */
+            owner: string;
+            /** Reason */
+            reason: string | null;
+            /** Share Percent */
+            share_percent: string | null;
+            /** Stale */
+            stale: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "within_limit" | "watch" | "warning" | "act_now" | "trigger_met" | "not_measured";
+            /** Step */
+            step: (0 | 60 | 80 | 90 | 100) | null;
+            /** Trigger Text */
+            trigger_text: string;
+            /** Unit */
+            unit: string | null;
         };
         /**
          * UnpricedCancellation
@@ -20160,6 +20261,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_graduation_api_v1_operator_graduation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraduationRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

@@ -3717,6 +3717,44 @@
         "title": "BudgetSummary",
         "type": "object"
       },
+      "BusinessFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "target",
+          "reason"
+        ],
+        "title": "BusinessFigure",
+        "type": "object"
+      },
       "CalendarPut": {
         "additionalProperties": false,
         "properties": {
@@ -8967,6 +9005,77 @@
         "title": "FxStatus",
         "type": "object"
       },
+      "GraduationRead": {
+        "additionalProperties": false,
+        "properties": {
+          "customers": {
+            "$ref": "#/components/schemas/BusinessFigure"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "mau": {
+            "$ref": "#/components/schemas/MauFigure"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/GraduationSummary"
+          },
+          "triggers": {
+            "items": {
+              "$ref": "#/components/schemas/TriggerRow"
+            },
+            "title": "Triggers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "customers",
+          "mau",
+          "summary",
+          "triggers"
+        ],
+        "title": "GraduationRead",
+        "type": "object"
+      },
+      "GraduationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "measured": {
+            "title": "Measured",
+            "type": "integer"
+          },
+          "needing_action": {
+            "title": "Needing Action",
+            "type": "integer"
+          },
+          "not_measured": {
+            "title": "Not Measured",
+            "type": "integer"
+          },
+          "worst_step": {
+            "enum": [
+              0,
+              60,
+              80,
+              90,
+              100
+            ],
+            "title": "Worst Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "worst_step",
+          "needing_action",
+          "measured",
+          "not_measured"
+        ],
+        "title": "GraduationSummary",
+        "type": "object"
+      },
       "GridPreferences": {
         "additionalProperties": false,
         "description": "A grid's saved density and views; each view is stored as given beyond id and name.",
@@ -12707,6 +12816,49 @@
           "updated_at"
         ],
         "title": "MasterRef",
+        "type": "object"
+      },
+      "MauFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "target",
+          "reason",
+          "window_days"
+        ],
+        "title": "MauFigure",
         "type": "object"
       },
       "MeRead": {
@@ -24403,6 +24555,145 @@
           "truncated"
         ],
         "title": "TreeRead",
+        "type": "object"
+      },
+      "TriggerRow": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "measured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured At"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "share_percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Percent"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "within_limit",
+              "watch",
+              "warning",
+              "act_now",
+              "trigger_met",
+              "not_measured"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "enum": [
+                  0,
+                  60,
+                  80,
+                  90,
+                  100
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "trigger_text": {
+            "title": "Trigger Text",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "current",
+          "trigger_text",
+          "unit",
+          "share_percent",
+          "step",
+          "status",
+          "reason",
+          "owner",
+          "action",
+          "cost",
+          "measured_at",
+          "stale"
+        ],
+        "title": "TriggerRow",
         "type": "object"
       },
       "UnpricedCancellation": {
@@ -37128,6 +37419,66 @@
         "summary": "Read Route",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/api/v1/operator/graduation": {
+      "get": {
+        "description": "MAU, paying customers and the section 7 triggers, across all tenants.",
+        "operationId": "read_graduation_api_v1_operator_graduation_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraduationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Read Graduation",
+        "tags": [
+          "operator"
         ]
       }
     },

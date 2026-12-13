@@ -18,6 +18,7 @@ import WorkflowList from "./admin/approval-workflows/list";
 import WorkflowBuilder from "./admin/approval-workflows/[id]";
 import VendorQuestionnaires from "./admin/vendor-questionnaires";
 import SendingDomain from "./admin/sending-domain";
+import GraduationPage from "./operator/graduation";
 import ProjectDetail from "./projects/detail";
 import Dashboard from "./projects/dashboard";
 import BudgetOverview from "./budget";
@@ -119,6 +120,8 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/admin/approval-workflows": { activeHref: "/administration", description: "Versioned approval workflows", hierarchy: [ORGANIZATION, ["/admin/approval-workflows", "Approval Workflows"]], phase: "foundation", title: "Approval Workflows" },
   "/admin/vendor-questionnaires": { activeHref: "/administration", description: "Versioned onboarding questionnaires for new vendors", hierarchy: [ORGANIZATION, ["/administration", "Administration"], ["/admin/vendor-questionnaires", "Vendor Questionnaires"]], phase: "foundation", title: "Vendor Questionnaires" },
  "/admin/sending-domain": { activeHref: "/administration", description: "Can purchase orders be delivered?", hierarchy: [ORGANIZATION, ["/administration", "Administration"], ["/admin/sending-domain", "Sending Domain"]], phase: "foundation", title: "Sending Domain" },
+  // Rendered without AppShell (below): no tenant navigation reaches or names it.
+  "/operator/graduation": { activeHref: "/operator/graduation", description: "Operator view across all tenants.", hierarchy: [["/operator/graduation", "Graduation Triggers"]], phase: "foundation", title: "Graduation Triggers" },
   "/administration": {
     activeHref: "/administration",
     description: "Administration screens arrive with the foundation milestone.",
@@ -519,6 +522,7 @@ export default function RootRoute() {
   if (!allowed && !approvedRoute) return <main role="status">Checking your session</main>;
   // Keep the last authorized shell mounted during the probe; no new route is rendered early.
   const shellRoute = allowed ? route : approvedRoute!;
+  if (shellRoute.path === "/operator/graduation") return <GraduationPage navigate={navigate} notFound={<NotFound navigate={navigate} />} />;
   const workflowId = shellRoute.path.match(WORKFLOW_PATH)?.[1];
   const projectId = shellRoute.path.match(PROJECT_PATH)?.[1];
   const dashboardId = shellRoute.path.match(DASHBOARD_PATH)?.[1];

@@ -2,6 +2,7 @@ export const ROUTE_PATHS = [
   "/",
   "/organization",
   "/administration",
+  "/operator/graduation",
   "/admin/approval-workflows",
   "/admin/vendor-questionnaires",
   "/admin/sending-domain",

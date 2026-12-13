@@ -13136,6 +13136,73 @@
         },
         "gate_s": 824
       }
+    },
+    {
+      "story": "E20-S06",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui",
+        "auth",
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "4f393c71-3f55-4f95-92e7-e8ff6744328b",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E20-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a26da2-be8a-7b71-8eb1-a6d4362d671b",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added an operator-only Graduation Triggers page and read route: MAU, paying customers and the nine section 7 triggers, 404 for every tenant user. Set the repository variable OPERATOR_EMAILS or nobody can open it.",
+      "title": "Graduation dashboard: MAU, customers, storage, email, requests against \u00a77 triggers",
+      "durations": {
+        "wall_s": 10714,
+        "author_s": 8186,
+        "review_s": {
+          "codex-a": 306,
+          "opus": 1238
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

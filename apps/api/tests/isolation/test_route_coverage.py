@@ -150,6 +150,9 @@ COVERED = {
     ("GET", "/internal/feedback"): (
         "support/test_feedback.py::test_internal_feedback_origin_secret_and_no_identity_field"
     ),
+    ("GET", "/api/v1/operator/graduation"): (
+        "ops/test_graduation_dashboard.py::test_every_tenant_role_gets_404"
+    ),
     ("GET", "/internal/metrics/mau"): (
         "org/test_mau.py::test_internal_mau_route_needs_the_origin_secret_and_no_session_will_do"
     ),
@@ -990,6 +993,7 @@ COVERED = {
 # Routes that take ids or return tenant records without a path parameter, which the gate below
 # would not otherwise see.
 NO_PATH_ID_ROUTES = {
+    ("GET", "/api/v1/operator/graduation"),  # platform totals; every tenant user gets 404
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),
     ("GET", "/api/v1/reporting/export"),  # unit_id/project_id arrive as query parameters

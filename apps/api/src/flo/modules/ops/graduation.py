@@ -6,6 +6,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any, cast
+
+import psycopg
+
+from flo.modules.ops.quota import STALE_AFTER
+from flo.modules.ops.schemas import (
+    BusinessFigure,
+    GraduationRead,
+    GraduationSummary,
+    MauFigure,
+    Step,
+    TriggerRow,
+    TriggerStatus,
+)
 
 # E19-S06 Blocked B2 (operator, 12 Dec 2026): the free plan's real quota is about 100 compute
 # hours and production was suspended at about 110 (19 Nov 2026). These supersede section 7's
@@ -85,3 +101,100 @@ GRADUATION_TRIGGERS: tuple[Trigger, ...] = (
         "~$25–50/mo",
     ),
 )
+
+
+CUSTOMER_TARGET = 10
+MAU_TARGET = 200
+MAU_WINDOW_DAYS = 30
+CUSTOMERS_REASON = "Billing is not connected yet."  # B3: nothing here reads billing state
+
+UNMEASURED_REASONS = {
+    "ci_minutes": "GitHub Actions is unmetered for this public repository.",
+    "cold_start_complaints": (
+        "Recorded when a customer reports it. Nothing in the app measures it."
+    ),
+    "security_requirements": (
+        "Recorded when a customer asks for it. Nothing in the app measures it."
+    ),
+}
+NO_READING = "No reading has been taken yet."
+NOT_CONFIGURED = "This figure is not configured on the server."
+FAILED_WITH_VALUE = "Last reading failed. The figure shown is the last good one."
+FAILED_WITHOUT_VALUE = "Last reading failed. No earlier figure is available."
+
+_STATUS: dict[int, TriggerStatus] = {
+    0: "within_limit",
+    60: "watch",
+    80: "warning",
+    90: "act_now",
+    100: "trigger_met",
+}
+
+
+def _row(trigger: Trigger, state: tuple[Any, ...] | None) -> TriggerRow:
+    current = unit = share = measured_at = None
+    step: int | None = None
+    reason: str | None = None
+    stale = False
+    if trigger.metric is None:
+        reason = UNMEASURED_REASONS[trigger.id]
+    elif state is None:
+        reason = NO_READING
+    else:
+        _, current, unit, share, step, error, measured_at, old = state
+        if error == "not_configured":
+            current, reason = None, NOT_CONFIGURED
+        elif error is not None:
+            reason = FAILED_WITHOUT_VALUE if current is None else FAILED_WITH_VALUE
+            stale = current is not None
+        elif current is None:
+            reason = NO_READING
+        else:
+            stale = old
+    if current is None:
+        share = step = measured_at = None
+    return TriggerRow(
+        id=trigger.id,
+        label=trigger.label,
+        current=cast("Decimal | None", current),
+        trigger_text=trigger.threshold_text,
+        unit=unit,
+        share_percent=share,
+        step=cast("Step | None", step),
+        status="not_measured" if step is None else _STATUS[step],
+        reason=reason,
+        owner=trigger.owner,
+        action=trigger.action,
+        cost=trigger.cost,
+        measured_at=measured_at,
+        stale=stale,
+    )
+
+
+def dashboard(connection: psycopg.Connection[Any], *, mau_total: int) -> GraduationRead:
+    """The nine plan rows joined to their latest reading. Read only; the step is the stored one."""
+
+    states = {
+        row[0]: row
+        for row in connection.execute(
+            "SELECT metric, current, unit, share_percent, step, error, measured_at, "
+            "coalesce(measured_at < now() - %s, true) FROM platform_quota_state",
+            (STALE_AFTER,),
+        ).fetchall()
+    }
+    rows = [_row(t, states.get(t.metric)) for t in GRADUATION_TRIGGERS]
+    steps = [row.step for row in rows if row.step is not None]
+    return GraduationRead(
+        generated_at=datetime.now(UTC),
+        customers=BusinessFigure(current=None, target=CUSTOMER_TARGET, reason=CUSTOMERS_REASON),
+        mau=MauFigure(
+            current=mau_total, target=MAU_TARGET, reason=None, window_days=MAU_WINDOW_DAYS
+        ),
+        summary=GraduationSummary(
+            worst_step=max(steps, default=0),
+            needing_action=sum(step >= 80 for step in steps),
+            measured=len(steps),
+            not_measured=len(rows) - len(steps),
+        ),
+        triggers=rows,
+    )

@@ -12,7 +12,9 @@ below, stores the latest reading in `platform_quota_state` and logs an alert on 
 | `email_sends` | `outbox`, rolling 24 hours | 100/day | 80/day |
 | `artifact_registry` | Artifact Registry image sizes | 0.5 GB | 0.4 GB |
 
-Readers: the operator, from Cloud Run logs and the route's JSON; E20-S06's dashboard reads the table.
+Readers: the operator, from Cloud Run logs and the route's JSON; the dashboard at `/operator/graduation` reads the table.
+Only an MFA-enrolled sign-in whose email is listed in the repository variable `OPERATOR_EMAILS`
+(space separated; empty means nobody) may open it; everyone else gets 404.
 
 ## Steps (share of the trigger)
 

@@ -22,7 +22,8 @@ const summarize = (violations: { id: string; nodes: { target: unknown; failureSu
   violations.map(v => `${v.id}: ${v.nodes.map(n => `${JSON.stringify(n.target)} ${n.failureSummary?.split("\n").slice(1).join(" ")}`).join(" | ")}`);
 
 for (const theme of ["light", "dark"] as const) {
-  for (const route of [...ROUTE_PATHS, `/projects/${projectId}/dashboard`]) {
+  // /operator/graduation has no app shell; e2e/graduation.e2e.ts runs axe on it in both themes.
+  for (const route of [...ROUTE_PATHS.filter(path => path !== "/operator/graduation"), `/projects/${projectId}/dashboard`]) {
     test(`${route} passes axe in ${theme} theme`, async ({ page }) => {
       await page.addInitScript((selectedTheme) => {
         localStorage.setItem("xlr8flo.theme", selectedTheme);
