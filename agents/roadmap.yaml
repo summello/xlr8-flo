@@ -3479,13 +3479,17 @@ epics:
         t: Plan limits, server-side quota enforcement, actionable limit errors
         k: engine
         s: L
-        tags: []
+        tags:
+          - migration
+          - concurrency
+          - security
         reqs:
           - TEN-004
           - TEN-005
           - OPS-004
         dep:
           - E18-S03
+          - E18-S09
         st: todo
       - id: E18-S05
         t: Billing hookpoint on the tenant record; no processor integrated
@@ -3757,7 +3761,8 @@ epics:
           failed transmissions'
         k: engine
         s: M
-        tags: []
+        tags:
+          - security
         reqs:
           - OBS-003
           - OBS-004
@@ -4106,6 +4111,8 @@ epics:
         s: L
         tags:
           - money
+          - migration
+          - concurrency
         reqs:
           - BUD-007
         dep: []
