@@ -3884,7 +3884,7 @@ epics:
         dep:
           - E19-S06
           - E18-S03
-        st: todo
+        st: in_progress
 
   # ─────────────────────── MT — Delivery tooling (standalone) ───────────────────────
 
