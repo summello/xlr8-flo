@@ -3552,6 +3552,7 @@ epics:
           - PRIV-004
         dep:
           - E18-S01
+          - E18-S02
           - E18-S03
         st: todo
 
@@ -3750,7 +3751,7 @@ epics:
           - OBS-002
         dep:
           - E19-S05
-        st: in_progress
+        st: review
       - id: E19-S07
         t: 'Business monitors: stuck approvals, balance drift, expiring documents,
           failed transmissions'
