@@ -13269,6 +13269,72 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E18-S02",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "auth",
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 2,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "3fc36e57-2a5f-4251-a167-a2c9afe01230",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a26e55-bbf6-7d83-897d-b3f831befd98",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Added self-serve signup (off by default): a pending request, an emailed single-use link, and tenant provisioning on verify, with rate limits and disposable-domain blocking. The outbox gained a third, signup scope.",
+      "title": "Self-serve signup with email verification and anti-abuse controls",
+      "durations": {
+        "wall_s": 39757,
+        "author_s": 13807,
+        "review_s": {
+          "codex-a": 248,
+          "opus": 732
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

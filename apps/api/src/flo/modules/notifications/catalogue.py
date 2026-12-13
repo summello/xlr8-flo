@@ -97,6 +97,24 @@ CATALOGUE: tuple[Event, ...] = (
         template="password-reset-v1",
         context_keys=frozenset({"reset_url", "expires_minutes"}),
     ),
+    Event(
+        "security.signup_verify",
+        "security",
+        "Sign-Up Verification",
+        EMAIL,
+        locked=True,
+        template="signup-verify-v1",
+        context_keys=frozenset({"verify_url", "expires_hours"}),
+    ),
+    Event(
+        "security.signup_existing",
+        "security",
+        "Sign-Up Attempt on Your Account",
+        EMAIL,
+        locked=True,
+        template="signup-existing-v1",
+        context_keys=frozenset({"sign_in_url"}),
+    ),
 )
 BY_NAME: dict[str, Event] = {e.name: e for e in CATALOGUE}
 

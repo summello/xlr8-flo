@@ -180,6 +180,15 @@ class Settings(BaseSettings):
     )
     password_reset_email_limit: int = Field(default=5, ge=1, le=1000)
     password_reset_ip_limit: int = Field(default=20, ge=1, le=5000)
+    signup_enabled: bool = False
+    signup_ip_limit: int = Field(default=5, ge=1, le=1000)
+    signup_domain_limit: int = Field(default=20, ge=1, le=10000)
+    signup_email_limit: int = Field(default=3, ge=1, le=100)
+    signup_rate_window_seconds: int = Field(default=60 * 60, ge=60, le=24 * 60 * 60)
+    signup_resend_seconds: int = Field(default=60, ge=10, le=60 * 60)
+    signup_verify_ip_limit: int = Field(default=30, ge=1, le=1000)
+    signup_token_ttl_seconds: int = Field(default=24 * 60 * 60, ge=60 * 60, le=7 * 24 * 60 * 60)
+    signup_terms_version: str = "2026-12-draft"
 
     @model_validator(mode="after")
     def require_ordered_session_timeouts(self) -> Settings:

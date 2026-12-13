@@ -58,6 +58,7 @@ class OutboxRecord:
     idempotency_key: str
     correlation_id: str
     expires_at: datetime | None
+    signup_id: UUID | None = None
 
 
 class QueryResult(Protocol):
@@ -78,7 +79,8 @@ class OutboxConnection(Protocol):
 
 _RETURNING = """
 id, org_id, identity_id, topic, payload, state, attempts, max_attempts, run_after,
-locked_at, last_error, provider_message_id, idempotency_key, correlation_id, expires_at
+locked_at, last_error, provider_message_id, idempotency_key, correlation_id, expires_at,
+signup_id
 """
 
 
@@ -121,6 +123,7 @@ def _record(row: DatabaseRow) -> OutboxRecord:
         idempotency_key=cast(str, _value(row, 12, "idempotency_key")),
         correlation_id=cast(str, _value(row, 13, "correlation_id")),
         expires_at=cast(datetime | None, _value(row, 14, "expires_at")),
+        signup_id=cast(UUID | None, _value(row, 15, "signup_id")),
     )
 
 
@@ -240,7 +243,8 @@ class WorkerOutboxStore:
         self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
         self._connection.execute("SET LOCAL app.worker = 'jobs'")
         self._connection.execute(
-            "DELETE FROM outbox WHERE identity_id IS NOT NULL AND expires_at <= CURRENT_TIMESTAMP"
+            # Only the pre-authentication scopes (identity, signup) carry expires_at.
+            "DELETE FROM outbox WHERE expires_at <= CURRENT_TIMESTAMP"
         )
         # Held until this claim commits: two workers cannot both spend the last send.
         self._connection.execute("SELECT pg_advisory_xact_lock(hashtext('outbox-email-cap'))")
@@ -337,11 +341,13 @@ class WorkerOutboxStore:
             "WHERE id = %(id)s "
             "AND org_id IS NOT DISTINCT FROM %(org_id)s "
             "AND identity_id IS NOT DISTINCT FROM %(identity_id)s "
+            "AND signup_id IS NOT DISTINCT FROM %(signup_id)s "
             "AND state IN ('pending', 'failed') AND locked_at IS NOT NULL",
             {
                 "id": row.id,
                 "org_id": row.org_id,
                 "identity_id": row.identity_id,
+                "signup_id": row.signup_id,
                 **params,
             },
         )
@@ -352,9 +358,31 @@ class WorkerOutboxStore:
 class IdentityOutboxStore:
     """Pre-authentication email handoff scoped to one resolved identity."""
 
-    def __init__(self, connection: OutboxConnection, identity_id: UUID) -> None:
+    # Fixed identifiers, never input: they are interpolated into SQL below.
+    _column = "identity_id"
+    _setting = "app.identity_id"
+
+    def __init__(self, connection: OutboxConnection, scope_id: UUID) -> None:
         self._connection = connection
-        self._identity_id = identity_id
+        self._scope_id = scope_id
+
+    def _enter_scope(self) -> None:
+        """RLS reads, inserts and deletes only the rows of the scope named here."""
+
+        self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
+        self._connection.execute(
+            f"SELECT set_config('{self._setting}', %(scope_id)s::text, true)",
+            {"scope_id": self._scope_id},
+        )
+
+    def has_email(self, idempotency_key: str) -> bool:
+        self._enter_scope()
+        row = self._connection.execute(
+            f"SELECT 1 FROM outbox WHERE {self._column} = %(scope_id)s "
+            "AND idempotency_key = %(key)s",
+            {"scope_id": self._scope_id, "key": idempotency_key},
+        ).fetchone()
+        return row is not None
 
     def add_email(
         self,
@@ -375,19 +403,15 @@ class IdentityOutboxStore:
         payload: JsonObject = {"to": to, "template": template, "context": dict(context)}
         if subject is not None:
             payload["subject"] = subject
-        self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
-        self._connection.execute(
-            "SELECT set_config('app.identity_id', %(identity_id)s::text, true)",
-            {"identity_id": self._identity_id},
-        )
+        self._enter_scope()
         try:
             row = self._connection.execute(
                 f"""
                 INSERT INTO outbox (
-                    id, identity_id, topic, payload, idempotency_key,
+                    id, {self._column}, topic, payload, idempotency_key,
                     correlation_id, created_at, expires_at
                 ) VALUES (
-                    %(id)s, %(identity_id)s, 'email', %(payload)s,
+                    %(id)s, %(scope_id)s, 'email', %(payload)s,
                     %(idempotency_key)s, %(correlation_id)s, %(created_at)s,
                     %(expires_at)s
                 )
@@ -395,7 +419,7 @@ class IdentityOutboxStore:
                 """,
                 {
                     "id": uuid4(),
-                    "identity_id": self._identity_id,
+                    "scope_id": self._scope_id,
                     "payload": Jsonb(payload),
                     "idempotency_key": idempotency_key,
                     "correlation_id": correlation_id,
@@ -414,22 +438,25 @@ class IdentityOutboxStore:
     def discard_pending_email(self, template: str) -> int:
         """Remove obsolete, unsent reset links before issuing a replacement."""
 
-        self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
-        self._connection.execute(
-            "SELECT set_config('app.identity_id', %(identity_id)s::text, true)",
-            {"identity_id": self._identity_id},
-        )
+        self._enter_scope()
         result = self._connection.execute(
-            """
+            f"""
             DELETE FROM outbox
-             WHERE identity_id = %(identity_id)s
+             WHERE {self._column} = %(scope_id)s
                AND topic = 'email'
                AND state IN ('pending', 'failed')
                AND payload->>'template' = %(template)s
             """,
-            {"identity_id": self._identity_id, "template": template},
+            {"scope_id": self._scope_id, "template": template},
         )
         return result.rowcount
+
+
+class SignupOutboxStore(IdentityOutboxStore):
+    """The third scope (E18-S02): a pending signup has neither a tenant nor an identity."""
+
+    _column = "signup_id"
+    _setting = "app.signup_id"
 
 
 def email_route(connection: OutboxConnection, provider_message_id: str) -> tuple[UUID, UUID] | None:

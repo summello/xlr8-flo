@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Literal, Protocol, cast
 from uuid import UUID, uuid4
 
+import psycopg
 from psycopg import sql
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
@@ -1067,3 +1068,13 @@ def grid_preference_put(
             },
         )
     return preferences
+
+
+def set_initial_display_name(
+    conn: psycopg.Connection[tuple[object, ...]], identity_id: UUID, name: str
+) -> None:
+    """Name a new self-serve administrator (E18-S02); never overwrites a chosen name."""
+    conn.execute(
+        "UPDATE identity SET display_name = %s WHERE id = %s AND display_name IS NULL",
+        (name, identity_id),
+    )

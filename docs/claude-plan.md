@@ -772,21 +772,21 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 15/33 done
+#### M5 — Customer-ready · 16/33 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
 | | Story | Epic | Kind | Size | Requirements | Depends on |
 |---|---|---|---|---|---|---|
 | ✅ | **E18-S01** Operator tenant provisioning: idempotent, reversible, seeds admin and master data | E18 | engine | M | TEN-001, TEN-002 | ~~E05-S03~~ |
-| 👀 | **E18-S02** Self-serve signup with email verification and anti-abuse controls | E18 | security | L | TEN-012, SEC-010, TEN-001 | ~~E18-S01~~, ~~E02-S03~~ |
+| ✅ | **E18-S02** Self-serve signup with email verification and anti-abuse controls | E18 | security | L | TEN-012, SEC-010, TEN-001 | ~~E18-S01~~, ~~E02-S03~~ |
 | ✅ | **E18-S03** MAU metering: distinct authenticated users per rolling 30 days, per tenant and total | E18 | engine | M | TEN-003, OPS-002 | ~~E18-S01~~ |
 | ⬜ | **E18-S04** Plan limits, server-side quota enforcement, actionable limit errors | E18 | engine | L | TEN-004, TEN-005, OPS-004 | ~~E18-S03~~ |
 | ⬜ | **E18-S05** Billing hookpoint on the tenant record; no processor integrated | E18 | crud | S | TEN-006 | E18-S04 |
 | ⬜ | **E18-S06** Tenant suspension: block sign-in and writes, preserve read and export in grace period | E18 | security | M | TEN-007 | E18-S05 |
 | ⬜ | **E18-S07** Unattended full tenant data and attachment export | E18 | engine | L | TEN-008, COMP-005, PRIV-005 | E18-S06, ~~E15-S09~~ |
 | ⬜ | **E18-S08** Tenant deletion honouring retention and legal hold, de-identification, deletion certificate | E18 | security | L | TEN-009, PRIV-002, PRIV-003, PRIV-006, AUD-008 | E18-S07 |
-| ⬜ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | ~~E18-S01~~, E18-S02, ~~E18-S03~~ |
+| ⬜ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | ~~E18-S01~~, ~~E18-S02~~, ~~E18-S03~~ |
 | ✅ | **E24-S01** Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4) | E24 | ui | M | XFN-005, XFN-006 | ~~E17-S02~~, ~~E17-S04~~ |
 | ✅ | **E24-S02** Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review) | E24 | ui | M | AUTH-001, UX-007, XFN-005 | ~~E17-S06~~, ~~E17-S02~~ |
 | ✅ | **E24-S03** Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08) | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
@@ -795,7 +795,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E24-S06** CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light) | E24 | chore | S | SEC-007 | ~~E04-S02~~ |
 | ✅ | **E24-S07** Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4) | E24 | api | M | TAG-004, TAG-006, TAG-013, TAG-014 | ~~E16-S07~~ |
 | ✅ | **E24-S08** Tags on documents, UI: tag editor and swatches on the five detail screens | E24 | ui | M | TAG-004, TAG-012, TAG-015 | ~~E24-S07~~, ~~E16-S09~~ |
-| ⬜ | **E19-S01** Cross-tenant isolation suite covering read, write, search, export and enumeration | E19 | test | L | TEN-010, ACC-004, SEC-008 | E18-S02 |
+| ⬜ | **E19-S01** Cross-tenant isolation suite covering read, write, search, export and enumeration | E19 | test | L | TEN-010, ACC-004, SEC-008 | ~~E18-S02~~ |
 | ⬜ | **E19-S02** ASVS 5.0 L2 self-assessment with evidence and threat models | E19 | security | L | SEC-001, SEC-002 | E19-S01 |
 | ⬜ | **E19-S03** Browser protections: CSP, secure cookies, CSRF, clickjacking, HSTS; abuse throttling | E19 | security | M | SEC-007, SEC-010, SEC-003 | E19-S02 |
 | ⬜ | **E19-S04** Attachment scanning gate: hash reputation lookup, quarantine, upgrade path to full AV | E19 | security | M | COL-005, COL-007, ACC-009, D-14 | E19-S03 |

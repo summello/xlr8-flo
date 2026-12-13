@@ -201,13 +201,23 @@ class LocalIdentityProvider:
     async def create_identity(self, email: str, password: str) -> IdentityId:
         """Validate and store a newly salted Argon2id credential."""
 
+        password_hash = await self.hash_new_password(password)
+        return self.create_identity_with_hash(email, password_hash)
+
+    async def hash_new_password(self, password: str) -> str:
+        """Apply the policy and hash under the shared Argon2 bound (E18-S02)."""
+
         self._require_policy(password)
-        identity_id = IdentityId(uuid4())
-        password_hash = await run_argon2(
+        return await run_argon2(
             self._max_concurrency,
             self._hasher.hash,
             normalize_password(password),
         )
+
+    def create_identity_with_hash(self, email: str, password_hash: str) -> IdentityId:
+        """Store a credential this provider hashed earlier."""
+
+        identity_id = IdentityId(uuid4())
         self._store.insert(identity_id, _normalize_email(email), password_hash)
         return identity_id
 

@@ -991,12 +991,25 @@ COVERED = {
             ("POST", "/api/v1/label-groups/{id}/tags/{tag_id}/retire"),
         )
     },
+    **{
+        route: "isolation/test_signup.py::test_signup_routes_select_no_tenant_and_grant_no_session"
+        for route in (
+            ("GET", "/api/v1/signup/config"),
+            ("POST", "/api/v1/signup"),
+            ("POST", "/api/v1/signup/resend"),
+            ("POST", "/api/v1/signup/verify"),
+        )
+    },
 }
 
 
 # Routes that take ids or return tenant records without a path parameter, which the gate below
 # would not otherwise see.
 NO_PATH_ID_ROUTES = {
+    ("GET", "/api/v1/signup/config"),  # public and pre-tenant, as are the three POSTs
+    ("POST", "/api/v1/signup"),
+    ("POST", "/api/v1/signup/resend"),
+    ("POST", "/api/v1/signup/verify"),
     ("GET", "/api/v1/operator/graduation"),  # platform totals; every tenant user gets 404
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),

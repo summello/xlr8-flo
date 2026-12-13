@@ -39,6 +39,7 @@ AUDIT_MIGRATION = ROOT / "migrations" / "20260825_0005_audit_log.py"
 JOBS_MIGRATION = ROOT / "migrations" / "20260825_0007_jobs_outbox.py"
 RESET_MIGRATION = ROOT / "migrations" / "20260825_0010_password_reset.py"
 DIGEST_MIGRATION = ROOT / "migrations" / "20261203_0100_email_digest.py"
+SIGNUP_MIGRATION = ROOT / "migrations" / "20261212_0140_self_serve_signup.py"
 
 
 def _load_migration(path: Path, name: str) -> ModuleType:
@@ -52,6 +53,8 @@ def _load_migration(path: Path, name: str) -> ModuleType:
 def _drop_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None:
     connection.execute("DROP TABLE IF EXISTS outbox")
     connection.execute("DROP TABLE IF EXISTS job")
+    connection.execute("DROP TABLE IF EXISTS signup_rate_limit")
+    connection.execute("DROP TABLE IF EXISTS signup_request")
     connection.execute("DROP TABLE IF EXISTS password_reset_rate_limit")
     connection.execute("DROP TABLE IF EXISTS password_reset")
     connection.execute("DROP TABLE IF EXISTS session_security_event")
@@ -88,6 +91,7 @@ def outbox_database() -> Iterator[psycopg.Connection[tuple[object, ...]]]:
     _load_migration(AUDIT_MIGRATION, "outbox_audit_migration").upgrade(connection)
     _load_migration(JOBS_MIGRATION, "outbox_migration").upgrade(connection)
     _load_migration(RESET_MIGRATION, "outbox_reset_migration").upgrade(connection)
+    _load_migration(SIGNUP_MIGRATION, "outbox_signup_migration").upgrade(connection)
     # the outbox half only: this database has no notification table
     connection.execute(
         _load_migration(DIGEST_MIGRATION, "outbox_digest_migration").OUTBOX_UPGRADE_SQL

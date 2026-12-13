@@ -57,6 +57,7 @@ from flo.api.reporting import summaries_router as reporting_summaries_router
 from flo.api.reporting import time_router as reporting_time_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.search import router as search_router
+from flo.api.signup import router as signup_router
 from flo.api.sourcing import router as sourcing_router
 from flo.api.vendor_questionnaires import router as vendor_questionnaires_router
 from flo.api.vendors import router as vendors_router
@@ -167,6 +168,7 @@ app.include_router(imports_router)
 app.include_router(invitations_router)
 app.include_router(workflows_router)
 app.include_router(approvals_router)
+app.include_router(signup_router)
 app.include_router(operator_router)
 
 

@@ -44,6 +44,10 @@ class BootstrapConflict(Exception):
     """The code or administrator identity is already assigned elsewhere."""
 
 
+class OrgCodeTaken(BootstrapConflict):
+    """The code belongs to another organization; a generated code may be retried (E18-S02)."""
+
+
 @dataclass(frozen=True)
 class BootstrapResult:
     org_id: UUID
@@ -65,7 +69,7 @@ def _existing(
         (email, org_id),
     ).fetchone()
     if member is None:
-        raise BootstrapConflict
+        raise OrgCodeTaken
     return BootstrapResult(org_id, email, False)
 
 
@@ -75,12 +79,15 @@ async def bootstrap(
     org_name: str,
     org_code: str,
     admin_email: str,
-    password: str,
+    password: str | None = None,
+    password_hash: str | None = None,
     settings: Settings,
     base_currency: str | None = None,
     tenant_label: str | None = None,
 ) -> BootstrapResult:
     """Commit all bootstrap state together; the code primary key arbitrates races."""
+    if (password is None) == (password_hash is None):
+        raise ValueError("Supply exactly one of password or password_hash.")
     tenant_label = validate_tenant_label(tenant_label)
     code = org_code.upper()
     email = admin_email.casefold()
@@ -121,7 +128,10 @@ async def bootstrap(
                 provider = await build_local_identity_provider(
                     cast(IdentityConnection, conn), settings
                 )
-                admin_id = await provider.create_identity(email, password)
+                if password is not None:
+                    admin_id = await provider.create_identity(email, password)
+                else:
+                    admin_id = provider.create_identity_with_hash(email, cast(str, password_hash))
             service_conn = cast(IdentityAuthorizationConnection, conn)
             add_identity_membership(service_conn, admin_id, org_id)
             scope = Scope(org_id)
@@ -147,11 +157,13 @@ async def bootstrap(
                 )
             seed_master_data(conn, scope)
             return BootstrapResult(org_id, email, True, reused)
-    except UniqueViolation:
+    except UniqueViolation as exc:
         with conn.transaction():
             existing = _existing(conn, code, email)
             if existing is not None:
                 return existing
+        if exc.diag.table_name == "organization_code":
+            raise OrgCodeTaken from None
         raise BootstrapConflict from None
     except IdentityAlreadyExistsError:
         raise BootstrapConflict from None

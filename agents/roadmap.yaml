@@ -3462,7 +3462,7 @@ epics:
         dep:
           - E18-S01
           - E02-S03
-        st: review
+        st: done
       - id: E18-S03
         t: 'MAU metering: distinct authenticated users per rolling 30 days, per tenant
           and total'

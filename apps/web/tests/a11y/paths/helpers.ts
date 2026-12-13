@@ -64,10 +64,15 @@ export async function typeInto(page: Page, target: Locator, text: string) {
   await page.keyboard.type(text);
 }
 
+/** Wait out every finite animation: a half-faded screen measures as low contrast. Infinite loops never finish. */
+const settled = (page: Page) =>
+  page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => undefined))));
+
 /** Axe at WCAG 2.2 AA in the page's current state. */
 export async function axe(page: Page, state: string) {
   // Measured at rest from the top: a link scrolled half under the sticky header is a scroll position, not a target-size defect (focus is covered by focusOk).
   await page.evaluate(() => window.scrollTo(0, 0));
+  await settled(page);
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   expect(
     violations.map(v => `${v.id}: ${v.nodes.map(n => JSON.stringify(n.target) + " " + (n.any[0]?.message ?? "")).join(" | ")}`),
@@ -194,7 +199,7 @@ export async function reducedMotionSame(page: Page, still: Locator) {
   await page.reload();
   await expect(still).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => undefined))));
+  await settled(page);
   const full = await picture(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();

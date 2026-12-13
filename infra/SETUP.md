@@ -609,6 +609,15 @@ approval); 4 unknown code; 5 work in progress, retry in a few minutes. Bootstrap
 again with the same email re-attaches that administrator and keeps the old password ("Forgot password"
 resets it).
 
+## Self-serve signup (E18-S02)
+
+Off by default. Before turning it on, create the `signup-verify-v1` (variables `verify_url`,
+`expires_hours`) and `signup-existing-v1` (`sign_in_url`) templates in the Resend dashboard, then
+set `FLO_SIGNUP_ENABLED=true` on the service. Limits: `FLO_SIGNUP_IP_LIMIT`, `_DOMAIN_LIMIT`,
+`_EMAIL_LIMIT`, `_VERIFY_IP_LIMIT`, `_RATE_WINDOW_SECONDS`, `_RESEND_SECONDS`, `_TOKEN_TTL_SECONDS`,
+`_TERMS_VERSION` (each prefixed `FLO_SIGNUP`). Refresh the disposable-domain list by replacing
+`kernel/identity/data/disposable_domains.txt` from the source named in its header.
+
 ## Publish approval workflows before first use (D-M2-21)
 
 A new tenant has no approval workflow, and the system refuses to act as if it had one. Until an

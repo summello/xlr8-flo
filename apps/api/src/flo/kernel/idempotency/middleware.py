@@ -41,7 +41,14 @@ IDEMPOTENCY_KEY_EXEMPT_PATHS = frozenset(
 )
 
 IDEMPOTENCY_BYPASS_PATHS = frozenset(
-    {"/api/v1/imports", "/api/v1/auth/organization", "/api/v1/invitations/accept"}
+    {
+        "/api/v1/imports",
+        "/api/v1/auth/organization",
+        "/api/v1/invitations/accept",
+        "/api/v1/signup",
+        "/api/v1/signup/resend",
+        "/api/v1/signup/verify",
+    }
 )
 
 # Reads that must never be stored or replayed: a stored response would copy cleartext into
