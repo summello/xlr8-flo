@@ -7246,6 +7246,7 @@ export interface components {
              * @enum {string}
              */
             onboarding_tour: "pending" | "dismissed" | "completed";
+            organization: components["schemas"]["OrganizationStatus"] | null;
             /**
              * Theme
              * @enum {string}
@@ -10347,6 +10348,8 @@ export interface components {
         };
         /** OrganizationMembership */
         OrganizationMembership: {
+            /** Demo */
+            demo: boolean;
             /** Last Used At */
             last_used_at: string | null;
             /** Name */
@@ -10366,6 +10369,16 @@ export interface components {
              * Format: uuid
              */
             org_id: string;
+        };
+        /** OrganizationStatus */
+        OrganizationStatus: {
+            /** Demo */
+            demo: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** OriginQuantity */
         OriginQuantity: {

@@ -11,10 +11,11 @@ from flo.modules.org.schemas import MauReport, TenantMau
 WINDOW_DAYS = 30
 
 # The join is on organization_code (no RLS): a withdrawn tenant has no code row and vanishes.
+# The demo tenant is synthetic and never counts toward the graduation trigger (E18-S09).
 # ponytail: day granularity and no pruning; a 400-day prune belongs in E18-S08's retention job.
 _FROM = (
     "FROM mau_day m JOIN organization_code c ON c.org_id = m.org_id "
-    "WHERE m.day > %s AND m.day <= %s"
+    "WHERE m.day > %s AND m.day <= %s AND NOT c.is_demo"
 )
 
 Connection = psycopg.Connection[tuple[object, ...]]

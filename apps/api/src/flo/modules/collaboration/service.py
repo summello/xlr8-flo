@@ -41,6 +41,7 @@ from flo.modules.identity.service import (
     AuthorizationResolver,
     IdentityAuthorizationConnection,
     active_user_ids,
+    organization_is_demo,
 )
 from flo.modules.identity.service import (
     AuthorizationTarget as OrgTarget,
@@ -588,6 +589,26 @@ class CollaborationService:
         id: UUID | None = None,
     ) -> AttachmentRead:
         self.authorize(request, document_type, document_id, write=True)
+        return self._store(document_type, document_id, upload, id)
+
+    def store_demo_evidence(
+        self, document_type: str, document_id: UUID, upload: MultipartUpload
+    ) -> AttachmentRead:
+        """The demo seed has no request to authorize; refused outside a demo tenant (TEN-011)."""
+        connection = cast(IdentityAuthorizationConnection, self.connection)
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            if not organization_is_demo(connection, self.scope.org_id):
+                raise ProblemError(ErrorCode.FORBIDDEN)
+        return self._store(document_type, document_id, upload)
+
+    def _store(
+        self,
+        document_type: str,
+        document_id: UUID,
+        upload: MultipartUpload,
+        id: UUID | None = None,
+    ) -> AttachmentRead:
+        """Scan and keep a file. Callers authorize first."""
         result = self.scanner.scan(upload.data, filename=upload.file_name)
         if result.verdict == "rejected":
             # A failed POST rolls back the idempotency transaction. Retain the refusal

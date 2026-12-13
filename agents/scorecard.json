@@ -13457,6 +13457,72 @@
         },
         "gate_s": 1
       }
+    },
+    {
+      "story": "E18-S09",
+      "kind": "chore",
+      "size": "M",
+      "tags": [
+        "migration",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 4,
+      "void_rounds": 0,
+      "escalations": 1,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 9,
+          "blockers": 2,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "4827e27f-dd3e-4401-aac4-d4041e8b38a2",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a270d1-2dc5-71d1-aa03-52a83ff6b6c8",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Demo tenant: is_demo flag, operator seed CLI (python -m flo.api.demo create), session-sourced strip/title/chooser marker, 10-a-day email cap and non-email suppression.",
+      "title": "Demo tenant with representative seed data, visibly marked non-production",
+      "durations": {
+        "wall_s": 44641,
+        "author_s": 12186,
+        "review_s": {
+          "codex-a": 2811,
+          "opus": 1052
+        },
+        "gate_s": 2917
+      }
     }
   ]
 }

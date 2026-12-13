@@ -84,6 +84,7 @@ async def bootstrap(
     settings: Settings,
     base_currency: str | None = None,
     tenant_label: str | None = None,
+    is_demo: bool = False,
 ) -> BootstrapResult:
     """Commit all bootstrap state together; the code primary key arbitrates races."""
     if (password is None) == (password_hash is None):
@@ -105,9 +106,12 @@ async def bootstrap(
             # Insert before hashing/grants: a concurrent loser waits on this key,
             # then rolls its organization back and resolves the winner.
             # Any future organization rename must update this display name in the same transaction.
+            # is_demo is named only when set (the column defaults to false), so a migration test
+            # can still bootstrap a database that predates it.
+            column, value = (", is_demo", ", true") if is_demo else ("", "")
             conn.execute(
-                "INSERT INTO organization_code (code, org_id, display_name, tenant_label) "
-                "VALUES (%s, %s, %s, %s)",
+                f"INSERT INTO organization_code (code, org_id, display_name, tenant_label{column}) "
+                f"VALUES (%s, %s, %s, %s{value})",
                 (code, org_id, org_name.strip(), tenant_label),
             )
             # P4: a withdrawn tenant's administrator (active, no membership) is re-attached.

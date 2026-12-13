@@ -51,6 +51,7 @@ def _load_migration(path: Path, name: str) -> ModuleType:
 
 
 def _drop_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None:
+    connection.execute("DROP TABLE IF EXISTS organization_code")
     connection.execute("DROP TABLE IF EXISTS outbox")
     connection.execute("DROP TABLE IF EXISTS job")
     connection.execute("DROP TABLE IF EXISTS signup_rate_limit")
@@ -96,6 +97,8 @@ def outbox_database() -> Iterator[psycopg.Connection[tuple[object, ...]]]:
     connection.execute(
         _load_migration(DIGEST_MIGRATION, "outbox_digest_migration").OUTBOX_UPGRADE_SQL
     )
+    # the claim reads the demo marker of an org-scoped row; this database has no registry
+    connection.execute("CREATE TABLE organization_code (org_id uuid, is_demo boolean)")
     try:
         yield connection
     finally:

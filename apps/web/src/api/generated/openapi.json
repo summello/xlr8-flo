@@ -5474,6 +5474,16 @@
             "title": "Onboarding Tour",
             "type": "string"
           },
+          "organization": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "theme": {
             "enum": [
               "light",
@@ -5502,7 +5512,8 @@
           "locale",
           "time_zone",
           "theme",
-          "onboarding_tour"
+          "onboarding_tour",
+          "organization"
         ],
         "title": "CurrentIdentityResponse",
         "type": "object"
@@ -14355,6 +14366,10 @@
       },
       "OrganizationMembership": {
         "properties": {
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
           "last_used_at": {
             "anyOf": [
               {
@@ -14392,7 +14407,8 @@
           "org_id",
           "name",
           "tenant_label",
-          "last_used_at"
+          "last_used_at",
+          "demo"
         ],
         "title": "OrganizationMembership",
         "type": "object"
@@ -14410,6 +14426,25 @@
           "org_id"
         ],
         "title": "OrganizationSelectionRequest",
+        "type": "object"
+      },
+      "OrganizationStatus": {
+        "properties": {
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "demo"
+        ],
+        "title": "OrganizationStatus",
         "type": "object"
       },
       "OriginQuantity": {

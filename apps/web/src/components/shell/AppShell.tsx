@@ -12,10 +12,12 @@ import {
 import { apiClient } from "../../api/client";
 import { writeHeaders } from "../../features/auth/api";
 import type { components } from "../../api/generated/schema";
+import { setDemoTitle } from "../../lib/page-title";
 import { setFormatPreferences } from "../../lib/preferences";
 import { syncThemePreference } from "../../lib/theme";
 import { isEditableTarget, useFocusOnRouteChange } from "../../lib/focus";
 import Surface from "../ui/Surface";
+import TenantStatusStrip from "./TenantStatusStrip";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import SkipLink from "./SkipLink";
@@ -40,6 +42,8 @@ type AppShellProps = {
 
 export default function AppShell({ children, navigate, route }: AppShellProps) {
   const [commandOpen, setCommandOpen] = useState(false);
+  // From /me, so from the session's organization; never from the URL or storage.
+  const [demo, setDemo] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [commandReturnFocus, setCommandReturnFocus] = useState<HTMLElement | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
@@ -66,6 +70,9 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
   useEffect(() => {
     void apiClient.GET("/api/v1/auth/me").then(({ data, response }) => {
       if (!data) return;
+      const isDemo = data.organization?.demo === true;
+      setDemo(isDemo);
+      setDemoTitle(isDemo);
       setFormatPreferences({ locale: data.locale, timeZone: data.time_zone });
       syncThemePreference(data.theme);
       tourState.current = { value: data.onboarding_tour, etag: response.headers.get("ETag") };
@@ -82,6 +89,9 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
       }
     }).catch(() => { /* Browser defaults stay in force. */ });
   }, []);
+
+  // Signing out leaves the shell; the sign-in screens are not a demo tenant's pages.
+  useEffect(() => () => setDemoTitle(false), []);
 
   const loadTour = useCallback(() => {
     setTourSteps("loading");
@@ -177,6 +187,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
         onNavigate={navigate}
       />
       <div className="app-workspace">
+        <div className="app-top">
         <Header
           breadcrumbs={route.breadcrumbs}
           mobileTriggerRef={mobileTriggerRef}
@@ -186,6 +197,8 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
           onOpenTour={openTour}
           routePath={route.path}
         />
+        {demo ? <TenantStatusStrip /> : null}
+        </div>
         <main aria-labelledby="page-title" id="main-content" ref={mainRef} tabIndex={-1}>
           <div className="page-heading">
             <p>{route.phase}</p>

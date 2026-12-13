@@ -16,7 +16,11 @@ from flo.kernel.migrate import apply_migrations, discover_migrations
 from flo.modules.ops import quota
 from tests.conftest import MIGRATIONS
 from tests.kernel.test_migrate import empty_database as empty_database
-from tests.test_internal import _collectors, _get_quota
+from tests.test_internal import (  # the fixture is autouse: _get_quota overrides health.app
+    _collectors,
+    _get_quota,
+    clear_dependency_overrides,  # noqa: F401
+)
 
 LOGGER = "flo.modules.ops.quota"
 SECRET = "postgresql://flo:private@internal.example/flo"

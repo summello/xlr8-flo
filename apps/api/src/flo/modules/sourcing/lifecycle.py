@@ -20,6 +20,7 @@ from flo.kernel.outbox.store import OutboxConnection, OutboxStore
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.service import permits_at, require_tags
+from flo.modules.identity.service import IdentityAuthorizationConnection, organization_is_demo
 from flo.modules.requisitions.schemas import LineSourcing
 from flo.modules.requisitions.service import mark_sourced, mark_unsourced, source_lines
 from flo.modules.sourcing.models import RfqRepository
@@ -93,11 +94,38 @@ class RfqLifecycle(RfqService):
             ).fetchall()
         ]
 
+    def _require_demo(self) -> None:
+        """The seed's two shortcuts exist only inside a demo tenant (TEN-011)."""
+        connection = cast(IdentityAuthorizationConnection, self.connection)
+        if not organization_is_demo(connection, self.scope.org_id):
+            raise ProblemError(ErrorCode.FORBIDDEN)
+
+    def end_bidding(self, id: UUID) -> None:
+        """Move a published demo RFQ's bidding stop to now: the seed cannot wait out a deadline."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            self._require_demo()
+            head = self._lock(id, "close")
+            now = self.repo.execute(
+                "UPDATE rfq SET deadline_at = now(), updated_at = now(), "
+                "edit_revision = edit_revision + 1 "
+                "WHERE org_id = %(org_id)s AND id = %(id)s RETURNING deadline_at",
+                {"id": id},
+            ).fetchone()
+            assert now is not None
+            self._audit(
+                "rfq.end_bidding",
+                id,
+                {"deadline_at": cast(datetime, head[1]).isoformat()},
+                {"deadline_at": cast(datetime, now[0]).isoformat()},
+            )
+
     # -- publish ---------------------------------------------------------------------------
 
-    def publish(self, id: UUID) -> RfqRead:
+    def publish(self, id: UUID, *, notify: bool = True) -> RfqRead:
         """Decision 207: publishing needs no approval, even when an `rfq` workflow exists."""
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            if not notify:
+                self._require_demo()
             self._lock(id, "publish")
             self._check_publishable(id)
             target = rfq_access(self.connection, self.scope, id)
@@ -115,7 +143,7 @@ class RfqLifecycle(RfqService):
                 "WHERE org_id = %(org_id)s AND id = %(id)s",
                 {"id": id},
             )
-            self._record(id, 1, None)
+            self._record(id, 1, None, notify=notify)
             requisitions = self.repo.execute(
                 "SELECT DISTINCT requisition_id FROM rfq_line "
                 "WHERE org_id = %(org_id)s AND rfq_id = %(id)s ORDER BY requisition_id",
@@ -198,7 +226,7 @@ class RfqLifecycle(RfqService):
 
     # -- versions and telling invitees -------------------------------------------------------
 
-    def _record(self, id: UUID, version: int, reason: str | None) -> None:
+    def _record(self, id: UUID, version: int, reason: str | None, *, notify: bool = True) -> None:
         """Store the version's snapshot and diff, then queue one email per invitee contact."""
         now = snapshot(self.repo, id)
         previous = self.repo.execute(
@@ -220,7 +248,8 @@ class RfqLifecycle(RfqService):
                 "by": self._actor(),
             },
         )
-        self._tell(id, version)
+        if notify:
+            self._tell(id, version)
 
     def _tell(self, id: UUID, version: int, only: dict[UUID, list[UUID]] | None = None) -> int:
         """One outbox email per contact of each vendor, never sent from the request (SRC-005).

@@ -3558,7 +3558,7 @@ epics:
           - E18-S01
           - E18-S02
           - E18-S03
-        st: review
+        st: done
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)

@@ -618,6 +618,15 @@ set `FLO_SIGNUP_ENABLED=true` on the service. Limits: `FLO_SIGNUP_IP_LIMIT`, `_D
 `_TERMS_VERSION` (each prefixed `FLO_SIGNUP`). Refresh the disposable-domain list by replacing
 `kernel/identity/data/disposable_domains.txt` from the source named in its header.
 
+## Create the demo tenant (E18-S09)
+
+Run once against the deployment's pooled `DATABASE_URL` (and its storage settings), from `apps/api`:
+`python -m flo.modules.org.demo create [--org-code DEMO]`. It asks for the password of the demo accounts
+(or reads `FLO_DEMO_PASSWORD`). Sign in as `demo.admin@example.com` and enroll MFA. All data is
+synthetic and marked `Demo`; it sends at most 10 emails a day. Exit 3 means the code exists. After a
+failed run (exit 1) the tenant is partial: run again with another `--org-code`, whose addresses
+carry the code (`demo.admin.<code>@example.com`). Never point a worktree at Neon for this.
+
 ## Publish approval workflows before first use (D-M2-21)
 
 A new tenant has no approval workflow, and the system refuses to act as if it had one. Until an

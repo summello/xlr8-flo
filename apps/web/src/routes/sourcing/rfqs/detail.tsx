@@ -19,6 +19,7 @@ import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/vendors.css";
 import "../../../styles/sourcing.css";
+import { setPageTitle } from "../../../lib/page-title";
 
 const show = (value: unknown) => value === null || value === undefined || value === "" ? "none" : typeof value === "object" ? JSON.stringify(value) : String(value);
 
@@ -69,7 +70,7 @@ export default function RfqDetail({ id, navigate }: { id: string; navigate: (hre
     if (!data) throw new Error(failure(error, "Loading the award"));
     return [...data].sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1) ?? null;
   }, [id, awardable]);
-  useEffect(() => { if (rfq.data) document.title = `${rfq.data.number} ${rfq.data.title}`; }, [rfq.data]);
+  useEffect(() => { if (rfq.data) setPageTitle(`${rfq.data.number} ${rfq.data.title}`); }, [rfq.data]);
   const changed = (next: Rfq) => { rfq.set(next); versions.reload(); history.reload(); awards.reload(); };
 
   if (rfq.error) return <section className="req-page" aria-label="RFQ"><div role="alert"><p>{rfq.error}</p><button type="button" onClick={rfq.reload}>Try again</button><ErrorReference /></div><a href="/sourcing/rfqs" onClick={e => { e.preventDefault(); navigate("/sourcing/rfqs"); }}>Back to RFQs</a></section>;

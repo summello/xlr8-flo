@@ -20,6 +20,7 @@ import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
 import "../../styles/sourcing.css";
 import "../../styles/purchase-orders.css";
+import { setPageTitle } from "../../lib/page-title";
 
 type Nav = (href: string) => void;
 type Detailed = Problem & { errors?: { field: string; message: string }[] | null; checks?: Record<string, unknown> | null };
@@ -135,7 +136,7 @@ export default function EditPurchaseOrder({ id, navigate }: { id: string; naviga
     if (!data) throw new Error(response?.status === 404 ? "This purchase order does not exist or you cannot see it." : failure(error as Problem | undefined, "Loading the purchase order"));
     return { po: data, generation: ++generation.current };
   }, [id]);
-  useEffect(() => { if (po.data) document.title = `Edit PO ${po.data.po.number}`; }, [po.data]);
+  useEffect(() => { if (po.data) setPageTitle(`Edit PO ${po.data.po.number}`); }, [po.data]);
   const back = <a href={`/purchase-orders/${id}`} onClick={e => { e.preventDefault(); navigate(`/purchase-orders/${id}`); }}>Back to the purchase order</a>;
   if (po.error) return <section className="req-page" aria-label="Edit purchase order"><div role="alert"><p>{po.error}</p><button type="button" onClick={po.reload}>Try again</button></div>{back}</section>;
   if (!po.data) return <section className="req-page" aria-label="Edit purchase order"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading purchase order" /></div></section>;

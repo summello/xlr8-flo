@@ -827,6 +827,15 @@ class OrganizationMembership(BaseModel):
     name: str
     tenant_label: str | None
     last_used_at: datetime | None
+    demo: bool
+
+
+def organization_is_demo(connection: IdentityAuthorizationConnection, org_id: UUID) -> bool:
+    """The session organization's non-production marker (TEN-011); global registry, no RLS."""
+    row = connection.execute(
+        "SELECT is_demo FROM organization_code WHERE org_id = %(org)s", {"org": org_id}
+    ).fetchone()
+    return row is not None and cast(bool, _value(row, 0, "is_demo"))
 
 
 def list_identity_memberships(
@@ -834,7 +843,7 @@ def list_identity_memberships(
 ) -> list[OrganizationMembership]:
     """Read only the caller's global display links before tenant selection."""
     rows = connection.execute(
-        """SELECT m.org_id, c.display_name, c.tenant_label, m.last_used_at
+        """SELECT m.org_id, c.display_name, c.tenant_label, m.last_used_at, c.is_demo
         FROM identity_membership m JOIN organization_code c ON c.org_id = m.org_id
         WHERE m.identity_id = %(identity)s
         ORDER BY m.last_used_at DESC NULLS LAST, c.display_name, m.org_id""",
@@ -846,6 +855,7 @@ def list_identity_memberships(
             name=cast(str, _value(row, 1, "display_name")),
             tenant_label=cast(str | None, _value(row, 2, "tenant_label")),
             last_used_at=cast(datetime | None, _value(row, 3, "last_used_at")),
+            demo=cast(bool, _value(row, 4, "is_demo")),
         )
         for row in rows
     ]

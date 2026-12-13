@@ -20,6 +20,7 @@ import "../../styles/vendors.css";
 import "../../styles/sourcing.css";
 import "../../styles/purchase-orders.css";
 import KeyValue from "../../components/help/KeyValue";
+import { setPageTitle } from "../../lib/page-title";
 
 const MISSING = "This change order does not exist or you cannot see it.";
 const NEEDS = "This change now needs approval. Review it and press Submit for Approval.";
@@ -45,7 +46,7 @@ export default function PurchaseOrderChange({ id, number, navigate }: { id: stri
     return { change: c.data, po: p.data, projects: b?.data?.projects ?? [], gen };
   }, [id, number, gen]);
   const reload = useCallback((message?: string) => { setNotice(message ?? null); setGen(g => g + 1); }, []);
-  useEffect(() => { document.title = `Change order ${number}`; }, [number]);
+  useEffect(() => { setPageTitle(`Change order ${number}`); }, [number]);
   const back = (e: React.MouseEvent) => { e.preventDefault(); navigate(`/purchase-orders/${id}`); };
 
   if (load.error && !load.data) return <section className="req-page" aria-label="Change order"><div role="alert"><p>{load.error}</p><button type="button" onClick={() => reload()}>Try again</button></div><a href={`/purchase-orders/${id}`} onClick={back}>Back to the purchase order</a></section>;

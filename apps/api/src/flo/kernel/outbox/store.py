@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import base64
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal, Protocol, cast
 from uuid import UUID, uuid4
@@ -24,6 +24,9 @@ type JsonObject = dict[str, object]
 # Resend's free tier, platform-wide per 24 hours, and the part of it digests may not spend.
 EMAIL_DAILY_CAP = 100
 EMAIL_TRANSACTIONAL_RESERVE = 30
+# TEN-011: a demo organization's own daily ceiling (UTC calendar day), under the platform one.
+DEMO_EMAIL_DAILY_CAP = 10
+DEMO_CAP_ERROR = "demo tenant: daily email cap reached"
 EMAIL_SENDS_24H_SQL = (
     "SELECT count(*) FROM outbox WHERE topic = 'email' AND sent_at > now() - interval '24 hours'"
 )
@@ -243,8 +246,11 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
 class WorkerOutboxStore:
     """Cross-tenant claim surface reserved for the authenticated cron worker."""
 
-    def __init__(self, connection: OutboxConnection) -> None:
+    def __init__(
+        self, connection: OutboxConnection, clock: Callable[[], datetime] | None = None
+    ) -> None:
         self._connection = connection
+        self._clock = clock or (lambda: datetime.now(UTC))
         self.email_hold: EmailHold | None = None
 
     def claim(
@@ -280,6 +286,31 @@ class WorkerOutboxStore:
             ).fetchone()
             if waiting is not None and (held := cast(int, _value(waiting, 0, "count"))):
                 self.email_hold = EmailHold(sent=used, held=held)
+        while (row := self._claim_next(blocked)) is not None and self._over_demo_cap(row):
+            self.dead(row, last_error=DEMO_CAP_ERROR)
+        return row
+
+    def is_demo(self, org_id: UUID) -> bool:
+        found = self._connection.execute(
+            "SELECT is_demo FROM organization_code WHERE org_id = %(org_id)s", {"org_id": org_id}
+        ).fetchone()
+        return found is not None and cast(bool, _value(found, 0, "is_demo"))
+
+    def _over_demo_cap(self, row: OutboxRecord) -> bool:
+        """Runs under the claim's advisory lock, so two workers cannot both spend the last send."""
+        if row.topic != "email" or row.org_id is None or not self.is_demo(row.org_id):
+            return False
+        day_start = self._clock().astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        counted = self._connection.execute(
+            "SELECT count(*) FROM outbox WHERE org_id = %(org_id)s AND topic = 'email' "
+            "AND id <> %(id)s AND (sent_at >= %(day)s OR (state IN ('pending', 'failed') "
+            "AND locked_at > now() - interval '5 minutes'))",
+            {"org_id": row.org_id, "id": row.id, "day": day_start},
+        ).fetchone()
+        assert counted is not None
+        return cast(int, _value(counted, 0, "count")) >= DEMO_EMAIL_DAILY_CAP
+
+    def _claim_next(self, blocked: str | None) -> OutboxRecord | None:
         row = self._connection.execute(
             f"""
             UPDATE outbox

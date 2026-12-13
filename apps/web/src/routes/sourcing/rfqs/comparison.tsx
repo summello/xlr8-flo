@@ -18,6 +18,7 @@ import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/sourcing.css";
 import "../../../styles/comparison.css";
+import { setPageTitle } from "../../../lib/page-title";
 
 const TABS = [["overview", "Overview"], ["by-line", "By Line"], ["cost", "Cost Breakdown"], ["scoring", "Scoring"]] as const;
 const NARROW = 1000; // content width, not viewport (pages/rfq-comparison.md 5); MASTER has no token for a container cutoff
@@ -38,7 +39,7 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
   const [sheet, setSheet] = useState<{ vendor: string; opener: HTMLElement } | null>(null);
   const [width, setWidth] = useState(Infinity), root = useRef<HTMLElement>(null);
   const [refreshing, setRefreshing] = useState<string | null>(null), key = useRef<string | null>(null);
-  useEffect(() => { if (rfq.data) document.title = `Bid Comparison · ${rfq.data.number}`; }, [rfq.data]);
+  useEffect(() => { if (rfq.data) setPageTitle(`Bid Comparison · ${rfq.data.number}`); }, [rfq.data]);
   useEffect(() => {
     const node = root.current;
     if (!node || typeof ResizeObserver === "undefined") return;

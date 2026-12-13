@@ -62,6 +62,7 @@ import type { Project } from "../components/projects/api";
 import type { RoutePath } from "./route-paths";
 import { recordResponse } from "../lib/support";
 import ErrorReference from "../components/ui/ErrorReference";
+import { setPageTitle } from "../lib/page-title";
 
 type RouteDefinition = {
   activeHref: string;
@@ -431,18 +432,18 @@ function routeFor(path: string): ShellRoute {
 
 function activateRoute(path: string): ShellRoute {
   const route = routeFor(path);
-  document.title = route.title;
+  setPageTitle(route.title);
   return route;
 }
 
 export default function RootRoute() {
   const [projectHeading, setProjectHeading] = useState<{ id: string; title: string; unit: string; number: string; buId: string } | null>(null);
   const onProjectLoaded = useCallback((project: Project, unit: string) => {
-    document.title = project.name;
+    setPageTitle(project.name);
     setProjectHeading({ id: project.id, title: project.name, unit, number: project.number, buId: project.bu_id });
   }, []);
   const [requisitionHeading, setRequisitionHeading] = useState<{ path: string; title: string } | null>(null);
-  const onRequisitionLoaded = useCallback((title: string) => { document.title = title; setRequisitionHeading({ path: window.location.pathname, title }); }, []);
+  const onRequisitionLoaded = useCallback((title: string) => { setPageTitle(title); setRequisitionHeading({ path: window.location.pathname, title }); }, []);
   const verified = useRef(false);
   const [allowed, setAllowed] = useState(false);
   const [approvedRoute, setApprovedRoute] = useState<ShellRoute | null>(null);

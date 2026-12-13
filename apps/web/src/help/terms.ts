@@ -127,6 +127,7 @@ export const TERMS = {
   routing_code: { term: "Routing code", text: "The code that routes payments to the vendor's bank. It is masked, and revealing it is logged." },
   created_by: { term: "Created by", text: "Who added this vendor." },
   created: { term: "Created", text: "When this vendor was added." },
+  demo_organization: { term: "Demo Organization", text: "A practice organization with made-up data, not for real purchasing. It sends at most 10 emails a day." },
   invite_tenant: { term: "Tenant", text: "The organization, and the part of it, you are joining." },
   invite_role: { term: "Your Role", text: "The role you will hold. It decides what you can see and do." },
   invite_access: { term: "Access", text: "Which business units or projects your role applies to." },

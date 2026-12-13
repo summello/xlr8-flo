@@ -25,6 +25,7 @@ import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
 import "../../styles/sourcing.css";
 import "../../styles/purchase-orders.css";
+import { setPageTitle } from "../../lib/page-title";
 
 const HAS_PDF = ["issued", "superseded", "closed"];
 
@@ -39,7 +40,7 @@ export default function PurchaseOrderDetail({ id, navigate }: { id: string; navi
   const statusRef = useRef<HTMLSpanElement>(null), focusClosed = useRef(false);
   const poStatus = po.data?.status;
   useEffect(() => { if (poStatus === "closed" && focusClosed.current) { focusClosed.current = false; statusRef.current?.focus(); } }, [poStatus]);
-  useEffect(() => { if (po.data) document.title = `PO ${po.data.number}`; }, [po.data]);
+  useEffect(() => { if (po.data) setPageTitle(`PO ${po.data.number}`); }, [po.data]);
 
   // The sends belong to the page, so a resend from the header updates the card too.
   const sends = useLoad(async () => {

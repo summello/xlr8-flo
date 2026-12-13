@@ -9,6 +9,7 @@ import Scoring from "../../../components/sourcing/evaluation/Scoring";
 import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../styles/requisitions.css";
 import "../../../styles/sourcing.css";
+import { setPageTitle } from "../../../lib/page-title";
 
 /** The deadline in the viewer's locale, from the server's own instant; read only while scoring is still closed. */
 function Opens({ id }: { id: string }) {
@@ -24,7 +25,7 @@ function Opens({ id }: { id: string }) {
 export default function RfqEvaluation({ id, navigate }: { id: string; navigate: (href: string) => void }) {
   const load = useLoad(() => loadEvaluation(id), [id]);
   const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => { document.title = "Evaluation"; }, []);
+  useEffect(() => { setPageTitle("Evaluation"); }, []);
   const back = <a href={`/sourcing/rfqs/${id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}`); }}>Back to the RFQ</a>;
   const view = load.data;
   const changed = (text: string) => { setNotice(text); load.reload(); };

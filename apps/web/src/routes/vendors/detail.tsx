@@ -23,6 +23,7 @@ import { useDocumentTags } from "../../components/tags/DocumentTags";
 import TagStrip from "../../components/tags/TagStrip";
 import TagCard from "../../components/tags/TagCard";
 import { TAG_TYPE } from "../../components/tags/types";
+import { setPageTitle } from "../../lib/page-title";
 
 /** One card with its own loading and error state, so a failing card never blanks the rest (UX-004). */
 function Card({ title, load, children, wide }: { title: string; load: Pick<Loaded<unknown>, "error" | "loading" | "data" | "reload">; children: ReactNode; wide?: boolean }) {
@@ -76,7 +77,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const [open, setOpen] = useState<{ doc: DocState; opener: HTMLElement | null } | null>(null);
   const [scorecard, setScorecard] = useState<{ opener: HTMLElement | null } | null>(null);
-  useEffect(() => { if (vendor.data) document.title = vendor.data.trading_name; }, [vendor.data]);
+  useEffect(() => { if (vendor.data) setPageTitle(vendor.data.trading_name); }, [vendor.data]);
 
   if (vendor.error) return <section className="req-page" aria-label="Vendor"><div role="alert"><p>{vendor.error}</p><button type="button" onClick={vendor.reload}>Try again</button><ErrorReference /></div><a href="/vendors" onClick={e => { e.preventDefault(); navigate("/vendors"); }}>Back to Vendors</a></section>;
   if (!vendor.data) return <section className="req-page" aria-label="Vendor"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading vendor" /></div></section>;

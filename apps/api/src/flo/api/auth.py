@@ -51,6 +51,7 @@ from flo.modules.identity.service import (
     IdentityAuthorizationConnection,
     OrganizationMembership,
     list_identity_memberships,
+    organization_is_demo,
     read_profile,
     select_identity_organization,
     update_profile,
@@ -634,6 +635,11 @@ def select_organization(
     return Response(status_code=204)
 
 
+class OrganizationStatus(BaseModel):
+    id: UUID
+    demo: bool
+
+
 class CurrentIdentityResponse(BaseModel):
     identity_id: UUID
     email: str
@@ -642,10 +648,14 @@ class CurrentIdentityResponse(BaseModel):
     time_zone: str | None
     theme: Literal["light", "dark", "system"]
     onboarding_tour: Literal["pending", "dismissed", "completed"]
+    organization: OrganizationStatus | None
 
 
 def _current_identity(
-    session: SessionRecord, profile: Profile, response: Response
+    session: SessionRecord,
+    profile: Profile,
+    response: Response,
+    connection: psycopg.Connection[tuple[object, ...]],
 ) -> CurrentIdentityResponse:
     response.headers["ETag"] = f'"{profile.version}"'  # PATCH /me's If-Match
     return CurrentIdentityResponse(
@@ -656,6 +666,14 @@ def _current_identity(
         time_zone=profile.time_zone,
         theme=profile.theme,
         onboarding_tour=profile.onboarding_tour,
+        organization=None
+        if session.org_id is None
+        else OrganizationStatus(
+            id=session.org_id,
+            demo=organization_is_demo(
+                cast(IdentityAuthorizationConnection, connection), session.org_id
+            ),
+        ),
     )
 
 
@@ -668,7 +686,7 @@ def me(
 ) -> CurrentIdentityResponse:
     """Return only the caller's own identity; normal MFA and org gates apply."""
     profile = read_profile(cast(IdentityAuthorizationConnection, connection), session.identity_id)
-    return _current_identity(session, profile, response)
+    return _current_identity(session, profile, response, connection)
 
 
 @router.patch("/me", response_model=CurrentIdentityResponse)
@@ -690,4 +708,4 @@ def update_me(
         body.changes(),
         if_match,
     )
-    return _current_identity(session, profile, response)
+    return _current_identity(session, profile, response, connection)
