@@ -3809,7 +3809,7 @@ epics:
           - OPS-001
         dep:
           - E19-S06
-        st: todo
+        st: in_progress
 
   - id: E20
     name: Launch
