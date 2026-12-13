@@ -3876,6 +3876,8 @@ epics:
         s: M
         tags:
           - ui
+          - auth
+          - security
         reqs:
           - OPS-002
           - TEN-003
