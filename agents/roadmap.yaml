@@ -3769,7 +3769,7 @@ epics:
           - OBS-005
         dep:
           - E19-S06
-        st: todo
+        st: in_progress
       - id: E19-S08
         t: Performance baseline at reference load; cold start measured separately
         k: test
