@@ -310,7 +310,10 @@ class ChangesMixin:
                     )
                 payload |= {"duplicates": cast(JsonValue, fields)}
                 payload["override_reason"] = body.override_reason
-            require_tags(self.connection, self.scope, "vendor", id, None, self._holds)
+            # A requester without vendor.view sees no tags, so their own submit is not held to
+            # required groups (operator, 12 Dec 2026, E24-S08 B5); staff tag the vendor later.
+            if creator != self.actor_id or self._holds("vendor.view"):
+                require_tags(self.connection, self.scope, "vendor", id, None, self._holds)
             change_id = self._open_request(id, "create", payload, None)
             if fields:
                 self._audit(

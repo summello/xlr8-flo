@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { comparison } from "./comparison-fixture";
+import { stubTags } from "./tags-fixture";
 
 export const rfqId = "11111111-1111-4111-8111-111111111111";
 export const vendorId = "44444444-4444-4444-8444-444444444444";
@@ -93,5 +94,6 @@ export async function stubBids(page: Page, { lead = false, deadline = minute(2 *
     }
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return state;
 }

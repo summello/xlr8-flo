@@ -15,6 +15,11 @@ import {
   type Answer, type ContactType, type Form, type Problem, type Question,
 } from "./model";
 import ErrorReference from "../../ui/ErrorReference";
+import { useDocumentTags } from "../../tags/DocumentTags";
+import TagCard from "../../tags/TagCard";
+import { TAG_TYPE } from "../../tags/types";
+import RequiredSummary from "../../tags/RequiredSummary";
+import { requiredTagErrors } from "../../tags/required";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/vendors.css";
@@ -37,6 +42,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
   const [questions, setQuestions] = useState<Question[]>([]);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [tagProblem, setTagProblem] = useState<ApiProblem | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<"save" | "submit" | null>(null);
   const [status, setStatus] = useState("Not saved yet");
@@ -72,6 +78,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
   const set = (patch: Partial<Form>) => { key.current = null; setDirty(true); setForm(f => ({ ...f, ...patch })); };
   const setContact = (t: ContactType, patch: Partial<Form["contacts"][ContactType]>) => set({ contacts: { ...form.contacts, [t]: { ...form.contacts[t], ...patch } } });
   const setAnswer = (k: string, v: Answer) => set({ answers: { ...form.answers, [k]: v } });
+  const tags = useDocumentTags(TAG_TYPE.vendor, saved?.id, saved?.version);
   const errorFor = (target: string) => errors[target];
   const show = (s: Summary) => { setSummary(s); setErrors(Object.fromEntries(s.problems.map(p => [p.target, p.message]))); };
 
@@ -160,7 +167,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
 
   const saveDraft = async () => {
     if (busy) return;
-    setBusy("save"); setSummary(null); setErrors({}); setNotice(null);
+    setBusy("save"); setSummary(null); setTagProblem(null); setErrors({}); setNotice(null);
     const local = clientProblems(form, questions, "save");
     if (local.length) show({ title: `Fix ${local.length} ${local.length === 1 ? "thing" : "things"} before you save`, lead: "Nothing was saved. Everything you entered is kept.", problems: local });
     else if (await persist()) setNotice("Draft saved.");
@@ -169,7 +176,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
 
   const submit = async () => {
     if (busy) return;
-    setBusy("submit"); setSummary(null); setErrors({}); setNotice(null);
+    setBusy("submit"); setSummary(null); setTagProblem(null); setErrors({}); setNotice(null);
     const local = clientProblems(form, questions, "submit");
     if (local.length) { show({ title: `Fix ${local.length} ${local.length === 1 ? "thing" : "things"} before you submit`, lead: "Nothing was submitted. Everything you entered is kept.", problems: local }); setBusy(null); return; }
     const s = await persist();
@@ -179,7 +186,8 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
     const r = await apiClient.POST("/api/v1/vendors/{id}/submit", { params: { path: { id: s.id } }, headers: mutationHeaders(`${key.current}-submit`), body: reason ? { override_reason: reason } : {} });
     if (r.data) { key.current = null; setDone({ number: s.number, id: s.id }); setDirty(false); setBusy(null); return; }
     const e = r.error as ApiProblem | undefined, p = e?.checks?.problem;
-    if (p === "workflow_not_set_up") show({ title: "Vendors cannot be submitted yet", lead: "Your draft is saved. Everything you entered is kept.", problems: [], detail: NOT_SET_UP });
+    if (requiredTagErrors(e, "vendor")) { setTagProblem(e ?? null); tags.reload(); }
+    else if (p === "workflow_not_set_up") show({ title: "Vendors cannot be submitted yet", lead: "Your draft is saved. Everything you entered is kept.", problems: [], detail: NOT_SET_UP });
     else if (p === "duplicate_identifier") {
       const problems = asProblems(e);
       show({ title: "This vendor may already exist", lead: "Your draft is saved. Everything you entered is kept.", problems, detail: canOverride ? "Give a reason to submit it anyway." : "Use the existing vendor, or ask a vendor manager to submit it with a reason." });
@@ -245,6 +253,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
       <a href="/vendors" onClick={e => { e.preventDefault(); navigate("/vendors"); }}>Back to vendors</a>
     </header>
     {summary && <SubmitSummary title={summary.title} lead={summary.lead} problems={summary.problems} detail={summary.detail} />}
+    {tagProblem && <RequiredSummary problem={tagProblem} documentType="vendor" />}
     {notice && <p className="req-note" role="status">{notice}</p>}
     <fieldset className="vr-fields" disabled={locked}>
       <div className="req-grid"><div className="req-main">
@@ -320,6 +329,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
                 <input type="file" className="visually-hidden" aria-label={`Upload ${d.type_code}`} onChange={e => { const f = e.target.files?.[0]; if (f) void addDocument(d.type_code, f); e.target.value = ""; }} /></label>
             </li>)}</ul>}
         </section>
+        <TagCard tags={tags} hideForbidden />
       </aside></div>
     </fieldset>
     {locked ? <div className="req-action-bar">

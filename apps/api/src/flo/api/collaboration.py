@@ -26,7 +26,11 @@ from flo.modules.collaboration.schemas import (
     SubscriptionRead,
 )
 from flo.modules.collaboration.service import CollaborationService
-from flo.modules.customfields.service import DocumentTagRead, DocumentTagsWrite
+from flo.modules.customfields.service import (
+    DocumentTagOptions,
+    DocumentTagRead,
+    DocumentTagsWrite,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["collaboration"])
 
@@ -285,3 +289,16 @@ def set_document_tags(
     request: Request,
 ) -> list[DocumentTagRead]:
     return service(connection, request).set_tags(request, document_type, document_id, body)
+
+
+@router.get(
+    "/documents/{document_type}/{document_id}/tags/options", response_model=DocumentTagOptions
+)
+def document_tag_options(
+    document_type: str,
+    document_id: UUID,
+    context: DocumentContext,
+    connection: Connection,
+    request: Request,
+) -> DocumentTagOptions:
+    return service(connection, request).tag_options(request, document_type, document_id)

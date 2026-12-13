@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 export const awardId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 export const rfqId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -62,5 +63,6 @@ export async function stubPoCreate(page: Page, { status = "approved", canOverrid
     }
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return state;
 }

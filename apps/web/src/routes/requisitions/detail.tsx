@@ -12,6 +12,10 @@ import WithdrawDialog from "../../components/requisitions/WithdrawDialog";
 import { failure, formatDateTime, mutationHeaders, type Problem, type Requisition, type RequisitionStatus } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
 import ErrorReference from "../../components/ui/ErrorReference";
+import { useDocumentTags } from "../../components/tags/DocumentTags";
+import TagStrip from "../../components/tags/TagStrip";
+import TagCard from "../../components/tags/TagCard";
+import { TAG_TYPE } from "../../components/tags/types";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 
@@ -27,6 +31,7 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
     onLoaded?.(row.title);
     return row;
   }, [id]);
+  const tags = useDocumentTags(TAG_TYPE.requisition, main.data ? id : null, main.data?.version);
   const lines = useLoad(async () => (await unwrap(apiClient.GET("/api/v1/requisitions/{id}/lines", { params: { path: { id } } }), "Loading the lines")).rows, [id]);
   const links = useLoad(() => unwrap(apiClient.GET("/api/v1/requisitions/{id}/links", { params: { path: { id } } }), "Loading linked records"), [id]);
   const events = useLoad(() => unwrap(apiClient.GET("/api/v1/requisitions/{id}/events", { params: { path: { id } } }), "Loading the history"), [id]);
@@ -82,6 +87,7 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
       </div>
       {withdrawBlocked && <p className="field-help">Withdraw is not available: {withdrawBlocked}</p>}
     </header>
+    <TagStrip tags={tags} />
     {toast && <p className="req-toast" role="status">{toast}</p>}
     {returned && <section className="req-banner" aria-labelledby="returned-title">
       <h2 id="returned-title">Returned for Changes</h2>
@@ -96,6 +102,7 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
     <div className="req-grid-detail">
       <RequestCard row={row} delivery={delivery.data} />
       <ReservationCard row={row} />
+      <TagCard tags={tags} />
       <section className="req-partial"><CardState name="the history" error={events.error ?? decisions.error} loading={events.loading} hasData={events.data !== null} retry={() => { events.reload(); decisions.reload(); }}><HistoryCard events={events.data ?? []} decisions={decisions.data ?? []} /></CardState></section>
       <section className="req-partial"><CardState name="linked records" error={links.error} loading={links.loading} hasData={links.data !== null} retry={links.reload}><LinkedCard nodes={links.data?.nodes ?? []} partial={links.data?.partial ?? false} /></CardState></section>
       <section className="req-partial req-wide"><CardState name="the lines" error={lines.error} loading={lines.loading} hasData={lines.data !== null} retry={lines.reload}><LinesCard lines={lines.data ?? []} /></CardState></section>

@@ -13203,6 +13203,72 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E24-S08",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui",
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": false,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "120baea3-7a54-4adc-85b9-6c83411e32f1",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E24-S08",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a26e13-4cec-76f0-94f2-dde3adb26ce7",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "The five document pages now show a tag strip and a Tags card with an Edit Tags sheet, backed by a new tags/options endpoint. Submit screens name the required tag group that is missing.",
+      "title": "Tags on documents, UI: tag editor and swatches on the five detail screens",
+      "durations": {
+        "wall_s": 32486,
+        "author_s": 24101,
+        "review_s": {
+          "codex-a": 18,
+          "opus": 1284
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

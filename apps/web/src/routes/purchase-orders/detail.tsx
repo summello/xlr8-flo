@@ -16,6 +16,10 @@ import VersionControl from "../../components/purchasing/VersionControl";
 import { failure, type Problem } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
 import ErrorReference from "../../components/ui/ErrorReference";
+import { useDocumentTags } from "../../components/tags/DocumentTags";
+import TagStrip from "../../components/tags/TagStrip";
+import TagCard from "../../components/tags/TagCard";
+import { TAG_TYPE } from "../../components/tags/types";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
@@ -30,6 +34,7 @@ export default function PurchaseOrderDetail({ id, navigate }: { id: string; navi
     if (!data) throw new Error(response?.status === 404 ? "This purchase order does not exist or you cannot see it." : failure(error as Problem | undefined, "Loading the purchase order"));
     return data;
   }, [id]);
+  const tags = useDocumentTags(TAG_TYPE.purchase_order, po.data ? id : null, `${po.data?.version}:${po.data?.status}`);
   // E13-S33: Close Order removes the dialog and its trigger; once the reloaded PO reads closed, focus its status.
   const statusRef = useRef<HTMLSpanElement>(null), focusClosed = useRef(false);
   const poStatus = po.data?.status;
@@ -81,12 +86,13 @@ export default function PurchaseOrderDetail({ id, navigate }: { id: string; navi
         {plan?.actions.includes("resend") && <span className="req-sub po-resend-note">Sends the same version again. Nothing more is committed.</span>}
         {refusal && <p role="alert" className="field-error">{refusal}<ErrorReference /></p>}</div>
     </header>
+    <TagStrip tags={tags} />
     {sheetOpen && <VendorCopySheet id={id} opener={sheetOpener} navigate={navigate} onClose={() => setSheetOpen(false)} />}
     {startError && <p role="alert">{startError}<ErrorReference /></p>}
     <div className="po-bar"><PoStepper po={p} /><Swimlanes po={p} /></div>
     <div className="po-body">
       <div className="po-col"><LinesCard po={p} /><NotesAndFiles id={id} /><TransmissionsCard id={id} status={p.status} load={sends} /></div>
-      <div className="po-col"><BudgetCard key={`budget-${p.version}`} id={id} navigate={navigate} /><LinkedCard po={p} /><HistoryCard key={`history-${p.version}`} id={id} /></div>
+      <div className="po-col"><TagCard tags={tags} /><BudgetCard key={`budget-${p.version}`} id={id} navigate={navigate} /><LinkedCard po={p} /><HistoryCard key={`history-${p.version}`} id={id} /></div>
     </div>
   </section>;
 }

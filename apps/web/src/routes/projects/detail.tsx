@@ -18,6 +18,10 @@ import KeyValue from "../../components/help/KeyValue";
 import CustomFieldFacts from "../../components/customfields/CustomFieldFacts";
 import type { HelpTermId } from "../../help/terms";
 import ErrorReference from "../../components/ui/ErrorReference";
+import { useDocumentTags } from "../../components/tags/DocumentTags";
+import TagStrip from "../../components/tags/TagStrip";
+import TagCard from "../../components/tags/TagCard";
+import { TAG_TYPE } from "../../components/tags/types";
 const OVERVIEW_HELP = { name: null, description: "description", department_code: "department", ledger_account_code: "ledger_account", currency: "currency", health: "health", percent_complete: "percent_complete", planned_start: "planned_start", planned_end: "planned_end", actual_start: "actual_start", actual_end: "actual_end", schedule_variance_days: "schedule_variance" } as const satisfies Record<string, HelpTermId | null>;
 const tabs = ["overview", "schedule", "risks", "budget"] as const;
 type Tab = typeof tabs[number];
@@ -33,6 +37,7 @@ export default function ProjectDetail({ id, navigate, onLoaded }: { id: string; 
   const [visited, setVisited] = useState<Set<Tab>>(() => new Set([currentTab()]));
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const tags = useDocumentTags(TAG_TYPE.project, project ? id : null, project?.version);
   const load = useCallback(async () => {
     const results = await Promise.allSettled([
       apiClient.GET("/api/v1/projects/{id}", { params: { path: { id } } }),
@@ -70,6 +75,7 @@ export default function ProjectDetail({ id, navigate, onLoaded }: { id: string; 
         {project.can_substitute_codes && project.codes && <SubstituteCodes target="project" id={id} codes={project.codes} onDone={() => { setLoading(true); void load(); }} />}
         {project.status === "draft" && project.can_edit && <DeleteDraftDialog kind="Project" reference={project.number} onDone={() => navigate("/projects")}
           remove={async key => { const { response, error } = await apiClient.DELETE("/api/v1/projects/{id}", { params: { path: { id } }, headers: mutationHeaders(key) }); return { ok: response.ok, error: error as Problem | undefined }; }} />}</header>
+      <TagStrip tags={tags} />
       <div role="tablist" aria-label="Project sections" className="project-tabs">{tabs.map((name, index) => <button key={name} type="button" id={`tab-${name}`} role="tab" aria-controls={`panel-${name}`} aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} onClick={() => activate(name)} onKeyDown={e => {
         const next = e.key === "ArrowRight" ? tabs[(index + 1) % tabs.length] : e.key === "ArrowLeft" ? tabs[(index + tabs.length - 1) % tabs.length] : e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] : undefined;
         if (next) { e.preventDefault(); activate(next); document.getElementById(`tab-${next}`)?.focus(); }
@@ -81,6 +87,7 @@ export default function ProjectDetail({ id, navigate, onLoaded }: { id: string; 
             <KeyValue label="Sponsors" help="sponsors">{project.sponsors?.length ? project.sponsors.map(s => <span key={s.id} className="req-sub"><Person name={s.name} email={s.email} /></span>) : "—"}</KeyValue>
             {(["name", "description", "department_code", "ledger_account_code", "currency", "health", "percent_complete", "planned_start", "planned_end", "actual_start", "actual_end", "schedule_variance_days"] as const).map(key => <KeyValue key={key} label={label(key)} help={OVERVIEW_HELP[key]}>{project[key] === null ? "—" : String(project[key])}</KeyValue>)}</dl>
           <CustomFieldFacts id={id} />
+          <TagCard tags={tags} />
           <h2>Available actions</h2><Transitions statusRef={statusRef} project={project} options={options} reload={() => { setLoading(true); void load(); }} onUpdated={data => { setProject(data); setLoading(true); void load(); }} />
         </> : name === "schedule" ? <><h2>Schedule</h2><Schedule id={id} /></> : name === "risks" ? <><h2>Risks</h2><Risks id={id} owner={project.owner_id} /></> : <><h2>Budget</h2><Budget id={id} /></>)}
       </div>)}

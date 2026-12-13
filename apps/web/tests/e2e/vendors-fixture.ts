@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 export const vendorId = "11111111-1111-4111-8111-111111111111";
 const second = "22222222-2222-4222-8222-222222222222";
@@ -125,5 +126,6 @@ export async function stubVendors(page: Page, { canReveal = true, canEdit = canR
     }
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return state;
 }

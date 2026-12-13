@@ -11,6 +11,10 @@ import Person from "../../../components/ui/Person";
 import { failure, formatDateTime, label } from "../../../components/requisitions/api";
 import { useLoad } from "../../../components/requisitions/useLoad";
 import ErrorReference from "../../../components/ui/ErrorReference";
+import { useDocumentTags } from "../../../components/tags/DocumentTags";
+import TagStrip from "../../../components/tags/TagStrip";
+import TagCard from "../../../components/tags/TagCard";
+import { TAG_TYPE } from "../../../components/tags/types";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/vendors.css";
@@ -46,6 +50,7 @@ export default function RfqDetail({ id, navigate }: { id: string; navigate: (hre
     if (!data) throw new Error(response?.status === 404 ? "This RFQ does not exist or you cannot see it." : failure(error, "Loading the RFQ"));
     return data;
   }, [id]);
+  const tags = useDocumentTags(TAG_TYPE.rfq, rfq.data ? id : null, rfq.data?.status);
   const versions = useLoad(async () => {
     const { data, error } = await apiClient.GET("/api/v1/sourcing/rfqs/{id}/versions", { params: { path: { id } } });
     if (!data) throw new Error(failure(error, "Loading versions"));
@@ -78,6 +83,7 @@ export default function RfqDetail({ id, navigate }: { id: string; navigate: (hre
       <StatusPill docType="rfq" status={r.status} />
       <RfqHeaderActions rfq={r} award={awards.data ?? null} onChanged={changed} navigate={navigate} />
     </header>
+    <TagStrip tags={tags} />
     {awardable && awards.error && <div role="alert" className="rfq-banner"><span>{awards.error}</span><button type="button" onClick={awards.reload}>Try again</button><ErrorReference /></div>}
     {awardable && awards.loading && !awards.data && !awards.error && <p className="req-sub" role="status">Loading the award…</p>}
     <Lifecycle rfq={r} />
@@ -97,6 +103,7 @@ export default function RfqDetail({ id, navigate }: { id: string; navigate: (hre
       <Card title="Versions" load={versions}>
         {(versions.data ?? []).length === 0 ? <p>No version has been published yet.</p> : <ul className="vendor-list-plain">{[...(versions.data ?? [])].reverse().map(v => <li key={v.version}><strong>Version {v.version}</strong><span className="req-sub"><Person name={v.published_by_name} email={v.published_by_email} />, {formatDateTime(v.published_at)}{v.reason ? `: ${v.reason}` : ""}</span><Diff version={v} rfq={r} /></li>)}</ul>}
       </Card>
+      <TagCard tags={tags} />
       <InviteesCard rfq={r} onChanged={() => { rfq.reload(); versions.reload(); history.reload(); }} />
       <BidsCard rfq={r} navigate={navigate} />
       <EvaluatorsCard id={id} navigate={navigate} />

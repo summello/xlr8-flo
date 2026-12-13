@@ -6685,6 +6685,38 @@
         "title": "DocumentReplace",
         "type": "object"
       },
+      "DocumentTagOptions": {
+        "description": "What the Tags card and Edit Tags sheet show for one document (E24-S08).",
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "can_manage_groups": {
+            "title": "Can Manage Groups",
+            "type": "boolean"
+          },
+          "final": {
+            "title": "Final",
+            "type": "boolean"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TagOptionGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "can_edit",
+          "final",
+          "can_manage_groups"
+        ],
+        "title": "DocumentTagOptions",
+        "type": "object"
+      },
       "DocumentTagRead": {
         "description": "What a document shows: \"Risk Tier: High\".",
         "properties": {
@@ -23924,6 +23956,94 @@
         "minItems": 1,
         "type": "array"
       },
+      "TagOptionGroup": {
+        "properties": {
+          "chosen": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Chosen",
+            "type": "array"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "selection": {
+            "enum": [
+              "single",
+              "multi"
+            ],
+            "title": "Selection",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagOptionTag"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "retired",
+          "editable",
+          "selection",
+          "required",
+          "tags",
+          "chosen"
+        ],
+        "title": "TagOptionGroup",
+        "type": "object"
+      },
+      "TagOptionTag": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "swatch": {
+            "$ref": "#/components/schemas/TagSwatch"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "swatch",
+          "retired"
+        ],
+        "title": "TagOptionTag",
+        "type": "object"
+      },
       "TagSwatch": {
         "enum": [
           "slate",
@@ -33596,6 +33716,84 @@
           }
         },
         "summary": "Set Document Tags",
+        "tags": [
+          "collaboration"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_type}/{document_id}/tags/options": {
+      "get": {
+        "operationId": "document_tag_options_api_v1_documents__document_type___document_id__tags_options_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_type",
+            "required": true,
+            "schema": {
+              "title": "Document Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTagOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Document Tag Options",
         "tags": [
           "collaboration"
         ]

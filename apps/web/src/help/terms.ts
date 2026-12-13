@@ -136,6 +136,8 @@ export const TERMS = {
   pref_time_zone: { term: "Time Zone", text: "The zone times are shown in. Browser Default uses your device's zone." },
   pref_notifications: { term: "Notification Settings", text: "Choose, for each event, whether it reaches you in the app, by email, or both. Security notices are always on and cannot be turned off." },
   notifications: { term: "Notifications", text: "Approvals, due dates and other updates addressed to you. Opening one marks it read and takes you to the record." },
+  document_tags: { term: "Tags", text: "Labels your organisation defines. They group and filter records and never change a status or an amount." },
+  edit_tags: { term: "Edit Tags", text: "Choose the tags for this record. A required group needs a tag before the record can be submitted." },
   graduation: { term: "Graduation triggers", text: "The limits at which the platform moves off a free tier. Each shows its latest reading, who acts, what they do and what it costs." },
 } as const satisfies Record<string, { term: string; text: string }>;
 

@@ -130,6 +130,10 @@ TAG_ROUTES = "customfields/test_document_tag_routes.py::test_tag_routes_foreign_
 COVERED = {
     ("GET", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
     ("PUT", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
+    (
+        "GET",
+        "/api/v1/documents/{document_type}/{document_id}/tags/options",
+    ): "customfields/test_document_tag_options.py::test_tag_options_foreign_tenant_is_404",
     ("PUT", "/api/v1/reporting/shared-views/{id}"): SHARED_VIEWS,
     ("POST", "/api/v1/reporting/shared-views/{id}/retire"): SHARED_VIEWS,
     ("GET", "/api/v1/reporting/shared-views"): SHARED_VIEWS,

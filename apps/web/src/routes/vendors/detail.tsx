@@ -19,6 +19,10 @@ import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
 import KeyValue from "../../components/help/KeyValue";
 import ErrorReference from "../../components/ui/ErrorReference";
+import { useDocumentTags } from "../../components/tags/DocumentTags";
+import TagStrip from "../../components/tags/TagStrip";
+import TagCard from "../../components/tags/TagCard";
+import { TAG_TYPE } from "../../components/tags/types";
 
 /** One card with its own loading and error state, so a failing card never blanks the rest (UX-004). */
 function Card({ title, load, children, wide }: { title: string; load: Pick<Loaded<unknown>, "error" | "loading" | "data" | "reload">; children: ReactNode; wide?: boolean }) {
@@ -36,6 +40,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
     if (!data) throw new Error(response?.status === 404 ? "This vendor does not exist or you cannot see it." : failure(error, "Loading the vendor"));
     return data;
   }, [id]);
+  const tags = useDocumentTags(TAG_TYPE.vendor, vendor.data ? id : null, vendor.data?.version);
   // The one unit the user belongs to; null when they belong to none or several, so nothing is judged "here".
   const unit = useLoad(async () => {
     const { data, error } = await apiClient.GET("/api/v1/vendors/my-unit");
@@ -99,6 +104,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
       {eligibility.data && <Eligibility eligibility={eligibility.data} variant="header" unitName={unit.data?.name} />}
       {actions.length > 0 && <div className="vendor-head-actions">{actions.map(a => <button key={a.kind} type="button" className={a.destructive ? "vendor-destructive" : undefined} onClick={() => setDialog(a.kind)}>{a.destructive && <XCircle aria-hidden="true" />}{a.text}</button>)}</div>}
     </header>
+    <TagStrip tags={tags} />
     {pending && <p className="req-notice" role="status">{PENDING_NOUN[pending.kind]} requested by {pending.requested_by_me ? "you" : <Person name={pending.requested_by_name} email={pending.requested_by_email} />}, awaiting approval.</p>}
     {v.status === "pending_approval" && <p className="req-notice" role="status">This vendor is waiting for approval. You can read it here; nothing can be changed until it is decided.</p>}
     <div className="req-grid-detail">
@@ -114,6 +120,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
         {(v.units ?? []).length > 0 && <ul>{(v.units ?? []).map(u => <li key={u.unit_id}>{u.unit_code}</li>)}</ul>}
         {(v.disabled_in ?? []).map(d => <p key={d.unit_id} className="req-sub">Disabled in {d.unit_code} by <Person name={d.by_name} email={d.by_email} /> on {formatDate(d.at)}: {d.reason}</p>)}
       </Card>
+      <TagCard tags={tags} />
       <Card title="Contacts" load={contacts}>
         {(contacts.data ?? []).length === 0 ? <p>No contacts yet.</p> : <ul className="vendor-list-plain">{(contacts.data ?? []).map(c => <li key={c.id}><strong>{label(c.type)}</strong> <span><Person name={c.name} email={c.email} /></span>{c.phone && <span className="req-sub">{c.phone}</span>}</li>)}</ul>}
       </Card>

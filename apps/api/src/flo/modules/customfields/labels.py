@@ -33,6 +33,7 @@ from flo.modules.customfields.models import GROUP_EDITABLE, LabelRepository
 from flo.modules.customfields.schemas import (
     TAG_DOCUMENT_TYPES,
     DimensionTag,
+    DocumentTagOptions,
     DocumentTagRead,
     LabelGroupCreate,
     LabelGroupPatch,
@@ -357,6 +358,70 @@ def read_tags(
         for row in _held(connection, scope, document_type, document_id)
         if _readable(row, permits)
     ]
+
+
+def document_tag_options(
+    connection: Connection,
+    scope: Scope,
+    document_type: str,
+    document_id: UUID,
+    *,
+    unit_id: UUID | None,
+    permits: Permits,
+    can_edit: bool,
+    final: bool,
+    can_manage_groups: bool,
+) -> DocumentTagOptions:
+    """Groups the caller can read that are open to the document, or whose tags it still holds."""
+    _check_type(document_type)
+    permits = cache(permits)
+    repo = LabelRepository(connection, scope)
+    chain = OrgService(connection, scope).unit_chain(unit_id) if unit_id is not None else []
+    with _tx(connection, scope):
+        chosen: dict[object, list[object]] = {}
+        for row in repo.held(document_type, document_id):
+            chosen.setdefault(row["group_id"], []).append(row["tag_id"])
+        shown: list[tuple[Row, bool]] = []  # (group, open to this document)
+        for group in repo.groups(
+            "AND (%(document_type)s = ANY(document_types) OR id = ANY(%(held)s)) "
+            "ORDER BY lower(name)",
+            {"document_type": document_type, "held": list(chosen)},
+        ):
+            is_open = group["retired_at"] is None and (
+                group["unit_id"] is None or group["unit_id"] in chain
+            )
+            if _readable(group, permits) and (is_open or group["id"] in chosen):
+                shown.append((group, is_open))
+        tags = repo.tags(
+            "AND group_id = ANY(%(ids)s) ORDER BY lower(name)",
+            {"ids": [group["id"] for group, _ in shown]},
+        )
+    return DocumentTagOptions.model_validate(
+        {
+            "can_edit": can_edit,
+            "final": final,
+            "can_manage_groups": can_manage_groups,
+            # ponytail: every tag of every group per request; page them past ~200 tags a group
+            "groups": [
+                {
+                    "id": group["id"],
+                    "name": group["name"],
+                    "retired": group["retired_at"] is not None,
+                    "editable": can_edit and is_open and _editable(group, permits),
+                    "selection": group["selection"],
+                    "required": document_type in cast(list[str], group["required_on"]),
+                    "tags": [
+                        tag | {"retired": tag["retired_at"] is not None}
+                        for tag in tags
+                        if tag["group_id"] == group["id"]
+                        and (tag["retired_at"] is None or tag["id"] in chosen.get(group["id"], []))
+                    ],
+                    "chosen": chosen.get(group["id"], []),
+                }
+                for group, is_open in shown
+            ],
+        }
+    )
 
 
 def export_tags(

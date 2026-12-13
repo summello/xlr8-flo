@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const VENDOR = ID(7), UNIT = ID(9);
@@ -42,6 +43,7 @@ async function stub(page: Page, seed: { status: "active" | "suspended" | "pendin
     if (path.endsWith("/onboarding")) return send(null, 404);
     return send([]);
   });
+  await stubTags(page);
   return state;
 }
 

@@ -3659,7 +3659,7 @@ epics:
         dep:
           - E24-S07
           - E16-S09
-        st: review
+        st: done
   - id: E19
     name: Hardening
     milestone: M5

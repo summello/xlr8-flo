@@ -416,6 +416,7 @@
   }
 
   .tag {
+    position: relative; /* contains the visually hidden group prefix */
     display: inline-flex;
     align-items: center;
     height: var(--pill-h);
@@ -428,6 +429,10 @@
     font-weight: var(--tag-weight);
     line-height: var(--leading-label);
     white-space: nowrap;
+  }
+
+  .tag-retired {
+    border-style: dashed;
   }
 
   .tag-dot {

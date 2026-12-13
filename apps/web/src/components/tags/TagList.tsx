@@ -16,7 +16,7 @@ export default function TagList({ tags }: { tags: readonly DocumentTag[] }) {
     <ul className="tag-list" role="list">
       {tags.slice(0, INLINE).map((t) => (
         <li key={t.tag_id}>
-          <Tag name={t.tag_name} swatch={t.tag_swatch} />
+          <Tag group={t.group_name} name={t.tag_name} swatch={t.tag_swatch} />
         </li>
       ))}
       {rest.length > 0 ? <TagOverflow tags={rest} /> : null}
@@ -118,7 +118,7 @@ function TagOverflow({ tags }: { tags: readonly DocumentTag[] }) {
           <ul className="tag-more-list" role="list">
             {tags.map((t) => (
               <li key={t.tag_id}>
-                <Tag name={t.tag_name} swatch={t.tag_swatch} />
+                <Tag group={t.group_name} name={t.tag_name} swatch={t.tag_swatch} />
               </li>
             ))}
           </ul>

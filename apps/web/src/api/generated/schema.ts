@@ -1185,6 +1185,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{document_type}/{document_id}/tags/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Document Tag Options */
+        get: operations["document_tag_options_api_v1_documents__document_type___document_id__tags_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feedback": {
         parameters: {
             query?: never;
@@ -7528,6 +7545,20 @@ export interface components {
             issue_date?: string | null;
         };
         /**
+         * DocumentTagOptions
+         * @description What the Tags card and Edit Tags sheet show for one document (E24-S08).
+         */
+        DocumentTagOptions: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Manage Groups */
+            can_manage_groups: boolean;
+            /** Final */
+            final: boolean;
+            /** Groups */
+            groups: components["schemas"]["TagOptionGroup"][];
+        };
+        /**
          * DocumentTagRead
          * @description What a document shows: "Risk Tier: High".
          */
@@ -13516,6 +13547,44 @@ export interface components {
         /** @enum {string} */
         TagDocumentType: "project" | "requisition" | "vendor" | "rfq" | "purchase_order";
         TagDocumentTypes: components["schemas"]["TagDocumentType"][];
+        /** TagOptionGroup */
+        TagOptionGroup: {
+            /** Chosen */
+            chosen: string[];
+            /** Editable */
+            editable: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /** Retired */
+            retired: boolean;
+            /**
+             * Selection
+             * @enum {string}
+             */
+            selection: "single" | "multi";
+            /** Tags */
+            tags: components["schemas"]["TagOptionTag"][];
+        };
+        /** TagOptionTag */
+        TagOptionTag: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Retired */
+            retired: boolean;
+            swatch: components["schemas"]["TagSwatch"];
+        };
         /** @enum {string} */
         TagSwatch: "slate" | "blue" | "azure" | "cyan" | "teal" | "green" | "lime" | "gold" | "amber" | "orange" | "rose" | "magenta" | "violet" | "indigo";
         /** TaskRead */
@@ -18142,6 +18211,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentTagRead"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    document_tag_options_api_v1_documents__document_type___document_id__tags_options_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                document_type: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTagOptions"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

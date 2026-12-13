@@ -79,6 +79,9 @@ answers 409.
 - **Required groups at submit:** a project, requisition (and its amendment), purchase order, vendor
   or RFQ is refused with 422 `required_tags_missing` until every required group has a tag. A group
   the submitter cannot read is not named: they see "A required label you cannot see is missing."
+- **On screen:** project, requisition, purchase order, vendor and RFQ pages show up to three tags
+  under the header and a Tags card. Edit Tags opens a side sheet; only the groups you change are
+  saved. People who cannot tag see the card read only, and it lists only groups they may read.
 
 ## Rules
 

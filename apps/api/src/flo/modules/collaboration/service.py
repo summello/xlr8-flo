@@ -28,12 +28,22 @@ from flo.modules.collaboration.schemas import (
     NoteRevisionRead,
     SubscriptionRead,
 )
-from flo.modules.customfields.service import DocumentTagRead, DocumentTagsWrite, read_tags, set_tags
+from flo.modules.customfields.service import (
+    DocumentTagOptions,
+    DocumentTagRead,
+    DocumentTagsWrite,
+    document_tag_options,
+    read_tags,
+    set_tags,
+)
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
     IdentityAuthorizationConnection,
     active_user_ids,
+)
+from flo.modules.identity.service import (
+    AuthorizationTarget as OrgTarget,
 )
 from flo.modules.notifications.service import notify
 from flo.modules.ops.service import uploads_paused
@@ -209,6 +219,39 @@ class CollaborationService:
             groups=body.groups,
             permits=lambda code: permits(request, code, target),
             final=lambda: final(self.connection, self.scope, document_id),
+        )
+
+    def tag_options(
+        self, request: Request, document_type: str, document_id: UUID
+    ) -> DocumentTagOptions:
+        access, target = self._tag_access(document_type, document_id)
+        self.authorize(request, document_type, document_id, target=target)
+        # the write path's own check, evaluated without writing
+        try:
+            if access.tag_authorize is not None:
+                access.tag_authorize(self.connection, self.scope, document_id, self.actor_id)
+                can_edit = True
+            else:
+                can_edit = permits(request, access.write_permission, target)
+        except ProblemError as refused:
+            if refused.code is not ErrorCode.FORBIDDEN:
+                raise
+            can_edit = False
+        assert access.final is not None and access.unit is not None
+        return document_tag_options(
+            self.connection,
+            self.scope,
+            document_type,
+            document_id,
+            unit_id=access.unit(self.connection, self.scope, document_id),
+            permits=lambda code: permits(request, code, target),
+            can_edit=can_edit,
+            final=access.final(self.connection, self.scope, document_id),
+            can_manage_groups=permits(
+                request,
+                "master.manage",
+                cast(AuthorizationTarget, OrgTarget.organization(self.scope.org_id)),
+            ),
         )
 
     def linked_document(self, kind: str, id: UUID) -> tuple[str, UUID]:

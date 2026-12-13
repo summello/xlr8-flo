@@ -8,6 +8,11 @@ import { NotesAndFiles } from "../../components/purchasing/PoCards";
 import type { Po } from "../../components/purchasing/api";
 import { failure, type Problem } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
+import { useDocumentTags } from "../../components/tags/DocumentTags";
+import TagCard from "../../components/tags/TagCard";
+import { TAG_TYPE } from "../../components/tags/types";
+import RequiredSummary from "../../components/tags/RequiredSummary";
+import { requiredTagErrors } from "../../components/tags/required";
 import { writeHeaders } from "../../features/auth/api";
 import { registerGuard } from "../../lib/navigation-guard";
 import "../../styles/projects.css";
@@ -50,7 +55,9 @@ function Editor({ po, navigate }: { po: Po; navigate: Nav }) {
   const [stale, setStale] = useState(false);
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tagProblem, setTagProblem] = useState<Problem | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const tags = useDocumentTags(TAG_TYPE.purchase_order, po.id, saved.version);
   const [projects, setProjects] = useState(new Map<string, string>());
   const dirty = Object.keys(patchBody(saved, edited)).length > 0;
   const live = useRef({ dirty, leaving: false });
@@ -77,14 +84,15 @@ function Editor({ po, navigate }: { po: Po; navigate: Nav }) {
   };
 
   const submit = async () => {
-    setBusy(true);
+    setBusy(true); setTagProblem(null);
     try {
       if (dirty && !(await save())) return; // what is approved is what was saved
       const { error, response } = await apiClient.POST("/api/v1/purchase-orders/{id}/submit", { params: { path: { id: saved.id } }, headers: writeHeaders() });
       if (response.ok) { live.current.leaving = true; navigate(`/purchase-orders/${saved.id}`); return; }
       const problem = error as Detailed | undefined;
       const why = problem?.checks?.problem;
-      if (response.status === 409 && why === "workflow_not_set_up") setMessage("No purchase order workflow is published. Ask an administrator to set one up. Your draft is kept.");
+      if (requiredTagErrors(problem, "purchase_order")) { setMessage(null); setTagProblem(error as Problem); tags.reload(); }
+      else if (response.status === 409 && why === "workflow_not_set_up") setMessage("No purchase order workflow is published. Ask an administrator to set one up. Your draft is kept.");
       else if (response.status === 409 && why === "vendor_not_eligible") setMessage(`This vendor is no longer eligible: ${Array.isArray(problem?.checks?.reasons) ? (problem.checks.reasons as unknown[]).join("; ") : "see the vendor"}. Your draft is kept.`);
       else if (response.status === 403) setMessage(problem?.detail ?? failure(problem, "Submitting the order"));
       else setMessage(`${problem?.detail ?? "Submitting failed."} Your draft is kept.`);
@@ -96,6 +104,7 @@ function Editor({ po, navigate }: { po: Po; navigate: Nav }) {
   return <section className="req-page vendor-profile po-page" aria-label="Edit purchase order">
     <header className="vendor-head"><div><h2 className="vendor-name po-number">{saved.number}</h2><p className="req-sub">Draft · version {saved.version}</p></div></header>
     <ErrorSummary errors={summary} />
+    {tagProblem && <RequiredSummary problem={tagProblem} documentType="purchase_order" />}
     {message && <p role={stale || message !== "Saved." ? "alert" : "status"}>{message}{stale && <> <button type="button" onClick={() => window.location.reload()}>Reload</button></>}</p>}
     <div className="po-body">
       <div className="po-col">
@@ -106,6 +115,7 @@ function Editor({ po, navigate }: { po: Po; navigate: Nav }) {
       </div>
       <div className="po-col">
         <VendorCard po={saved} />
+        <TagCard tags={tags} />
         <BudgetPreview po={saved} refreshKey={refresh} onProjects={setProjects} />
         <section className="req-card po-actions" aria-label="Actions">
           <button type="button" id="po-save-button" aria-busy={busy || undefined} onClick={() => void save()}>Save</button>
