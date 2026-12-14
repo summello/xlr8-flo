@@ -46,6 +46,7 @@ milestones:
   - id: M7
     name: Future roadmap
     branch: milestone/M7-future
+    unscheduled: true
     goal: Agreed future items with no date, logged so they are not lost. Pulled into a
       dated milestone when the operator schedules them.
   - id: MT

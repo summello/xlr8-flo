@@ -2736,8 +2736,10 @@ def cmd_facts(argv):
         })
     sonnet = fleet["agents"].get("sonnet") or {}
     # a story flo start would refuse (no valid pre-flight record) is not offered as startable
-    ready = [s["id"] for _, s in stories(rm) if s["st"] == "todo" and deps_satisfied(rm, s)
-             and (ROOT / "design" / f"{s['id']}.md").exists()]
+    # an `unscheduled: true` milestone (M7) holds packets the operator has not released: never offered
+    parked = {m["id"] for m in rm["milestones"] if m.get("unscheduled")}
+    ready = [s["id"] for e, s in stories(rm) if s["st"] == "todo" and deps_satisfied(rm, s)
+             and e["milestone"] not in parked and (ROOT / "design" / f"{s['id']}.md").exists()]
     print(json.dumps({
         "project": ROOT.name, "max_in_flight": pol["max_stories_in_flight"],
         "max_rounds": pol.get("max_review_rounds", 3),
