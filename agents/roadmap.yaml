@@ -3502,7 +3502,7 @@ epics:
           - TEN-006
         dep:
           - E18-S04
-        st: todo
+        st: in_progress
       - id: E18-S06
         t: 'Tenant suspension: block sign-in and writes, preserve read and export in
           grace period'
