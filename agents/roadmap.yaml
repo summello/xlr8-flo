@@ -3789,7 +3789,7 @@ epics:
           - OPS-006
         dep:
           - E19-S07
-        st: todo
+        st: in_progress
       - id: E19-S09
         t: WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review,
           remediation
