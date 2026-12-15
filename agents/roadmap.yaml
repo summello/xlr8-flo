@@ -3880,7 +3880,7 @@ epics:
           - OBS-003
         dep:
           - E19-S07
-        st: todo
+        st: in_progress
       - id: E20-S06
         t: 'Graduation dashboard: MAU, customers, storage, email, requests against §7
           triggers'
