@@ -7,7 +7,7 @@ Requirements: TEN-007, TEN-011, PRIV-004, UX-005, A11Y-004. Operator decision D-
 ## Rules
 
 - The strip is part of the app shell: under the header, pinned with it, on every signed-in route, `role="region"` named `Organization status`. No dismiss or collapse control. Not a live region.
-- Icon plus title plus one sentence. Tokens only: `--st-warning-bg` (suspended), `--st-info-bg` (demo), `--border`, `--fg`; `.sig` (MASTER 7.14) for icon and title. Icons: PauseCircle, Flask.
+- Icon plus title plus one sentence. Tokens only: `--status-warning-tint` (suspended), `--status-info-tint` (demo), `--border`, `--fg`; `.sig` (MASTER 7.14) for icon and title. Icons: PauseCircle, Flask.
 - State comes from the server with the session. Never from the URL, local storage or a build flag.
 - Blocked controls are not rendered. Never disabled. The server refuses every write independently of the UI.
 
