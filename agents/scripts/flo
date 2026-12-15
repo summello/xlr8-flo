@@ -508,7 +508,10 @@ def cmd_account(argv):
 
     Prints `new|resume <config_dir> <session_id>`. The least-loaded account with a free slot
     wins; a tie goes to the account not used last. A story that already has a session keeps it,
-    so a continuation, a review round or a CI fix resumes the same conversation.
+    so a continuation, a review round or a CI fix resumes the same conversation. The one exception
+    is the supervisor's handover (FLO_HANDOVER=1 with another FLO_ACCOUNT, when the story's own
+    account is capped): a session cannot be resumed from another login, so it prints `handover`
+    and starts a fresh one there.
     """
     if not argv:
         die("usage: flo account <STORY_ID>")
@@ -517,7 +520,10 @@ def cmd_account(argv):
     name = pkt["author"]
     cfg = load_yaml(FLEET)["agents"][name]
     rec = (pkt.get("sessions") or {}).get(name) or {}
-    if rec.get("id") and rec.get("account"):
+    pinned = os.environ.get("FLO_ACCOUNT")  # the planner may pin an account; it must have a slot
+    recorded = bool(rec.get("id") and rec.get("account"))
+    move = recorded and bool(os.environ.get("FLO_HANDOVER")) and bool(pinned) and pinned != rec["account"]
+    if recorded and not move:
         print(f"resume {config_dir(cfg['accounts'][rec['account']])} {rec['id']} {rec['account']}")
         return
     free = free_accounts(name, cfg)
@@ -527,18 +533,20 @@ def cmd_account(argv):
     last = s.get("last_account", {}).get(name)
     tied = [a for a in free if load.get(a, 0) == load.get(free[0], 0)]
     acct = next((a for a in tied if a != last), tied[0])
-    pinned = os.environ.get("FLO_ACCOUNT")  # the planner may pin an account; it must have a slot
     if pinned:
         if pinned not in free:
             die(f"{name}: account {pinned} has no free slot — the story waits")
         acct = pinned
     s.setdefault("last_account", {})[name] = acct
     save_state(s)
+    old = rec
     rec = {"agent": name, "id": str(uuid.uuid4()), "source": "launch:--session-id",
            "account": acct, "cwd": str(worktree_path(sid)), "role": "xlr8flo-worker"}
+    if move:
+        rec["handover_from"] = {"id": old["id"], "account": old["account"]}
     pkt.setdefault("sessions", {})[name] = rec
     task.write_text(json.dumps(pkt, indent=2) + "\n")
-    print(f"new {config_dir(cfg['accounts'][acct])} {rec['id']} {acct}")
+    print(f"{'handover' if move else 'new'} {config_dir(cfg['accounts'][acct])} {rec['id']} {acct}")
 
 
 def cmd_launch_model(argv):

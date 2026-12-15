@@ -1311,6 +1311,22 @@ def test_account_picker_balances_load_and_resumes_a_recorded_session(
         "B",
     ]
 
+    # the supervisor hands a story over when its account is capped: a fresh session on the other one
+    monkeypatch.setenv("FLO_ACCOUNT", "A")
+    flo.cmd_account(["E99-S01"])  # a pin alone never moves a recorded session
+    assert capsys.readouterr().out.split()[0] == "resume"
+    monkeypatch.setenv("FLO_HANDOVER", "1")
+    flo.cmd_account(["E99-S01"])
+    kind, config_dir, moved, account = capsys.readouterr().out.split()
+    assert (kind, config_dir, account) == ("handover", "-", "A")
+    rec = json.loads(task.read_text())["sessions"]["sonnet"]
+    assert (rec["id"], rec["account"]) == (moved, "A")
+    assert rec["handover_from"] == {"id": session, "account": "B"}
+    flo.cmd_account(["E99-S01"])  # already there: the next launch resumes the new session
+    assert capsys.readouterr().out.split()[::2] == ["resume", moved]
+    monkeypatch.delenv("FLO_ACCOUNT")
+    monkeypatch.delenv("FLO_HANDOVER")
+
     task.write_text(json.dumps({"author": "sonnet"}))
     load.update({"B": 2})
     flo.cmd_account(["E99-S01"])  # A is the default login: CLAUDE_CONFIG_DIR must be unset, not set
