@@ -783,7 +783,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E18-S03** MAU metering: distinct authenticated users per rolling 30 days, per tenant and total | E18 | engine | M | TEN-003, OPS-002 | ~~E18-S01~~ |
 | ✅ | **E18-S04** Plan limits, server-side quota enforcement, actionable limit errors | E18 | engine | L | TEN-004, TEN-005, OPS-004 | ~~E18-S03~~, ~~E18-S09~~ |
 | ✅ | **E18-S05** Billing hookpoint on the tenant record; no processor integrated | E18 | crud | S | TEN-006 | ~~E18-S04~~ |
-| ⬜ | **E18-S06** Tenant suspension: block sign-in and writes, preserve read and export in grace period | E18 | security | M | TEN-007 | ~~E18-S05~~ |
+| 🔨 | **E18-S06** Tenant suspension: block sign-in and writes, preserve read and export in grace period | E18 | security | M | TEN-007 | ~~E18-S05~~ |
 | ⬜ | **E18-S07** Unattended full tenant data and attachment export | E18 | engine | L | TEN-008, COMP-005, PRIV-005 | E18-S06, ~~E15-S09~~ |
 | ⬜ | **E18-S08** Tenant deletion honouring retention and legal hold, de-identification, deletion certificate | E18 | security | L | TEN-009, PRIV-002, PRIV-003, PRIV-006, AUD-008 | E18-S07 |
 | ✅ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | ~~E18-S01~~, ~~E18-S02~~, ~~E18-S03~~ |

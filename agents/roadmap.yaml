@@ -3516,7 +3516,7 @@ epics:
           - TEN-007
         dep:
           - E18-S05
-        st: todo
+        st: in_progress
       - id: E18-S07
         t: Unattended full tenant data and attachment export
         k: engine
