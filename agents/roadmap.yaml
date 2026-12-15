@@ -3496,7 +3496,8 @@ epics:
         t: Billing hookpoint on the tenant record; no processor integrated
         k: crud
         s: S
-        tags: []
+        tags:
+          - migration
         reqs:
           - TEN-006
         dep:
@@ -3510,6 +3511,7 @@ epics:
         tags:
           - auth
           - security
+          - migration
         reqs:
           - TEN-007
         dep:
@@ -3521,6 +3523,7 @@ epics:
         s: L
         tags:
           - security
+          - migration
         reqs:
           - TEN-008
           - COMP-005
@@ -3536,6 +3539,8 @@ epics:
         s: L
         tags:
           - security
+          - migration
+          - money
         reqs:
           - TEN-009
           - PRIV-002
@@ -3857,7 +3862,8 @@ epics:
         t: Per-tenant feature flags so incomplete modules are hidden, never half-exposed
         k: engine
         s: M
-        tags: []
+        tags:
+          - migration
         reqs:
           - SUP-004
         dep:
