@@ -1,0 +1,13 @@
+.status-page { --page-control: 44px; --page-measure: 70ch; min-height: 100dvh; padding: var(--space-5); background: var(--canvas); color: var(--fg); }
+.status-page main { max-width: var(--page-measure); margin-inline: auto; display: grid; gap: var(--space-7); }
+.status-page h1 { font-size: var(--text-metric); line-height: var(--leading-metric); font-weight: var(--weight-title); }
+.status-page h2 { font-size: var(--text-title); line-height: var(--leading-title); font-weight: var(--weight-title); }
+.status-page h3 { font-size: var(--text-heading); line-height: var(--leading-heading); font-weight: var(--weight-heading); overflow-wrap: anywhere; }
+.status-page section, .status-incident { display: grid; gap: var(--space-3); justify-items: start; }
+.status-list { list-style: none; padding: 0; display: grid; gap: var(--space-3); justify-self: stretch; }
+.status-incident { padding: var(--space-4); background: var(--surface); border: thin solid var(--border); border-radius: var(--radius-card); }
+.status-incident ul { padding-left: var(--space-5); overflow-wrap: anywhere; }
+.status-pending { visibility: hidden; }
+.status-page button { min-height: var(--page-control); padding: var(--space-2) var(--space-4); border: thin solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); color: var(--fg); cursor: pointer; }
+.status-page button:hover { background: var(--sunken); }
+.status-page a { display: inline-flex; align-items: center; min-height: var(--page-control); text-decoration: underline; }

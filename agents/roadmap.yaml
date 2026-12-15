@@ -3502,7 +3502,7 @@ epics:
           - TEN-006
         dep:
           - E18-S04
-        st: in_progress
+        st: review
       - id: E18-S06
         t: 'Tenant suspension: block sign-in and writes, preserve read and export in
           grace period'
@@ -3843,7 +3843,7 @@ epics:
           - LEG-004
         dep:
           - E19-S07
-        st: in_progress
+        st: done
       - id: E20-S03
         t: Correlation id surfaced in user errors; in-app feedback capture
         k: ui
@@ -3868,7 +3868,7 @@ epics:
           - SUP-004
         dep:
           - E18-S04
-        st: in_progress
+        st: review
       - id: E20-S05
         t: Administrator and operator documentation, runbooks linked from every alert
         k: docs
