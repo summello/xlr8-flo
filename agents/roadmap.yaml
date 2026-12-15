@@ -3843,7 +3843,7 @@ epics:
           - LEG-004
         dep:
           - E19-S07
-        st: todo
+        st: in_progress
       - id: E20-S03
         t: Correlation id surfaced in user errors; in-app feedback capture
         k: ui
