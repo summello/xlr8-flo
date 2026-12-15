@@ -77,6 +77,7 @@ def drop_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None:
     # the leak broke the NEXT test's setup rather than its own. Teardown owns it now.
     connection.execute("DROP TABLE IF EXISTS historical_record")
     connection.execute("DROP TABLE IF EXISTS organization_code")
+    connection.execute("DROP TABLE IF EXISTS plan")
     connection.execute("DROP TABLE IF EXISTS identity_membership")
     connection.execute("DROP TABLE IF EXISTS identity")
 
@@ -110,6 +111,10 @@ def authorization_database() -> Iterator[AuthorizationDatabase]:
     )
     # authenticate() needs the tenant's code row (E18-S01 P5).
     connection.execute("CREATE TABLE organization_code (code text PRIMARY KEY, org_id uuid)")
+    # ProjectService.create reads the tenant's plan limits (E18-S04).
+    load_migration(ROOT / "migrations/20261212_0142_plan_limits.py", "plan_limits").upgrade(
+        connection
+    )
     session_migration.upgrade(connection)
     connection.execute("ALTER TABLE auth_session ADD COLUMN org_id uuid")
     audit_migration.upgrade(connection)

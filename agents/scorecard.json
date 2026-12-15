@@ -13523,6 +13523,73 @@
         },
         "gate_s": 2917
       }
+    },
+    {
+      "story": "E18-S04",
+      "kind": "engine",
+      "size": "L",
+      "tags": [
+        "migration",
+        "concurrency",
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "1433b0e0-cf6b-4e17-9888-81265f0b3e42",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2772e-3799-73d3-b033-8dcb87e92a13",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Plan limits (users, projects, storage, monthly emails) are data per organization, checked under an advisory lock inside the write, with a 409 that says what to do; over-limit email waits in the outbox. Operators change a limit with `plans set-limit`.",
+      "title": "Plan limits, server-side quota enforcement, actionable limit errors",
+      "durations": {
+        "wall_s": 75581,
+        "author_s": 63996,
+        "review_s": {
+          "codex-a": 254,
+          "opus": 2164
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

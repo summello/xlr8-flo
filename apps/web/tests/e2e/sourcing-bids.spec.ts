@@ -1,3 +1,4 @@
+import { planLimit, refuse } from "./plan-limit";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { comparison } from "./comparison-fixture";
@@ -309,4 +310,12 @@ test("a replacement evidence file with the same name and size is still a new ope
   expect(patches(state)).toBe(2);
   expect(state.posts.filter(p => p.body === "file")).toHaveLength(2);
   expect(keys[1]).not.toBe(keys[0]);
+});
+
+test("E18-S04: bid evidence over the storage limit shows the server's words and keeps the entry", async ({ page }) => {
+  await openKeyed(page, ["pass"]);
+  await page.route("**/attachments", route => route.request().method() === "POST" ? refuse(route, "storage") : route.fallback());
+  await submitBid(page);
+  await expect(page.locator("#bid-evidence-error")).toContainText(planLimit("storage"));
+  await expect(page.getByLabel("Unit price, line 1 (USD)")).toHaveValue("10");
 });

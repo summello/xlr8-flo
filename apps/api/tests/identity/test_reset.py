@@ -474,7 +474,7 @@ def test_identity_outbox_delivers_through_email_port_then_clears_secret_payload(
     assert summary.sent == 1
     assert sender.context is not None
     assert token in cast(str, sender.context["reset_url"])
-    assert row == ("sent", {}, "provider-reset-message")
+    assert row == ("sent", {"template": PASSWORD_RESET_TEMPLATE}, "provider-reset-message")
     assert token not in repr(row)
 
 

@@ -59,7 +59,7 @@ def observable(response):
 
 def signed_up(conn, email="new@acme.example", **changes) -> str:
     sign_up(email, **changes)
-    return token_of([p for p in outbox(conn) if p["to"] == email][-1])
+    return token_of([p for p in outbox(conn) if p.get("to") == email][-1])
 
 
 def problem(response):

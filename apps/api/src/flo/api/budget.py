@@ -1,5 +1,6 @@
 """Parse and authorize project budget commands and ledger reads."""
 
+import asyncio
 from datetime import date
 from typing import Annotated, Literal, cast
 from uuid import UUID
@@ -389,7 +390,9 @@ async def post_manual_actual(
     except ValidationError as exc:
         raise RequestValidationError(exc.errors()) from None
     collaboration = CollaborationService(connection, current_scope(), context.user_id, storage)
-    return create_manual_actual(
+    # Off the loop: the plan lock may wait for a request whose commit needs the loop.
+    return await asyncio.to_thread(
+        create_manual_actual,
         connection,
         current_scope(),
         project_id,

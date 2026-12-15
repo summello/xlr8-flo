@@ -487,6 +487,8 @@ def test_1000_projects_background_progress(concrete):
     from tests.imports.test_async_import import sliced_clock, tick
 
     conn, org, _, _, _, _ = concrete
+    with tenant_transaction(conn, Scope(org)):  # the free plan allows 500 projects (E18-S04)
+        conn.execute("UPDATE organization_code SET max_projects = 1000 WHERE org_id = %s", (org,))
 
     async def scenario():
         async with client(app) as browser:

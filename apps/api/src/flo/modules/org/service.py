@@ -49,6 +49,7 @@ from flo.modules.org.master_kinds import (
 )
 from flo.modules.org.models import OrgRepository
 from flo.modules.org.numbering import NumberingService as NumberingService
+from flo.modules.org.plans import assert_within as assert_within
 from flo.modules.org.schemas import (
     BaseCurrencyPut,
     CodesRead,
@@ -74,6 +75,7 @@ from flo.modules.org.settings import ORG_ONLY_SETTINGS, SETTING_DEFAULTS, SETTIN
 # The module boundary (AGENTS.md 3.3): other modules import these from here, never from
 # fiscal, numbering, models or repo directly.
 __all__ = [
+    "assert_within",
     "CORE_SCORE_CATEGORIES",
     "Conversion",
     "FxRateMissing",

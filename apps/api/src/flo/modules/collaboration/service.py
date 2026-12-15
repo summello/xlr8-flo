@@ -48,6 +48,7 @@ from flo.modules.identity.service import (
 )
 from flo.modules.notifications.service import notify
 from flo.modules.ops.service import uploads_paused
+from flo.modules.org.service import assert_within
 
 __all__ = [
     "CollaborationService",
@@ -654,6 +655,7 @@ class CollaborationService:
                     detail="Uploads are paused: storage is full. Nothing was lost. "
                     "Ask your administrator.",
                 )
+            assert_within(self.connection, self.scope.org_id, "storage", adding=len(upload.data))
             key = opaque_storage_key()
             # ponytail: rollback can leave an orphan; add a sweep when retention is decided.
             self.storage.put(key, upload.data, content_type=result.media_type)

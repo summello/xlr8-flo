@@ -27,6 +27,30 @@ EMAIL_TRANSACTIONAL_RESERVE = 30
 # TEN-011: a demo organization's own daily ceiling (UTC calendar day), under the platform one.
 DEMO_EMAIL_DAILY_CAP = 10
 DEMO_CAP_ERROR = "demo tenant: daily email cap reached"
+# D-68: PO transmissions are never counted or blocked by a plan (nor is mail with no org_id:
+# sign-in, MFA, reset, signup). Literal because the kernel imports no module; a test keeps it
+# equal to purchasing/transmission.py.
+UNMETERED_EMAIL_TEMPLATES = ("po-issued-v1", "po-cancelled-v1")
+_UNMETERED = ", ".join(f"'{name}'" for name in UNMETERED_EMAIL_TEMPLATES)
+# Organizations at or over their monthly email limit (TEN-004): sent since the month began,
+# plus rows in flight.
+_OVER_PLAN_SQL = f"""
+SELECT o.org_id FROM outbox o
+JOIN organization_code c ON c.org_id = o.org_id
+JOIN plan p ON p.code = c.plan_code
+WHERE o.topic = 'email'
+  AND COALESCE(o.payload->>'template', '') NOT IN ({_UNMETERED})
+  AND (o.sent_at >= %(month)s OR (o.state IN ('pending', 'failed')
+       AND o.locked_at > now() - interval '5 minutes'))
+GROUP BY o.org_id, c.max_monthly_emails, p.max_monthly_emails
+HAVING count(*) >= COALESCE(c.max_monthly_emails, p.max_monthly_emails)
+"""
+# P8: what a claim may take. Rows with no org_id and unmetered templates always pass.
+_PLAN_ALLOWS = (
+    "(topic <> 'email' OR org_id IS NULL "
+    f"OR payload->>'template' IN ({_UNMETERED}) "
+    f"OR org_id NOT IN ({_OVER_PLAN_SQL}))"
+)
 EMAIL_SENDS_24H_SQL = (
     "SELECT count(*) FROM outbox WHERE topic = 'email' AND sent_at > now() - interval '24 hours'"
 )
@@ -99,6 +123,14 @@ def email_sends_24h(connection: OutboxConnection) -> int:
     if row is None:
         raise RuntimeError("email count returned no row")
     return cast(int, _value(row, 0, "count"))
+
+
+@dataclass(frozen=True, slots=True)
+class PlanHold:
+    """Email rows a claim left waiting because their organizations reached the monthly limit."""
+
+    orgs: int
+    held: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -252,6 +284,7 @@ class WorkerOutboxStore:
         self._connection = connection
         self._clock = clock or (lambda: datetime.now(UTC))
         self.email_hold: EmailHold | None = None
+        self.plan_hold: PlanHold | None = None
 
     def claim(
         self, cap: int = EMAIL_DAILY_CAP, reserve: int = EMAIL_TRANSACTIONAL_RESERVE
@@ -286,7 +319,19 @@ class WorkerOutboxStore:
             ).fetchone()
             if waiting is not None and (held := cast(int, _value(waiting, 0, "count"))):
                 self.email_hold = EmailHold(sent=used, held=held)
-        while (row := self._claim_next(blocked)) is not None and self._over_demo_cap(row):
+        month = (
+            self._clock().astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        )
+        self.plan_hold = None
+        skipped = self._connection.execute(
+            f"SELECT count(DISTINCT org_id) AS orgs, count(*) AS held FROM outbox "
+            f"WHERE NOT {_PLAN_ALLOWS} AND state IN ('pending', 'failed') "
+            "AND (locked_at IS NULL OR locked_at <= now() - interval '5 minutes')",
+            {"month": month},
+        ).fetchone()
+        if skipped is not None and (held := cast(int, _value(skipped, 1, "held"))):
+            self.plan_hold = PlanHold(orgs=cast(int, _value(skipped, 0, "orgs")), held=held)
+        while (row := self._claim_next(blocked, month)) is not None and self._over_demo_cap(row):
             self.dead(row, last_error=DEMO_CAP_ERROR)
         return row
 
@@ -310,7 +355,7 @@ class WorkerOutboxStore:
         assert counted is not None
         return cast(int, _value(counted, 0, "count")) >= DEMO_EMAIL_DAILY_CAP
 
-    def _claim_next(self, blocked: str | None) -> OutboxRecord | None:
+    def _claim_next(self, blocked: str | None, month: datetime) -> OutboxRecord | None:
         row = self._connection.execute(
             f"""
             UPDATE outbox
@@ -325,12 +370,14 @@ class WorkerOutboxStore:
                       OR locked_at < CURRENT_TIMESTAMP - INTERVAL '5 minutes'
                   )
                   {"" if blocked is None else f"AND NOT ({blocked})"}
+                  AND {_PLAN_ALLOWS}
                 ORDER BY priority, run_after, id
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1
             )
             RETURNING {_RETURNING}
-            """
+            """,
+            {"month": month},
         ).fetchone()
         return None if row is None else _record(row)
 
@@ -339,7 +386,9 @@ class WorkerOutboxStore:
             raise ValueError("provider message id must be non-empty")
         self._transition(
             row,
-            "state = 'sent', locked_at = NULL, payload = '{}'::jsonb, "
+            # The template name is not personal data and the monthly count needs it.
+            "state = 'sent', locked_at = NULL, "
+            "payload = jsonb_strip_nulls(jsonb_build_object('template', payload->'template')), "
             "provider_message_id = %(message_id)s, sent_at = CURRENT_TIMESTAMP",
             {"message_id": provider_message_id},
         )

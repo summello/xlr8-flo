@@ -3491,7 +3491,7 @@ epics:
         dep:
           - E18-S03
           - E18-S09
-        st: in_progress
+        st: done
       - id: E18-S05
         t: Billing hookpoint on the tenant record; no processor integrated
         k: crud

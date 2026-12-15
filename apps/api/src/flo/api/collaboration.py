@@ -1,5 +1,6 @@
 """Thin document collaboration routes with record concealment before dynamic permissions."""
 
+import asyncio
 import io
 from typing import Annotated
 from urllib.parse import quote
@@ -213,7 +214,8 @@ async def upload(
     file = await read_multipart(
         request, text_fields={}, required=frozenset(), max_file_bytes=MAX_FILE_BYTES
     )
-    return svc.upload(request, document_type, document_id, file)
+    # Off the loop: the plan lock may wait for a request whose commit needs the loop.
+    return await asyncio.to_thread(svc.upload, request, document_type, document_id, file)
 
 
 @router.post(
@@ -234,7 +236,7 @@ async def upload_version(
     file = await read_multipart(
         request, text_fields={}, required=frozenset(), max_file_bytes=MAX_FILE_BYTES
     )
-    return svc.upload_version(request, id, file)
+    return await asyncio.to_thread(svc.upload_version, request, id, file)
 
 
 @router.get("/attachments/{id}/content")
