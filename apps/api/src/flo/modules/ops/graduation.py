@@ -106,7 +106,6 @@ GRADUATION_TRIGGERS: tuple[Trigger, ...] = (
 CUSTOMER_TARGET = 10
 MAU_TARGET = 200
 MAU_WINDOW_DAYS = 30
-CUSTOMERS_REASON = "Billing is not connected yet."  # B3: nothing here reads billing state
 
 UNMEASURED_REASONS = {
     "ci_minutes": "GitHub Actions is unmetered for this public repository.",
@@ -184,9 +183,13 @@ def dashboard(connection: psycopg.Connection[Any], *, mau_total: int) -> Graduat
     }
     rows = [_row(t, states.get(t.metric)) for t in GRADUATION_TRIGGERS]
     steps = [row.step for row in rows if row.step is not None]
+    paying = connection.execute(
+        "SELECT count(*) FROM organization_code WHERE billing_status = 'active' AND NOT is_demo"
+    ).fetchone()
+    assert paying is not None
     return GraduationRead(
         generated_at=datetime.now(UTC),
-        customers=BusinessFigure(current=None, target=CUSTOMER_TARGET, reason=CUSTOMERS_REASON),
+        customers=BusinessFigure(current=paying[0], target=CUSTOMER_TARGET, reason=None),
         mau=MauFigure(
             current=mau_total, target=MAU_TARGET, reason=None, window_days=MAU_WINDOW_DAYS
         ),

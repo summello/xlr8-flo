@@ -46,7 +46,7 @@ function body(triggers: Row[] = rows) {
   const steps = triggers.flatMap((r) => (typeof r.step === "number" ? [r.step] : []));
   return {
     generated_at: "2026-12-13T06:05:00Z",
-    customers: { current: null, target: 10, reason: "Billing is not connected yet." },
+    customers: { current: 2, target: 10, reason: null },
     mau: { current: 41, target: 200, reason: null, window_days: 30 },
     summary: { worst_step: Math.max(0, ...steps), needing_action: steps.filter((s) => s >= 80).length, measured: steps.length, not_measured: triggers.length - steps.length },
     triggers,
@@ -86,8 +86,7 @@ test("cards, table and words, with no tenant navigation", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Graduation Triggers" })).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
   const card = (name: string) => page.getByRole("region", { name, exact: true });
-  await expect(card("Paying customers")).toContainText("Not measured");
-  await expect(card("Paying customers")).toContainText("Billing is not connected yet.");
+  await expect(card("Paying customers")).toContainText("2 of 10");
   await expect(card("Monthly active users")).toContainText("41 of 200");
   await expect(card("Monthly active users")).toContainText("Rolling 30 days");
   await expect(card("Triggers needing action").locator(".grad-card-value")).toHaveText("3");

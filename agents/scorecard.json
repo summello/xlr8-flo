@@ -13660,6 +13660,78 @@
         },
         "gate_s": 492
       }
+    },
+    {
+      "story": "E18-S05",
+      "kind": "crud",
+      "size": "S",
+      "tags": [
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "qwen"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "qwen": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "qwen",
+          "reason": "codex-a usage limit until 19 Dec 2026 13:43 (operator chose Opus; Opus B and A limits fell back to qwen)"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "e7150555-8bd3-4c22-9589-ea7c85bea0d5",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Tenant record now holds billing status and period, set only by an operator command; nothing gates on it. The graduation dashboard counts active non-demo tenants as paying customers.",
+      "title": "Billing hookpoint on the tenant record; no processor integrated",
+      "durations": {
+        "wall_s": 12306,
+        "author_s": 7636,
+        "review_s": {
+          "opus": 1295,
+          "qwen": 416
+        },
+        "gate_s": 1382
+      }
     }
   ]
 }

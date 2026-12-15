@@ -60,9 +60,9 @@ def test_a_listed_email_matches_case_insensitively(header_db, monkeypatch):
     response = get()
     assert response.status_code == 200, response.text
     assert response.json()["customers"] == {
-        "current": None,
+        "current": 0,
         "target": 10,
-        "reason": "Billing is not connected yet.",
+        "reason": None,
     }
     assert response.json()["mau"] == {
         "current": 1,

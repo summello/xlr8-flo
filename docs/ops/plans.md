@@ -35,3 +35,24 @@ Each change writes one `org.plan_limit_changed` audit row with the effective val
 
 Check each live tenant's usage against the table above and raise what needs raising. Purchase order
 emails sent before the deploy lost their template name, so they count toward the deploy month's 300.
+
+## Billing hookpoint (TEN-006)
+
+Each organization records a billing status and period. There is no payment processor; the operator
+records them by hand, with `DATABASE_URL` set to the application database:
+
+```sh
+python -m flo.modules.org.billing set --org-code ACME --status active \
+  --period-start 2027-01-01 --period-end 2027-01-31
+python -m flo.modules.org.billing set --org-code ACME --status cancelled   # keeps the dates
+python -m flo.modules.org.billing set --org-code ACME --status none        # clears the dates
+```
+
+`--status` is `none`, `active`, `past_due` or `cancelled`. `active` needs both dates on the command
+line; `past_due` and `cancelled` keep the stored ones when omitted. Exit 0 on success; exit 2, with
+nothing written, for an unknown or withdrawn code, a demo tenant or an invalid combination. Each
+change writes one `org.billing_changed` audit row.
+
+Billing status **gates nothing**: no limit, sign-in or write reads it, and a period that has passed
+changes nothing by itself. Only `active`, non-demo organizations count as paying customers on the
+graduation dashboard.
