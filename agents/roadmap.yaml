@@ -3868,7 +3868,7 @@ epics:
           - SUP-004
         dep:
           - E18-S04
-        st: todo
+        st: in_progress
       - id: E20-S05
         t: Administrator and operator documentation, runbooks linked from every alert
         k: docs
