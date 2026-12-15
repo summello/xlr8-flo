@@ -31,6 +31,19 @@ python -m flo.modules.org.plans set-limit --org-code ACME --limit users --max pl
 unknown organization code, an unknown limit or a number that is not positive, and nothing is written.
 Each change writes one `org.plan_limit_changed` audit row with the effective value before and after.
 
+## Feature flags
+
+Hide a module for one tenant (routes answer 404, the screens and navigation disappear; no data or
+money flow changes). The only flag today is `assets` (warehouses, stock, fixed assets), on by default.
+
+```sh
+python -m flo.modules.org.features set --org-code ACME --feature assets off
+python -m flo.modules.org.features set --org-code ACME --feature assets default   # back to the default
+```
+
+The last argument is `on`, `off` or `default`. Exit 2, nothing written, for an unknown organization
+code or feature. Each change writes one `org.feature_changed` audit row.
+
 ## Before the first deploy of these limits
 
 Check each live tenant's usage against the table above and raise what needs raising. Purchase order

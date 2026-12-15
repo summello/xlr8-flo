@@ -36,11 +36,14 @@ export type ShellRoute = {
 
 type AppShellProps = {
   children?: ReactNode;
+  /** Owned by the root route, which also gates the screens; filled from /me here. */
+  disabledFeatures?: readonly string[];
+  onDisabledFeatures?: (features: readonly string[]) => void;
   navigate: (href: string) => void;
   route: ShellRoute;
 };
 
-export default function AppShell({ children, navigate, route }: AppShellProps) {
+export default function AppShell({ children, disabledFeatures, navigate, onDisabledFeatures, route }: AppShellProps) {
   const [commandOpen, setCommandOpen] = useState(false);
   // From /me, so from the session's organization; never from the URL or storage.
   const [demo, setDemo] = useState(false);
@@ -73,6 +76,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
       const isDemo = data.organization?.demo === true;
       setDemo(isDemo);
       setDemoTitle(isDemo);
+      onDisabledFeatures?.(data.organization?.disabled_features ?? []);
       setFormatPreferences({ locale: data.locale, timeZone: data.time_zone });
       syncThemePreference(data.theme);
       tourState.current = { value: data.onboarding_tour, etag: response.headers.get("ETag") };
@@ -88,7 +92,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
         }).catch(() => { /* Offered again on the next load. */ });
       }
     }).catch(() => { /* Browser defaults stay in force. */ });
-  }, []);
+  }, [onDisabledFeatures]);
 
   // Signing out leaves the shell; the sign-in screens are not a demo tenant's pages.
   useEffect(() => () => setDemoTitle(false), []);
@@ -181,6 +185,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
       <SkipLink />
       <Sidebar
         activeHref={route.activeHref}
+        disabledFeatures={disabledFeatures}
         mobileOpen={mobileNavigationOpen}
         mobileTriggerRef={mobileTriggerRef}
         onMobileOpenChange={setMobileNavigationOpen}
@@ -220,6 +225,7 @@ export default function AppShell({ children, navigate, route }: AppShellProps) {
       </p>
       <Tour onClose={closeTour} onRetry={loadTour} open={tourOpen} returnFocusTo={tourReturnFocus} steps={tourSteps} />
       <CommandMenu
+        disabledFeatures={disabledFeatures}
         onOpenChange={setCommandOpen}
         onSelect={executeCommand}
         open={commandOpen}

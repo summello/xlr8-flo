@@ -13732,6 +13732,78 @@
         },
         "gate_s": 1382
       }
+    },
+    {
+      "story": "E20-S04",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "qwen"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "qwen": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "qwen",
+          "reason": "codex-a usage limit until 19 Dec 2026 13:43 (operator chose Opus; Opus B and A limits fell back to qwen)"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "935cbc0a-0eb0-43c6-9b80-27a3f000c77c",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E20-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "An operator can switch the assets module off for one tenant: its API routes answer 404 and it disappears from navigation, the command menu and its screen. Nothing stored changes.",
+      "title": "Per-tenant feature flags so incomplete modules are hidden, never half-exposed",
+      "durations": {
+        "wall_s": 29744,
+        "author_s": 5569,
+        "review_s": {
+          "opus": 1125,
+          "qwen": 218
+        },
+        "gate_s": 1128
+      }
     }
   ]
 }

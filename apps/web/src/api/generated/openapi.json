@@ -14434,6 +14434,13 @@
             "title": "Demo",
             "type": "boolean"
           },
+          "disabled_features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disabled Features",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -14442,7 +14449,8 @@
         },
         "required": [
           "id",
-          "demo"
+          "demo",
+          "disabled_features"
         ],
         "title": "OrganizationStatus",
         "type": "object"

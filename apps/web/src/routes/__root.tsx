@@ -449,6 +449,7 @@ export default function RootRoute() {
   const [allowed, setAllowed] = useState(false);
   const [approvedRoute, setApprovedRoute] = useState<ShellRoute | null>(null);
   const [tenantName, setTenantName] = useState<string | null>(null);
+  const [disabledFeatures, setDisabledFeatures] = useState<readonly string[]>([]);
   const [failed, setFailed] = useState(false);
   const [route, setRoute] = useState(() => { installHistoryIndex(); return activateRoute(window.location.pathname); });
 
@@ -555,9 +556,12 @@ export default function RootRoute() {
   const evaluationRfqId = shellRoute.path.match(RFQ_EVALUATION_PATH)?.[1];
   const amendRfqId = shellRoute.path.match(RFQ_AMEND_PATH)?.[1];
 
-  const notFound = !(shellRoute.path in ROUTES) && !DYNAMIC_PATHS.some(pattern => pattern.test(shellRoute.path));
+  // SUP-004: a module switched off for this tenant looks like a page that never existed.
+  const hidden = disabledFeatures.includes("assets") && /^\/assets(\/|$)/.test(shellRoute.path);
+  const notFound = hidden || (!(shellRoute.path in ROUTES) && !DYNAMIC_PATHS.some(pattern => pattern.test(shellRoute.path)));
+  const shownRoute = hidden ? { ...routeFor("/"), path: shellRoute.path } : titledRoute;
   return (
-    <AppShell navigate={navigate} route={{ ...titledRoute, breadcrumbs: titledRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
+    <AppShell disabledFeatures={disabledFeatures} onDisabledFeatures={setDisabledFeatures} navigate={navigate} route={{ ...shownRoute, breadcrumbs: shownRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
       {notFound ? <NotFound navigate={navigate} /> : undefined}
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
       {shellRoute.path === "/notifications" ? <NotificationsPage navigate={navigate} /> : undefined}

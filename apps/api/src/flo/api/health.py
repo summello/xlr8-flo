@@ -21,6 +21,7 @@ from flo.api.auth import (
     _database_url,
     production_mfa_service_factory,
     production_session_store_factory,
+    require_feature,
 )
 from flo.api.auth import router as auth_router
 from flo.api.authz_factory import production_authorization_resolver
@@ -138,8 +139,8 @@ app.include_router(labels_router)
 app.include_router(fiscal_router)
 app.include_router(fx_router)
 app.include_router(projects_router)
-app.include_router(assets_router)
-app.include_router(fixed_assets_router)
+app.include_router(assets_router, dependencies=[Depends(require_feature("assets"))])
+app.include_router(fixed_assets_router, dependencies=[Depends(require_feature("assets"))])
 register_document_types()
 app.include_router(collaboration_router)
 app.include_router(notifications_router)

@@ -2,10 +2,10 @@
 
 # Agent scorecard
 
-**264 merged stories.** Scores appear once an agent has 3+ samples in that role —
+**265 merged stories.** Scores appear once an agent has 3+ samples in that role —
 before that the number would be noise, so it reads `—`.
 
-> **Data quality.** 114 of 264 records took `rounds` from a counter with no reliable
+> **Data quality.** 114 of 265 records took `rounds` from a counter with no reliable
 > writer (before E23-S13, 22 Oct 2026): in this repository only `flo escalate` ever raised it, and
 > records that also carry review-run counts say 1 round while their reviewers ran up to 7 times.
 > *Clean merge*, *Mean rounds* and the author score include those records, so read them as
@@ -17,10 +17,10 @@ before that the number would be noise, so it reads `—`.
 |---|---:|---:|---:|---:|---:|---:|
 | `opencode-nemotron` | 10 | 0/10 | 100% | 1.00 | 0.00 | **100.0** |
 | `codex` | 68 | 0/68 | 97% | 1.04 | 0.00 | **97.9** |
-| `sonnet` | 185 | 149/185 | 55% | 1.68 | 0.00 | **67.4** |
+| `sonnet` | 186 | 150/186 | 55% | 1.67 | 0.00 | **67.6** |
 | `codex-b` | 1 | 1/1 | 100% | 1.00 | 0.00 | — |
 
-**Judgement day (Sonnet on gated work): 83 of 10 verified gated records.** It is due: run the script in `docs/ops/sonnet-round-churn.md` and decide.
+**Judgement day (Sonnet on gated work): 84 of 10 verified gated records.** It is due: run the script in `docs/ops/sonnet-round-churn.md` and decide.
 
 ## As reviewer
 
@@ -30,7 +30,7 @@ before that the number would be noise, so it reads `—`.
 | `codex` | 81 | 100% | 0.7 | 91% | 0 | **87.4** |
 | `deepseek` | 6 | 100% | 1.0 | — | 0 | **77.5** |
 | `opencode-nemotron` | 5 | 100% | 0.0 | — | 0 | **70.0** |
-| `qwen` | 16 | 100% | 1.2 | 0% | 0 | **63.7** |
+| `qwen` | 17 | 100% | 1.1 | 0% | 0 | **63.2** |
 | `kimi` | 2 | 100% | 0.0 | — | 0 | — |
 
 ## How these are computed

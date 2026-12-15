@@ -65,6 +65,14 @@ describe("command registry", () => {
     ]);
   });
 
+  it("drops the command of a module switched off for the tenant", () => {
+    expect(permittedCommands(DEFAULT_PERMISSIONS, false, ["assets"]).map((command) => command.id)).toEqual([
+      "create-project",
+      "keyboard-help",
+      ...navigationIds.filter((id) => id !== "navigate-assets"),
+    ]);
+  });
+
   it("fuzzy-matches in order and ranks a matching label", () => {
     expect(fuzzyMatch("npr", "North plant renewal")?.indices).toEqual([0, 6, 12]);
     expect(searchCommands(COMMANDS, "npr").map((command) => command.id)).toEqual([

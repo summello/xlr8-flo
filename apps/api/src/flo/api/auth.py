@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from typing import Annotated, Literal, cast
@@ -56,6 +56,7 @@ from flo.modules.identity.service import (
     select_identity_organization,
     update_profile,
 )
+from flo.modules.org.service import disabled_features
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 _RESET_REQUEST_MIN_SECONDS = 0.05
@@ -294,6 +295,25 @@ def current_session(request: Request) -> SessionRecord:
     if not isinstance(session, SessionRecord):
         raise ProblemError(ErrorCode.UNAUTHORIZED)
     return session
+
+
+def require_feature(key: str) -> Callable[..., None]:
+    """404 every route of a module the session's organization has switched off (SUP-004).
+
+    Without a session or organization this does nothing: normal authorization answers.
+    """
+
+    def enforce(
+        request: Request,
+        connection: Annotated[psycopg.Connection[tuple[object, ...]], Depends(get_auth_connection)],
+    ) -> None:
+        session = getattr(request.state, "session", None)
+        if not isinstance(session, SessionRecord) or session.org_id is None:
+            return
+        if key in disabled_features(connection, session.org_id):
+            raise ProblemError(ErrorCode.NOT_FOUND)
+
+    return enforce
 
 
 def _delete_auth_cookies(response: Response) -> None:
@@ -638,6 +658,7 @@ def select_organization(
 class OrganizationStatus(BaseModel):
     id: UUID
     demo: bool
+    disabled_features: list[str]
 
 
 class CurrentIdentityResponse(BaseModel):
@@ -673,6 +694,7 @@ def _current_identity(
             demo=organization_is_demo(
                 cast(IdentityAuthorizationConnection, connection), session.org_id
             ),
+            disabled_features=disabled_features(connection, session.org_id),
         ),
     )
 

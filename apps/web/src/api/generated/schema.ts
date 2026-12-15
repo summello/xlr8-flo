@@ -10374,6 +10374,8 @@ export interface components {
         OrganizationStatus: {
             /** Demo */
             demo: boolean;
+            /** Disabled Features */
+            disabled_features: string[];
             /**
              * Id
              * Format: uuid
