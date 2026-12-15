@@ -10,7 +10,7 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 | Milestone | **M5 — Customer-ready** |
 | Stories | 280 / 294 done |
 | Branch | milestone/M5-customer-ready |
-| In flight | E20-S04, E20-S05 |
+| In flight | E19-S01, E20-S04, E20-S05 |
 | Blocked | — |
 <!-- STATE:END -->
 
