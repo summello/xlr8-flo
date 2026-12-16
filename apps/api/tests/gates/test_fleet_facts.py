@@ -274,3 +274,22 @@ def test_a_verdict_from_an_earlier_commit_is_a_leftover_unless_carried() -> None
     assert not F.leftover(review, "bee", carried)
     assert F.leftover(review, "bee", [{**carried[0], "reviewer": "opus"}])
     assert not F.leftover({"verdict": "approve"}, "bee", [])  # no evidence block: not judged here
+
+
+@pytest.mark.parametrize(
+    ("verdicts", "asks"),
+    [
+        ({"codex-a": "approve", "opus": "approve"}, True),
+        # the code_reviewer role moved to Opus: the assigned Codex slot stays empty (E18-S06)
+        ({"codex-a": "missing", "opus": "approve"}, True),
+        ({"codex-a": "approve", "opus": "missing"}, False),
+        ({"codex-a": "changes", "opus": "approve"}, False),
+        ({"codex-a": "stale", "opus": "approve"}, False),
+        ({"codex-a": "missing", "opus": "stale"}, False),
+        ({}, False),
+    ],
+)
+def test_story_ci_is_asked_once_the_opus_final_approves(
+    verdicts: dict[str, str], asks: bool
+) -> None:
+    assert F.ci_decides(verdicts) is asks

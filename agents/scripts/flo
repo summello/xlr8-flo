@@ -2728,7 +2728,6 @@ def cmd_facts(argv):
             if review and seen and seen == sub and F.leftover(review, seen, pkt.get("carried_reviews") or []):
                 review = None  # the run on `sub` wrote nothing; the file is an earlier commit's verdict
             verdicts[r] = _verdict(sc, sid, r, review, seen, sub)
-        approved = bool(verdicts) and all(v == "approve" for v in verdicts.values())
         out.append({
             "id": sid, "title": s["t"], "st": s["st"], "merged": s["st"] == "done",
             "author": author, "account": ((pkt.get("sessions") or {}).get(author) or {}).get("account"),
@@ -2742,7 +2741,7 @@ def cmd_facts(argv):
             "verdicts": verdicts, "ci_red": red,
             "ci_jobs": F.red_jobs(_read(sc / f"{sid}.ci-red")) if red else [],
             # asked of GitHub only where it decides something: a gated story waiting to finish
-            "ci": _ci_on(pkt["branch"], sub) if approved and pkt.get("opus_final") else None,
+            "ci": _ci_on(pkt["branch"], sub) if pkt.get("opus_final") and F.ci_decides(verdicts) else None,
         })
     sonnet = fleet["agents"].get("sonnet") or {}
     # a story flo start would refuse (no valid pre-flight record) is not offered as startable
