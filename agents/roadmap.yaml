@@ -3688,7 +3688,7 @@ epics:
           - SEC-008
         dep:
           - E18-S02
-        st: review
+        st: done
       - id: E19-S02
         t: ASVS 5.0 L2 self-assessment with evidence and threat models
         k: security

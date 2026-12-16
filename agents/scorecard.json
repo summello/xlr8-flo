@@ -13923,6 +13923,64 @@
         },
         "gate_s": 5008
       }
+    },
+    {
+      "story": "E19-S01",
+      "kind": "test",
+      "size": "L",
+      "tags": [
+        "security",
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 4,
+      "void_rounds": 0,
+      "escalations": 1,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "addc022f-6695-4df1-9a32-0c92966511f8",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S01",
+          "role": "xlr8flo-worker",
+          "handover_from": {
+            "id": "a2ef118c-bb63-4165-ba8e-bec756d94214",
+            "account": "A"
+          },
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Sweep now calls every route as B including the no-reference writes, tests path ids and child ids on their own, and fails by name on any unlisted or stale skip.",
+      "title": "Cross-tenant isolation suite covering read, write, search, export and enumeration",
+      "durations": {
+        "wall_s": 115275,
+        "author_s": 8765,
+        "review_s": {
+          "opus": 1348
+        },
+        "gate_s": 2
+      }
     }
   ]
 }
