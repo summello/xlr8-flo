@@ -44,6 +44,8 @@ IDEMPOTENCY_BYPASS_PATHS = frozenset(
     {
         "/api/v1/imports",
         "/api/v1/auth/organization",
+        # E19-S02: the response holds the TOTP seed and recovery codes; never store it.
+        "/api/v1/auth/mfa/enroll",
         "/api/v1/invitations/accept",
         "/api/v1/signup",
         "/api/v1/signup/resend",

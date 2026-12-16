@@ -13981,6 +13981,53 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E19-S02",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "53f16630-a842-47ae-9f7d-3978082f14e0",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "ASVS 5.0 L2 self-assessment (253 rows) and eight threat models, no open critical or high. Fixed one High: MFA enrolment responses (TOTP seed, recovery codes) were stored in plaintext in idempotency_key.",
+      "title": "ASVS 5.0 L2 self-assessment with evidence and threat models",
+      "durations": {
+        "wall_s": 9697,
+        "author_s": 4944,
+        "review_s": {
+          "opus": 272
+        },
+        "gate_s": 2
+      }
     }
   ]
 }
