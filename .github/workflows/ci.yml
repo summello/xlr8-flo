@@ -167,7 +167,8 @@ jobs:
     if: needs.detect.outputs.api == 'true'
     services:
       postgres:
-        image: postgres:17
+        # AWS mirror of the Docker official image (same digest): Docker Hub answers runners with 429
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: flo_test
@@ -247,7 +248,7 @@ jobs:
     if: needs.detect.outputs.api == 'true'
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: flo_test
