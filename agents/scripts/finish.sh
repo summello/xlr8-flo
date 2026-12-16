@@ -10,7 +10,7 @@ cd "$R"
 # flo done checks out and commits on the milestone branch in this repo: one finish at a time.
 # The kernel drops a flock when its holder dies, so a SIGKILL cannot strand it (E23-S15).
 if [ -z "${FLO_FINISH_LOCKED:-}" ]; then
-  exec python3 "$R/agents/scripts/flo" with-lock finish --wait 1800 -- env FLO_FINISH_LOCKED=1 sh "$R/agents/scripts/finish.sh" "$@"
+  exec python3 "$R/agents/scripts/flo" with-lock finish --wait 14400 -- env FLO_FINISH_LOCKED=1 sh "$R/agents/scripts/finish.sh" "$@"
 fi
 export PATH="$W/apps/api/.venv/bin:$PATH"
 FLO="$W/apps/api/.venv/bin/python $R/agents/scripts/flo"

@@ -24,5 +24,5 @@ fi
 if ! (cd "$W" && $FLO check --light >> "$L" 2>&1); then
   grep -E "✗" "$L" || tail -20 "$L"; echo "full log: $L"; exit 1
 fi
-$FLO with-lock finish --wait 1800 -- $FLO submit "$S" >> "$L" 2>&1 || { tail -20 "$L"; exit 1; }
+$FLO with-lock finish --wait 14400 -- $FLO submit "$S" >> "$L" 2>&1 || { tail -20 "$L"; exit 1; }
 tail -3 "$L"
