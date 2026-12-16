@@ -1032,7 +1032,9 @@ def cmd_review(argv):
         evidence_line = "the story has no submitted commit yet; ask the planner before reviewing."
     elif evidence_for(pkt, submitted, "light"):
         evidence_line = (f"flo already holds a passing, clean light check for {submitted[:10]}. You may cite it "
-                         f"instead of re-running, if your worktree is on that commit and clean.")
+                         f"instead of re-running, if your worktree is on that commit and clean. The runner moves "
+                         f"reviews/*.json aside while you work, so ` D reviews/...` lines in git status still "
+                         f"count as clean: leave those files alone.")
     else:
         evidence_line = (f"flo holds no passing light check for {submitted[:10]} yet: run "
                          f"flo check --light on a clean tree at that commit, then cite it.")
