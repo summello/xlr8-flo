@@ -278,7 +278,9 @@ jobs:
           chmod +x .tools/gitleaks
           echo "$PWD/.tools" >> "$GITHUB_PATH"
       # File shards use migrated template clones; the combined backend job owns the 80% floor.
-      - run: pytest -q $(python apps/api/scripts/test_shard.py ${{ matrix.shard }} 4) --cov=flo --cov-report= --durations=40
+      # A hung test prints every thread's stack after 10 minutes and fails the shard at 45. Without this it
+      # runs to GitHub's six-hour limit and ends as "cancelled", which ci-watch does not read as red (E19-S01).
+      - run: timeout 45m pytest -q $(python apps/api/scripts/test_shard.py ${{ matrix.shard }} 4) -o faulthandler_timeout=600 --cov=flo --cov-report= --durations=40
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: coverage-${{ matrix.shard }}
