@@ -3714,7 +3714,7 @@ epics:
           - SEC-003
         dep:
           - E19-S02
-        st: todo
+        st: in_progress
       - id: E19-S04
         t: 'Attachment scanning gate: hash reputation lookup, quarantine, upgrade path
           to full AV'
@@ -3832,7 +3832,7 @@ epics:
           - LEG-003
         dep:
           - E19-S02
-        st: todo
+        st: in_progress
       - id: E20-S02
         t: Public status page and incident notification commitment
         k: chore
