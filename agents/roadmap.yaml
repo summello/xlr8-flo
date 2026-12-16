@@ -3700,7 +3700,7 @@ epics:
           - SEC-002
         dep:
           - E19-S01
-        st: todo
+        st: in_progress
       - id: E19-S03
         t: 'Browser protections: CSP, secure cookies, CSRF, clickjacking, HSTS; abuse
           throttling'

@@ -796,7 +796,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E24-S07** Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4) | E24 | api | M | TAG-004, TAG-006, TAG-013, TAG-014 | ~~E16-S07~~ |
 | ✅ | **E24-S08** Tags on documents, UI: tag editor and swatches on the five detail screens | E24 | ui | M | TAG-004, TAG-012, TAG-015 | ~~E24-S07~~, ~~E16-S09~~ |
 | ✅ | **E19-S01** Cross-tenant isolation suite covering read, write, search, export and enumeration | E19 | test | L | TEN-010, ACC-004, SEC-008 | ~~E18-S02~~ |
-| ⬜ | **E19-S02** ASVS 5.0 L2 self-assessment with evidence and threat models | E19 | security | L | SEC-001, SEC-002 | ~~E19-S01~~ |
+| 🔨 | **E19-S02** ASVS 5.0 L2 self-assessment with evidence and threat models | E19 | security | L | SEC-001, SEC-002 | ~~E19-S01~~ |
 | ⬜ | **E19-S03** Browser protections: CSP, secure cookies, CSRF, clickjacking, HSTS; abuse throttling | E19 | security | M | SEC-007, SEC-010, SEC-003 | E19-S02 |
 | ⬜ | **E19-S04** Attachment scanning gate: hash reputation lookup, quarantine, upgrade path to full AV | E19 | security | M | COL-005, COL-007, ACC-009, D-14 | E19-S03 |
 | ✅ | **E19-S05** Nightly pg_dump to R2, retention policy, monthly restore drill with committed evidence | E19 | engine | L | REL-004, REL-005, REL-006, OPS-003, ACC-010 | ~~E03-S06~~ |
