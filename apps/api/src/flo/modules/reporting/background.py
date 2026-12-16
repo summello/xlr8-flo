@@ -340,7 +340,7 @@ def _monitor(name: str, scope: Scope, export_id: UUID, error: Exception) -> None
     }
     logger.error(
         "business_monitor=%(business_monitor)s org_id=%(org_id)s export_id=%(export_id)s "
-        "error=%(error)s",
+        "error=%(error)s runbook=docs/ops/reporting-summaries.md",
         fields,
         extra=fields,
     )

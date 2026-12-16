@@ -179,7 +179,8 @@ _PENDING = (
 
 def _skipped(scope: Scope, po_id: UUID | None) -> None:
     _logger.warning(
-        "business_monitor=po_base_backfill_skipped org_id=%s po_id=%s",
+        "business_monitor=po_base_backfill_skipped org_id=%s po_id=%s "
+        "runbook=docs/ops/purchase-orders.md",
         scope.org_id,
         po_id,
         extra={

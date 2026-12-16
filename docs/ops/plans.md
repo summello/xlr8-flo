@@ -69,3 +69,10 @@ change writes one `org.billing_changed` audit row.
 Billing status **gates nothing**: no limit, sign-in or write reads it, and a period that has passed
 changes nothing by itself. Only `active`, non-demo organizations count as paying customers on the
 graduation dashboard.
+
+## quota.plan_email_hold
+
+- **Severity:** warning. **Owner:** operator.
+- **Means:** one or more organizations reached the monthly email limit; their mail stays queued.
+- **Check:** `orgs` and `held` in the log line; which organizations have used their 300 emails this month.
+- **Do:** tell them, or raise the limit with `set-limit --limit emails` (above). Otherwise mail sends next month.

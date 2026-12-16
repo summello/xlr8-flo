@@ -767,5 +767,5 @@ def test_dispatcher_logs_the_plan_hold_once_per_tick(outbox_database, caplog) ->
     with caplog.at_level("WARNING"):
         dispatcher.run()
     assert [r.message for r in caplog.records if r.message.startswith("quota.plan")] == [
-        "quota.plan_email_hold orgs=1 held=2"
+        "quota.plan_email_hold orgs=1 held=2 runbook=docs/ops/plans.md"
     ]

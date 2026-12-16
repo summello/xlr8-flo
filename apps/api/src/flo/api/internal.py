@@ -642,7 +642,9 @@ async def collect_quota_readings(
             error = "not_configured"
         except Exception:
             # the metric id only: provider text can carry hosts and credentials (SEC-011)
-            _logger.error("quota collection failed metric=%s", metric)
+            _logger.error(
+                "quota collection failed metric=%s runbook=docs/ops/free-tier-headroom.md", metric
+            )
             value, error = None, "collector_failed"
         return quota.Reading(
             metric=metric,

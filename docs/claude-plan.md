@@ -772,7 +772,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 24/33 done
+#### M5 — Customer-ready · 25/33 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
@@ -809,7 +809,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S02** Public status page and incident notification commitment | E20 | chore | M | SUP-003, LEG-004 | ~~E19-S07~~ |
 | ✅ | **E20-S03** Correlation id surfaced in user errors; in-app feedback capture | E20 | ui | M | SUP-001, SUP-002, OBS-006 | ~~E03-S03~~ |
 | ✅ | **E20-S04** Per-tenant feature flags so incomplete modules are hidden, never half-exposed | E20 | engine | M | SUP-004 | ~~E18-S04~~ |
-| 👀 | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
+| ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
 #### M7 — Future roadmap · 0/3 done

@@ -60,10 +60,12 @@ def run(conn: Connection, *, now: datetime) -> MonitorReport:
             except Exception as exc:
                 failures += 1
                 _logger.error(
-                    "business_monitor=%s org_id=%s error=%s",
+                    "business_monitor=%s org_id=%s error=%s "
+                    "runbook=docs/ops/business-monitors.md#%s",
                     name,
                     scope.org_id,
                     type(exc).__name__,
+                    name,
                     extra={
                         "business_monitor": name,
                         "org_id": str(scope.org_id),

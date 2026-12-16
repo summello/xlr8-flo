@@ -24,10 +24,12 @@ An unlocked notification event no longer emails at once: its `notification` row 
 `notification-digest-v1` email per person per UTC day with the newest 20 items and a count of the
 rest. Mandatory (locked) notices are never batched.
 
-## Reading `email_cap_reached`
+## email_cap_reached
 
-One error log record per jobs tick that held email: `business_monitor=email_cap_reached` with `sent`
-(sent in 24 h plus in flight), `cap`, `reserve` and `held` (email rows waiting).
+- **Severity:** warning. **Owner:** operator.
+- **Means:** a jobs tick held email because the platform's daily cap was reached.
+- **Check:** one error record per such tick, with `sent` (sent in 24 h plus in flight), `cap`, `reserve` and `held` (email rows waiting).
+- **Do:** nothing at once (see How held mail drains). If it repeats daily, move to Resend's paid tier and raise the cap.
 
 ## How held mail drains
 

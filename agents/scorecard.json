@@ -13859,6 +13859,70 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E20-S05",
+      "kind": "docs",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "qwen"
+      ],
+      "rounds": 4,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "qwen": 6
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 6,
+          "findings": 9,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "qwen",
+          "reason": "codex-a usage limit until 19 Dec 2026 13:43"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "a9d1816e-e95f-4b69-a6c1-9bff69a6e6f8",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E20-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        }
+      },
+      "recap": "Added docs/admin-guide.md, docs/ops/README.md and a runbook section for every alert, and every alert log line now carries runbook=docs/ops/<file>.md. A gate test fails on an alert with no section or labels, a new format site, an unlinked alert log, an unlisted operator command, or an unknown screen path.",
+      "title": "Administrator and operator documentation, runbooks linked from every alert",
+      "durations": {
+        "wall_s": 101379,
+        "author_s": 23999,
+        "review_s": {
+          "qwen": 1254
+        },
+        "gate_s": 5008
+      }
     }
   ]
 }

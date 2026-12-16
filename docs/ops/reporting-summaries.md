@@ -102,3 +102,24 @@ the organization's `ledger_day` state row (in the summary state table); the next
 - A queued export cancels at once; a running one stops at its next checkpoint.
 - In-app notices: `report.export.ready`, `report.export.failed`.
 - Stuck export: find the `job` row by `report_export.job_id`; failures after three attempts are in the dead-letter list. Monitors: `business_monitor=report_export_notice_failed` (failed, but no notice saved) and `report_export_stuck` (could not even be marked failed).
+
+## reporting_refresh_failed
+
+- **Severity:** warning. **Owner:** operator.
+- **Means:** one organization's reporting summary could not be rebuilt. Previous rows stay, shown as stale.
+- **Check:** the `error` class in the log line, then the API logs around it.
+- **Do:** fix the cause; the next tick rebuilds. See Recovery above.
+
+## report_export_notice_failed
+
+- **Severity:** warning. **Owner:** operator.
+- **Means:** a background export failed and the notice to its requester could not be saved.
+- **Check:** the `export_id` and `error` class; the export shows as failed on the requester's exports page.
+- **Do:** fix the cause of `error`; tell the requester to run the export again.
+
+## report_export_stuck
+
+- **Severity:** error. **Owner:** operator.
+- **Means:** a background export failed on its last attempt and could not be marked failed.
+- **Check:** the `job` row found through `report_export.job_id`, and the dead-letter list.
+- **Do:** fix the cause of `error`; ask the requester to cancel the export and run it again.

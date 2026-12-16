@@ -75,3 +75,17 @@ Backup staleness (E19-S05) is **not** monitored here: the app holds no backup cr
 | Job backlog and failures | E19-S07 (business monitors) |
 | Backup results | E19-S05 workflow's failed-run mail; E19-S07 |
 | Availability, latency, errors | Cloud Run and Cloudflare built-in metrics only; no OpenTelemetry |
+
+## quota.alert
+
+- **Severity:** warning. **Owner:** operator.
+- **Means:** a free-tier metric crossed a new step (60, 80, 90 or 100 percent).
+- **Check:** `metric`, `step`, `share_percent` in the log line and the table above.
+- **Do:** follow Steps above and the line's `action` and `cost`.
+
+## quota_collection_failed
+
+- **Severity:** error. **Owner:** operator.
+- **Means:** a quota metric could not be read (log text `quota collection failed`); the route answers 503.
+- **Check:** `metric` in the log line, its source in the table above, and that source's credentials and permissions.
+- **Do:** restore access; the next 15-minute run clears it.

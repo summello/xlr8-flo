@@ -123,7 +123,8 @@ def record(connection: psycopg.Connection[tuple[object, ...]], reading: Reading)
         }
         # ponytail: log-only alert; add the operator email once a platform outbox path exists
         _logger.error(
-            "quota.alert metric=%s step=%d share_percent=%s action=%s cost=%s",
+            "quota.alert metric=%s step=%d share_percent=%s action=%s cost=%s "
+            "runbook=docs/ops/free-tier-headroom.md",
             *fields.values(),
             extra=fields,
         )

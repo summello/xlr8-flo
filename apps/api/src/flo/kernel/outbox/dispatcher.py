@@ -198,7 +198,8 @@ class OutboxDispatcher:
                 dead += 1
         if hold is not None:
             _logger.error(
-                "business_monitor=email_cap_reached sent=%s cap=%s reserve=%s held=%s",
+                "business_monitor=email_cap_reached sent=%s cap=%s reserve=%s held=%s "
+                "runbook=docs/ops/email.md",
                 hold.sent,
                 self._cap,
                 self._reserve,
@@ -212,7 +213,11 @@ class OutboxDispatcher:
                 },
             )
         if plan_hold is not None:
-            _logger.warning("quota.plan_email_hold orgs=%s held=%s", plan_hold.orgs, plan_hold.held)
+            _logger.warning(
+                "quota.plan_email_hold orgs=%s held=%s runbook=docs/ops/plans.md",
+                plan_hold.orgs,
+                plan_hold.held,
+            )
         return OutboxSummary(claimed=claimed, sent=sent, retried=retried, dead=dead)
 
     def _deliver(self, row: OutboxRecord) -> str:
