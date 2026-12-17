@@ -828,3 +828,17 @@ test("E18-S04: an attachment over the storage limit shows the server's words", a
   await page.getByLabel("Choose a file to upload").setInputFiles({ name: "quote.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7") });
   await expect(page.getByRole("alert").filter({ hasText: planLimit("storage") })).toBeVisible();
 });
+
+test("E19-S03: a throttled upload says how long to wait and keeps the form", async ({ page }) => {
+  await stubRequisitions(page, { row: requisition(), lines: [lineRow(1)] });
+  await page.route("**/attachments", route => route.request().method() === "POST"
+    ? route.fulfill({ status: 429, contentType: "application/problem+json", headers: { "Retry-After": "42" }, body: JSON.stringify({ status: 429, code: "TOO_MANY_REQUESTS" }) })
+    : route.fallback());
+  await page.goto(`/requisitions/${reqId}/edit`);
+  await page.getByLabel("Choose a file to upload").setInputFiles({ name: "quote.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7") });
+  await expect(page.getByRole("alert").filter({ hasText: "Too many requests. Wait 42 seconds and try again." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload file" })).toBeEnabled();
+  // The chosen file is still there to retry.
+  expect(await page.getByLabel("Choose a file to upload").evaluate((input: HTMLInputElement) => input.files?.length)).toBe(1);
+  await expect(page.getByRole("button", { name: "Try quote.pdf again" })).toBeVisible();
+});

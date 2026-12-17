@@ -1,3 +1,4 @@
+import { throttledMessage } from "../../../lib/throttled";
 import { CheckCircle, FloppyDisk, PaperPlaneTilt, UploadSimple } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
@@ -212,7 +213,7 @@ export default function VendorRequestForm({ navigate, id }: { navigate: (href: s
     if (!s) return;
     const data = new FormData(); data.set("file", file);
     const res = await fetch(`/api/v1/documents/vendor/${s.id}/attachments`, { method: "POST", credentials: "same-origin", headers: writeHeaders(), body: data }).catch(() => undefined);
-    if (!res?.ok) { const e = await res?.json().catch(() => undefined) as ApiProblem | undefined; show({ title: "The file was not uploaded", lead: "Everything you entered is kept.", problems: [], detail: failure(e, "Uploading the file") }); return; }
+    if (!res?.ok) { const e = await res?.json().catch(() => undefined) as ApiProblem | undefined; show({ title: "The file was not uploaded", lead: "Everything you entered is kept.", problems: [], detail: (res && throttledMessage(res)) ?? failure(e, "Uploading the file") }); return; }
     await then(((await res.json()) as { id: string }).id);
   };
   const addDocument = (type_code: string, file: File) => upload(file, async attachment_id => {

@@ -21,6 +21,7 @@ from flo.api.org import Connection
 from flo.kernel.authz import require_member
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity import IdentityId
+from flo.kernel.throttle import EMAIL_WEBHOOK, EXPORTS, IMPORTS, UPLOADS
 from tests.isolation import sweep_run as run
 from tests.isolation import sweep_world as sw
 from tests.isolation.sweep_engine import ID_FAMILY, route_table, untyped_fields, uuid_fields
@@ -33,6 +34,11 @@ Member = Annotated[IdentityId, Depends(require_member())]
 def world(migrated_template):  # type: ignore[no-untyped-def]
     patch = pytest.MonkeyPatch()
     try:
+        # The sweep makes far more export and upload calls per minute than a person; it
+        # checks isolation, not abuse limits (those: tests/security/test_throttle.py).
+        for window in (IMPORTS, EXPORTS, UPLOADS, EMAIL_WEBHOOK):
+            patch.setattr(window, "limit", 10**9)
+            patch.setattr(window, "windows", {})
         with sw.build_world(migrated_template, patch) as built:
             sw.load_ids(built)
             failed = asyncio.run(sw.seed_extra(app, built))

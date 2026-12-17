@@ -1,3 +1,4 @@
+import { throttledMessage } from "../../../lib/throttled";
 import * as Dialog from "@radix-ui/react-dialog";
 import { CheckCircle, Warning, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -106,7 +107,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
       const body = new FormData(); body.set("file", file);
       const upload = await fetch(`/api/v1/documents/bid/${current.id}/attachments`, { method: "POST", credentials: "same-origin", headers: writeHeaders(), body });
       if (upload.status === 403) { setErrors({ evidence: "You can't attach files on this RFQ. Ask an administrator for record access." }); return null; }
-      if (!upload.ok) { setErrors({ evidence: failure(await upload.json().catch(() => undefined) as { detail?: string } | undefined, "Uploading the file") }); return null; }
+      if (!upload.ok) { setErrors({ evidence: throttledMessage(upload) ?? failure(await upload.json().catch(() => undefined) as { detail?: string } | undefined, "Uploading the file") }); return null; }
       evidence = ((await upload.json()) as { id: string }).id; setFile(null);
     }
     const body = {

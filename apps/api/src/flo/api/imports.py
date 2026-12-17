@@ -15,6 +15,7 @@ from flo.kernel.config import Settings
 from flo.kernel.ports.storage import Storage
 from flo.kernel.storage import create_storage
 from flo.kernel.tenancy.context import current_scope
+from flo.kernel.throttle import IMPORTS, per_identity
 from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
 from flo.modules.imports.commit import CommitService
 from flo.modules.imports.multipart import read_upload
@@ -35,6 +36,7 @@ from flo.modules.imports.validation import ValidationService
 register_builtin()
 
 router = APIRouter(prefix="/api/v1/imports", tags=["imports"])
+THROTTLED = [Depends(per_identity(IMPORTS))]
 
 
 def get_import_storage(settings: Annotated[Settings, Depends(get_auth_settings)]) -> Storage:
@@ -71,6 +73,7 @@ def download(name: str, context: ReadContext, format: Literal["csv", "xlsx"] = "
 
 @router.post(
     "",
+    dependencies=THROTTLED,
     status_code=201,
     response_model=ImportBatchRead,
     responses={200: {"model": ImportBatchRead, "description": "External key replay"}},
@@ -171,6 +174,7 @@ def validate(
 
 @router.post(
     "/{id}/commit",
+    dependencies=THROTTLED,
     response_model=ImportBatchRead,
     responses={202: {"model": ImportBatchRead, "description": "Commit job queued"}},
 )
@@ -205,6 +209,7 @@ def preview(
 
 @router.get(
     "/{id}/errors.csv",
+    dependencies=THROTTLED,
     response_class=StreamingResponse,
     responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
 )

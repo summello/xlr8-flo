@@ -1,3 +1,4 @@
+import { throttledMessage } from "../../../lib/throttled";
 import { Trash, UploadSimple } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
@@ -18,7 +19,7 @@ export default function AttachmentsCard({ rfq, mode, onRfq, report }: CardProps)
     try {
       const body = new FormData(); body.set("file", file);
       const response = await fetch(`/api/v1/documents/rfq/${rfq.id}/attachments`, { method: "POST", credentials: "same-origin", headers: writeHeaders(), body }); // no Content-Type: the browser sets the boundary
-      if (!response.ok) report(failure(await response.json().catch(() => undefined) as { detail?: string } | undefined, "Uploading the file")); else await refresh();
+      if (!response.ok) report(throttledMessage(response) ?? failure(await response.json().catch(() => undefined) as { detail?: string } | undefined, "Uploading the file")); else await refresh();
     } catch { report(failure(undefined, "Uploading the file")); }
     setBusy(false);
   };

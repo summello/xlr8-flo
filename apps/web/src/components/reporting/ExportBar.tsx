@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { writeHeaders } from "../../features/auth/api";
 import { formatPreferences } from "../../lib/preferences";
+import { throttledMessage } from "../../lib/throttled";
 import HelpTip from "../help/HelpTip";
 import { failure } from "../projects/api";
 import { hasFilters } from "./filters";
@@ -36,7 +37,7 @@ export default function ExportBar({ target, view, navigate }: { target: Exclude<
         setStatus("");
         const problem = result.error as { checks?: Record<string, string> | null; detail?: string | null } | undefined;
         if (problem?.checks?.problem === "export_too_large") setTooLarge(format);
-        else setError(failure(problem, "Exporting the report"));
+        else setError(throttledMessage(result.response) ?? failure(problem, "Exporting the report"));
         return;
       }
       const filename = saveDownload(result.data as unknown as Blob, result.response, `report.${format}`);
@@ -60,7 +61,7 @@ export default function ExportBar({ target, view, navigate }: { target: Exclude<
       const result = await apiClient.POST("/api/v1/reporting/exports", { body: { ...query, unit_id, project_id }, headers: writeHeaders() });
       if (!result.data) {
         const problem = result.error as { detail?: string | null } | undefined;
-        setError(result.response.status === 409 && problem?.detail ? problem.detail : failure(problem, "Queuing the export"));
+        setError(result.response.status === 409 && problem?.detail ? problem.detail : throttledMessage(result.response) ?? failure(problem, "Queuing the export"));
         return;
       }
       statusLine.current?.focus();

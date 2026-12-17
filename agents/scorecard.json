@@ -14198,6 +14198,81 @@
         },
         "gate_s": 877
       }
+    },
+    {
+      "story": "E19-S03",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "52d3ce99-bd54-4050-8a4d-7dad5dbabb2b",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S03",
+          "role": "xlr8flo-worker",
+          "handover_from": {
+            "id": "f23f4281-0473-4739-b7fd-039725ebafba",
+            "account": "B"
+          },
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a282e9-31de-7c51-8880-db675a9791df",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "fa8ae347-71c2-4e84-bbf2-da2571ea846b",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "Imports, exports, attachment uploads and the email webhook are now throttled per instance with 429 and Retry-After; header, cookie and route gates added. Operator still has to apply the Cloudflare TLS and rate limit settings.",
+      "title": "Browser protections: CSP, secure cookies, CSRF, clickjacking, HSTS; abuse throttling",
+      "durations": {
+        "wall_s": 36432,
+        "author_s": 11137,
+        "review_s": {
+          "codex-a": 23,
+          "opus": 1630
+        },
+        "gate_s": 1
+      }
     }
   ]
 }

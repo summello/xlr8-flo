@@ -22,6 +22,7 @@ from flo.kernel.authz import (
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import current_scope
+from flo.kernel.throttle import EXPORTS, per_identity
 from flo.kernel.xlsx import XLSX_TYPE
 from flo.modules.budget.service import Period
 from flo.modules.customfields import service as customfields
@@ -59,6 +60,7 @@ breakdown_router = APIRouter(prefix="/api/v1/reporting/breakdown", tags=["report
 exports_router = APIRouter(prefix="/api/v1/reporting/exports", tags=["reporting"])
 
 GroupMark = Literal[",", ".", " ", "\u00a0", "\u202f", "'", "\u2019", ""]
+THROTTLED = [Depends(per_identity(EXPORTS))]
 PageSize = Annotated[int, Query(ge=1, le=50)]
 Granted = Annotated[GrantedScopes, Depends(require_granted("report.view"))]
 TagFilter = Annotated[list[UUID] | None, Query()]
@@ -290,6 +292,7 @@ def _kpi_scope(unit_id: UUID | None, project_id: UUID | None) -> KpiScope:
 
 @export_router.get(
     "",
+    dependencies=THROTTLED,
     response_class=Response,
     responses={200: {"content": {"text/html": {}, "application/pdf": {}, XLSX_TYPE: {}}}},
 )
@@ -478,7 +481,7 @@ def export_body_target(body: ReportExportRequest, connection: Connection) -> Tar
 Member = Annotated[IdentityId, Depends(require_member())]
 
 
-@exports_router.post("", status_code=202, response_model=ReportExportRead)
+@exports_router.post("", status_code=202, response_model=ReportExportRead, dependencies=THROTTLED)
 def request_export(
     body: ReportExportRequest,
     context: Annotated[AuthorizationContext, Depends(require("report.view", export_body_target))],

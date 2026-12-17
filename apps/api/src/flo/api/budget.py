@@ -16,6 +16,7 @@ from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes, permits, require, require_granted
 from flo.kernel.multipart import read_multipart
 from flo.kernel.tenancy.context import current_scope
+from flo.kernel.throttle import UPLOADS, per_identity
 from flo.modules.budget.models import LedgerBucket, LedgerType
 from flo.modules.budget.reconcile import (
     DriftPage,
@@ -368,6 +369,7 @@ ActualPostContext = Annotated[
 @router.post(
     "/api/v1/projects/{project_id}/budget/actuals",
     status_code=201,
+    dependencies=[Depends(per_identity(UPLOADS))],
     response_model=ManualActualRead,
     openapi_extra=MANUAL_ACTUAL_SCHEMA,
 )

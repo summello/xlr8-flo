@@ -29,6 +29,12 @@ from tests.isolation.test_real_sessions import client, headers, login
 from tests.org.test_bootstrap import settings
 
 
+@pytest.fixture(autouse=True)
+def import_limit_not_under_test(monkeypatch):
+    # These scenarios upload far more than the abuse limit allows; it is tested in test_throttle.py.
+    monkeypatch.setattr("flo.kernel.throttle.IMPORTS.limit", 10_000)
+
+
 @pytest.fixture
 def concrete(probe):
     conn, org, foreign, actor, _, _ = probe

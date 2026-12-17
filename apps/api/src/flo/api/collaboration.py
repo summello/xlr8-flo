@@ -17,6 +17,7 @@ from flo.kernel.multipart import read_multipart
 from flo.kernel.ports.storage import Storage
 from flo.kernel.storage import create_storage
 from flo.kernel.tenancy.context import current_scope
+from flo.kernel.throttle import UPLOADS, per_identity
 from flo.modules.collaboration.scan_rules import MAX_FILE_BYTES
 from flo.modules.collaboration.schemas import (
     AttachmentRead,
@@ -198,6 +199,7 @@ UPLOAD_SCHEMA = {
 @router.post(
     "/documents/{document_type}/{document_id}/attachments",
     status_code=201,
+    dependencies=[Depends(per_identity(UPLOADS))],
     response_model=AttachmentRead,
     openapi_extra=UPLOAD_SCHEMA,
 )
@@ -221,6 +223,7 @@ async def upload(
 @router.post(
     "/attachments/{id}/versions",
     status_code=201,
+    dependencies=[Depends(per_identity(UPLOADS))],
     response_model=AttachmentRead,
     openapi_extra=UPLOAD_SCHEMA,
 )

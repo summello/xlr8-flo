@@ -9,10 +9,10 @@ Nothing was tested against production; account-side settings are `planned` with 
 
 | Status | Rows |
 |---|---|
-| pass | 123 |
+| pass | 125 |
 | fail | 43 |
 | n/a | 72 |
-| planned | 15 |
+| planned | 13 |
 
 No open `critical` or `high`.
 
@@ -23,7 +23,6 @@ No open `critical` or `high`.
 
 ### Planned
 
-- V2.4.1 (medium, E19-S03)
 - V4.1.2 (low, operator)
 - V5.4.3 (medium, E19-S04)
 - V12.1.1 (medium, operator)
@@ -37,7 +36,6 @@ No open `critical` or `high`.
 - V13.3.2 (low, operator)
 - V13.4.3 (low, operator)
 - V15.2.1 (low, E19-S04)
-- V15.2.2 (medium, E19-S03)
 
 ### Fixed during this assessment
 
@@ -93,7 +91,7 @@ No open `critical` or `high`.
 | V2.3.2 | 2 | pass | - | - | `apps/api/tests/budget/test_concurrency.py::test_concurrent_reservation_cannot_overspend` |
 | V2.3.3 | 2 | pass | - | - | `apps/api/tests/kernel/test_outbox.py::test_business_change_and_outbox_row_commit_or_roll_back_together` `apps/api/tests/approvals/test_decisions.py::test_callback_insufficient_budget_rolls_back_every_effect` |
 | V2.3.4 | 2 | pass | - | - | `apps/api/tests/budget/test_concurrency.py::test_lock_precedes_availability_validation` |
-| V2.4.1 | 2 | planned | medium | E19-S03 | Sign-in, reset, MFA, signup, invitation and search are throttled; import, export, upload and webhook are not. |
+| V2.4.1 | 2 | pass | - | - | Sign-in, reset, MFA, signup, invitation, search, import, export, upload and the email webhook are throttled; the edge rule is in `docs/ops/security-operations.md`. `apps/api/tests/security/test_throttle.py::test_exactly_the_named_routes_are_throttled` |
 
 ### V3 Web Frontend Security
 
@@ -124,7 +122,7 @@ No open `critical` or `high`.
 | Id | Level | Status | Severity | Owner | Evidence or reason |
 |---|---|---|---|---|---|
 | V4.1.1 | 1 | pass | - | - | `apps/api/src/flo/kernel/errors/handler.py` `apps/api/tests/kernel/test_errors.py::test_all_emitted_4xx_and_5xx_responses_are_problem_json_with_recovery_on_4xx` |
-| V4.1.2 | 2 | planned | low | operator | Cloudflare `Always Use HTTPS` redirects API calls too; confirm or limit it to pages (E19-S03 operator steps). |
+| V4.1.2 | 2 | planned | low | operator | Cloudflare `Always Use HTTPS` redirects API calls too; confirm or limit it to pages (`docs/ops/security-operations.md`). |
 | V4.1.3 | 2 | pass | - | - | `apps/web/worker/api-proxy.ts` `apps/api/tests/session/test_client_address.py::test_trusted_address_boundary` |
 | V4.2.1 | 2 | pass | - | - | `apps/api/tests/security/test_asvs_claims.py::test_the_server_parser_refuses_ambiguous_message_lengths` |
 | V4.3.1 | 2 | n/a | - | - | No GraphQL or data-layer expression language. |
@@ -292,7 +290,7 @@ No open `critical` or `high`.
 
 | Id | Level | Status | Severity | Owner | Evidence or reason |
 |---|---|---|---|---|---|
-| V12.1.1 | 1 | planned | medium | operator | Set the Cloudflare minimum TLS version to 1.2 (E19-S03 operator steps); not verifiable from the repository. |
+| V12.1.1 | 1 | planned | medium | operator | Set the Cloudflare minimum TLS version to 1.2 (`docs/ops/security-operations.md`); not verifiable from the repository. |
 | V12.1.2 | 2 | planned | low | operator | Cipher suites are Cloudflare account settings; confirm the recommended set. |
 | V12.1.3 | 2 | n/a | - | - | No mTLS client-certificate authentication. |
 | V12.2.1 | 1 | planned | medium | operator | HSTS is sent; `Always Use HTTPS` and Full (strict) are account settings to confirm. |
@@ -342,7 +340,7 @@ No open `critical` or `high`.
 | V15.1.2 | 2 | pass | - | - | `.github/workflows/ci.yml` |
 | V15.1.3 | 2 | fail | low | - | Heavy operations (import, export, rollups) are queued or capped but not listed with their defences. |
 | V15.2.1 | 1 | planned | low | E19-S04 | Image and dependency scans gate the deploy and CodeQL runs; without time frames (15.1.1) compliance cannot be judged. |
-| V15.2.2 | 2 | planned | medium | E19-S03 | Imports and reports are queued and capped; synchronous export and upload have no rate limit. |
+| V15.2.2 | 2 | pass | - | - | Imports and reports are queued and capped; synchronous export and upload are rate limited. `apps/api/src/flo/kernel/throttle.py` `apps/api/tests/reporting/test_export.py::test_sync_and_background_exports_share_one_window` |
 | V15.2.3 | 2 | fail | low | - | The `/_dev` component gallery routes (fixture data only) ship in the production SPA bundle. |
 | V15.3.1 | 1 | pass | - | - | `apps/api/tests/vendors/test_sensitive.py::test_list_and_detail_carry_only_the_masked_form` `apps/api/src/flo/api/auth.py` |
 | V15.3.2 | 2 | fail | low | - | The urllib clients for the email provider, FX feed and metrics follow redirects; hosts are fixed and trusted. |

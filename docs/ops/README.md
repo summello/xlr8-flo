@@ -30,6 +30,7 @@ The administrator guide is `docs/admin-guide.md`.
 | `quick-start.md` | First steps for users and the onboarding tour |
 | `reporting-summaries.md` | Reporting summaries and background exports |
 | `restore-drills` | Restore drill records |
+| `security-operations.md` | Cloudflare TLS and rate limit settings, app throttles |
 | `screen-reader-review.md` | Screen-reader review script |
 | `sonnet-round-churn.md` | Delivery analysis |
 | `warehouses.md` | Warehouses and stock |
