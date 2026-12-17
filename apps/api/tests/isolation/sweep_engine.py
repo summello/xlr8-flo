@@ -40,6 +40,7 @@ SELECTORS: dict[str, str | int] = {
     "line_no": 1,
     "number": 1,
     "revision_no": 1,
+    "n": 1,  # a part number of a tenant export
     "fiscal_year": 2026,
     "name": "projects",
     "code": "budget.utilization",
@@ -100,6 +101,7 @@ ID_FAMILY: dict[str, str] = {
     "/api/v1/org/units": "org_unit",
     "/api/v1/projects": "project",
     "/api/v1/purchase-orders": "purchase_order",
+    "/api/v1/organization/export": "tenant_export",
     "/api/v1/reporting/exports": "report_export",
     "/api/v1/reporting/shared-views": "shared_view",
     "/api/v1/requisitions": "requisition",

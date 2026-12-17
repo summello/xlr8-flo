@@ -209,6 +209,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
         <Header
           breadcrumbs={route.breadcrumbs}
           mobileTriggerRef={mobileTriggerRef}
+          administrator={tenant.administrator}
           onNavigate={navigate}
           onOpenCommandMenu={openCommandMenu}
           onOpenMobileNavigation={() => setMobileNavigationOpen(true)}

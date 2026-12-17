@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from typing import Literal, cast
 from uuid import UUID
 
+from flo.kernel.csv_safe import defuse
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.imports.parsers import invalid
 from flo.modules.imports.schemas import ImportIssueRead, ImportPreview, ImportRowRead
@@ -18,7 +19,7 @@ PreviewKind = Literal["create", "update", "skip", "warning", "error"]
 
 def safe_cell(value: object) -> str:
     text = str(value) if value is not None else ""
-    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+    return defuse(text)
 
 
 class ReportService(ImportService):

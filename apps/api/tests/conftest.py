@@ -28,7 +28,13 @@ def fresh_throttle_windows() -> None:
     # Process-wide abuse windows (SEC-010) must not carry one test's requests into the next.
     from flo.kernel import throttle
 
-    for window in (throttle.IMPORTS, throttle.EXPORTS, throttle.UPLOADS, throttle.EMAIL_WEBHOOK):
+    for window in (
+        throttle.IMPORTS,
+        throttle.EXPORTS,
+        throttle.TENANT_EXPORTS,
+        throttle.UPLOADS,
+        throttle.EMAIL_WEBHOOK,
+    ):
         window.windows.clear()
 
 

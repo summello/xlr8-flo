@@ -77,6 +77,20 @@ CATALOGUE: tuple[Event, ...] = (
         IN_APP,
         context_keys=frozenset({"export_id", "format"}),
     ),
+    Event(
+        "tenant.export.ready",
+        "import_export",
+        "Data Export Ready",
+        IN_APP,
+        context_keys=frozenset({"export_id"}),
+    ),
+    Event(
+        "tenant.export.failed",
+        "import_export",
+        "Data Export Failed",
+        IN_APP,
+        context_keys=frozenset({"export_id"}),
+    ),
     Event("project.risk_high", "project_risk", "High Project Risk", IN_APP),
     Event("purchase_order.issued", "approval", "Purchase Order Issued", IN_APP),
     Event(
@@ -134,6 +148,7 @@ LINK_TARGETS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         ("/projects", "/api/v1/projects"),
         ("/approvals", "/api/v1/approvals/tasks"),
         ("/reporting/exports", "/api/v1/reporting/exports"),
+        ("/settings/data-export", "/api/v1/organization/export"),
         ("/", ""),
     )
 )

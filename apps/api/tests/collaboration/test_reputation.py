@@ -221,6 +221,9 @@ READERS = {
     "modules/imports/service.py": 1,  # import source file, not an attachment
     "modules/imports/validation.py": 1,  # import source file, not an attachment
     "modules/imports/jobs.py": 1,  # import source file, not an attachment
+    # The finished export's own part, and the attachment zip: only READABLE_SCANS versions are
+    # planned into it (test_tenant_export.py covers quarantined and pending).
+    "modules/ops/tenant_export.py": 2,
 }
 
 

@@ -14338,6 +14338,72 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E18-S07",
+      "kind": "engine",
+      "size": "L",
+      "tags": [
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 5,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 6
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 6,
+          "findings": 5,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d5cdde1e-e658-4d3f-98bc-910877dd775d",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S07",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2861f-d7bf-7602-8c56-5f232fea523e",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Organization administrators can request a full export at /settings/data-export: every org_id table (read from the catalog) as CSV plus all attachment versions, built in zip parts by one job per part and kept 7 days. It is table-driven with a fail-closed secret-column gate, one open export per tenant, throttled, audited and allowed during suspension grace.",
+      "title": "Unattended full tenant data and attachment export",
+      "durations": {
+        "wall_s": 51902,
+        "author_s": 8307,
+        "review_s": {
+          "codex-a": 22,
+          "opus": 480
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

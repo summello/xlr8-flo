@@ -26,6 +26,8 @@ GUARDED = {
     ("GET", "/api/v1/imports/{id}/errors.csv"): "imports",
     ("GET", "/api/v1/reporting/export"): "exports",
     ("POST", "/api/v1/reporting/exports"): "exports",
+    ("POST", "/api/v1/organization/export"): "tenant_exports",
+    ("GET", "/api/v1/organization/export/{id}/parts/{n}"): "tenant_exports",
     ("POST", "/api/v1/documents/{document_type}/{document_id}/attachments"): "uploads",
     ("POST", "/api/v1/attachments/{id}/versions"): "uploads",
     ("POST", "/api/v1/projects/{project_id}/budget/actuals"): "uploads",

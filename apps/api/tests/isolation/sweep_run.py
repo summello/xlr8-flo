@@ -89,6 +89,7 @@ NO_REFERENCE_WRITES: frozenset[str] = frozenset(
         "POST /api/v1/imports",
         "POST /api/v1/master/{kind}",
         "POST /api/v1/notifications/read-all",
+        "POST /api/v1/organization/export",
         "POST /api/v1/vendors/duplicate-check",
         "PUT /api/v1/fiscal/calendar",
         "PUT /api/v1/me/grid-preferences/{grid_id}",
@@ -726,6 +727,7 @@ A_NOT_200: dict[str, str] = {
     "GET /api/v1/operator/graduation": "404 for a tenant administrator: an operator-only route",
     "GET /api/v1/invitations/by-token": "404: the invitation token is the credential, none is sent",
     "GET /api/v1/sourcing/rfqs/{id}/invitee-candidates": "409: only a draft RFQ takes invitees; A has none",
+    "GET /api/v1/organization/export/{id}/parts/{n}": "500: the part is a stored object the sweep never writes",
     "GET /api/v1/workflows/{id}/versions/{version}/route-preview": "422: preview needs a document to route",
 }
 

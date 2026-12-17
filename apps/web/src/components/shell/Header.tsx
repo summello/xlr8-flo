@@ -7,6 +7,7 @@ import NotificationBell from "../../features/notifications/NotificationBell";
 import Breadcrumbs, { type Breadcrumb } from "./Breadcrumbs";
 
 type HeaderProps = {
+  administrator: boolean;
   breadcrumbs: readonly Breadcrumb[];
   mobileTriggerRef: RefObject<HTMLButtonElement | null>;
   onNavigate: (href: string) => void;
@@ -17,6 +18,7 @@ type HeaderProps = {
 };
 
 export default function Header({
+  administrator,
   breadcrumbs,
   mobileTriggerRef,
   onNavigate,
@@ -43,7 +45,7 @@ export default function Header({
         <kbd aria-label="Command K or Control K">⌘K</kbd>
       </button>
       <NotificationBell navigate={onNavigate} routePath={routePath} />
-      <AccountMenu navigate={onNavigate} onOpenTour={onOpenTour} />
+      <AccountMenu administrator={administrator} navigate={onNavigate} onOpenTour={onOpenTour} />
     </header>
   );
 }

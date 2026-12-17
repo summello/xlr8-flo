@@ -265,6 +265,7 @@ FAMILY_SQL = {
     "project_risk": "SELECT id FROM project_risk WHERE org_id=%s LIMIT 1",
     "shared_view": "SELECT id FROM shared_view WHERE org_id=%s LIMIT 1",
     "report_export": "SELECT id FROM report_export WHERE org_id=%s LIMIT 1",
+    "tenant_export": "SELECT id FROM tenant_export WHERE org_id=%s LIMIT 1",
     "warehouse": "SELECT id FROM warehouse WHERE org_id=%s LIMIT 1",
     "warehouse_location": "SELECT id FROM warehouse_location WHERE org_id=%s LIMIT 1",
     "stock_count": "SELECT id FROM stock_count WHERE org_id=%s LIMIT 1",
@@ -578,6 +579,19 @@ async def seed_extra(app: object, world: World) -> list[str]:
             },
         )
     await step("report_export", "POST", "/api/v1/reporting/exports", {"format": "html"})
+    await step("tenant_export", "POST", "/api/v1/organization/export", None)
+    # finished, with a part, so B's probe of A's part is refused by tenancy and not by "not ready"
+    world.conn.execute(
+        "UPDATE tenant_export SET status='done', finished_at=now(), expires_at=now() + interval '7 days' "
+        "WHERE org_id=%s",
+        (world.a_org,),
+    )
+    world.conn.execute(
+        "INSERT INTO tenant_export_part (org_id, export_id, n, file_name, storage_key, size_bytes, sha256) "
+        "SELECT org_id, id, 1, 'data-1.zip', gen_random_uuid()::text, 1, repeat('0', 64) "
+        "FROM tenant_export WHERE org_id=%s",
+        (world.a_org,),
+    )
     # children the writes below need, owned by the parent the sweep maps: A's administrator must reach them
     world.conn.execute(
         "INSERT INTO notification (org_id, id, recipient_id, event, link, idempotency_key, in_app, email) "

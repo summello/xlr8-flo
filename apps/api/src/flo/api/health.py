@@ -62,6 +62,7 @@ from flo.api.requisitions import router as requisitions_router
 from flo.api.search import router as search_router
 from flo.api.signup import router as signup_router
 from flo.api.sourcing import router as sourcing_router
+from flo.api.tenant_export import router as tenant_export_router
 from flo.api.vendor_questionnaires import router as vendor_questionnaires_router
 from flo.api.vendors import router as vendors_router
 from flo.api.webhooks import router as webhooks_router
@@ -160,6 +161,7 @@ app.include_router(webhooks_router)
 app.include_router(catalogue_router)
 app.include_router(budget_router)
 app.include_router(reporting_router)
+app.include_router(tenant_export_router)
 app.include_router(reporting_summaries_router)
 app.include_router(reporting_drill_router)
 app.include_router(reporting_time_router)

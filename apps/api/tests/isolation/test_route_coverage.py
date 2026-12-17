@@ -50,6 +50,9 @@ AMENDMENT_ROUTES = (
     "requisitions/test_amendments.py::"
     "test_routes_conceal_foreign_tenants_and_refuse_view_only_users"
 )
+TENANT_EXPORT_ROUTES = (
+    "ops/test_tenant_export.py::test_a_foreign_export_id_is_404_and_a_second_open_request_is_409"
+)
 CUSTOM_FIELD_ROUTES = (
     "projects/test_custom_fields.py::"
     "test_custom_field_routes_conceal_foreign_tenants_and_check_permissions"
@@ -627,6 +630,9 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("POST", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
+    ("GET", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
+    ("GET", "/api/v1/organization/export/{id}/parts/{n}"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/reporting/export"): "reporting/test_export.py::test_foreign_tenant_is_404",
     ("GET", "/api/v1/reporting/dimensions"): (
         "reporting/test_dimensions.py::test_labels_never_cross_the_tenant"

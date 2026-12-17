@@ -44,6 +44,7 @@ GRACE_ALLOWED = {
     ("POST", "/api/v1/notifications/{id}/read"),
     ("POST", "/api/v1/reporting/exports"),
     ("POST", "/api/v1/reporting/exports/{id}/cancel"),
+    ("POST", "/api/v1/organization/export"),
 }
 # P4 after grace, a second literal copy: sign-in, the chooser and the Access Ended screen.
 ENDED_ALLOWED = {

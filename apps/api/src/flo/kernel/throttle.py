@@ -55,6 +55,7 @@ class FixedWindow:
 
 IMPORTS = FixedWindow("imports", 10)
 EXPORTS = FixedWindow("exports", 10)
+TENANT_EXPORTS = FixedWindow("tenant_exports", 10)
 UPLOADS = FixedWindow("uploads", 60)
 EMAIL_WEBHOOK = FixedWindow("email_webhook", 600)
 

@@ -31,7 +31,7 @@ GRACE_WRITES = re.compile(
     r"^/api/v1/(?:auth/(?:login|logout|organization|reset|reset-request"
     r"|mfa/enroll|mfa/confirm|mfa/verify)"
     r"|notifications/read-all|notifications/[^/]+/read"
-    r"|reporting/exports|reporting/exports/[^/]+/cancel)$"
+    r"|reporting/exports|reporting/exports/[^/]+/cancel|organization/export)$"
 )
 _GRACE_DELETE = "/api/v1/auth/mfa"
 # After grace: only what sign-in, the organization chooser and the Access Ended screen need.

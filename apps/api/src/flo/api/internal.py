@@ -51,7 +51,7 @@ from flo.modules.budget.reconcile import job_handler, reconcile_all
 from flo.modules.collaboration import jobs as collaboration_jobs
 from flo.modules.imports.jobs import handlers as import_handlers
 from flo.modules.notifications import digest as notification_digest
-from flo.modules.ops import monitors, quota
+from flo.modules.ops import monitors, quota, tenant_export
 from flo.modules.ops.graduation import NEON_COMPUTE_LIMIT_SECONDS, NEON_COMPUTE_TRIGGER_SECONDS
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
 from flo.modules.org.mau import mau_report
@@ -542,6 +542,8 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
             rfq_lifecycle.enqueue_due(due)  # each tick: RFQs past their deadline close this minute
             reporting.enqueue_due(due)  # only organizations whose summary is behind the ledger
             reporting.enqueue_purge_due(due)  # export files past their seven days
+            tenant_export.enqueue_purge_due(due)  # full-tenant exports past their seven days
+            tenant_export.fail_stuck(due, lambda: create_storage(settings))  # workers that died
         jobs = JobRunner(
             cast(RunnerConnection, connection),
             {
@@ -553,6 +555,12 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
                     lambda: create_storage(settings),
                 ),
                 reporting.PURGE_JOB_KIND: reporting.purge_job_handler(
+                    lambda: psycopg.connect(database_url), lambda: create_storage(settings)
+                ),
+                tenant_export.EXPORT_JOB_KIND: tenant_export.export_job_handler(
+                    lambda: psycopg.connect(database_url), lambda: create_storage(settings)
+                ),
+                tenant_export.PURGE_JOB_KIND: tenant_export.purge_job_handler(
                     lambda: psycopg.connect(database_url), lambda: create_storage(settings)
                 ),
                 "approval.reminders": reminders_job_handler(lambda: psycopg.connect(database_url)),

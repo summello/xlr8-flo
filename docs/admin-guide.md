@@ -84,6 +84,32 @@ To be away, pass your approvals to a colleague at `/approvals/availability`.
 2. Use Export on a report to download HTML, PDF or Excel. A report over 5,000 rows can Run in
    background; download it from `/reporting/exports` within 7 days.
 
+## Exporting all of your data
+
+Organization administrators (two-step verified) can take everything the organization holds, with
+its attachments, at `/settings/data-export` (account menu, Data Export). Choose Request Export; it
+starts within 15 minutes, you are notified when it is ready, and the files stay for 7 days. One
+export runs at a time, and it stays available while the organization is suspended within its grace
+period. The export is complete, including fields that only some roles can see, so keep the files
+private. Every request and download is audited.
+
+- `data-1.zip`: `data/<table>.csv` for every table holding the organization's records (UTF-8, a
+  header row, RFC 4180 quoting, times in ISO 8601 UTC, JSON columns as JSON text, money as stored),
+  `data/users.csv` (id, email, display name, status of each member) and `manifest.json`.
+- `files-1.zip`, `files-2.zip` ...: every attachment version, live or deleted, that has passed the
+  upload scan, at `attachments/<attachment id>/<version>_<file name>`, up to 100 MB of files per
+  archive. A version that is quarantined, rejected or still unscanned is not included: the manifest
+  lists it with its scan status and no file. The manifest in the last archive lists every archive
+  with its size and SHA-256, and every file with its SHA-256 and the archive that holds it.
+- Sealed bids stay sealed: while an RFQ's bidding deadline has not passed, its bids, bid lines and
+  requirement answers, notes and note revisions are left out of the data files, the text of their
+  audit entries is blanked, and its bid evidence files and their file names are not included
+  (the manifest counts the omitted bids). Export again after the deadline to receive them.
+- Migration bookkeeping tables are not exported.
+- A text cell that a spreadsheet would run as a formula gets a leading apostrophe. Sessions, MFA
+  secrets and recovery codes, password and invitation tokens, replay keys, queues and storage keys
+  are never exported. If a new column looks like a secret, the export fails until it is reviewed.
+
 ## Notifications and preferences
 
 Read them at `/notifications`. Each person chooses theme, language, time zone and which events
