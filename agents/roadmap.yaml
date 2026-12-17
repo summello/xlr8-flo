@@ -3730,7 +3730,7 @@ epics:
           - D-14
         dep:
           - E19-S03
-        st: todo
+        st: in_progress
       - id: E19-S05
         t: Nightly pg_dump to R2, retention policy, monthly restore drill with committed
           evidence

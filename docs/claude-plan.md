@@ -798,7 +798,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E19-S01** Cross-tenant isolation suite covering read, write, search, export and enumeration | E19 | test | L | TEN-010, ACC-004, SEC-008 | ~~E18-S02~~ |
 | ✅ | **E19-S02** ASVS 5.0 L2 self-assessment with evidence and threat models | E19 | security | L | SEC-001, SEC-002 | ~~E19-S01~~ |
 | ✅ | **E19-S03** Browser protections: CSP, secure cookies, CSRF, clickjacking, HSTS; abuse throttling | E19 | security | M | SEC-007, SEC-010, SEC-003 | ~~E19-S02~~ |
-| ⬜ | **E19-S04** Attachment scanning gate: hash reputation lookup, quarantine, upgrade path to full AV | E19 | security | M | COL-005, COL-007, ACC-009, D-14 | ~~E19-S03~~ |
+| 🔨 | **E19-S04** Attachment scanning gate: hash reputation lookup, quarantine, upgrade path to full AV | E19 | security | M | COL-005, COL-007, ACC-009, D-14 | ~~E19-S03~~ |
 | ✅ | **E19-S05** Nightly pg_dump to R2, retention policy, monthly restore drill with committed evidence | E19 | engine | L | REL-004, REL-005, REL-006, OPS-003, ACC-010 | ~~E03-S06~~ |
 | ✅ | **E19-S06** Free-tier headroom monitors with 60/80/90 percent alerts and degradation behaviour | E19 | engine | M | OPS-001, OPS-004, OPS-005, OBS-002 | ~~E19-S05~~ |
 | ✅ | **E19-S07** Business monitors: stuck approvals, balance drift, expiring documents, failed transmissions | E19 | engine | M | OBS-003, OBS-004, OBS-005 | ~~E19-S06~~ |
