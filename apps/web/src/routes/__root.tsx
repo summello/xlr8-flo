@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Screens from "./sign-in";
 import InviteScreen from "./invite";
 import StatusPage from "./status";
+import LegalPage from "../features/legal/LegalPage";
+import { LEGAL_PATHS } from "../features/legal/legal";
 import { destination, probe, safeReturn, organizationName } from "../features/auth/api";
 import { apiClient } from "../api/client";
 
@@ -471,7 +473,7 @@ export default function RootRoute() {
     setRoute(activateRoute(new URL(href, window.location.origin).pathname));
   }, []);
   useEffect(() => {
-    if (route.path === "/status" || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
+    if (route.path === "/status" || LEGAL_PATHS.includes(route.path) || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
     let active = true;
     void probe().then(access => {
       if (!active) return;
@@ -520,6 +522,7 @@ export default function RootRoute() {
     };
   }, [navigate]);
   if (route.path === "/status") return <StatusPage />;
+  if (LEGAL_PATHS.includes(route.path)) return <LegalPage path={route.path as "/terms" | "/privacy" | "/subprocessors"} />;
   if (route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return <InviteScreen navigate={navigate} />;
   if (AUTH_PATHS.includes(route.path)) return <Screens key={route.path} path={route.path} navigate={navigate} probeFailed={failed} />;
   if (failed) return <main><h1>We could not reach the server</h1><p>Your page is kept. Check your connection and try again.</p><ErrorReference /><button onClick={() => window.location.reload()}>Try again</button></main>;

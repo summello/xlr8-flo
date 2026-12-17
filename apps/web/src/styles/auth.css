@@ -53,6 +53,7 @@
 .auth-root .auth-primary:disabled { background: var(--sunken); color: var(--fg-secondary); }
 .auth-root .auth-link { border-color: transparent; text-decoration: underline; justify-self: end; }
 .auth-footer-link { display: inline-flex; align-items: center; min-height: var(--auth-control); text-decoration: underline; }
+.auth-footer-links { display: flex; flex-wrap: wrap; column-gap: var(--space-4); }
 .auth-summary { border: var(--auth-hairline) solid var(--border-control); background: var(--sunken); padding: var(--space-4); margin-top: var(--space-5); }
 .auth-summary svg, .auth-field-error svg, .auth-spinner { width: var(--space-4); height: var(--space-4); flex-shrink: 0; }
 .auth-summary svg { margin-right: var(--space-2); }

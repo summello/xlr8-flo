@@ -8,9 +8,9 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 | | |
 |---|---|
 | Milestone | **M5 — Customer-ready** |
-| Stories | 285 / 294 done |
+| Stories | 286 / 294 done |
 | Branch | milestone/M5-customer-ready |
-| In flight | E18-S06, E19-S03, E20-S01 |
+| In flight | E18-S06, E19-S03 |
 | Blocked | — |
 <!-- STATE:END -->
 

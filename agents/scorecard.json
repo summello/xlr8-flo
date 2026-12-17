@@ -14028,6 +14028,84 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E20-S01",
+      "kind": "docs",
+      "size": "M",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "qwen"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "qwen": 6
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 6,
+          "findings": 3,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "qwen",
+          "reason": "codex-a usage limit until 19 Dec 2026 13:43"
+        },
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "codex-a usage limit until 19 Dec 2026 13:43; extra Opus review on file"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "556c5c23-3562-46e9-97a2-029f1f921b1b",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E20-S01",
+          "role": "xlr8flo-worker",
+          "handover_from": {
+            "id": "dbf7fe1f-d0bb-4a88-9d0e-694a57a7ec12",
+            "account": "A"
+          },
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "fa8ae347-71c2-4e84-bbf2-da2571ea846b",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "Public draft Terms, Privacy and subprocessor pages at /terms, /privacy and /subprocessors, linked from sign-in, plus a DPA template in docs/legal. Publishing stays off until the operator fills four values.",
+      "title": "Terms of Service, Privacy Policy, subprocessor list, DPA template",
+      "durations": {
+        "wall_s": 21429,
+        "author_s": 2445,
+        "review_s": {
+          "opus": 812
+        },
+        "gate_s": 0
+      }
     }
   ]
 }
