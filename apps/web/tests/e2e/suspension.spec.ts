@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { stubApprovals } from "./approvals-fixture";
 import { award, stubAward } from "./award-fixture";
@@ -24,6 +24,11 @@ const json = (body: unknown, status = 200) => ({ status, contentType: "applicati
 async function suspend(page: Page, over: Record<string, unknown> = {}) {
   await page.route("**/api/v1/auth/me", (r) => r.fulfill(json({ identity_id: "33333333-3333-4333-8333-333333333333", organization: organization(over) })));
 }
+// The step's layout position (its wrapper's inline left and top). A viewport box is wrong here: the browser's own
+// ArrowRight scrolls the canvas, which moves the box by an amount that depends on the window.
+const layoutOf = (step: Locator) =>
+  step.evaluate(el => [el.parentElement?.style.left, el.parentElement?.style.top]);
+
 const none = async (page: Page, names: (string | RegExp)[]) => {
   for (const name of names) {
     await expect(page.getByRole("button", { name })).toHaveCount(0);
@@ -237,10 +242,10 @@ test("a published workflow's steps open from the keyboard while suspended, and n
   await expect(details.getByLabel("Due After (Days)")).toHaveValue("3");
   await expect(details.getByText("Goes To: End")).toBeVisible();
   await expect(inputs(page)).toHaveCount(0);
-  const before = await step.boundingBox();
+  const before = await layoutOf(step);
   await step.press("ArrowRight");
   await step.press("Delete");
-  expect(await step.boundingBox()).toEqual(before);
+  expect(await layoutOf(step)).toEqual(before);
   const edits = [/^add /i, /delete/i, /connect output/i, /^edit /i, "Check", "Publish"];
   await none(page, edits);
   await axe(page);
