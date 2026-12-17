@@ -7,6 +7,7 @@ import { failure, mutationHeaders, type Problem } from "../../../components/requ
 import { useLoad } from "../../../components/requisitions/useLoad";
 import type { Rfq } from "../../../components/sourcing/api";
 import ErrorReference from "../../../components/ui/ErrorReference";
+import { isReadOnly, isSuspendedRefusal, unprompted } from "../../../lib/read-only";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/sourcing.css";
@@ -35,9 +36,10 @@ export default function RfqAward({ id, navigate }: { id: string; navigate: (href
     const first = await apiClient.GET("/api/v1/sourcing/rfqs/{id}/award", path);
     if (first.data) return first.data;
     if (first.response?.status !== 404) throw new Error(failure(first.error as Problem | undefined, "Loading the award"));
-    if (!basis) return null;
-    const made = await (creating.current ??= createAward(basis));
+    if (!basis || isReadOnly()) return null; // TEN-007
+    const made = await (creating.current ??= unprompted(`/api/v1/sourcing/rfqs/${id}/award`, () => createAward(basis)));
     if (made.data) return made.data;
+    if (isSuspendedRefusal(made.error)) return null;
     if (made.response?.status === 409 && (made.error as Problem | undefined)?.checks?.problem === "award_exists") { // another tab created it
       const again = await apiClient.GET("/api/v1/sourcing/rfqs/{id}/award", path);
       if (again.data) return again.data;

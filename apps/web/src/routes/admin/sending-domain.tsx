@@ -1,3 +1,4 @@
+import Writable from "../../components/shell/Writable";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { writeHeaders } from "../../features/auth/api";
@@ -75,7 +76,7 @@ function DomainCard({ denied }: { denied: (d: boolean) => void }) {
         <p className="sd-muted">DMARC is published and verified by hand by the platform operator; it is not checked automatically.</p>
         <div className="sd-row">
           <span>Last checked: <time dateTime={d.checked_at ?? undefined}>{formatStamp(d.checked_at)}</time></span>
-          <button type="button" onClick={() => void check()} aria-busy={busy || undefined}>Check Now</button>
+          <Writable><button type="button" onClick={() => void check()} aria-busy={busy || undefined}>Check Now</button></Writable>
         </div>
         <p role="status">{status}</p>
       </> : null}
@@ -134,7 +135,7 @@ function SuppressionCard({ denied }: { denied: (d: boolean) => void }) {
         <table className="sd-table"><caption>Addresses that purchase order emails are not sent to</caption>
           <thead><tr><th scope="col">Email</th><th scope="col">Reason</th><th scope="col">Suppressed On</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{rows.map(r => <tr key={r.id}><td>{r.email}</td><td>{REASONS[r.reason]}</td><td>{formatDate(r.created_at)}</td>
-            <td><button type="button" id={`sd-remove-${r.id}`} aria-label={`Remove ${r.email} from the suppression list`} onClick={e => setTarget({ row: r, opener: e.currentTarget })}>Remove</button></td></tr>)}</tbody></table>
+            <td><Writable><button type="button" id={`sd-remove-${r.id}`} aria-label={`Remove ${r.email} from the suppression list`} onClick={e => setTarget({ row: r, opener: e.currentTarget })}>Remove</button></Writable></td></tr>)}</tbody></table>
         {/* ponytail: a plain table with keyset Load More; switch to DataGrid if an organization's list passes a few hundred rows */}
         {next && <div><button type="button" onClick={() => void loadMore()} aria-busy={more || undefined}>Load More</button></div>}
       </>}

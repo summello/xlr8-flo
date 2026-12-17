@@ -1,3 +1,4 @@
+import Writable from "../../../components/shell/Writable";
 import { ShieldCheck, UserMinus } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -165,13 +166,13 @@ function GrantList({ grants, heading, onRevoke, pending = false }: GrantListProp
                 <KeyValue label="Granted by" help="granted_by">{grant.grantedBy ?? "Recorded before provenance tracking"}</KeyValue>
                 <KeyValue label={pending ? "Effective" : "Granted"} help="granted">{formatDate((pending ? grant.effectiveFrom : grant.grantedAt) ?? grant.grantedAt)}</KeyValue>
               </dl>
-              <button
+              <Writable><button
                 aria-label={`Revoke ${grant.roleName} at ${grant.scopeName}`}
                 onClick={() => onRevoke(grant)}
                 type="button"
               >
                 Revoke
-              </button>
+              </button></Writable>
             </li>
           ))}
         </ul>
@@ -276,14 +277,14 @@ export default function EffectiveAccessExplorer({ userId }: { userId: string }) 
           <span className="access-user-id">{access.user.id}</span>
         </div>
         <StatusPill docType="user" status={access.user.status} />
-        <button
+        <Writable><button
           disabled={access.user.status === "deactivated"}
           onClick={() => runCommand(`${endpoint.replace("/effective-access", "")}/deactivate`, "POST", `${personLabel(access.user.name, access.user.email)} was deactivated.`)}
           type="button"
         >
           <UserMinus aria-hidden="true" weight="regular" />
           Deactivate user
-        </button>
+        </button></Writable>
       </Surface>
 
       {actionError === null ? undefined : (

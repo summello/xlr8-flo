@@ -14106,6 +14106,98 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E18-S06",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "auth",
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a",
+        "qwen"
+      ],
+      "rounds": 4,
+      "void_rounds": 1,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1,
+        "qwen": 24
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        },
+        "qwen": {
+          "ran_tests": true,
+          "reviews": 24,
+          "findings": 27,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "qwen",
+          "reason": "codex-a usage limit until 19 Dec 2026 13:43"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "21f719c6-5af8-4d80-ad7f-20dfad70eeef",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S06",
+          "role": "xlr8flo-worker",
+          "handover_from": {
+            "id": "fbccd184-035f-4ea1-a93f-ebfcf6d61ee2",
+            "account": "A"
+          },
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "qwen": {
+          "agent": "qwen",
+          "id": null,
+          "source": "launch-model",
+          "model": "qwen/qwen3.8-27b"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2822f-7059-7762-8400-518d6bb7a2cd",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "fa8ae347-71c2-4e84-bbf2-da2571ea846b",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "Suspension: API gate, CLI and session payload; web hides every write control, keeps a refused form and its alert, marks the chooser, and keeps reads and export.",
+      "title": "Tenant suspension: block sign-in and writes, preserve read and export in grace period",
+      "durations": {
+        "wall_s": 137454,
+        "author_s": 25071,
+        "review_s": {
+          "codex-a": 17,
+          "opus": 940
+        },
+        "gate_s": 877
+      }
     }
   ]
 }

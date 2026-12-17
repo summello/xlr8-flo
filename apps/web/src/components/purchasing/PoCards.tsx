@@ -1,3 +1,4 @@
+import Writable from "../shell/Writable";
 import { CheckCircle, Circle, Prohibit, Target, Warning } from "@phosphor-icons/react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { apiClient } from "../../api/client";
@@ -154,7 +155,7 @@ export function NotesAndFiles({ id, onUploaded, children }: { id: string; onUplo
   return <>
     <Card title="Notes and Files" load={load}>
       {(load.data ?? []).length === 0 ? <p>No notes yet. Notes are internal unless you choose Sent to Vendor.</p> : <ul className="vendor-list-plain">{(load.data ?? []).map(n => <li key={n.id}><span>{n.body}</span><span className="req-sub"><Person name={n.author_name} email={n.author_email} />, {formatDateTime(n.created_at)} · {n.visibility === "shareable" ? "Sent to Vendor" : "Internal"}</span></li>)}</ul>}
-      <form onSubmit={e => void add(e)} className="po-note">
+      <Writable><form onSubmit={e => void add(e)} className="po-note">
         <label htmlFor="po-note-body">Add a note</label>
         <textarea id="po-note-body" rows={2} value={body} onChange={e => setBody(e.target.value)} aria-invalid={problem ? true : undefined} aria-describedby={problem ? "po-note-error" : undefined} />
         <fieldset className="po-note-visibility"><legend>Who sees this note</legend>
@@ -163,7 +164,7 @@ export function NotesAndFiles({ id, onUploaded, children }: { id: string; onUplo
           <p className="req-sub">A Sent to Vendor note is printed on the PDF.</p></fieldset>
         {problem && <p id="po-note-error" role="alert" className="field-error">{problem}<ErrorReference /></p>}
         <button type="submit" aria-busy={busy || undefined}>Add note</button>
-      </form>
+      </form></Writable>
     </Card>
     <Attachments id={id} documentType="purchase_order" onUploaded={onUploaded} />
     {children}

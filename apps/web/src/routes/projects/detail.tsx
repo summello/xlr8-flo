@@ -1,3 +1,4 @@
+import Writable from "../../components/shell/Writable";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import ProjectLoading from "../../components/projects/Loading";
@@ -72,9 +73,9 @@ export default function ProjectDetail({ id, navigate, onLoaded }: { id: string; 
     {project && <>
       <header className="project-record-heading"><p className="numeric">{project.number}</p><span ref={statusRef} role="group" tabIndex={-1} aria-label={"Project status: " + (statusLabel(project.status) ?? project.status)}><StatusPill docType="project" status={project.status as ProjectStatus} /></span>
         {project.codes_expired && <ExpiredCodeBadge />}
-        {project.can_substitute_codes && project.codes && <SubstituteCodes target="project" id={id} codes={project.codes} onDone={() => { setLoading(true); void load(); }} />}
-        {project.status === "draft" && project.can_edit && <DeleteDraftDialog kind="Project" reference={project.number} onDone={() => navigate("/projects")}
-          remove={async key => { const { response, error } = await apiClient.DELETE("/api/v1/projects/{id}", { params: { path: { id } }, headers: mutationHeaders(key) }); return { ok: response.ok, error: error as Problem | undefined }; }} />}</header>
+        <Writable>{project.can_substitute_codes && project.codes && <SubstituteCodes target="project" id={id} codes={project.codes} onDone={() => { setLoading(true); void load(); }} />}</Writable>
+        <Writable>{project.status === "draft" && project.can_edit && <DeleteDraftDialog kind="Project" reference={project.number} onDone={() => navigate("/projects")}
+          remove={async key => { const { response, error } = await apiClient.DELETE("/api/v1/projects/{id}", { params: { path: { id } }, headers: mutationHeaders(key) }); return { ok: response.ok, error: error as Problem | undefined }; }} />}</Writable></header>
       <TagStrip tags={tags} />
       <div role="tablist" aria-label="Project sections" className="project-tabs">{tabs.map((name, index) => <button key={name} type="button" id={`tab-${name}`} role="tab" aria-controls={`panel-${name}`} aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} onClick={() => activate(name)} onKeyDown={e => {
         const next = e.key === "ArrowRight" ? tabs[(index + 1) % tabs.length] : e.key === "ArrowLeft" ? tabs[(index + tabs.length - 1) % tabs.length] : e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] : undefined;
@@ -88,7 +89,7 @@ export default function ProjectDetail({ id, navigate, onLoaded }: { id: string; 
             {(["name", "description", "department_code", "ledger_account_code", "currency", "health", "percent_complete", "planned_start", "planned_end", "actual_start", "actual_end", "schedule_variance_days"] as const).map(key => <KeyValue key={key} label={label(key)} help={OVERVIEW_HELP[key]}>{project[key] === null ? "—" : String(project[key])}</KeyValue>)}</dl>
           <CustomFieldFacts id={id} />
           <TagCard tags={tags} />
-          <h2>Available actions</h2><Transitions statusRef={statusRef} project={project} options={options} reload={() => { setLoading(true); void load(); }} onUpdated={data => { setProject(data); setLoading(true); void load(); }} />
+          <Writable><><h2>Available actions</h2><Transitions statusRef={statusRef} project={project} options={options} reload={() => { setLoading(true); void load(); }} onUpdated={data => { setProject(data); setLoading(true); void load(); }} /></></Writable>
         </> : name === "schedule" ? <><h2>Schedule</h2><Schedule id={id} /></> : name === "risks" ? <><h2>Risks</h2><Risks id={id} owner={project.owner_id} /></> : <><h2>Budget</h2><Budget id={id} /></>)}
       </div>)}
     </>}

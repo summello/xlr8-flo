@@ -1,3 +1,4 @@
+import { useReadOnly } from "../../lib/read-only";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -22,7 +23,9 @@ const SCAN = {
 type Props = { vendorId: string; doc: DocState; canVerify: boolean; opener: HTMLElement | null; onClose: () => void; onChanged: () => void };
 
 /** §3.6 document sheet. Radix traps focus, closes on Escape and returns focus to the opener. */
-export default function DocumentSheet({ vendorId, doc, canVerify, opener, onClose, onChanged }: Props) {
+export default function DocumentSheet({ vendorId, doc, canVerify: mayVerify, opener, onClose, onChanged }: Props) {
+  const readOnly = useReadOnly();
+  const canVerify = mayVerify && !readOnly;
   const [reason, setReason] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

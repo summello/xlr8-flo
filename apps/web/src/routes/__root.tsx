@@ -66,6 +66,8 @@ import type { RoutePath } from "./route-paths";
 import { recordResponse } from "../lib/support";
 import ErrorReference from "../components/ui/ErrorReference";
 import { setPageTitle } from "../lib/page-title";
+import { noticeRefusedWrite, useReadOnly } from "../lib/read-only";
+import ReadOnlyOrganization from "../components/shell/ReadOnlyOrganization";
 
 type RouteDefinition = {
   activeHref: string;
@@ -324,6 +326,9 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   },
 };
 
+// Create and edit screens (TEN-007): a suspended organization shows one panel instead, from this one place.
+const WRITE_ROUTE = /\/(new|edit|resubmit|amend|amend\/review)$/;
+
 const DYNAMIC_PATHS = [WORKFLOW_PATH, PROJECT_PATH, DASHBOARD_PATH, REQUISITION_PATH, REQUISITION_EDIT_PATH, REQUISITION_RESUBMIT_PATH, REQUISITION_AMEND_PATH, REQUISITION_AMEND_REVIEW_PATH, VENDOR_PATH, VENDOR_EDIT_PATH, PO_PATH, PO_ISSUE_PATH, PO_VENDOR_COPY_PATH, PO_CHANGE_PATH, PO_EDIT_PATH, RFQ_PATH, RFQ_COMPARISON_PATH, RFQ_AWARD_PATH, RFQ_EVALUATION_PATH, RFQ_EDIT_PATH, RFQ_AMEND_PATH, REPORTING_UNIT_PATH, REPORTING_PROJECT_PATH, ADMIN_USER_PATH];
 
 /** SUP-001: a minimal 404 with a reference; the boards for 403/404/500 are not drawn yet. */
@@ -453,6 +458,7 @@ export default function RootRoute() {
   const [tenantName, setTenantName] = useState<string | null>(null);
   const [disabledFeatures, setDisabledFeatures] = useState<readonly string[]>([]);
   const [failed, setFailed] = useState(false);
+  const readOnly = useReadOnly();
   const [route, setRoute] = useState(() => { installHistoryIndex(); return activateRoute(window.location.pathname); });
 
   useEffect(() => {
@@ -503,7 +509,7 @@ export default function RootRoute() {
         navigate(`/sign-in?ended=1&return=${encodeURIComponent(safeReturn(window.location.pathname + window.location.search + window.location.hash))}`);
       }
     };
-    const middleware = { onResponse({ response }: { response: Response }) { ended(response); recordResponse(response); } };
+    const middleware = { onResponse({ request, response }: { request: Request; response: Response }) { ended(response); recordResponse(response); noticeRefusedWrite(request.method, new URL(request.url), response); } };
     apiClient.use(middleware);
     // Existing features use native fetch as well as the generated client. Observe
     // same-origin API responses from both without changing their request contracts.
@@ -512,7 +518,7 @@ export default function RootRoute() {
       const response = await original(...args);
       const input = args[0];
       const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
-      if (url.origin === window.location.origin && url.pathname.startsWith('/api/')) { ended(response); recordResponse(response); }
+      if (url.origin === window.location.origin && url.pathname.startsWith('/api/')) { ended(response); recordResponse(response); noticeRefusedWrite((input instanceof Request ? input.method : args[1]?.method ?? "GET").toUpperCase(), url, response); }
       return response;
     };
     window.fetch = observed;
@@ -565,6 +571,7 @@ export default function RootRoute() {
   const shownRoute = hidden ? { ...routeFor("/"), path: shellRoute.path } : titledRoute;
   return (
     <AppShell disabledFeatures={disabledFeatures} onDisabledFeatures={setDisabledFeatures} navigate={navigate} route={{ ...shownRoute, breadcrumbs: shownRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
+      {readOnly && WRITE_ROUTE.test(shellRoute.path) ? <ReadOnlyOrganization navigate={navigate} /> : <>
       {notFound ? <NotFound navigate={navigate} /> : undefined}
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
       {shellRoute.path === "/notifications" ? <NotificationsPage navigate={navigate} /> : undefined}
@@ -617,6 +624,7 @@ export default function RootRoute() {
       {shellRoute.path === "/_dev/grid" ? <GridGallery /> : undefined}
       {shellRoute.path === "/_dev/forms" ? <FormGallery /> : undefined}
       {adminUserId === undefined ? undefined : <EffectiveAccessExplorer userId={adminUserId} />}
+      </>}
     </AppShell>
   );
 }

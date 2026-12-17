@@ -1,4 +1,5 @@
 import { ArrowRight, FileText, NotePencil, PencilSimple } from "@phosphor-icons/react";
+import { useReadOnly } from "../../lib/read-only";
 import { useState } from "react";
 import { apiClient } from "../../api/client";
 import Person, { personLabel } from "../../components/ui/Person";
@@ -26,6 +27,7 @@ async function unwrap<T>(result: Promise<{ data?: T; error?: unknown }>, action:
 }
 
 export default function RequisitionDetail({ id, navigate, onLoaded }: { id: string; navigate: (href: string) => void; onLoaded?: (title: string) => void }) {
+  const readOnly = useReadOnly();
   const main = useLoad(async () => {
     const row = await unwrap(apiClient.GET("/api/v1/requisitions/{id}", { params: { path: { id } } }), "Loading this requisition");
     onLoaded?.(row.title);
@@ -71,7 +73,7 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
       <p>{row.number} · {row.project_name ?? "Project Request"} · requested by <Person name={row.requester_name} email={row.requester_email} /></p>
       <StatusPill docType="requisition" status={row.status as RequisitionStatus} />
       {row.codes_expired && <ExpiredCodeBadge />}
-      <div className="req-actions">
+      {readOnly ? <p className="field-help">Read-only: no decision or comment can be recorded while the organization is suspended. The request stays where it is.</p> : <div className="req-actions">
         {row.can_substitute_codes && row.codes && <SubstituteCodes target="requisition" id={id} codes={row.codes} onDone={main.reload} />}
         {row.status === "draft" && !returned && <a className="req-link-button" href={`/requisitions/${id}/edit`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}/edit`); }}><PencilSimple aria-hidden="true" weight="regular" />Edit draft</a>}
         {row.status === "draft" && !held && row.can_edit && <DeleteDraftDialog kind={row.standalone ? "Project Request" : "Requisition"} reference={row.number} onDone={() => navigate("/requisitions")}
@@ -82,9 +84,9 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
           const href = `/sourcing/rfqs/new?unit=${encodeURIComponent(row.bu_id)}${row.bu_name ? `&unitName=${encodeURIComponent(row.bu_name)}` : ""}&requisition=${encodeURIComponent(row.number)}`;
           return <a className="req-link-button" href={href} onClick={e => { e.preventDefault(); navigate(href); }}><FileText aria-hidden="true" weight="regular" />Start RFQ</a>;
         })()}
-        {row.amendment?.status === "pending" && <p className="req-pill" data-tone="info">Amendment pending approval</p>}
         {can("cancelled")?.allowed && <WithdrawDialog row={row} mode="cancel" approvers={approvers} onDone={next => changed(next, "Requisition cancelled.")} onStale={main.reload} />}
-      </div>
+      </div>}
+      {row.amendment?.status === "pending" && <p className="req-pill" data-tone="info">Amendment pending approval</p>}
       {withdrawBlocked && <p className="field-help">Withdraw is not available: {withdrawBlocked}</p>}
     </header>
     <TagStrip tags={tags} />
@@ -93,10 +95,10 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
       <h2 id="returned-title">Returned for Changes</h2>
       {returnDecision ? <p><Person name={returnDecision.actor_name} email={returnDecision.actor_email} /> returned it on {formatDateTime(returnDecision.decided_at)}{returnDecision.comment ? <>: <q>{returnDecision.comment}</q></> : "."}</p> : <p>An approver returned it for changes.</p>}
       <p>The reservation is held while you amend.</p>
-      <div className="req-actions">
+      {!readOnly && <div className="req-actions">
         <a className="req-link-button" href={`/requisitions/${id}/edit`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}/edit`); }}>Edit and Resubmit</a>
         <a className="form-submit" href={`/requisitions/${id}/resubmit`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}/resubmit`); }}>Review and Resubmit <ArrowRight aria-hidden="true" weight="regular" /></a>
-      </div>
+      </div>}
     </section>}
     <Stepper status={row.status as RequisitionStatus} events={events.data} />
     <div className="req-grid-detail">

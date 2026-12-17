@@ -1,3 +1,4 @@
+import { isReadOnly, isSuspendedRefusal, unprompted, useReadOnly } from "../../../lib/read-only";
 import * as Dialog from "@radix-ui/react-dialog";
 import { WarningCircle, Trash } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,6 +25,7 @@ export default function WorkflowBuilder({ id, navigate }: {
     id: string;
     navigate: (href: string) => void;
 }) {
+  const readOnly = useReadOnly();
     const [previewOpen, setPreviewOpen] = useState(false);
     const [previewGraph, setPreviewGraph] = useState<Graph>();
     const [previewSteps, setPreviewSteps] = useState<string[]>([]);
@@ -45,6 +47,8 @@ export default function WorkflowBuilder({ id, navigate }: {
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState("");
     const [depth, setDepth] = useState("Not available");
+    // TEN-007: steps stay selectable when nothing can be edited; the write controls are left out instead of disabled.
+    const readonly = readOnly || version?.status !== "draft";
     const alert = useRef<HTMLDivElement>(null), inspector = useRef<HTMLHeadingElement>(null), problems = useRef<HTMLDivElement>(null), heading = useRef<HTMLHeadingElement>(null);
     const current = useRef(graph), saved = useRef(graph);
     const [conditions, setConditions] = useState<Record<string, NonNullable<components["schemas"]["Edge"]["when"]>>>({});
@@ -72,20 +76,22 @@ export default function WorkflowBuilder({ id, navigate }: {
                 throw new Error("Could not load the attribute catalogue. Try again.");
             setCatalog(c.data);
             const versions = [...(w.data.versions ?? [])].sort((a, b) => b.version - a.version), draft = versions.find(v => v.status === "draft"), published = versions.find(v => v.status === "published");
-            let g = blank;
+            let g = blank, shown: Version | undefined;
             if (draft || published) {
                 const r = await apiClient.GET("/api/v1/workflows/{id}/versions/{version}", { params: { path: { id, version: (draft || published)!.version } } });
                 if (!r.data)
                     throw new Error(r.error?.detail ?? "Could not load the version. Try again.");
                 g = r.data.graph;
+                shown = r.data;
                 if (draft)
                     setVersion(r.data);
             }
             if (!draft) {
-                const r = await apiClient.POST("/api/v1/workflows/{id}/versions", { params: { path: { id } }, body: { graph: g }, headers: writeHeaders() });
-                if (!r.data)
+                // TEN-007: a suspended organization reads the published graph; no draft is made for it.
+                const r = isReadOnly() ? null : await unprompted(`/api/v1/workflows/${id}/versions`, () => apiClient.POST("/api/v1/workflows/{id}/versions", { params: { path: { id } }, body: { graph: g }, headers: writeHeaders() }));
+                if (r && !r.data && !isSuspendedRefusal(r.error))
                     throw new Error(r.error?.detail ?? "Could not create a draft. Try again.");
-                setVersion(r.data);
+                setVersion(r?.data ?? shown);
             }
             setGraph(g);
             current.current = g;
@@ -119,7 +125,8 @@ export default function WorkflowBuilder({ id, navigate }: {
     function focusAlert(message: string) { setError(message); requestAnimationFrame(() => alert.current?.focus()); }
     function select(nodeId: string, edit = false) { setSelected(nodeId); setPanel("inspector"); if (edit)
         requestAnimationFrame(() => inspector.current?.focus()); }
-    function dispatch(op: Operation) { const result = operate(current.current, op); if (result.error) {
+    function dispatch(op: Operation) { if (readonly)
+        return; const result = operate(current.current, op); if (result.error) {
         focusAlert(result.error);
         return;
     } let next = result.graph; if (op.type === "connect" && op.output === "yes" && conditions[op.from])
@@ -202,7 +209,7 @@ export default function WorkflowBuilder({ id, navigate }: {
     finally {
         setBusy(false);
     } }
-    const issues = [...(report.errors ?? []), ...(report.warnings ?? [])], readonly = version?.status !== "draft";
+    const issues = [...(report.errors ?? []), ...(report.warnings ?? [])];
     return <section className="wf-builder" aria-label="Approval workflow builder"><header><h2>{workflow?.name ?? "Approval workflow"}</h2><p>{workflow ? `Applies to ${workflow.document_type} · ${version?.status ?? "Draft"} version ${version?.version ?? ""}` : "Loading workflow…"}</p><p>Approval depth limit: {depth}. In-flight count: Not available.</p><button onClick={() => { if (current.current !== saved.current) void check().then(() => { if (current.current === saved.current) setPreviewOpen(true); }); else setPreviewOpen(true); }}>Route Preview</button>{!readonly && <><button onClick={() => void check()} aria-busy={busy}>Check</button><button className="form-submit" onClick={() => void check(true)} aria-busy={busy}>Publish</button>
   <DeleteDraftDialog kind="Workflow Version" reference={`${workflow?.name ?? "This workflow"} version ${version?.version}`} onDone={() => navigate("/admin/approval-workflows")}
     remove={async key => { const { response, error } = await apiClient.DELETE("/api/v1/workflows/{id}/versions/{version}", { params: { path: { id, version: version!.version } }, headers: mutationHeaders(key) }); return { ok: response.ok, error: error as Problem | undefined }; }} /></>}</header>
@@ -214,9 +221,9 @@ export default function WorkflowBuilder({ id, navigate }: {
             setView(next);
             document.getElementById(`wf-${next}-tab`)?.focus();
         } }}>{v === "canvas" ? "Canvas" : "Outline"}</button>)}</div>
- <fieldset disabled={readonly}><legend>Build workflow</legend><div className="wf-toolbar"><button onClick={() => add("condition")}>Add Condition</button><button onClick={() => add("approval")}>Add Approval Step</button>{!graph.nodes.some(n => n.kind === "start") && <button onClick={() => add("start")}>Add Start</button>}<button onClick={() => add("end")}>Add End</button><button onClick={() => { if (node)
-            dispatch({ type: "delete", id: node.id }); }}><Trash aria-hidden="true"/>Delete Selected</button></div>{graph.nodes.every(n => ["start", "end"].includes(n.kind)) && <p>Nothing Between Start and End</p>}
- <div role="tabpanel" id="wf-editor" aria-labelledby={`wf-${view}-tab`}>{view === "canvas" ? <Canvas graph={graph} selected={selected} select={select} dispatch={dispatch} issues={issues} previewEdges={previewGraph === graph ? previewEdges : []} previewSteps={previewGraph === graph ? previewSteps : []}/> : <Outline graph={graph} selected={selected} select={select} dispatch={dispatch} issues={issues}/>}</div></fieldset></section>
+ <fieldset><legend>Build workflow</legend>{!readonly && <div className="wf-toolbar"><button onClick={() => add("condition")}>Add Condition</button><button onClick={() => add("approval")}>Add Approval Step</button>{!graph.nodes.some(n => n.kind === "start") && <button onClick={() => add("start")}>Add Start</button>}<button onClick={() => add("end")}>Add End</button><button onClick={() => { if (node)
+            dispatch({ type: "delete", id: node.id }); }}><Trash aria-hidden="true"/>Delete Selected</button></div>}{graph.nodes.every(n => ["start", "end"].includes(n.kind)) && <p>Nothing Between Start and End</p>}
+ <div role="tabpanel" id="wf-editor" aria-labelledby={`wf-${view}-tab`}>{view === "canvas" ? <Canvas readOnly={readonly} graph={graph} selected={selected} select={select} dispatch={dispatch} issues={issues} previewEdges={previewGraph === graph ? previewEdges : []} previewSteps={previewGraph === graph ? previewSteps : []}/> : <Outline readOnly={readonly} graph={graph} selected={selected} select={select} dispatch={dispatch} issues={issues}/>}</div></fieldset></section>
  <section className="wf-card wf-inspector"><div role="tablist" aria-label="Workflow details">{(["inspector", "problems"] as const).map(p => <button key={p} role="tab" id={`wf-${p}-tab`} aria-controls="wf-details" aria-selected={panel === p} tabIndex={panel === p ? 0 : -1} onClick={() => setPanel(p)} onKeyDown={e => { if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
             e.preventDefault();
             const next = p === "inspector" ? "problems" : "inspector";
@@ -233,7 +240,7 @@ export default function WorkflowBuilder({ id, navigate }: {
  <label><input type="checkbox" checked={node.allow_repeat ?? false} onChange={e => dispatch({ type: "update", id: node.id, fields: { allow_repeat: e.target.checked } })}/>An approver here may also approve at an earlier step</label>
  {(["due_days", "escalate_after_days"] as const).map(field => <Field key={field} label={field === "due_days" ? "Due After (Days)" : "Escalate After (Days)"} help="Leave empty to omit. Use a positive whole number."><Input type="number" min={1} autoComplete="off" inputMode="numeric" value={node[field] ?? ""} onChange={e => dispatch({ type: "update", id: node.id, fields: { [field]: e.target.value ? Number(e.target.value) : null } })}/></Field>)}
  <Field label="Escalate To" help="Choose an eligible person, or leave escalation unset."><Select value={node.escalate_to?.type === "users" ? node.escalate_to.user_ids[0] : ""} onChange={e => dispatch({ type: "update", id: node.id, fields: { escalate_to: e.target.value ? { type: "users", user_ids: [e.target.value] } : null } })}><option value="">Not set</option>{people.map(p => <option key={p.user_id} value={p.user_id}>{personLabel(p.name, p.email)}</option>)}</Select></Field></>}
- {node && <Connections node={node} graph={graph} dispatch={dispatch}/>}</fieldset></>}
+ {node && <Connections readOnly={readonly} node={node} graph={graph} dispatch={dispatch}/>}</fieldset></>}
  </div></section></div>}
  {previewOpen && workflow && version && <Preview workflow={workflow} version={version.version} onClose={() => setPreviewOpen(false)} onRoute={r => { setPreviewGraph(graph); setPreviewEdges(r.path_edge_indices ?? []); setPreviewSteps(r.steps.map(s => s.node_id)); }} />}
  <Dialog.Root open={dialog} onOpenChange={setDialog}><Dialog.Portal><Dialog.Overlay className="wf-scrim"/><Dialog.Content className="wf-dialog" onOpenAutoFocus={e => { e.preventDefault(); document.getElementById("wf-keep")?.focus(); }}><Dialog.Title>Publish Version {version?.version}?</Dialog.Title><Dialog.Description>New submissions use this version. In-flight documents keep their existing version, routing and history. In-flight count: Not available. A published version cannot be edited; publishing is recorded in the audit history.</Dialog.Description>{(report.warnings ?? []).map((w, i) => <p key={i}><WarningCircle aria-hidden="true"/>{w.detail}</p>)}<Dialog.Close asChild><button id="wf-keep">Keep Editing</button></Dialog.Close><button onClick={() => void publish()}>{(report.warnings ?? []).length ? "Acknowledge warnings and Publish" : "Confirm Publish"}</button></Dialog.Content></Dialog.Portal></Dialog.Root>

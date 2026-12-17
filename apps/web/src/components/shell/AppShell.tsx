@@ -1,5 +1,5 @@
 import { ArrowRight } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import CommandMenu from "../command/CommandMenu";
 import Tour, { type TourOutcome } from "../onboarding/Tour";
@@ -17,6 +17,9 @@ import { setFormatPreferences } from "../../lib/preferences";
 import { syncThemePreference } from "../../lib/theme";
 import { isEditableTarget, useFocusOnRouteChange } from "../../lib/focus";
 import Surface from "../ui/Surface";
+import { applyOrganization, clearRefusal, isReadOnly, useTenantStatus } from "../../lib/read-only";
+import AccessEnded from "./AccessEnded";
+import RefusedWriteAlert from "./RefusedWriteAlert";
 import TenantStatusStrip from "./TenantStatusStrip";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
@@ -47,6 +50,10 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
   const [commandOpen, setCommandOpen] = useState(false);
   // From /me, so from the session's organization; never from the URL or storage.
   const [demo, setDemo] = useState(false);
+  const tenant = useTenantStatus();
+  const suspended = tenant.readOnlyUntil !== null;
+  // One set for the command menu and the single-key shortcuts (TEN-007).
+  const permissions = useMemo(() => suspended ? new Set([...DEFAULT_PERMISSIONS].filter((permission) => permission !== "project.create")) : DEFAULT_PERMISSIONS, [suspended]);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [commandReturnFocus, setCommandReturnFocus] = useState<HTMLElement | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
@@ -62,6 +69,9 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const announcement = useFocusOnRouteChange(route.path, route.title, mainRef);
 
+  // A refusal belongs to the page that met it.
+  useEffect(() => clearRefusal(), [route.path]);
+
   const openCommandMenu = () => {
     setCommandReturnFocus(
       document.activeElement instanceof HTMLElement ? document.activeElement : null,
@@ -76,6 +86,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
       const isDemo = data.organization?.demo === true;
       setDemo(isDemo);
       setDemoTitle(isDemo);
+      applyOrganization(data.organization);
       onDisabledFeatures?.(data.organization?.disabled_features ?? []);
       setFormatPreferences({ locale: data.locale, timeZone: data.time_zone });
       syncThemePreference(data.theme);
@@ -113,7 +124,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
 
   const closeTour = useCallback((outcome: TourOutcome) => {
     setTourOpen(false);
-    const write = tourWritable.current && tourState.current.value === "pending";
+    const write = tourWritable.current && tourState.current.value === "pending" && !isReadOnly();
     tourWritable.current = false;
     if (!write) return; // a replay never writes
     const save = async (etag: string | null) => apiClient.PATCH("/api/v1/auth/me", {
@@ -168,7 +179,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
         return;
       }
 
-      const command = permittedCommands(DEFAULT_PERMISSIONS).find(
+      const command = permittedCommands(permissions).find(
         (candidate) => candidate.shortcut === event.key.toLocaleUpperCase(),
       );
       if (command !== undefined) {
@@ -178,7 +189,9 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
     };
     window.addEventListener("keydown", onShortcut, true);
     return () => window.removeEventListener("keydown", onShortcut, true);
-  }, [commandOpen, executeCommand, mobileNavigationOpen, tourOpen]);
+  }, [commandOpen, executeCommand, mobileNavigationOpen, permissions, tourOpen]);
+
+  if (tenant.accessEnded) return <AccessEnded navigate={navigate} />;
 
   return (
     <div className="app-shell" data-phase={route.phase}>
@@ -202,13 +215,14 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
           onOpenTour={openTour}
           routePath={route.path}
         />
-        {demo ? <TenantStatusStrip /> : null}
+        {demo || tenant.readOnlyUntil ? <TenantStatusStrip administrator={tenant.administrator} demo={demo} readOnlyUntil={tenant.readOnlyUntil} /> : null}
         </div>
         <main aria-labelledby="page-title" id="main-content" ref={mainRef} tabIndex={-1}>
           <div className="page-heading">
             <p>{route.phase}</p>
             <h1 id="page-title">{route.title}</h1>
           </div>
+          {tenant.refused ? <RefusedWriteAlert path={route.path} /> : null}
           {children ?? (
             <Surface as="section" aria-labelledby="workspace-heading" className="empty-state">
               <ArrowRight aria-hidden="true" weight="regular" />
@@ -229,7 +243,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
         onOpenChange={setCommandOpen}
         onSelect={executeCommand}
         open={commandOpen}
-        permissions={DEFAULT_PERMISSIONS}
+        permissions={permissions}
         returnFocusTo={commandReturnFocus}
       />
     </div>

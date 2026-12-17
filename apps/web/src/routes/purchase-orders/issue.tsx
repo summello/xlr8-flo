@@ -1,3 +1,4 @@
+import Writable from "../../components/shell/Writable";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import Person, { personLabel } from "../../components/ui/Person";
@@ -105,12 +106,12 @@ function Moment({ po, id, rows, setRows, back }: { po: Po; id: string; rows: PoT
       </>}
       {plan && <div className="po-recovery">
         <p ref={message} tabIndex={-1} role="alert">{failureText}{plan.focus === "message" && " The vendor's address reported this email as spam. Someone who can view this vendor's contacts can change the recipient."}<ErrorReference /></p>
-        <div className="po-actions">
+        <Writable><><div className="po-actions">
           {plan.actions.map(a => a === "resend"
             ? <button key={a} type="button" ref={resendRef} onClick={() => void resend()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Resending…" : "Resend"}</button>
             : <ChangeRecipient key={a} ref={changeRef} poId={id} vendorId={po.vendor_id} onSent={sent} />)}
         </div>
-        {plan.actions.includes("resend") && <p className="req-sub">Sends the same version again. Nothing more is committed.</p>}
+        {plan.actions.includes("resend") && <p className="req-sub">Sends the same version again. Nothing more is committed.</p>}</></Writable>
         {refusal && <p role="alert" className="field-error">{refusal}<ErrorReference /></p>}
       </div>}
     </div>}

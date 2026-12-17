@@ -226,7 +226,7 @@
     top: 0;
   }
 
-  .tenant-strip {
+  .tenant-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -238,7 +238,23 @@
     overflow-wrap: anywhere;
   }
 
-  .tenant-strip p {
+  .tenant-row.is-warning {
+    background: var(--status-warning-tint);
+  }
+
+  .tenant-row p {
+    margin: 0;
+  }
+
+  .refused-alert {
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    background: var(--status-warning-tint);
+    color: var(--fg);
+  }
+
+  .refused-alert p {
     margin: 0;
   }
 

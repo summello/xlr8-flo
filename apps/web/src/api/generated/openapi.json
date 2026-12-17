@@ -14391,6 +14391,15 @@
             "title": "Org Id",
             "type": "string"
           },
+          "status": {
+            "enum": [
+              "active",
+              "suspended",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "tenant_label": {
             "anyOf": [
               {
@@ -14408,7 +14417,8 @@
           "name",
           "tenant_label",
           "last_used_at",
-          "demo"
+          "demo",
+          "status"
         ],
         "title": "OrganizationMembership",
         "type": "object"
@@ -14430,6 +14440,14 @@
       },
       "OrganizationStatus": {
         "properties": {
+          "access_ended": {
+            "title": "Access Ended",
+            "type": "boolean"
+          },
+          "administrator": {
+            "title": "Administrator",
+            "type": "boolean"
+          },
           "demo": {
             "title": "Demo",
             "type": "boolean"
@@ -14445,12 +14463,25 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "suspended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuspensionNotice"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "demo",
-          "disabled_features"
+          "disabled_features",
+          "suspended",
+          "access_ended",
+          "administrator"
         ],
         "title": "OrganizationStatus",
         "type": "object"
@@ -24061,6 +24092,20 @@
           "created_at"
         ],
         "title": "SuppressionRead",
+        "type": "object"
+      },
+      "SuspensionNotice": {
+        "properties": {
+          "read_only_until": {
+            "format": "date-time",
+            "title": "Read Only Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "read_only_until"
+        ],
+        "title": "SuspensionNotice",
         "type": "object"
       },
       "TagDocumentType": {

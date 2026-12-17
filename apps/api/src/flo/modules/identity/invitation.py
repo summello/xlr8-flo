@@ -24,6 +24,7 @@ from flo.kernel.outbox.store import OutboxConnection, OutboxStore
 from flo.kernel.session.store import RequestDevice, SessionRecord
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.kernel.tenancy.suspension import access_state, suspension_refusal
 from flo.modules.identity.models import AuthorizationTarget, ScopeType
 from flo.modules.identity.schemas import (
     InvitationAccept,
@@ -37,7 +38,7 @@ from flo.modules.identity.service import (
     IdentityAuthorizationService,
     add_identity_membership,
 )
-from flo.modules.org.service import assert_within
+from flo.modules.org.service import assert_within, suspension_of
 
 _COLUMNS = tuple(InvitationRecord.model_fields)
 _SELECT = ", ".join(_COLUMNS)
@@ -404,6 +405,12 @@ class InvitationService:
                 self._check_live(row, digest)
                 if row.expires_at <= self.clock():
                     raise unavailable()
+                # TEN-007: the one request without a session that is refused; raising here rolls
+                # back, so the invitation stays usable after resume.
+                held = suspension_of(self.connection, scope.org_id)
+                state = "active" if held is None else access_state(*held, self.clock())
+                if state != "active":
+                    raise suspension_refusal(state)
                 if session is not None:
                     identity = session.identity_id
                     email = self.connection.execute(

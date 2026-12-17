@@ -1,3 +1,4 @@
+import Writable from "../../components/shell/Writable";
 import { useCallback, useEffect, useState } from "react";
 import Breakdown from "../../components/reporting/Breakdown";
 import FilterFacet from "../../components/reporting/FilterFacet";
@@ -25,7 +26,7 @@ function AddToHome({ target, name, navigate }: { target: Target; name: string; n
     setStatus(home && await saveHome([...home.cards, card]) ? "Added to your home dashboard." : "Adding to your home dashboard failed. Try again.");
   };
   return <div className="dashboard-export">
-    <button type="button" onClick={() => void add()}>Add to home</button>
+    <Writable><button type="button" onClick={() => void add()}>Add to home</button></Writable>
     <span role="status">{status}</span>
     {status.startsWith("Added") && <Link href="/" navigate={navigate}>Go to Home</Link>}
   </div>;

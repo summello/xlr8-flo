@@ -11,6 +11,7 @@ import { wallClock, type Invitee, type Rfq } from "../api";
 import { isFull, isLate, parseAmount, sentInstant, type AnyBid, type Bid } from "./api";
 import Person from "../../ui/Person";
 import ReplaceForm from "./ReplaceForm";
+import { useReadOnly } from "../../../lib/read-only";
 import KeyValue from "../../help/KeyValue";
 import ErrorReference from "../../ui/ErrorReference";
 
@@ -30,7 +31,8 @@ export default function BidSheet(props: Props) {
 
 function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onChanged }: Omit<Props, "bid"> & { bid: AnyBid | undefined; setBid: (bid: AnyBid) => void; switchTo: (bid: AnyBid) => void }) {
   const zone = rfq.deadline_tz ?? "UTC";
-  const keying = !bid || (bid.status === "draft" && isFull(bid));
+  const readOnly = useReadOnly();
+  const keying = !readOnly && (!bid || (bid.status === "draft" && isFull(bid)));
   const full: Bid | undefined = bid && isFull(bid) ? bid : undefined;
   const sentAt = full ? wallClock(full.sent_at, zone) : { date: "", time: "" };
   const [version, setVersion] = useState(String(full?.rfq_version ?? invitee.latest_sent_version ?? rfq.version));
@@ -165,7 +167,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
     <Dialog.Portal><Dialog.Overlay className="appr-scrim" />
       <Dialog.Content className="appr-sheet bid-sheet" aria-describedby="bid-sheet-desc" onCloseAutoFocus={e => { e.preventDefault(); restoreFocus(opener); }}>
         <header className="appr-sheet-head">
-          <div><Dialog.Title>Record Bid · {vendor}</Dialog.Title>
+          <div><Dialog.Title>{readOnly ? "Bid" : "Record Bid"} · {vendor}</Dialog.Title>
             <Dialog.Description id="bid-sheet-desc" className="req-sub">{rfq.number} · RFQ version answered {version} · amounts are in the vendor's currency, {currency}</Dialog.Description></div>
           <Dialog.Close className="appr-close" aria-label="Close" disabled={busy}><X aria-hidden="true" />Close</Dialog.Close>
         </header>
@@ -182,8 +184,8 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
             {bid.replaces_bid_id && <KeyValue label="Replaces" help="bid_replacement"><button type="button" className="bid-link" disabled={busy} onClick={() => void follow(bid.replaces_bid_id!)}>Open the original bid</button></KeyValue>}
           </dl>}
           {bid && isFull(bid) ? <FullBid bid={bid} rfq={rfq} /> : <p role="status"><CheckCircle aria-hidden="true" weight="regular" /> {bid?.status === "draft" ? "This draft is still being keyed." : "Received. The figures stay sealed until the bidding stop time."}</p>}
-          {bid?.status === "submitted" && !bid.replaced_by_bid_id && (passed ? <p>Bids can no longer be replaced after the bidding stop time.</p> : rfq.can_edit && <ReplaceForm rfq={rfq} bid={bid} onReplaced={next => { switchTo(next); onChanged(); }} />)}
-          {bid?.status === "draft" && !isFull(bid) && <LateAccept lead={lead} late={isLate(bid, rfq.deadline_at)} reason={reason} setReason={setReason} error={errors.reason} busy={busy} onAccept={() => void submit(true)} />}
+          {bid?.status === "submitted" && !bid.replaced_by_bid_id && (passed ? <p>Bids can no longer be replaced after the bidding stop time.</p> : rfq.can_edit && !readOnly && <ReplaceForm rfq={rfq} bid={bid} onReplaced={next => { switchTo(next); onChanged(); }} />)}
+          {bid?.status === "draft" && !isFull(bid) && !readOnly && <LateAccept lead={lead} late={isLate(bid, rfq.deadline_at)} reason={reason} setReason={setReason} error={errors.reason} busy={busy} onAccept={() => void submit(true)} />}
         </div>}
         {keying && <form className="bid-form" noValidate onSubmit={e => { e.preventDefault(); refocus.current = saveButton; void run(save); }}>
           <fieldset className="req-fields"><legend className="t-label">Who and when</legend>

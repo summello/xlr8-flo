@@ -1,3 +1,4 @@
+import { useReadOnly } from "../../lib/read-only";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Info, WarningCircle, X } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -42,6 +43,7 @@ type Props = {
 };
 
 export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecided, refreshRow }: Props) {
+  const readOnly = useReadOnly();
   const [version, setVersion] = useState(row.document_version);
   const [instance, setInstance] = useState<Instance>();
   const [trail, setTrail] = useState<Decision[]>();
@@ -99,7 +101,7 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
   const closedNow = closedByServer || (instance !== undefined && (instance.status !== "running" || task?.status !== "open"));
   const covering = row.status_word.startsWith("Covering ");
   const passed = row.status_word.startsWith("With ");
-  const canDecide = tab !== "completed" && !closedNow;
+  const canDecide = !readOnly && (tab !== "completed" && !closedNow);
   const finalStep = row.step.index === row.step.of;
   const canAssign = canDecide && row.document_type === "requisition" && finalStep;
 
@@ -254,6 +256,7 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
                 <ErrorReference /></div>
               )}
 
+              {readOnly && <p className="field-help">Read-only: no decision or comment can be recorded while the organization is suspended. The request stays where it is.</p>}
               {canDecide && (
                 <form className="appr-decide" noValidate onSubmit={(event) => event.preventDefault()}>
                   <label htmlFor="appr-comment">Comment or Reason <span className="appr-tag" data-done={comment.trim() !== "" || undefined}>{comment.trim() !== "" ? "Done" : "Needed to reject or return"}</span></label>

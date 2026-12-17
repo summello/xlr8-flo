@@ -14,12 +14,14 @@ from pydantic import BaseModel
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
+from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity import IdentityId
 from flo.kernel.session.store import SessionConnection, SessionRecord, revoke_all_sessions
 from flo.kernel.tenancy.context import Scope
-from flo.kernel.tenancy.rls import tenant_transaction
+from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.kernel.tenancy.suspension import access_state
 from flo.modules.identity.models import (
     BASELINE_ROLE_PERMISSIONS,
     BASELINE_ROLES,
@@ -828,6 +830,7 @@ class OrganizationMembership(BaseModel):
     tenant_label: str | None
     last_used_at: datetime | None
     demo: bool
+    status: Literal["active", "suspended", "ended"]
 
 
 def organization_is_demo(connection: IdentityAuthorizationConnection, org_id: UUID) -> bool:
@@ -838,12 +841,30 @@ def organization_is_demo(connection: IdentityAuthorizationConnection, org_id: UU
     return row is not None and cast(bool, _value(row, 0, "is_demo"))
 
 
+def is_organization_administrator(
+    connection: IdentityAuthorizationConnection, org_id: UUID, identity_id: IdentityId
+) -> bool:
+    """Holds `organization.admin` at organization level; shown to a suspended tenant's people."""
+    scope = Scope(org_id)
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        return (
+            AuthorizationResolver(cast(AuthorizationConnection, connection), scope)
+            .check(
+                identity_id,
+                "organization.admin",
+                cast(TargetProtocol, AuthorizationTarget.organization(org_id)),
+            )
+            .allowed
+        )
+
+
 def list_identity_memberships(
     connection: IdentityAuthorizationConnection, identity_id: IdentityId
 ) -> list[OrganizationMembership]:
     """Read only the caller's global display links before tenant selection."""
     rows = connection.execute(
-        """SELECT m.org_id, c.display_name, c.tenant_label, m.last_used_at, c.is_demo
+        """SELECT m.org_id, c.display_name, c.tenant_label, m.last_used_at, c.is_demo,
+               c.suspended_at, c.suspension_grace_days
         FROM identity_membership m JOIN organization_code c ON c.org_id = m.org_id
         WHERE m.identity_id = %(identity)s
         ORDER BY m.last_used_at DESC NULLS LAST, c.display_name, m.org_id""",
@@ -856,6 +877,10 @@ def list_identity_memberships(
             tenant_label=cast(str | None, _value(row, 2, "tenant_label")),
             last_used_at=cast(datetime | None, _value(row, 3, "last_used_at")),
             demo=cast(bool, _value(row, 4, "is_demo")),
+            status=access_state(
+                cast(datetime | None, _value(row, 5, "suspended_at")),
+                cast(int, _value(row, 6, "suspension_grace_days")),
+            ),
         )
         for row in rows
     ]

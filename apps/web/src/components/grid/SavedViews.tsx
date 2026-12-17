@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent } from "react";
 
 import type { HelpTermId } from "../../help/terms";
 import HelpTip from "../help/HelpTip";
+import Writable from "../shell/Writable";
 import ErrorReference from "../ui/ErrorReference";
 
 type SavedViewsProps<V> = {
@@ -62,7 +63,7 @@ export default function SavedViews<V extends { id: string; name: string }>({
             </option>
           ))}
         </select>
-        <button
+        <Writable><button
           aria-label="Delete selected personal view"
           className="grid-icon-action"
           disabled={selectedId === ""}
@@ -73,9 +74,9 @@ export default function SavedViews<V extends { id: string; name: string }>({
           type="button"
         >
           <Trash aria-hidden="true" weight="regular" />
-        </button>
+        </button></Writable>
       </div>
-      <form className="grid-view-save" onSubmit={(event) => void submit(event)}>
+      <Writable><form className="grid-view-save" onSubmit={(event) => void submit(event)}>
         <label htmlFor={nameId}>View name</label>
         <HelpTip term={terms.name} />
         <input
@@ -95,7 +96,7 @@ export default function SavedViews<V extends { id: string; name: string }>({
             {error}
           <ErrorReference /></p>
         )}
-      </form>
+      </form></Writable>
     </div>
   );
 }

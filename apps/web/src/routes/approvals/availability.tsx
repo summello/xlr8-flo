@@ -1,3 +1,5 @@
+import { useReadOnly } from "../../lib/read-only";
+import Writable from "../../components/shell/Writable";
 import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -25,6 +27,7 @@ const STATE_TONES: Record<Delegation["state"], StatusTone> = { active: "success"
 const blank: AvailabilityForm = { starts: "", ends: "", delegate: "", reason: "Out of office", covers: "all" };
 
 export default function Availability({ navigate }: { navigate: (href: string) => void }) {
+  const readOnly = useReadOnly();
   const [tab, setTab] = useState<"mine" | "organization">(() => new URLSearchParams(window.location.search).get("view") === "organization" ? "organization" : "mine");
   const tabRefs = useRef<Record<"mine" | "organization", HTMLButtonElement | null>>({ mine: null, organization: null });
   const [organizationFailed, setOrganizationFailed] = useState(false);
@@ -158,7 +161,7 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
       </header>
       <div className="appr-grid">
         <div>
-          <form className="appr-card" noValidate onSubmit={(event) => void save(event)} aria-labelledby="avail-form-title">
+          <Writable><form className="appr-card" noValidate onSubmit={(event) => void save(event)} aria-labelledby="avail-form-title">
             <h2 id="avail-form-title" className="appr-card-title">Out-of-Office</h2>
             {problems.length > 0 && (
               <div ref={summary} role="alert" tabIndex={-1} className="appr-refusal">
@@ -199,7 +202,7 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
               {fieldError("reason") && <p id="avail-reason-error" className="field-error"><WarningCircle aria-hidden="true" weight="regular" /><span>{fieldError("reason")}</span></p>}
             </div>
             <footer className="appr-actions"><button type="submit" className="appr-primary" aria-busy={saving}>Save Out-of-Office</button></footer>
-          </form>
+          </form></Writable>
 
           <div className="appr-card">
             <div role="tablist" aria-label="Delegations" className="appr-tabs">
@@ -226,7 +229,7 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
                         <td data-label="Period"><time dateTime={d.starts_at}>{formatDay(d.starts_at)}</time> to <time dateTime={d.ends_at}>{formatDay(d.ends_at)}</time></td>
                         <td data-label="Covers">{d.document_types ? (d.document_types.join() === "po,po_change" ? "Purchase orders only" : d.document_types.join(", ")) : "All my approvals"}</td>
                         <td data-label="Status"><InboxStatus word={STATE_WORDS[d.state]} tone={STATE_TONES[d.state]} /></td>
-                        <td data-label="Action">{d.state === "active" || d.state === "scheduled" ? <button type="button" onClick={(event) => { opener.current = event.currentTarget; setRevokeError(""); setRevoking(d); }}>Revoke<span className="visually-hidden"> delegation to {personLabel(d.delegate_name, d.delegate_email)}</span></button> : <span className="appr-meta">Kept in the record</span>}</td>
+                        <td data-label="Action">{!readOnly && (d.state === "active" || d.state === "scheduled") ? <button type="button" onClick={(event) => { opener.current = event.currentTarget; setRevokeError(""); setRevoking(d); }}>Revoke<span className="visually-hidden"> delegation to {personLabel(d.delegate_name, d.delegate_email)}</span></button> : <span className="appr-meta">Kept in the record</span>}</td>
                       </tr>
                     ))}
                   </tbody>

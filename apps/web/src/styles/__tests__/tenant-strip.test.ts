@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 // E18-S09 plant 5: axe passes most hardcoded colours, so the strip's rules are read as source.
 const base = readFileSync(fileURLToPath(new URL("../base.css", import.meta.url)), "utf8");
-const rules = [...base.matchAll(/\.tenant-strip[^{]*\{([^}]*)\}/g)].map((m) => m[1]).join("");
+const rules = [...base.matchAll(/\.tenant-row[^{]*\{([^}]*)\}/g)].map((m) => m[1]).join("");
 
 describe("tenant strip CSS", () => {
   it("takes its ground, border and text from tokens", () => {

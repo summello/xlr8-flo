@@ -1,3 +1,4 @@
+import Writable from "../components/shell/Writable";
 import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -133,7 +134,7 @@ export default function Home({ navigate }: { navigate: (href: string) => void })
       <span role="status">{status}</span>
       {!draft && <>
         {/* Holds its space until we know this person may report, so nothing below moves. */}
-        <button ref={customise} type="button" style={reporting ? undefined : { visibility: "hidden" }} onClick={open}>Customise</button>
+        <Writable><button ref={customise} type="button" style={reporting ? undefined : { visibility: "hidden" }} onClick={open}>Customise</button></Writable>
         <HelpTip term="homeDashboard" />
       </>}
     </div>

@@ -14,8 +14,8 @@ async function stub(page: Page, fail = false) {
       : route.fulfill({ status: 403, headers: { ...headers, 'WWW-Authenticate': 'org-select' }, json: { type: '/organization-selection-required', status: 403, correlation_id: 'test', recovery: 'Choose an organization.' } });
     if (path.endsWith('/organizations')) {
       const data: components['schemas']['OrganizationListResponse'] = { current_org_id: current, items: [
-        { org_id: a, name: 'Northwind Capital', tenant_label: 'EMEA', last_used_at: '2026-10-06T00:00:00Z', demo: false },
-        { org_id: b, name: 'Northwind Capital', tenant_label: 'APAC', last_used_at: null, demo: false },
+        { org_id: a, name: 'Northwind Capital', tenant_label: 'EMEA', last_used_at: '2026-10-06T00:00:00Z', demo: false, status: 'active' },
+        { org_id: b, name: 'Northwind Capital', tenant_label: 'APAC', last_used_at: null, demo: false, status: 'active' },
       ] };
       return route.fulfill({ status: 200, headers, json: data });
     }

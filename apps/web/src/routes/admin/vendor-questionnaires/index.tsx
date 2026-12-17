@@ -1,3 +1,5 @@
+import { useReadOnly } from "../../../lib/read-only";
+import Writable from "../../../components/shell/Writable";
 import { ArrowDown, ArrowUp, Circle, ArrowsClockwise, Archive, Plus } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
@@ -63,7 +65,7 @@ export default function VendorQuestionnaires() {
     <section className="vq" aria-label="Vendor Questionnaires">
       <div className="vq-head">
         <h2>Vendor Questionnaires</h2>
-        <button type="button" onClick={() => void create()}><Plus aria-hidden="true" />New Draft</button>
+        <Writable><button type="button" onClick={() => void create()}><Plus aria-hidden="true" />New Draft</button></Writable>
       </div>
       <p>The questions a requester answers when asking for a new vendor. A published version never changes.</p>
       {notice ? <p role="status" tabIndex={-1} ref={noticeRef}>{notice}</p> : null}
@@ -113,7 +115,8 @@ type EditorProps = {
 };
 
 function Editor({ v, detail, refresh, say, fail, copy, onSummary, summaryRef }: EditorProps) {
-  const draft = v.status === "draft";
+  const readOnly = useReadOnly();
+  const draft = !readOnly && v.status === "draft";
   const [threshold, setThreshold] = useState(String(v.threshold));
   const [publishing, setPublishing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -210,7 +213,7 @@ function Editor({ v, detail, refresh, say, fail, copy, onSummary, summaryRef }: 
               <tr key={q.key}><th scope="row">{q.prompt}</th><td>{TYPE_LABELS[q.type]}</td><td>{q.required ? "Yes" : "No"}</td><td className="num">{q.weight}</td><td>{pointsSummary(q)}</td></tr>
             ))}</tbody>
           </table>
-          <div className="vq-actions"><button type="button" onClick={() => void copy(v)}>Copy to New Draft</button></div>
+          <Writable><div className="vq-actions"><button type="button" onClick={() => void copy(v)}>Copy to New Draft</button></div></Writable>
         </>
       )}
       <Preview questions={v.questions} />

@@ -10359,6 +10359,11 @@ export interface components {
              * Format: uuid
              */
             org_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended" | "ended";
             /** Tenant Label */
             tenant_label: string | null;
         };
@@ -10372,6 +10377,10 @@ export interface components {
         };
         /** OrganizationStatus */
         OrganizationStatus: {
+            /** Access Ended */
+            access_ended: boolean;
+            /** Administrator */
+            administrator: boolean;
             /** Demo */
             demo: boolean;
             /** Disabled Features */
@@ -10381,6 +10390,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            suspended: components["schemas"]["SuspensionNotice"] | null;
         };
         /** OriginQuantity */
         OriginQuantity: {
@@ -13687,6 +13697,14 @@ export interface components {
              * @enum {string}
              */
             reason: "bounced" | "complained";
+        };
+        /** SuspensionNotice */
+        SuspensionNotice: {
+            /**
+             * Read Only Until
+             * Format: date-time
+             */
+            read_only_until: string;
         };
         /** @enum {string} */
         TagDocumentType: "project" | "requisition" | "vendor" | "rfq" | "purchase_order";

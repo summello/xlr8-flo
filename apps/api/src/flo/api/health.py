@@ -7,7 +7,9 @@ import time
 from collections.abc import Awaitable, Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, cast
+from uuid import UUID
 
 import psycopg
 import uvicorn
@@ -78,6 +80,8 @@ from flo.kernel.session import (
 from flo.kernel.storage import create_storage
 from flo.kernel.tenancy.middleware import install_tenant_context
 from flo.kernel.tenancy.selection import OrganizationSelectionMiddleware
+from flo.kernel.tenancy.suspension import SuspensionMiddleware
+from flo.modules.org.service import suspension_of
 
 HealthProbe = Callable[[Settings], Awaitable[None]]
 
@@ -194,9 +198,20 @@ def production_idempotency_connection() -> Iterator[IdempotencyConnection]:
         connection.close()
 
 
+def production_suspension(org_id: UUID) -> tuple[datetime | None, int] | None:
+    """One indexed read of the global registry per authenticated request."""
+
+    try:
+        with psycopg.connect(_database_url(Settings()), autocommit=True) as connection:
+            return suspension_of(connection, org_id)
+    except psycopg.Error as exc:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE) from exc
+
+
 # Starlette prepends user middleware. Request flow is CSRF -> session -> tenancy;
 # correlation then serializes their failures, and browser headers wrap every path.
 install_idempotency(app, production_idempotency_connection)
+app.add_middleware(SuspensionMiddleware, lookup=production_suspension)  # after tenancy, before keys
 install_tenant_context(app)
 app.add_middleware(OrganizationSelectionMiddleware)
 install_mfa_access_gate(app, production_mfa_service_factory())

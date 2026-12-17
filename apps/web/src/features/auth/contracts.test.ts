@@ -6,7 +6,7 @@ function literals(source: string) { return source.match(/\b\d+(?:\.\d+)?(?:px|ms
 const directory = new URL('.', import.meta.url);
 describe('auth contracts', () => {
     it('distinguishes tenant labels and renders an unlabeled name alone', () => {
-        const item = { org_id: 'fixture', name: 'Northwind Capital', last_used_at: null, demo: false };
+        const item = { org_id: 'fixture', name: 'Northwind Capital', last_used_at: null, demo: false, status: 'active' as const };
         expect(organizationName({ ...item, tenant_label: 'EMEA' })).toBe('Northwind Capital, EMEA');
         expect(organizationName({ ...item, tenant_label: 'APAC' })).toBe('Northwind Capital, APAC');
         expect(organizationName({ ...item, tenant_label: null })).toBe('Northwind Capital');

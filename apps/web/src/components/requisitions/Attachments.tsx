@@ -1,3 +1,4 @@
+import Writable from "../shell/Writable";
 import { CheckCircle, Prohibit, Spinner, UploadSimple } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { apiClient } from "../../api/client";
@@ -41,8 +42,8 @@ export default function Attachments({ id, documentType = "requisition", onUpload
   return <section className="req-card" aria-labelledby="attachments-title">
     <header className="req-card-head"><h2 id="attachments-title">Attachments</h2></header>
     {!id ? <p>Save the draft to attach files</p> : <>
-      <input ref={input} type="file" className="visually-hidden" tabIndex={-1} aria-label="Choose a file to upload" onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
-      <button type="button" aria-busy={busy || undefined} onClick={() => input.current?.click()}><UploadSimple aria-hidden="true" weight="regular" />{busy ? "Uploading" : "Upload file"}</button>
+      <Writable><><input ref={input} type="file" className="visually-hidden" tabIndex={-1} aria-label="Choose a file to upload" onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
+      <button type="button" aria-busy={busy || undefined} onClick={() => input.current?.click()}><UploadSimple aria-hidden="true" weight="regular" />{busy ? "Uploading" : "Upload file"}</button></></Writable>
       {problem && <p role="alert" className="field-error">{problem}<ErrorReference /></p>}
       {list.error ? <div role="alert"><p>{list.error}</p><button type="button" onClick={list.reload}>Try again</button><ErrorReference /></div> :
         list.loading && !list.data ? <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading files" /> :

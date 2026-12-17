@@ -1,3 +1,4 @@
+import Writable from "../../../components/shell/Writable";
 import { ArrowsClockwise, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
@@ -69,7 +70,7 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
       <p>Prices, terms and scores stay hidden for everyone until the bidding stop time, {formatDateTime(r.deadline_at)}. The comparison opens by itself then.</p></div></section>;
   if (c.vendors.length === 0) return <section className="req-page cmp" aria-label="Bid comparison">{head}
     <div className="req-card"><h3>No Bids Received</h3><p>Extend the deadline or invite more vendors.</p>
-      <div className="req-actions">{r.can_edit && <ExtendDeadlineDialog rfq={r} onDone={next => { rfq.set(next); comparison.reload(); }} />}
+      <div className="req-actions"><Writable>{r.can_edit && <ExtendDeadlineDialog rfq={r} onDone={next => { rfq.set(next); comparison.reload(); }} />}</Writable>
         <a className="req-link-button" href={`/sourcing/rfqs/${id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}`); }}>Edit Invitations</a></div></div></section>;
 
   const open = (v: Vendor, opener: HTMLElement) => setSheet({ vendor: v.vendor_id, opener });
@@ -78,7 +79,7 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
   return <section className="req-page cmp" aria-label="Bid comparison" ref={root} data-narrow={narrow || undefined} data-tiny={tiny || undefined}>
     {head}
     {c.stale_rate && <div className="cmp-stale req-pill" data-tone="warning" role="status"><WarningCircle aria-hidden="true" weight="regular" />Exchange rates are older than 7 days (rate date {c.rate_date}).
-      {r.can_edit && <button type="button" onClick={() => void refresh()} disabled={refreshing === "working"}><ArrowsClockwise aria-hidden="true" weight="regular" />Refresh Rate</button>}</div>}
+      <Writable>{r.can_edit && <button type="button" onClick={() => void refresh()} disabled={refreshing === "working"}><ArrowsClockwise aria-hidden="true" weight="regular" />Refresh Rate</button>}</Writable></div>}
     {refreshing && refreshing !== "working" && <div role="alert"><p>{refreshing}</p><ErrorReference /></div>}
     <Tabs label="Comparison views" idPrefix="cmp" tabs={TABS} value={tab} onChange={setTab}>
       {tab === "overview" && <>

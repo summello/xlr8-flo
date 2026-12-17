@@ -1,4 +1,5 @@
 import { CheckCircle, Circle, Prohibit, Target } from "@phosphor-icons/react";
+import { useReadOnly } from "../../../lib/read-only";
 import { useEffect } from "react";
 import { apiClient } from "../../../api/client";
 import StatusPill from "../../../components/status/StatusPill";
@@ -46,6 +47,7 @@ function Lifecycle({ rfq }: { rfq: Rfq }) {
 }
 
 export default function RfqDetail({ id, navigate }: { id: string; navigate: (href: string) => void }) {
+  const readOnly = useReadOnly();
   const rfq = useLoad(async () => {
     const { data, error, response } = await apiClient.GET("/api/v1/sourcing/rfqs/{id}", { params: { path: { id } } });
     if (!data) throw new Error(response?.status === 404 ? "This RFQ does not exist or you cannot see it." : failure(error, "Loading the RFQ"));
@@ -82,6 +84,7 @@ export default function RfqDetail({ id, navigate }: { id: string; navigate: (hre
     <header className="vendor-head">
       <div><h2 className="vendor-name">{r.number} · {r.title}</h2><p className="req-sub">Owner <Person name={r.owner_name} email={r.owner_email} /> · Deadline {closes.date} {closes.time} {r.deadline_tz ?? "UTC"} ({relativeDeadline(r.deadline_at)}) · Version {r.version}</p></div>
       <StatusPill docType="rfq" status={r.status} />
+      {readOnly && <p className="field-help">Read-only: no decision or comment can be recorded while the organization is suspended. The request stays where it is.</p>}
       <RfqHeaderActions rfq={r} award={awards.data ?? null} onChanged={changed} navigate={navigate} />
     </header>
     <TagStrip tags={tags} />

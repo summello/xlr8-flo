@@ -72,6 +72,7 @@ from flo.modules.org.schemas import (
     SettingSource,
 )
 from flo.modules.org.settings import ORG_ONLY_SETTINGS, SETTING_DEFAULTS, SETTING_VALIDATORS
+from flo.modules.org.suspension import suspension_of as suspension_of
 
 # The module boundary (AGENTS.md 3.3): other modules import these from here, never from
 # fiscal, numbering, models or repo directly.

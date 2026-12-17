@@ -3,13 +3,16 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { apiClient } from "../../api/client";
 import type { components } from "../../api/generated/schema";
+import KeyValue from "../../components/help/KeyValue";
 import HelpTip from "../../components/help/HelpTip";
 import { writeHeaders } from "../../features/auth/api";
 import { LOCALES, localeLabel } from "../../lib/locales";
+import { useReadOnly } from "../../lib/read-only";
 import { registerGuard } from "../../lib/navigation-guard";
 import { setFormatPreferences } from "../../lib/preferences";
 import { setThemePreference, type ThemePreference } from "../../lib/theme";
 import ErrorReference from "../../components/ui/ErrorReference";
+import "../../styles/projects.css";
 
 type Row = components["schemas"]["PreferenceRead"];
 type Display = { theme: ThemePreference; locale: string | null; timeZone: string | null };
@@ -33,6 +36,7 @@ function preview(locale: string | null, zone: string | null) {
 }
 
 export default function PreferencesPage() {
+  const readOnly = useReadOnly(); // TEN-007: saved values as text, nothing to type into
   const [saved, setSaved] = useState<Display | null>(null);
   const [pending, setPending] = useState<Display | null>(null);
   // What is typed in the Time Zone box; only a value from the list (or empty / Browser Default) reaches `pending`.
@@ -196,6 +200,11 @@ export default function PreferencesPage() {
       <section aria-labelledby="display-heading" className="preferences-card" id="display">
         <h2 id="display-heading" ref={displayHeading} tabIndex={-1}>Display</h2>
         {summary(displayErrors, "Your choices were not saved", "display-summary")}
+        {readOnly ? <dl className="project-facts">
+          <KeyValue label="Theme" help="pref_theme">{THEMES.find(([value]) => value === saved.theme)?.[1]}</KeyValue>
+          <KeyValue label="Language and Region" help="pref_locale">{saved.locale ? localeLabel(saved.locale) : "Browser Default"}</KeyValue>
+          <KeyValue label="Time Zone" help="pref_time_zone">{saved.timeZone ?? DEFAULT_ZONE}</KeyValue>
+        </dl> : <>
         <fieldset aria-describedby={fieldError("pref-theme") ? "pref-theme-error" : undefined} aria-invalid={fieldError("pref-theme") ? true : undefined} className="form-field" data-invalid={fieldError("pref-theme") ? "true" : undefined} id="pref-theme" tabIndex={-1}>
           <legend>Theme <HelpTip term="pref_theme" /></legend>
           {THEMES.map(([value, label]) => (
@@ -238,21 +247,22 @@ export default function PreferencesPage() {
           </datalist>
           {(fieldError("pref-time_zone") || zoneInvalid) && <p className="field-error" id="pref-time_zone-error">{fieldError("pref-time_zone")?.message ?? "Choose a time zone from the list, or Browser Default."}</p>}
         </div>
+        </>}
         <p>Dates will look like {date}</p>
         <p>Amounts will look like{" "}
           <span className="preferences-amount">
             {parts.map((p, i) => <span key={i} data-part={p.type === "decimal" || p.type === "fraction" ? "light" : "strong"}>{p.value}</span>)}
           </span>
         </p>
-        <div className="preferences-actions">
+        {!readOnly && <div className="preferences-actions">
           <button disabled={busy !== "" || changedDisplay.length === 0} onClick={() => void saveDisplay()} type="button">Save Display</button>
           <span role="status" tabIndex={-1} ref={displayLine}>{changedDisplay.length > 0 ? count(changedDisplay.length) : displayStatus}</span>
-        </div>
+        </div>}
       </section>
 
       <section aria-labelledby="notifications-heading" className="preferences-card" id="notifications">
         <h2 id="notifications-heading" ref={notifyHeading} tabIndex={-1}>Notifications <HelpTip term="pref_notifications" /></h2>
-        <p className="field-help">Choose where each update reaches you. Security notices are always on.</p>
+        <p className="field-help">{!readOnly && "Choose where each update reaches you. "}Security notices are always on.</p>
         {summary(notifyErrors, notifyStatus, "notifications-summary")}
         <table>
           <thead><tr><th scope="col">Event</th><th scope="col">In the App</th><th scope="col">Email</th></tr></thead>
@@ -268,7 +278,7 @@ export default function PreferencesPage() {
                     </th>
                     {(["in_app", "email"] as const).map((channel) => (
                       <td key={channel}>
-                        {r.channels_offered.includes(channel) ? (
+                        {r.channels_offered.includes(channel) ? readOnly ? (r[channel] ? "On" : "Off") : (
                           <input
                             aria-label={`${r.label}: ${channel === "email" ? "Email" : "In the App"}`}
                             checked={view(r)[channel]}
@@ -285,10 +295,10 @@ export default function PreferencesPage() {
             ))}
           </tbody>
         </table>
-        <div className="preferences-actions">
+        {!readOnly && <div className="preferences-actions">
           <button disabled={busy !== "" || changedRows.length === 0} onClick={() => void saveNotifications()} type="button">Save Notifications</button>
           <span role="status" tabIndex={-1} ref={notifyLine}>{changedRows.length > 0 ? count(changedRows.length) : notifyErrors.length === 0 ? notifyStatus : ""}</span>
-        </div>
+        </div>}
       </section>
     </div>
   );

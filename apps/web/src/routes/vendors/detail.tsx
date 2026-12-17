@@ -1,3 +1,4 @@
+import Writable from "../../components/shell/Writable";
 import { XCircle } from "@phosphor-icons/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { apiClient } from "../../api/client";
@@ -103,7 +104,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
       <StatusPill docType="vendor" status={v.status} />
       {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button><ErrorReference /></div>}
       {eligibility.data && <Eligibility eligibility={eligibility.data} variant="header" unitName={unit.data?.name} />}
-      {actions.length > 0 && <div className="vendor-head-actions">{actions.map(a => <button key={a.kind} type="button" className={a.destructive ? "vendor-destructive" : undefined} onClick={() => setDialog(a.kind)}>{a.destructive && <XCircle aria-hidden="true" />}{a.text}</button>)}</div>}
+      <Writable>{actions.length > 0 && <div className="vendor-head-actions">{actions.map(a => <button key={a.kind} type="button" className={a.destructive ? "vendor-destructive" : undefined} onClick={() => setDialog(a.kind)}>{a.destructive && <XCircle aria-hidden="true" />}{a.text}</button>)}</div>}</Writable>
     </header>
     <TagStrip tags={tags} />
     {pending && <p className="req-notice" role="status">{PENDING_NOUN[pending.kind]} requested by {pending.requested_by_me ? "you" : <Person name={pending.requested_by_name} email={pending.requested_by_email} />}, awaiting approval.</p>}

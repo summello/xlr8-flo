@@ -1,3 +1,4 @@
+import Writable from "../shell/Writable";
 import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "../../api/client";
 import type { components } from "../../api/generated/schema";
@@ -50,14 +51,14 @@ export default function Risks({ id, owner }: { id: string; owner: string }) {
   };
   return <section aria-label="Project risks"><div className="project-toolbar">
     <label>Risk status filter<select aria-label="Risk status filter" value={status} onChange={e => { setLoading(true); setStatus(e.target.value as typeof status); }}><option value="">All statuses</option>{["open", "mitigating", "closed", "accepted"].map(s => <option key={s}>{s}</option>)}</select></label>
-    <label>Minimum score<input type="number" min={1} max={25} value={score} onChange={e => { setLoading(true); setScore(e.target.value); }} /></label><button onClick={() => setEditor("new")}>Create risk</button>
+    <label>Minimum score<input type="number" min={1} max={25} value={score} onChange={e => { setLoading(true); setScore(e.target.value); }} /></label><Writable><button onClick={() => setEditor("new")}>Create risk</button></Writable>
   </div>
     {loading && <p role="status">Loading risks… Previously loaded rows are preserved.</p>}
     {error && <div role="alert"><p>{error}</p><button onClick={() => { setLoading(true); void load(); }}>Retry risks</button><ErrorReference /></div>}
     {editor && <RecordForm key={editor === "new" ? "new" : editor.id} title={editor === "new" ? "Create risk" : "Edit risk"} fields={fields}
       initial={editor === "new" ? { owner_id: owner, status: "open" } : Object.fromEntries(Object.entries(editor).map(([k, v]) => [k, v === null ? "" : String(v)]))} save={save} cancel={() => setEditor(null)} />}
-    {rows?.length === 0 && <p>No risks match this view. Create a risk or change the filters.</p>}
-    {rows && rows.length > 0 && <ul className="project-records">{rows.map(row => <li key={row.id}><strong>{row.title}</strong><p>{label(row.status ?? "unknown")} · Score {row.score} · {row.overdue ? "Overdue" : "Due"} {row.due_date ?? "Unscheduled"}</p><p>{row.mitigation ?? "No mitigation recorded"}</p><button onClick={() => setEditor(row)}>Edit {row.title}</button></li>)}</ul>}
+    {rows?.length === 0 && <p>No risks match this view.<Writable> Create a risk or change the filters.</Writable></p>}
+    {rows && rows.length > 0 && <ul className="project-records">{rows.map(row => <li key={row.id}><strong>{row.title}</strong><p>{label(row.status ?? "unknown")} · Score {row.score} · {row.overdue ? "Overdue" : "Due"} {row.due_date ?? "Unscheduled"}</p><p>{row.mitigation ?? "No mitigation recorded"}</p><Writable><button onClick={() => setEditor(row)}>Edit {row.title}</button></Writable></li>)}</ul>}
     {cursor && <button disabled={loading} onClick={() => { setLoading(true); void load(cursor); }}>Load more risks</button>}
   </section>;
 }

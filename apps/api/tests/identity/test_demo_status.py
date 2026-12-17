@@ -53,7 +53,14 @@ def test_organizations_and_me_report_only_the_session_organizations_flag(bootstr
             listed = (await browser.get("/api/v1/auth/organizations")).json()["items"]
             assert {i["org_id"]: i["demo"] for i in listed} == {str(real): False, str(demo): True}
             me = (await browser.get("/api/v1/auth/me")).json()
-            assert me["organization"] == {"id": str(real), "demo": False, "disabled_features": []}
+            assert me["organization"] == {
+                "id": str(real),
+                "demo": False,
+                "disabled_features": [],
+                "suspended": None,
+                "access_ended": False,
+                "administrator": False,
+            }
             await browser.post(
                 "/api/v1/auth/organization",
                 json={"org_id": str(demo)},
@@ -64,6 +71,9 @@ def test_organizations_and_me_report_only_the_session_organizations_flag(bootstr
                 "id": str(demo),
                 "demo": True,
                 "disabled_features": [],
+                "suspended": None,
+                "access_ended": False,
+                "administrator": False,
             }
             patched = await browser.patch(
                 "/api/v1/auth/me",
@@ -74,6 +84,9 @@ def test_organizations_and_me_report_only_the_session_organizations_flag(bootstr
                 "id": str(demo),
                 "demo": True,
                 "disabled_features": [],
+                "suspended": None,
+                "access_ended": False,
+                "administrator": False,
             }
 
     asyncio.run(scenario())

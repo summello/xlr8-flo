@@ -1,3 +1,4 @@
+import Writable from "../shell/Writable";
 import { ArrowRight, ArrowsClockwise, ShareNetwork } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
@@ -129,7 +130,7 @@ export default function SharedViews({ target, navigate }: { target: Target; navi
           </select>
           <button onClick={open} type="button"><ArrowRight aria-hidden="true" weight="regular" />Open</button>
         </div>
-        {canPublish && (
+        {canPublish && <Writable>
           <form className="grid-view-save" noValidate onSubmit={(event) => void publish(event)}>
             <label htmlFor={nameId}>Shared view name</label>
             <HelpTip term="shared_view_name" />
@@ -147,7 +148,7 @@ export default function SharedViews({ target, navigate }: { target: Target; navi
             <RetireSharedView view={selected} onNothingSelected={() => { clear(); setError(NONE_SELECTED); }} retire={retire} onDone={retired} />
             {nameError && <p className="grid-field-error" id={`${nameId}-error`} role="alert">{NO_NAME}</p>}
           </form>
-        )}
+        </Writable>}
       </div>
       {error !== null && <p className="grid-field-error" role="alert">{error}<ErrorReference /></p>}
       {loadFailed && <button onClick={() => void load(true)} type="button">Retry</button>}

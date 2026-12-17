@@ -1,3 +1,4 @@
+import { useReadOnly } from "../../../lib/read-only";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "@phosphor-icons/react";
 import { Fragment, useState } from "react";
@@ -17,7 +18,9 @@ type Panel = { kind: "add" } | { kind: "dispute"; score: Score } | { kind: "reso
 const monthLabel = (period: string) => formatMonth(period);
 
 /** §3.6 scorecard sheet (DECISIONS 134). Rows are append-only: an adjustment shows the struck original beside it (VEN-015). */
-export default function ScorecardSheet({ vendorId, categories, actions, opener, onClose, onChanged }: Props) {
+export default function ScorecardSheet({ vendorId, categories, actions: allowed, opener, onClose, onChanged }: Props) {
+  const readOnly = useReadOnly();
+  const actions: typeof allowed = readOnly ? [] : allowed;
   const [panel, setPanel] = useState<Panel | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [tail, setTail] = useState<{ rows: Score[]; cursor: string | null } | null>(null);
@@ -77,7 +80,7 @@ export default function ScorecardSheet({ vendorId, categories, actions, opener, 
                   </p>)}
                 </td>
                 <td>{s.superseded_by ? null : open
-                  ? open.can_resolve && <button type="button" aria-label={`Resolve dispute on ${s.source_ref} ${s.category_code}`} onClick={() => { setNotice(null); setPanel({ kind: "resolve", score: s, dispute: open }); }}>Resolve</button>
+                  ? open.can_resolve && !readOnly && <button type="button" aria-label={`Resolve dispute on ${s.source_ref} ${s.category_code}`} onClick={() => { setNotice(null); setPanel({ kind: "resolve", score: s, dispute: open }); }}>Resolve</button>
                   : actions.includes("dispute") && <button type="button" aria-label={`Dispute ${s.source_ref} ${s.category_code}`} onClick={() => { setNotice(null); setPanel({ kind: "dispute", score: s }); }}>Dispute</button>}</td>
               </tr>
               {panel && panel.kind !== "add" && panel.score.id === s.id && <tr><td colSpan={5}>

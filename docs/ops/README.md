@@ -48,6 +48,7 @@ password on the command line; the commands prompt for it.
 | `python -m flo.modules.org.bootstrap` | Create a tenant and its first administrator |
 | `python -m flo.modules.org.plans` | Raise or reset a tenant's plan limit (`set-limit`) |
 | `python -m flo.modules.org.billing` | Record a tenant's billing status and period (`set`) |
+| `python -m flo.modules.org.suspension` | Suspend or resume a tenant (`suspend`, `resume`) |
 | `python -m flo.modules.org.features` | Turn a feature on or off for one tenant, or back to its default (`set`) |
 | `python -m flo.modules.org.provisioning` | Withdraw a tenant that has no business records |
 | `python -m flo.modules.org.demo` | Create the demo tenant (`create`) |

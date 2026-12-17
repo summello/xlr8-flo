@@ -31,6 +31,21 @@ python -m flo.modules.org.plans set-limit --org-code ACME --limit users --max pl
 unknown organization code, an unknown limit or a number that is not positive, and nothing is written.
 Each change writes one `org.plan_limit_changed` audit row with the effective value before and after.
 
+## Suspend a tenant (TEN-007)
+
+```sh
+python -m flo.modules.org.suspension suspend --org-code ACME [--grace-days 30]
+python -m flo.modules.org.suspension resume --org-code ACME
+```
+
+From the moment of suspension every write is refused (403 `organization_suspended`) except sign-in, logout,
+organization switch, MFA, password reset, notification read marks and report exports. Reads and exports stay for
+the grace period (30 days by default); after it everything but sign-in answers 403 `organization_access_ended` and
+the web shows `Access Ended`. `suspend` on a suspended tenant keeps the start time and changes the grace days only
+when `--grace-days` is given. `resume` clears the suspension and resets the grace to 30; on an active tenant it exits 0
+and writes nothing. Exit 2 for an unknown code or grace days outside 0..3650. One `org.suspended` or `org.resumed`
+audit row per change. Sessions are not revoked; billing status is independent; no reason is stored.
+
 ## Feature flags
 
 Hide a module for one tenant (routes answer 404, the screens and navigation disappear; no data or
