@@ -23,6 +23,7 @@ from starlette.responses import JSONResponse
 
 from flo.api.authz_factory import production_authorization_resolver
 from flo.api.origin_auth import require_origin_secret
+from flo.kernel.adapters.malwarebazaar import create_hash_lookup
 from flo.kernel.authz import PermissionResolverFactory, public_route
 from flo.kernel.config import Settings
 from flo.kernel.email import (
@@ -47,6 +48,7 @@ from flo.modules.approvals.reminders import job_handler as reminders_job_handler
 from flo.modules.approvals.reminders import run_all as run_approval_reminders
 from flo.modules.approvals.schemas import ReminderReport
 from flo.modules.budget.reconcile import job_handler, reconcile_all
+from flo.modules.collaboration import jobs as collaboration_jobs
 from flo.modules.imports.jobs import handlers as import_handlers
 from flo.modules.notifications import digest as notification_digest
 from flo.modules.ops import monitors, quota
@@ -563,6 +565,9 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
                 ),
                 notification_digest.JOB_KIND: notification_digest.job_handler(
                     lambda: psycopg.connect(database_url)
+                ),
+                collaboration_jobs.JOB_KIND: collaboration_jobs.job_handler(
+                    lambda: psycopg.connect(database_url), lambda: create_hash_lookup(settings)
                 ),
                 **import_handlers(
                     lambda: psycopg.connect(database_url),

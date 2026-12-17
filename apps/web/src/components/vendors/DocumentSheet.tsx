@@ -14,7 +14,7 @@ import ErrorReference from "../ui/ErrorReference";
 const SCAN = {
   clean: { word: "Scan Clean", tone: "success" },
   pending: { word: "Scanning", tone: "info" },
-  basic_checks_passed: { word: "Scanning", tone: "info" },
+  basic_checks_passed: { word: "Basic Checks Passed", tone: "success" },
   quarantined: { word: "Quarantined", tone: "danger" },
   rejected: { word: "Quarantined", tone: "danger" },
 } as const;

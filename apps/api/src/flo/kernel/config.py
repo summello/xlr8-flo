@@ -112,6 +112,11 @@ class Settings(BaseSettings):
         min_length=1,
         validation_alias="RESEND_DOMAIN_ID",
     )
+    # Off unless set (E19-S04): attachment hash lookup, docs/ops/attachment-scanning.md.
+    malware_hash_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias="MALWARE_HASH_API_KEY",
+    )
     smtp_host: str = Field(default="localhost", min_length=1, validation_alias="SMTP_HOST")
     smtp_port: int = Field(default=1025, ge=1, le=65535, validation_alias="SMTP_PORT")
     email_timeout_seconds: float = Field(default=10.0, gt=0, le=30)

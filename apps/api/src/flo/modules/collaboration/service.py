@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import cast
+from typing import NoReturn, cast
 from uuid import UUID, uuid4
 
 import psycopg
@@ -13,8 +13,9 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import AuthorizationTarget, permits
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.identity import IdentityId
+from flo.kernel.jobs.queue import JobConnection, JobQueue
 from flo.kernel.multipart import MultipartUpload
-from flo.kernel.ports.scan import Scanner
+from flo.kernel.ports.scan import HashReputation, ReputationAnswer, Scanner
 from flo.kernel.ports.storage import Storage, opaque_storage_key
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
@@ -97,6 +98,7 @@ class DocumentAccess:
     final: Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], bool] | None = None
 
 
+REPUTATION_JOB = "attachment-reputation"
 _ACCESS: dict[str, DocumentAccess] = {}
 
 
@@ -145,11 +147,13 @@ class CollaborationService:
         actor_id: UUID | None = None,
         storage: Storage | None = None,
         scanner: Scanner | None = None,
+        reputation: HashReputation | None = None,
     ) -> None:
         self.connection, self.scope, self.actor_id = connection, scope, actor_id
         self.repo = CollaborationRepository(connection, scope)
         self.storage = storage
         self.scanner = scanner or BasicChecksScanner()
+        self.reputation = reputation  # None: the hash lookup is off (E19-S04 P2)
 
     def document_target(self, document_type: str, document_id: UUID) -> AuthorizationTarget:
         access = _ACCESS.get(document_type)
@@ -274,7 +278,8 @@ class CollaborationService:
         audit_event(
             cast(AuditConnection, self.connection),
             self.scope,
-            actor=AuditActor(ActorKind.USER, self.actor_id),
+            # the reputation job has no person: a job actor, no id
+            actor=AuditActor(ActorKind.USER if self.actor_id else ActorKind.JOB, self.actor_id),
             action=action,
             target_type=kind,
             target_id=id,
@@ -588,9 +593,15 @@ class CollaborationService:
         document_id: UUID,
         upload: MultipartUpload,
         id: UUID | None = None,
+        answer: ReputationAnswer | None = None,
     ) -> AttachmentRead:
         self.authorize(request, document_type, document_id, write=True)
-        return self._store(document_type, document_id, upload, id)
+        return self._store(document_type, document_id, upload, id, answer)
+
+    def reputation_answer(self, upload: MultipartUpload) -> ReputationAnswer | None:
+        """The lookup alone (None: off), for a caller that must run it before opening its own
+        transaction and pass the answer to `upload`."""
+        return self.reputation.lookup(upload.checksum) if self.reputation else None
 
     def store_demo_evidence(
         self, document_type: str, document_id: UUID, upload: MultipartUpload
@@ -602,40 +613,65 @@ class CollaborationService:
                 raise ProblemError(ErrorCode.FORBIDDEN)
         return self._store(document_type, document_id, upload)
 
+    def _refuse(
+        self,
+        target: UUID,
+        upload: MultipartUpload,
+        reason: str | None,
+        problem: str,
+        *,
+        reason_code: str | None = None,
+    ) -> NoReturn:
+        # A failed POST rolls back the idempotency transaction. Retain the refusal
+        # on a separate tenant transaction, without any attachment rows or object.
+        with psycopg.connect(
+            self.connection.info.dsn, password=self.connection.info.password
+        ) as audit_connection:
+            audit_service = CollaborationService(audit_connection, self.scope, self.actor_id)
+            with tenant_transaction(cast(RlsSession, audit_connection), self.scope):
+                audit_service._audit(
+                    "attachment.refused",
+                    "attachment",
+                    target,
+                    {
+                        "name": upload.file_name,
+                        "size": len(upload.data),
+                        "sha256": upload.checksum,
+                        "reason": reason_code or reason,
+                    },
+                    refused=True,
+                )
+        raise ProblemError(ErrorCode.VALIDATION_FAILED, detail=reason, checks={"problem": problem})
+
     def _store(
         self,
         document_type: str,
         document_id: UUID,
         upload: MultipartUpload,
         id: UUID | None = None,
+        answer: ReputationAnswer | None = None,
     ) -> AttachmentRead:
         """Scan and keep a file. Callers authorize first."""
         result = self.scanner.scan(upload.data, filename=upload.file_name)
         if result.verdict == "rejected":
-            # A failed POST rolls back the idempotency transaction. Retain the refusal
-            # on a separate tenant transaction, without any attachment rows or object.
-            with psycopg.connect(
-                self.connection.info.dsn, password=self.connection.info.password
-            ) as audit_connection:
-                audit_service = CollaborationService(audit_connection, self.scope, self.actor_id)
-                with tenant_transaction(cast(RlsSession, audit_connection), self.scope):
-                    audit_service._audit(
-                        "attachment.refused",
-                        "attachment",
-                        id or document_id,
-                        {
-                            "name": upload.file_name,
-                            "size": len(upload.data),
-                            "sha256": upload.checksum,
-                            "reason": result.reason,
-                        },
-                        refused=True,
-                    )
-            raise ProblemError(
-                ErrorCode.VALIDATION_FAILED,
-                detail=result.reason,
-                checks={"problem": "unsupported_file"},
-            )
+            self._refuse(id or document_id, upload, result.reason, "unsupported_file")
+        status = "basic_checks_passed"
+        if self.reputation is not None or answer is not None:
+            # Before any tenant transaction of our own, so no plan, attachment or document row is
+            # locked while waiting.
+            # ponytail: one pooled connection held up to 5 s per upload; store every upload as
+            # pending and look up only in the job if that hurts.
+            answer = answer or self.reputation_answer(upload)
+            if answer == "known_malware":
+                self._refuse(
+                    id or document_id,
+                    upload,
+                    "This file matches known malware and was not stored.",
+                    "known_malware",
+                    reason_code="known_malware",
+                )
+            if answer == "unavailable":
+                status = "pending"
         assert result.media_type is not None and self.storage is not None
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             if id is not None:
@@ -665,13 +701,15 @@ class CollaborationService:
                     "VALUES(%(id)s,%(org_id)s,%(type)s,%(doc)s,%(actor)s)",
                     {"id": id, "type": document_type, "doc": document_id, "actor": self.actor_id},
                 )
+            version_id = uuid4()
             self.repo.execute(
                 "INSERT INTO attachment_version(id,org_id,attachment_id,version,original_filename,"
                 "display_name,storage_key,media_type,size_bytes,sha256,scan_status,uploaded_by) "
                 "VALUES(%(vid)s,%(org_id)s,%(id)s,%(version)s,%(name)s,%(display)s,%(key)s,"
-                "%(media)s,%(size)s,%(sha)s,'basic_checks_passed',%(actor)s)",
+                "%(media)s,%(size)s,%(sha)s,%(status)s,%(actor)s)",
                 {
-                    "vid": uuid4(),
+                    "vid": version_id,
+                    "status": status,
                     "id": id,
                     "version": version,
                     "name": upload.file_name,
@@ -689,7 +727,65 @@ class CollaborationService:
                 id,
                 {"version": version, "size": len(upload.data)},
             )
+            if status == "pending":  # same transaction as the rows; the job retries the lookup
+                JobQueue(cast(JobConnection, self.connection), self.scope).enqueue(
+                    REPUTATION_JOB, {"version_id": str(version_id)}
+                )
             return self._attachment(id)
+
+    def pending_hash(self, version_id: UUID) -> str | None:
+        """The SHA-256 of a version still `pending`; None for any other state or a foreign id."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            row = self.repo.execute(
+                "SELECT sha256 FROM attachment_version WHERE org_id=%(org_id)s "
+                "AND id=%(id)s AND scan_status='pending'",
+                {"id": version_id},
+            ).fetchone()
+        return cast(str, row[0]) if row else None
+
+    def apply_reputation(self, version_id: UUID, answer: ReputationAnswer) -> bool:
+        """Settle a `pending` version; one no longer pending changes nothing."""
+        assert answer != "unavailable"
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            row = self.repo.execute(
+                "SELECT v.scan_status,v.attachment_id,v.uploaded_by,a.document_type,a.document_id "
+                "FROM attachment_version v JOIN attachment a ON a.org_id=v.org_id "
+                "AND a.id=v.attachment_id WHERE v.org_id=%(org_id)s AND v.id=%(id)s "
+                "FOR UPDATE OF v",
+                {"id": version_id},
+            ).fetchone()
+            if row is None or row[0] != "pending":
+                return False
+            _, attachment_id, uploader, document_type, document_id = cast(
+                tuple[str, UUID, UUID, str, UUID], row
+            )
+            quarantined = answer == "known_malware"
+            status = "quarantined" if quarantined else "basic_checks_passed"
+            self.repo.execute(
+                "UPDATE attachment_version SET scan_status=%(status)s "
+                "WHERE org_id=%(org_id)s AND id=%(id)s",
+                {"id": version_id, "status": status},
+            )
+            self._audit(
+                "attachment.quarantined" if quarantined else "attachment.scan_passed",
+                "attachment",
+                attachment_id,
+                {"version_id": str(version_id), "scan_status": status},
+            )
+            if quarantined:
+                link, reference = self._notice(document_type, document_id)
+                notify(
+                    self.connection,
+                    self.scope,
+                    event="attachment.quarantined",
+                    recipients=[uploader],
+                    link=link,
+                    link_allowed=lambda u: self.can_read(document_type, document_id, u),
+                    reference=reference,
+                    context={},
+                    idempotency_key=f"attachment-quarantined:{version_id}",
+                )
+        return True
 
     def upload_version(self, request: Request, id: UUID, upload: MultipartUpload) -> AttachmentRead:
         return self.upload(request, *self.linked_document("attachment", id), upload, id)

@@ -14273,6 +14273,71 @@
         },
         "gate_s": 1
       }
+    },
+    {
+      "story": "E19-S04",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "728c878c-9ba4-44e1-bcf7-e9ee4417112c",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a28432-ff56-7221-a3bb-e89925e085dc",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Uploads now meet an optional SHA-256 reputation lookup (off without MALWARE_HASH_API_KEY): known malware is refused, unknown passes as basic_checks_passed, and an unanswered lookup stores the file pending and a retry job settles it or quarantines it with one notice to the uploader. The web labels basic_checks_passed as Basic Checks Passed with its download link, and docs/ops/attachment-scanning.md covers activation and the path to full AV.",
+      "title": "Attachment scanning gate: hash reputation lookup, quarantine, upgrade path to full AV",
+      "durations": {
+        "wall_s": 17924,
+        "author_s": 5781,
+        "review_s": {
+          "codex-a": 33,
+          "opus": 2355
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

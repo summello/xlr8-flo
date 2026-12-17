@@ -8,6 +8,7 @@ The administrator guide is `docs/admin-guide.md`.
 |---|---|
 | `acc-008-bid-evidence.txt` | Evidence file used by the keyboard walkthrough |
 | `acc-008-walkthrough.md` | Keyboard-only walkthrough, project to issued purchase order |
+| `attachment-scanning.md` | Attachment hash lookup, quarantine, turning it on, the path to full antivirus |
 | `authorization.md` | Role grants, unit roll-down and global search |
 | `business-monitors.md` | The daily business monitors and their alerts |
 | `ci-gates.md` | CI gates, release controls and secret scanning |
@@ -64,7 +65,7 @@ Filter Cloud Run logs by the first column.
 
 | Cloud Logging filter | Alerts |
 |---|---|
-| `"business_monitor="` | the four in `business-monitors.md`, `reporting_refresh_failed`, `report_export_notice_failed`, `report_export_stuck`, `po_base_backfill_skipped`, `email_cap_reached` |
+| `"business_monitor="` | the four in `business-monitors.md`, `reporting_refresh_failed`, `report_export_notice_failed`, `report_export_stuck`, `po_base_backfill_skipped`, `email_cap_reached`, `attachment_scan_stuck` |
 | `"quota.alert"` | `quota.alert` |
 | `"quota.plan_email_hold"` | `quota.plan_email_hold` |
 | `"quota collection failed"` | `quota_collection_failed` |

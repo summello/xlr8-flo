@@ -3532,7 +3532,7 @@ epics:
           - E18-S06
           - E15-S09
           - E19-S03
-        st: in_progress
+        st: review
       - id: E18-S08
         t: Tenant deletion honouring retention and legal hold, de-identification,
           deletion certificate
@@ -3730,7 +3730,7 @@ epics:
           - D-14
         dep:
           - E19-S03
-        st: in_progress
+        st: done
       - id: E19-S05
         t: Nightly pg_dump to R2, retention policy, monthly restore drill with committed
           evidence

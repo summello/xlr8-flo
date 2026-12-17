@@ -87,6 +87,7 @@ CATALOGUE: tuple[Event, ...] = (
     ),
     Event("requisition.lines_cancelled", "approval", "Lines Cancelled: No Priced Quote", IN_APP),
     Event("note.mentioned", "collaboration", "Mentioned in a Note", BOTH),
+    Event("attachment.quarantined", "collaboration", "Attachment Quarantined", IN_APP),
     Event("note.added", "collaboration", "New Note on a Followed Document", BOTH),
     Event(
         "security.password_reset",

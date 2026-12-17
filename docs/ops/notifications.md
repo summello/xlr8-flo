@@ -19,6 +19,7 @@ locked (mandatory notices cannot be turned off) and an email template or none.
 | Event | Label | Channels |
 |---|---|---|
 | `note.mentioned` | Mentioned in a Note | in-app, email (digest) |
+| `attachment.quarantined` | Attachment Quarantined | in-app; the uploader only; never the file name |
 | `note.added` | New Note on a Followed Document | in-app, email (digest) |
 
 (Earlier events are listed in `catalogue.py`.)

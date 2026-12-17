@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import AfterValidator, ValidationError
 
 from flo.api.admin_users import deleted_visible, organization_target
-from flo.api.collaboration import StoragePort
+from flo.api.collaboration import HashLookup, StoragePort
 from flo.api.org import Connection
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes, permits, require, require_granted
@@ -379,6 +379,7 @@ async def post_manual_actual(
     context: ActualPostContext,
     connection: Connection,
     storage: StoragePort,
+    reputation: HashLookup,
     idempotency_key: Key,
 ) -> ManualActualRead:
     file = await read_multipart(
@@ -391,7 +392,11 @@ async def post_manual_actual(
         body = ManualActualCreate.model_validate_json(file.text["payload"])
     except ValidationError as exc:
         raise RequestValidationError(exc.errors()) from None
-    collaboration = CollaborationService(connection, current_scope(), context.user_id, storage)
+    collaboration = CollaborationService(
+        connection, current_scope(), context.user_id, storage, reputation=reputation
+    )
+    # The lookup runs here, before create_manual_actual opens its transaction (no row held).
+    answer = await asyncio.to_thread(collaboration.reputation_answer, file)
     # Off the loop: the plan lock may wait for a request whose commit needs the loop.
     return await asyncio.to_thread(
         create_manual_actual,
@@ -402,7 +407,7 @@ async def post_manual_actual(
         context.user_id,
         idempotency_key,
         file.checksum,
-        lambda id: collaboration.upload(request, "manual_actual", id, file),
+        lambda id: collaboration.upload(request, "manual_actual", id, file, answer=answer),
     )
 
 

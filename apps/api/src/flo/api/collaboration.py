@@ -11,9 +11,11 @@ from fastapi.responses import StreamingResponse
 
 from flo.api.auth import get_auth_settings
 from flo.api.org import Connection
+from flo.kernel.adapters.malwarebazaar import create_hash_lookup
 from flo.kernel.authz import AuthorizationContext, AuthorizationTarget, require, require_member
 from flo.kernel.config import Settings
 from flo.kernel.multipart import read_multipart
+from flo.kernel.ports.scan import HashReputation
 from flo.kernel.ports.storage import Storage
 from flo.kernel.storage import create_storage
 from flo.kernel.tenancy.context import current_scope
@@ -44,6 +46,15 @@ def get_collaboration_storage(settings: Annotated[Settings, Depends(get_auth_set
 StoragePort = Annotated[Storage, Depends(get_collaboration_storage)]
 
 
+def get_hash_lookup(
+    settings: Annotated[Settings, Depends(get_auth_settings)],
+) -> HashReputation | None:
+    return create_hash_lookup(settings)
+
+
+HashLookup = Annotated[HashReputation | None, Depends(get_hash_lookup)]
+
+
 def document_target(
     document_type: str, document_id: UUID, connection: Connection
 ) -> AuthorizationTarget:
@@ -70,10 +81,17 @@ AttachmentContext = Annotated[
 
 
 def service(
-    connection: Connection, request: Request, storage: Storage | None = None
+    connection: Connection,
+    request: Request,
+    storage: Storage | None = None,
+    reputation: HashReputation | None = None,
 ) -> CollaborationService:
     return CollaborationService(
-        connection, current_scope(), request.state.session.identity_id, storage
+        connection,
+        current_scope(),
+        request.state.session.identity_id,
+        storage,
+        reputation=reputation,
     )
 
 
@@ -210,8 +228,9 @@ async def upload(
     connection: Connection,
     request: Request,
     storage: StoragePort,
+    reputation: HashLookup,
 ) -> AttachmentRead:
-    svc = service(connection, request, storage)
+    svc = service(connection, request, storage, reputation)
     svc.authorize(request, document_type, document_id, write=True)
     file = await read_multipart(
         request, text_fields={}, required=frozenset(), max_file_bytes=MAX_FILE_BYTES
@@ -233,8 +252,9 @@ async def upload_version(
     connection: Connection,
     request: Request,
     storage: StoragePort,
+    reputation: HashLookup,
 ) -> AttachmentRead:
-    svc = service(connection, request, storage)
+    svc = service(connection, request, storage, reputation)
     svc.authorize(request, *svc.linked_document("attachment", id), write=True)
     file = await read_multipart(
         request, text_fields={}, required=frozenset(), max_file_bytes=MAX_FILE_BYTES

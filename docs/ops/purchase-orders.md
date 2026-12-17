@@ -3,7 +3,7 @@
 ## Vendor-facing mark on attachments (E13-S25)
 
 Each file on a purchase order can be marked **vendor-facing**. The mark records intent only.
-**Nothing is sent to the supplier until E19-S04 (attachment scanning) ships:** the supplier email
+**Nothing is sent to the supplier until full antivirus scanning ships** (the hash lookup in `attachment-scanning.md` is not full scanning): the supplier email
 carries one PDF and the PDF names no file, whatever the mark says.
 
 - Default is internal. Marking needs `purchase_order.create` while the PO is a draft and
