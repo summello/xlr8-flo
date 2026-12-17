@@ -3532,7 +3532,7 @@ epics:
           - E18-S06
           - E15-S09
           - E19-S03
-        st: todo
+        st: in_progress
       - id: E18-S08
         t: Tenant deletion honouring retention and legal hold, de-identification,
           deletion certificate
