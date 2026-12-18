@@ -3550,7 +3550,7 @@ epics:
           - AUD-008
         dep:
           - E18-S07
-        st: todo
+        st: in_progress
       - id: E18-S09
         t: Demo tenant with representative seed data, visibly marked non-production
         k: chore
