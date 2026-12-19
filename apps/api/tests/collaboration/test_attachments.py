@@ -7,8 +7,10 @@ from uuid import UUID, uuid4
 import pytest
 
 from flo.api.health import app
+from flo.kernel.throttle import UPLOADS
 from tests.isolation.test_real_sessions import client, headers, login
 from tests.kernel.test_scan import ALLOWED, REFUSED
+from tests.security.throttle_support import assert_refused, controlled
 
 
 def document(row, kind="requisition"):
@@ -252,5 +254,28 @@ def test_foreign_tenant_every_collaboration_route(collaboration_db):
                 await browser.delete(f"/api/v1/attachments/{attachment}", headers=headers(browser))
             ).status_code == 404
             assert (await browser.get(document(req, "unknown") + "/notes")).status_code == 404
+
+    asyncio.run(scenario())
+
+
+def test_uploads_are_throttled_and_a_refusal_claims_no_key(collaboration_db, monkeypatch):
+    db, store, req, _, _ = collaboration_db
+    now = controlled(monkeypatch, UPLOADS, 2)
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser)
+            url = document(req) + "/attachments"
+            first = await upload(browser, url)
+            assert first.status_code == 201, first.text
+            version = f"/api/v1/attachments/{first.json()['id']}/versions"
+            assert (await upload(browser, version)).status_code == 201
+            key = uuid4().hex
+            assert_refused(await upload(browser, url, key=key))
+            assert_refused(await upload(browser, version))
+            assert len(store.objects) == 2
+            assert list(UPLOADS.windows) == [str(db[3])]
+            now[0] += 60
+            assert (await upload(browser, url, key=key)).status_code == 201
 
     asyncio.run(scenario())

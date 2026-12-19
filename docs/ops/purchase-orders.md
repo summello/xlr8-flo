@@ -3,7 +3,7 @@
 ## Vendor-facing mark on attachments (E13-S25)
 
 Each file on a purchase order can be marked **vendor-facing**. The mark records intent only.
-**Nothing is sent to the supplier until E19-S04 (attachment scanning) ships:** the supplier email
+**Nothing is sent to the supplier until full antivirus scanning ships** (the hash lookup in `attachment-scanning.md` is not full scanning): the supplier email
 carries one PDF and the PDF names no file, whatever the mark says.
 
 - Default is internal. Marking needs `purchase_order.create` while the PO is a draft and
@@ -59,3 +59,10 @@ python -m flo.modules.purchasing.fx backfill
 Issued orders get stage `issue` at the rate on or before their `issued_at` date and are frozen; approved and pending orders get `submit`, drafts get `draft`, both at today's rate; a cancelled-never-issued order is skipped. It takes one order at a time in its own transaction, so it is safe to run while buyers are working. Running it again changes nothing. A PO with no available rate is skipped and logged as `business_monitor: po_base_backfill_skipped`; fix the rate and run it again.
 
 The keyboard-only walkthrough from a project to an issued order, with its dev seed, is `docs/ops/acc-008-walkthrough.md` (E13-S29).
+
+## po_base_backfill_skipped
+
+- **Severity:** warning. **Owner:** operator.
+- **Means:** the base-currency back-fill skipped a purchase order, usually because no exchange rate exists.
+- **Check:** the `po_id` in the log line and the rates for its currency.
+- **Do:** add or ingest the rate, then run `python -m flo.modules.purchasing.fx backfill` again.

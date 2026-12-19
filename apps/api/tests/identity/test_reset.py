@@ -474,7 +474,7 @@ def test_identity_outbox_delivers_through_email_port_then_clears_secret_payload(
     assert summary.sent == 1
     assert sender.context is not None
     assert token in cast(str, sender.context["reset_url"])
-    assert row == ("sent", {}, "provider-reset-message")
+    assert row == ("sent", {"template": PASSWORD_RESET_TEMPLATE}, "provider-reset-message")
     assert token not in repr(row)
 
 
@@ -820,6 +820,10 @@ def test_migration_contracts_are_present_bite_and_downgrade_preserves_seeded_row
         (existing_id, org_id),
     )
     with connection.transaction(force_rollback=True):
+        # 0140's identity SELECT policy depends on the column 0010 removes: revert it first.
+        chain = {m.revision: m for m in _load_migration_chain()}
+        chain["20261219_0148"].downgrade(connection)
+        chain["20261212_0140"].downgrade(connection)
         reset_database.migration.downgrade(connection)
 
         assert connection.execute(

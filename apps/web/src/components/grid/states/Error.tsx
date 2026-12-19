@@ -1,6 +1,7 @@
 import { WarningCircle } from "@phosphor-icons/react";
 
 import Surface from "../../ui/Surface";
+import ErrorReference from "../../ui/ErrorReference";
 
 type GridErrorProps = {
   cause: string;
@@ -19,6 +20,6 @@ export default function GridError({ cause, onRetry, preserved }: GridErrorProps)
       <button onClick={onRetry} type="button">
         Retry
       </button>
-    </Surface>
+    <ErrorReference /></Surface>
   );
 }

@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol, cast
 
 from psycopg import sql
@@ -23,6 +24,7 @@ from flo.kernel.outbox.store import (
     EmailHold,
     OutboxConnection,
     OutboxRecord,
+    PlanHold,
     WorkerOutboxStore,
 )
 from flo.kernel.ports.email import (
@@ -69,6 +71,7 @@ class DispatcherConnection(Protocol):
 type OutboxHandler = Callable[[OutboxRecord], str]
 type MonotonicClock = Callable[[], float]
 REQUIRED_OUTBOX_TOPICS = frozenset({"email"})
+DEMO_SUPPRESSED_ERROR = "demo tenant: external delivery suppressed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,13 +161,14 @@ class OutboxDispatcher:
         monotonic: MonotonicClock = time.monotonic,
         email_daily_cap: int = EMAIL_DAILY_CAP,
         email_transactional_reserve: int = EMAIL_TRANSACTIONAL_RESERVE,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
         missing = REQUIRED_OUTBOX_TOPICS - set(handlers)
         if missing:
             raise RuntimeError(f"MISSING outbox handlers: {', '.join(sorted(missing))}")
         self._connection = connection
         self._handlers = dict(handlers)
-        self._store = WorkerOutboxStore(cast(OutboxConnection, connection))
+        self._store = WorkerOutboxStore(cast(OutboxConnection, connection), clock)
         self._random_fraction = random_fraction
         self._monotonic = monotonic
         self._cap = email_daily_cap
@@ -176,10 +180,12 @@ class OutboxDispatcher:
         deadline = self._monotonic() + time_budget_seconds
         claimed = sent = retried = dead = 0
         hold: EmailHold | None = None
+        plan_hold: PlanHold | None = None
         while self._monotonic() < deadline:
             with self._connection.transaction():
                 row = self._store.claim(self._cap, self._reserve)
             hold = self._store.email_hold or hold
+            plan_hold = self._store.plan_hold or plan_hold
             if row is None:
                 break
             claimed += 1
@@ -192,7 +198,8 @@ class OutboxDispatcher:
                 dead += 1
         if hold is not None:
             _logger.error(
-                "business_monitor=email_cap_reached sent=%s cap=%s reserve=%s held=%s",
+                "business_monitor=email_cap_reached sent=%s cap=%s reserve=%s held=%s "
+                "runbook=docs/ops/email.md",
                 hold.sent,
                 self._cap,
                 self._reserve,
@@ -205,10 +212,20 @@ class OutboxDispatcher:
                     "held": hold.held,
                 },
             )
+        if plan_hold is not None:
+            _logger.warning(
+                "quota.plan_email_hold orgs=%s held=%s runbook=docs/ops/plans.md",
+                plan_hold.orgs,
+                plan_hold.held,
+            )
         return OutboxSummary(claimed=claimed, sent=sent, retried=retried, dead=dead)
 
     def _deliver(self, row: OutboxRecord) -> str:
         handler = self._handlers.get(row.topic)
+        # TEN-011: nothing but email leaves a demo tenant (email is capped in claim).
+        if row.org_id is not None and row.topic != "email" and self._store.is_demo(row.org_id):
+            self._record_dead(row, DEMO_SUPPRESSED_ERROR)
+            return "dead"
         try:
             if handler is None:
                 raise PermanentOutboxError("outbox topic has no registered handler")

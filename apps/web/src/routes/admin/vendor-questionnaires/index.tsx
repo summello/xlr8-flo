@@ -1,3 +1,5 @@
+import { useReadOnly } from "../../../lib/read-only";
+import Writable from "../../../components/shell/Writable";
 import { ArrowDown, ArrowUp, Circle, ArrowsClockwise, Archive, Plus } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
@@ -8,6 +10,7 @@ import Preview from "../../../components/vendors/questionnaire/Preview";
 import PublishDialog from "../../../components/vendors/questionnaire/PublishDialog";
 import QuestionForm, { type QuestionDraft } from "../../../components/vendors/questionnaire/QuestionForm";
 import Signal from "../../../components/vendors/questionnaire/Signal";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../components/vendors/questionnaire/questionnaire.css";
 
 const BASE = "/api/v1/admin/vendor-questionnaires" as const;
@@ -62,16 +65,16 @@ export default function VendorQuestionnaires() {
     <section className="vq" aria-label="Vendor Questionnaires">
       <div className="vq-head">
         <h2>Vendor Questionnaires</h2>
-        <button type="button" onClick={() => void create()}><Plus aria-hidden="true" />New Draft</button>
+        <Writable><button type="button" onClick={() => void create()}><Plus aria-hidden="true" />New Draft</button></Writable>
       </div>
       <p>The questions a requester answers when asking for a new vendor. A published version never changes.</p>
       {notice ? <p role="status" tabIndex={-1} ref={noticeRef}>{notice}</p> : null}
-      {problem ? <div className="vq-error" role="alert" tabIndex={-1} ref={summaryRef}>{problem}</div> : null}
+      {problem ? <div className="vq-error" role="alert" tabIndex={-1} ref={summaryRef}>{problem}<ErrorReference /></div> : null}
 
       <div className="vq-card">
         <h3>Versions</h3>
         {list.loading && !list.data ? <p role="status">Loading versions…</p>
-          : list.error && !list.data ? <p role="alert">{list.error} <button type="button" onClick={list.reload}>Retry</button></p>
+          : list.error && !list.data ? <p role="alert">{list.error} <button type="button" onClick={list.reload}>Retry</button><ErrorReference /></p>
           : list.data?.length === 0 ? <p>No questionnaire yet. Choose New Draft to write the first one.</p>
           : (
             <table>
@@ -92,7 +95,7 @@ export default function VendorQuestionnaires() {
 
       {selected ? (
         detail.loading && !data ? <p role="status">Loading version…</p>
-        : detail.error && !data ? <p role="alert">{detail.error} <button type="button" onClick={detail.reload}>Retry</button></p>
+        : detail.error && !data ? <p role="alert">{detail.error} <button type="button" onClick={detail.reload}>Retry</button><ErrorReference /></p>
         : data ? <Editor key={data.id} v={data} detail={detail} refresh={refresh} say={say} fail={fail} copy={copy} onSummary={setProblem} summaryRef={summaryRef} />
         : null
       ) : null}
@@ -112,7 +115,8 @@ type EditorProps = {
 };
 
 function Editor({ v, detail, refresh, say, fail, copy, onSummary, summaryRef }: EditorProps) {
-  const draft = v.status === "draft";
+  const readOnly = useReadOnly();
+  const draft = !readOnly && v.status === "draft";
   const [threshold, setThreshold] = useState(String(v.threshold));
   const [publishing, setPublishing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -209,7 +213,7 @@ function Editor({ v, detail, refresh, say, fail, copy, onSummary, summaryRef }: 
               <tr key={q.key}><th scope="row">{q.prompt}</th><td>{TYPE_LABELS[q.type]}</td><td>{q.required ? "Yes" : "No"}</td><td className="num">{q.weight}</td><td>{pointsSummary(q)}</td></tr>
             ))}</tbody>
           </table>
-          <div className="vq-actions"><button type="button" onClick={() => void copy(v)}>Copy to New Draft</button></div>
+          <Writable><div className="vq-actions"><button type="button" onClick={() => void copy(v)}>Copy to New Draft</button></div></Writable>
         </>
       )}
       <Preview questions={v.questions} />

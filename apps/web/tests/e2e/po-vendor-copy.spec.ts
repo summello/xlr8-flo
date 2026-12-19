@@ -13,7 +13,7 @@ test("nothing internal reaches the vendor copy page or sheet; only vendor-copy i
   await expect(main).toContainText("Deliver to gate 4."); // not over-filtered
   for (const n of NEVER) await expect(main).toContainText(n);
   for (const s of LEAKS) await expect(main).not.toContainText(s);
-  const api = [...new Set(state.paths)].filter(p => p.startsWith("/api/v1/") && !p.startsWith("/api/v1/auth/") && p !== "/api/v1/master/currency");
+  const api = [...new Set(state.paths)].filter(p => p.startsWith("/api/v1/") && !p.startsWith("/api/v1/auth/") && p !== "/api/v1/master/currency" && p !== "/api/v1/notifications"); // shell chrome: the header bell (E24-S01)
   expect(api).toEqual([`/api/v1/purchase-orders/${poId}/vendor-copy`]);
 
   await page.goto(`/purchase-orders/${poId}`);

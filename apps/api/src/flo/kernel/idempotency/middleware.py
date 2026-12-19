@@ -41,7 +41,16 @@ IDEMPOTENCY_KEY_EXEMPT_PATHS = frozenset(
 )
 
 IDEMPOTENCY_BYPASS_PATHS = frozenset(
-    {"/api/v1/imports", "/api/v1/auth/organization", "/api/v1/invitations/accept"}
+    {
+        "/api/v1/imports",
+        "/api/v1/auth/organization",
+        # E19-S02: the response holds the TOTP seed and recovery codes; never store it.
+        "/api/v1/auth/mfa/enroll",
+        "/api/v1/invitations/accept",
+        "/api/v1/signup",
+        "/api/v1/signup/resend",
+        "/api/v1/signup/verify",
+    }
 )
 
 # Reads that must never be stored or replayed: a stored response would copy cleartext into
@@ -264,6 +273,12 @@ class IdempotencyMiddleware:
                         ),
                     ),
                 )
+            await self._app(scope, receive, send)
+            return
+
+        # Internal job triggers need the key but never replay (m1-conventions C), even when the
+        # caller also carries a tenant session: a stored response would skip the job.
+        if path.startswith("/internal/"):
             await self._app(scope, receive, send)
             return
 

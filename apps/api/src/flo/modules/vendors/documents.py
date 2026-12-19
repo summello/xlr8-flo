@@ -70,14 +70,30 @@ def draft_write(
 ) -> None:
     """An upload is a vendor write: the same rule as every other (a vendor.edit holder, or the
     requester on their own draft), so a requester can attach what the form asks for."""
-    # ponytail: this check's row lock ends with its own transaction, before the upload writes, so a
-    # submit landing between the two leaves an unlinked file on a pending vendor (the link itself,
-    # add_document, is checked in-transaction). Move the check into the write_guard hook to close
-    # it.
+    # ponytail: the check runs in a rolled-back transaction so its row lock never outlives it, even
+    # under an idempotency transaction (a keyed POST), where it would otherwise be held through the
+    # scan lookup. A submit landing between the check and the upload leaves an unlinked file on a
+    # pending vendor (the link itself, add_document, is checked in-transaction). Move the check into
+    # the write_guard hook to close it.
     from flo.modules.vendors.service import VendorService
 
-    with tenant_transaction(cast(RlsSession, connection), scope):
+    with (
+        connection.transaction(force_rollback=True),
+        tenant_transaction(cast(RlsSession, connection), scope),
+    ):
         VendorService(connection, scope, actor).can_write_draft(id)
+
+
+def vendor_final(
+    connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID
+) -> bool:
+    row = connection.execute(
+        "SELECT status FROM vendor WHERE org_id = %(org_id)s AND id = %(id)s",
+        {"org_id": scope.org_id, "id": id},
+    ).fetchone()
+    if row is None:
+        raise ProblemError(ErrorCode.NOT_FOUND)
+    return row[0] != "draft"
 
 
 def register_access() -> None:
@@ -92,6 +108,9 @@ def register_access() -> None:
             draft_write,
             page="/vendors/{id}",
             reference=vendor_number,
+            # E24-S07: org-wide only; vendor.edit may tag during a pending change (D-31)
+            unit=lambda c, s, i: None,
+            final=vendor_final,
         )
     )
 

@@ -441,6 +441,31 @@ class LabelRepository(ScopedRepo[object]):
         )
         return [dict(zip(HELD_FIELDS, row, strict=True)) for row in cursor.fetchall()]
 
+    def held_many(
+        self, document_type: str, document_ids: Sequence[UUID]
+    ) -> dict[UUID, list[dict[str, object]]]:
+        """`held` for many documents in one query; a document holding nothing is absent."""
+        if not document_ids:
+            return {}
+        cursor = self.connection.execute(
+            "SELECT d.document_id, g.id, g.name, t.id, t.name, t.swatch, t.retired_at IS NOT NULL, "
+            "g.retired_at IS NOT NULL, g.sensitive, g.read_permission "
+            "FROM document_tag d "
+            "JOIN label_tag t ON t.org_id = d.org_id AND t.id = d.tag_id "
+            "JOIN label_group g ON g.org_id = d.org_id AND g.id = d.group_id "
+            "WHERE d.org_id = %(org_id)s AND d.document_type = %(document_type)s "
+            "AND d.document_id = ANY(%(document_ids)s) ORDER BY lower(g.name), lower(t.name)",
+            self.scoped_params(
+                {"document_type": document_type, "document_ids": list(document_ids)}
+            ),
+        )
+        held: dict[UUID, list[dict[str, object]]] = {}
+        for document_id, *row in cursor.fetchall():
+            held.setdefault(cast(UUID, document_id), []).append(
+                dict(zip(HELD_FIELDS, row, strict=True))
+            )
+        return held
+
     def add_tags(self, rows: Sequence[Mapping[str, object]]) -> None:
         with self.connection.cursor() as cursor:
             cursor.executemany(

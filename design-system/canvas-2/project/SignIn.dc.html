@@ -113,6 +113,7 @@
       <sc-if value="{{isSignup}}" hint-placeholder-val="{{ false }}">
         <div class="panel-in" style="display:flex;flex-direction:column;gap:20px">
           <div style="display:flex;flex-direction:column;gap:6px"><h1 class="t-display" style="font-size:28px;line-height:34px">Create Your Account</h1><p class="secondary">Start with your work email. We verify it next.</p></div>
+          <sc-if value="{{limited}}" hint-placeholder-val="{{ false }}"><div class="summary warning" role="alert" tabindex="-1" autoFocus="{{yes}}" style="outline-offset:2px"><div style="display:flex;gap:8px;align-items:center;font-weight:560"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg>Too many sign-up attempts</div><div class="t-dense">Nothing was created. Everything you entered is kept. Try again in 15 minutes.</div></div></sc-if>
           <sc-if value="{{suErrors}}" hint-placeholder-val="{{ false }}"><div class="summary " role="alert" tabindex="-1" autoFocus="{{yes}}" style="outline-offset:2px"><div style="display:flex;gap:8px;align-items:center;font-weight:560"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6"></path></svg>{{suTitle}}</div><ul class="t-dense"><sc-for list="{{suList}}" as="e" hint-placeholder-count="3"><li><a href="{{e.href}}">{{e.text}}</a></li></sc-for></ul></div></sc-if>
           <form novalidate onSubmit="{{submitSignup}}">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
@@ -196,8 +197,9 @@
       <sc-if value="{{isVerify}}" hint-placeholder-val="{{ false }}">
         <div class="panel-in" style="display:flex;flex-direction:column;gap:20px">
           <div style="display:flex;flex-direction:column;gap:6px"><h1 class="t-display" style="font-size:28px;line-height:34px">Check Your Email</h1><p class="secondary">If <b>{{emailShown}}</b> can create an account, a verification link is on its way. It expires in 24 hours.</p></div>
+          <sc-if value="{{resendLimited}}" hint-placeholder-val="{{ false }}"><div class="summary warning" role="alert" tabindex="-1" autoFocus="{{yes}}" style="outline-offset:2px"><div style="display:flex;gap:8px;align-items:center;font-weight:560"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg>Resend paused</div><div class="t-dense">You can ask for another link in 52 seconds. Links already sent still work until they expire.</div></div></sc-if>
           <div class="summary info" role="status"><div class="t-dense">Nothing to do here once you click the link: it brings you back and finishes setup.</div></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" onClick="{{resend}}">Resend link</button><button class="btn" type="button" onClick="{{goSignup}}">Use a different email</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><sc-if value="{{resendLimited}}" hint-placeholder-val="{{ false }}"><button class="btn" type="button" disabled>Resend link</button></sc-if><sc-if value="{{canResend}}" hint-placeholder-val="{{ true }}"><button class="btn" type="button" onClick="{{resend}}">Resend link</button></sc-if><button class="btn" type="button" onClick="{{goSignup}}">Use a different email</button></div>
           <p class="t-caption">You can resend once a minute. Check your spam folder if it does not arrive.</p>
         </div>
       </sc-if>
@@ -227,23 +229,24 @@ class Component extends DCLogic {
     const st = this.state || {};
     const view = st.view ?? this.props.view ?? 'signin';
     const init = this.props.view ?? 'signin';        // sample values belong to the state board that opened, not to a user's later steps
-    const seeded = ['invite-errors', 'error', 'network', 'busy', 'mfa', 'mfa-invalid', 'signup-errors', 'verify'].includes(init);
+    const seeded = ['invite-errors', 'error', 'network', 'busy', 'mfa', 'mfa-invalid', 'signup-errors', 'verify', 'signup-domain', 'signup-limited', 'verify-limited'].includes(init);
+    const filled = ['signup-domain', 'signup-limited'].includes(init);   // a complete form: only the refusal under test shows
     this._view = view;
-    const email = st.email ?? (seeded ? 'dev.patel@northwind.example' : '');
-    const pw = st.pw ?? (init === 'busy' ? 'correct horse battery' : '');
-    const name = st.name ?? (init === 'signup-errors' ? 'Dev Patel' : (init.startsWith('invite') && init !== 'invite' ? 'Marcus Lee' : '')), company = st.company ?? '';
+    const email = st.email ?? (init === 'signup-domain' ? 'dev.patel@tempmail.example' : (seeded ? 'dev.patel@northwind.example' : ''));
+    const pw = st.pw ?? (init === 'busy' || filled ? 'correct horse battery' : '');
+    const name = st.name ?? (init === 'signup-errors' || filled ? 'Dev Patel' : (init.startsWith('invite') && init !== 'invite' ? 'Marcus Lee' : '')), company = st.company ?? (filled ? 'Northwind Projects' : '');
     const code = st.code ?? (init === 'mfa-invalid' ? '482913' : '');
     const COMMON = ['password1234567', 'passwordpassword', 'qwertyuiopasdfg', '123456789012345'];
-    const show = !!st.show, terms = !!st.terms, saved = !!st.saved;
+    const show = !!st.show, terms = st.terms ?? filled, saved = !!st.saved;
     const set = (k) => (e) => this.setState({ [k]: e.target.value });
     const go = (v) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ view: v, code: '' }); };
     const isInviteView = view.startsWith('invite') && view !== 'invite-join';
     const inviteAside = ['invite-join', 'invite', 'invite-errors', 'invite-network', 'invite-done'].includes(view);   // an unusable link shows nothing about the organization
-    const isSignin = ['signin', 'error', 'network', 'busy', 'ended', 'fields'].includes(view), isSignup = view === 'signup' || view === 'signup-errors';
+    const isSignin = ['signin', 'error', 'network', 'busy', 'ended', 'fields'].includes(view), isSignup = ['signup', 'signup-errors', 'signup-domain', 'signup-limited'].includes(view);
     const fields = view === 'fields';
     const busy = view === 'busy';
-    const suErr = view === 'signup-errors' || view === 'invite-errors' || st.suErr;
-    const sErr = { name: suErr && !name.trim() ? 'Enter your full name.' : '', company: suErr && !isInviteView && !company.trim() ? 'Enter your company name.' : '', email: suErr && !isInviteView && !email.includes('@') ? 'Enter a valid work email.' : '', pw: suErr && pw.length < 15 ? 'Use at least 15 characters.' : (suErr && COMMON.includes(pw.toLowerCase()) ? 'This password is too common or has appeared in a breach. Choose another.' : ''), terms: suErr && !terms ? 'Agree to continue.' : '' };
+    const suErr = view === 'signup-errors' || view === 'signup-domain' || view === 'invite-errors' || st.suErr;
+    const sErr = { name: suErr && !name.trim() ? 'Enter your full name.' : '', company: suErr && !isInviteView && !company.trim() ? 'Enter your company name.' : '', email: suErr && !isInviteView && !email.includes('@') ? 'Enter a valid work email.' : (view === 'signup-domain' ? 'Use your work email. We cannot create accounts for this email provider.' : ''), pw: suErr && pw.length < 15 ? 'Use at least 15 characters.' : (suErr && COMMON.includes(pw.toLowerCase()) ? 'This password is too common or has appeared in a breach. Choose another.' : ''), terms: suErr && !terms ? 'Agree to continue.' : '' };
     const suList = [[isInviteView ? 'iv-name' : 'su-name', sErr.name], ['su-co', sErr.company], ['su-email', sErr.email], [isInviteView ? 'iv-pw' : 'su-pw', sErr.pw], ['su-terms', sErr.terms]].filter((x) => x[1]).map((x) => ({ href: '#' + x[0], text: x[1].replace(/\.$/, '') }));
     const suOn = (isSignup || view === 'invite-errors') && suList.length > 0 && !!suErr;
     return {
@@ -252,7 +255,7 @@ class Component extends DCLogic {
       isOrgs: view === 'orgs', isInviteJoin: view === 'invite-join',
       orgs: [{ name: 'Northwind Capital, EMEA', meta: 'Tenant 1 of 2 · Project Manager', when: 'Last used 6 Oct' }, { name: 'Northwind Capital, North America', meta: 'Tenant 2 of 2 · Administrator', when: 'Last used today' }].map((o) => ({ ...o, pick: () => this.toast('Opening ' + o.name + '.') })),
       joinNow: () => this.toast('Joined Northwind Capital, EMEA. Opening it now.'),
-      isSignin, isMfa: view === 'mfa' || view === 'mfa-invalid', isEnrol: view === 'enrol', isRecovery: view === 'recovery', isSignup, isVerify: view === 'verify',
+      isSignin, isMfa: view === 'mfa' || view === 'mfa-invalid', isEnrol: view === 'enrol', isRecovery: view === 'recovery', isSignup, isVerify: view === 'verify' || view === 'verify-limited', limited: view === 'signup-limited', resendLimited: view === 'verify-limited', canResend: view !== 'verify-limited',
       ended: view === 'ended', failed: view === 'error', network: view === 'network', fieldErrors: fields, busy,
       email, pw, name, company, code, show, terms, saved, notSaved: !saved, emailShown: email || 'your email',
       pwType: show ? 'text' : 'password', showLabel: show ? 'Hide' : 'Show',
@@ -260,7 +263,7 @@ class Component extends DCLogic {
       emailBad: fields || !!sErr.email, pwBad: fields || !!sErr.pw, nameBad: !!sErr.name, coBad: !!sErr.company, termsBad: !!sErr.terms,
       codeErr: view === 'mfa-invalid' ? 'That code is not valid or has expired. Enter the newest code.' : '', codeBad: view === 'mfa-invalid',
       signinLabel: busy ? 'Signing in' : 'Sign in', busyGap: busy ? '8px' : '0',
-      suErrors: suOn, suTitle: 'Fix ' + suList.length + ' things to continue', suList,
+      suErrors: suOn, suTitle: 'Fix ' + suList.length + (suList.length === 1 ? ' thing' : ' things') + ' to continue', suList,
       recoveryCodes: ['7KQ2-M9XD', 'B4TN-82LC', 'R6HV-PQ3A', 'X9WE-4YJF', 'D2MS-K7UZ', 'L8CB-5NGT', 'H3AR-W6EP', 'Z5FY-J9QK'],
       setEmail: set('email'), setPw: set('pw'), setName: set('name'), setCompany: set('company'), setCode: set('code'),
       toggleShow: () => this.setState({ show: !show }), toggleTerms: () => this.setState({ terms: !terms }), toggleSaved: () => this.setState({ saved: !saved }),
@@ -276,7 +279,7 @@ class Component extends DCLogic {
       submitEnrol: (e) => { e.preventDefault(); this.setState({ view: 'recovery', code: '' }); },
       submitInvite: (e) => { e.preventDefault(); const bad = !name.trim() || pw.length < 15 || COMMON.includes(pw.toLowerCase()) || !terms; if (bad) this.setState({ view: 'invite-errors', suErr: true }); else this.setState({ view: 'invite-done' }); },
       goEnrol: go('enrol'), signinToAccept: (e) => { e.preventDefault(); this.setState({ view: 'signin', inviting: true, code: '' }); },
-      submitSignup: (e) => { e.preventDefault(); const bad = !name.trim() || !company.trim() || !email.includes('@') || pw.length < 15 || COMMON.includes(pw.toLowerCase()) || !terms; if (bad) this.setState({ view: 'signup-errors', suErr: true }); else this.setState({ view: 'verify' }); },
+      submitSignup: (e) => { e.preventDefault(); const bad = !name.trim() || !company.trim() || !email.includes('@') || pw.length < 15 || COMMON.includes(pw.toLowerCase()) || !terms; if (bad) this.setState({ view: 'signup-errors', suErr: true }); else if (/@(tempmail|mailinator)\./i.test(email)) this.setState({ view: 'signup-domain', suErr: true }); else this.setState({ view: 'verify' }); },
       copyKey: () => this.toast('Copied.'), resend: () => this.toast('A new link is on its way. You can resend again in a minute.'),
       finish: () => this.toast('Signed in. Taking you to Home.')
     };

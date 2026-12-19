@@ -212,7 +212,7 @@ security add-generic-password -U -a "$USER" -s FLO_PROD_RESEND_WEBHOOK_SECRET -w
 
 ## 6. Create one Secret Manager secret per value
 
-Create eight secret resources. Pipe each keychain value directly into a new version, and generate
+Create nine secret resources (the ninth, `flo-neon-api-key`, is described below). Pipe each keychain value directly into a new version, and generate
 the 32-byte urlsafe-base64 MFA encryption key directly into Secret Manager:
 
 ```bash
@@ -242,10 +242,23 @@ security find-generic-password -a "$USER" -s FLO_PROD_RESEND_WEBHOOK_SECRET -w \
   | gcloud secrets versions add flo-resend-webhook-secret --data-file=-
 ```
 
+**Neon compute monitor (`flo-neon-api-key`).** Create the secret **before** the next deploy: a
+missing secret fails it. In the Neon console create a **read-only** API key scoped to the production
+project only, store it in the keychain as `FLO_PROD_NEON_API_KEY`, then:
+
+```bash
+gcloud secrets create flo-neon-api-key --replication-policy=automatic
+security find-generic-password -a "$USER" -s FLO_PROD_NEON_API_KEY -w \
+  | tr -d '\n' | gcloud secrets versions add flo-neon-api-key --data-file=-
+```
+
+Set the project id as the repository **variable** `NEON_PROJECT_ID` (it is not secret). Without it
+the metric reads "Not measured". Secret Manager's free tier counts active versions: disable old ones.
+
 Grant `flo-runtime` access on each secret resource, not all secrets in the project:
 
 ```bash
-for secret_name in flo-database-url flo-origin-shared-secret flo-r2-access-key-id flo-r2-secret-access-key flo-resend-api-key flo-resend-domain-api-key flo-resend-webhook-secret flo-mfa-encryption-key; do
+for secret_name in flo-database-url flo-origin-shared-secret flo-r2-access-key-id flo-r2-secret-access-key flo-resend-api-key flo-resend-domain-api-key flo-resend-webhook-secret flo-mfa-encryption-key flo-neon-api-key; do
   gcloud secrets add-iam-policy-binding "$secret_name" \
     --member='serviceAccount:flo-runtime@GCP_PROJECT_ID.iam.gserviceaccount.com' \
     --role='roles/secretmanager.secretAccessor'
@@ -355,7 +368,7 @@ deploys `flo-api` with:
 
 - 1 GiB memory, 2 CPUs, concurrency 80, minimum instances 0
 - runtime identity `flo-runtime`
-- eight Secret Manager references: `flo-database-url`, `flo-origin-shared-secret`,
+- nine Secret Manager references, including `flo-neon-api-key`: `flo-database-url`, `flo-origin-shared-secret`,
   `flo-r2-access-key-id`, `flo-r2-secret-access-key`, `flo-resend-api-key`,
   `flo-resend-domain-api-key`, `flo-resend-webhook-secret`, and
   `flo-mfa-encryption-key`, never literal secret environment values
@@ -429,21 +442,14 @@ curl --fail --silent --show-error \
   https://xlr8flo.summello.com/api/internal/health/quota
 ```
 
-The document must contain exactly `neon_storage`, `cloud_run_requests`, `r2_storage`,
-`artifact_registry`, and `email_sends`, each with `current`, `limit`, `unit`, and `percentage`. A crossed policy also
-appears in `alerts` and emits a structured warning containing its pre-agreed action and cost:
+The document must contain exactly `neon_storage`, `neon_compute`, `cloud_run_requests`,
+`r2_storage`, `artifact_registry` and `email_sends`. Metrics, steps, actions, costs and the
+`quota.alert` log record are in `docs/ops/free-tier-headroom.md`; fallbacks are in
+`docs/ops/free-tier-fallbacks.md`.
 
-| Metric | Alerts | Action | Cost |
-|---|---:|---|---:|
-| Neon storage, 512 MB | 60 / 80 / 90 % | Archive audit partitions to R2 first; then Neon Launch | $19/mo |
-| Cloud Run, 2M requests/month | 60 / 80 / 90 % | Still free; set `min-instances=1` for latency | ~$8–15/mo |
-| R2 storage, 10 GB | 60 / 80 / 90 % | Pay-as-you-go | ~$0.15/mo per 10 GB |
-| Artifact Registry, 0.5 GB | 80 % | Prune to 3 images (automate first) | ~$0 |
-| Email sends, 100/day | 80 % | Transactional sends continue and digests wait; move to Resend's paid tier | $20/mo |
-
-The Cloudflare Cron Trigger calls this endpoint every minute through the scheduled Worker handler.
-The edge Worker adds the same encrypted header for manual and scheduled calls; the value never
-appears in this command, the response, or Worker logs.
+The Cloudflare Cron Trigger calls this endpoint every 15 minutes through the scheduled Worker
+handler. The edge Worker adds the same encrypted header for manual and scheduled calls; the value
+never appears in this command, the response, or Worker logs.
 
 ### Registry pruning after four deploys
 
@@ -589,6 +595,41 @@ and enroll MFA before using tenant routes. A repeated code with the original
 administrator is a no-op (exit 0); another administrator exits 3. Invalid code,
 currency or password exits 2. A database failure exits 1 without partial state.
 
+Bootstrap also seeds neutral master data in the same transaction: units of measure `EA`, `HR`, `DAY`,
+`M`, `KG`, `L`, `M2`, `LOT` and payment terms `DUE`, `NET30`, `NET45`, `NET60`. It seeds no tax code,
+account, department or category, and **no approval workflow**: publish one per document type before
+first use (next section, D-M2-21).
+
+A mistyped code is undone before first use with
+`python -m flo.modules.org.provisioning withdraw --org-code CODE --confirm CODE`. It keeps the rows
+(audit is append-only) but frees the code, removes memberships, revokes sessions and invitations, and
+dead-letters queued work. Exit 3 means the tenant already has business records (a project, requisition,
+RFQ, purchase order, ledger entry, vendor, asset, import, stock movement or count, budget change or
+approval); 4 unknown code; 5 work in progress, retry in a few minutes. Bootstrapping the freed code
+again with the same email re-attaches that administrator and keeps the old password ("Forgot password"
+resets it).
+
+## Self-serve signup (E18-S02)
+
+The sign-up form takes no password: the person who opens the emailed link sets it and accepts the
+terms (`POST /api/v1/signup/verify`). Downgrading migration `20261219_0148` deletes pending signups.
+
+Off by default. Before turning it on, create the `signup-verify-v1` (variables `verify_url`,
+`expires_hours`) and `signup-existing-v1` (`sign_in_url`) templates in the Resend dashboard, then
+set `FLO_SIGNUP_ENABLED=true` on the service. Limits: `FLO_SIGNUP_IP_LIMIT`, `_DOMAIN_LIMIT`,
+`_EMAIL_LIMIT`, `_VERIFY_IP_LIMIT`, `_RATE_WINDOW_SECONDS`, `_RESEND_SECONDS`, `_TOKEN_TTL_SECONDS`,
+`_TERMS_VERSION` (each prefixed `FLO_SIGNUP`). Refresh the disposable-domain list by replacing
+`kernel/identity/data/disposable_domains.txt` from the source named in its header.
+
+## Create the demo tenant (E18-S09)
+
+Run once against the deployment's pooled `DATABASE_URL` (and its storage settings), from `apps/api`:
+`python -m flo.modules.org.demo create [--org-code DEMO]`. It asks for the password of the demo accounts
+(or reads `FLO_DEMO_PASSWORD`). Sign in as `demo.admin@example.com` and enroll MFA. All data is
+synthetic and marked `Demo`; it sends at most 10 emails a day. Exit 3 means the code exists. After a
+failed run (exit 1) the tenant is partial: run again with another `--org-code`, whose addresses
+carry the code (`demo.admin.<code>@example.com`). Never point a worktree at Neon for this.
+
 ## Publish approval workflows before first use (D-M2-21)
 
 A new tenant has no approval workflow, and the system refuses to act as if it had one. Until an
@@ -652,3 +693,40 @@ the baseline and reached 15–16 during the after run, so these wall times are o
 than a controlled speedup claim. A setup-only sample under load measured 0.720 s for empty plus
 migrations and 0.273 s for a template clone. The planner records hosted wall times and the planted
 backend/E2E failure-run links after submitting the branch.
+
+## Reading in-app feedback (E20-S03)
+
+The operator reads every tenant's feedback through the origin-secret router, newest first, at most 200:
+`GET /internal/feedback?since=<ISO time>` with the `X-FLO-Origin-Secret` header. Rows carry the organization
+code, page path, reference, message and time, and no person identifier. No email is sent.
+
+## Backups and restore drills
+
+`backup.yml` (00:15 UTC daily) dumps production with `pg_dump -Fc`, encrypts it with `age`, and
+writes `db/daily/YYYY/MM/DD/flo.dump.age` to the `flo-backups` R2 bucket (day 01 also copies it to
+`db/monthly/YYYY/MM/`), copies attachments to `attachments/`, and writes `db/latest.json`.
+`restore-drill.yml` (03:00 UTC on the 1st) restores the latest dump into a throwaway Postgres,
+reconciles every tenant, hashes 50 sampled attachments and commits `docs/ops/restore-drills/YYYY-MM.md`
+to the `ops/restore-drills` branch. A failed run mails the repository owner. RPO 24 h, RTO 48 h.
+
+Operator setup (once, after merge):
+
+1. Create R2 bucket `flo-backups` with lifecycle rules `db/daily/` expire 30 days and `db/monthly/`
+   expire 365 days (the nightly run fails if either is missing), and `attachments/` expire 365 days
+   (tenant deletion certifies that a deleted object is gone from backups by then; the nightly copy
+   re-uploads an expired object that still exists, so only deleted ones disappear). Create an R2 API token with
+   read/write on `flo-backups` and read on `flo-attachments`.
+2. `age-keygen`: public key becomes repository variable `BACKUP_AGE_RECIPIENT`; private key becomes
+   repository secret `BACKUP_AGE_IDENTITY` and keychain item `FLO_BACKUP_AGE_IDENTITY`.
+3. Secret Manager: `flo-r2-backup-access-key-id`, `flo-r2-backup-secret-access-key`. Service account
+   `flo-backup` with `secretAccessor` on those two and `flo-database-url`, bound to this repository's
+   `main` ref in the WIF provider; its email becomes repository secret `GCP_BACKUP_SA`.
+4. Run `backup.yml`, then `restore-drill.yml`, once by hand (Actions, Run workflow). The first
+   evidence file lands on `ops/restore-drills`.
+
+Restore production from a dump: download the key from `db/latest.json` (or a `db/monthly/` copy),
+`age -d -i <(security find-generic-password -a "$USER" -s FLO_BACKUP_AGE_IDENTITY -w) flo.dump.age |
+pg_restore --no-owner --no-acl -d "$NEW_BRANCH_URL"` into a new Neon branch, then point
+`flo-database-url` at it and redeploy. The app deletes a stored object only on tenant deletion, so
+attachments are restored by copying `attachments/` back into `flo-attachments`; then re-run every
+deletion newer than the dump (`docs/ops/data-retention.md`).

@@ -87,11 +87,14 @@ export default function InviteScreen({ navigate }: { navigate: (href: string) =>
         if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, key: crypto.randomUUID() };
         setBusy(true); setFailure(null);
         try {
-            const { response, data } = await accept(token, body, submission.current!.key);
+            const { response, data, error } = await accept(token, body, submission.current!.key);
             if (response.status === 200 && data) { setNext(data.next); setPassword(''); submission.current = null; clearToken(); setState('accepted'); }
             else if (response.status === 422) {
                 setPassword(''); submission.current = null;
                 setFailure({ title: 'Fix 1 thing to continue', fields: { password: 'This password is too common or has appeared in a breach. Choose another.' } });
+            } else if (response.status === 409 && error?.checks?.problem === 'plan_limit_reached') {
+                // TEN-004: the invitation is still valid; say which limit and keep what was typed.
+                setFailure({ title: state === 'existing' ? 'You were not added to this organization' : 'Your account was not created', body: error.detail ?? undefined });
             } else if (response.status === 403 && onDetour()) {
                 const access = await probe();
                 if (access === 'verify' || access === 'enroll') navigate(`${destination(access, '/invite')}?return=%2Finvite`);

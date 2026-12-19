@@ -70,7 +70,9 @@
 @container (max-width: 900px) { .appr-table .appr-opt { display: none; } }
 @container (max-width: 660px) {
   .appr-table, .appr-table tbody, .appr-table tr, .appr-table td, .appr-table th { display: block; }
-  .appr-table thead { display: none; }
+  /* Sorting stays reachable (1.4.10 no lost function): the header row becomes a wrapped row of its sort buttons. */
+  .appr-table thead, .appr-table thead tr { display: flex; flex-wrap: wrap; gap: var(--space-3); border-bottom: 0; }
+  .appr-table thead th:not(:has(button)) { display: none; }
   .appr-table tr { padding-block: var(--space-3); border-bottom: 1px solid var(--border); }
   .appr-table td, .appr-table th { border: 0; padding-block: var(--space-1); }
   .appr-table .appr-opt { display: block; }

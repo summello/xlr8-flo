@@ -1,4 +1,5 @@
 import { Plus } from "@phosphor-icons/react";
+import { useReadOnly } from "../../lib/read-only";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import DataGrid, { type GridPage } from "../../components/grid/DataGrid";
@@ -8,6 +9,7 @@ import Money from "../../components/ui/Money";
 import Person from "../../components/ui/Person";
 import { failure, formatDate, label, statuses, type LookupOption, type Requisition, type RequisitionStatus } from "../../components/requisitions/api";
 import type { GridQuery } from "../../lib/grid-params";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 
@@ -36,6 +38,7 @@ function tabQuery(tab: Tab) {
 }
 
 export default function RequisitionList({ navigate }: { navigate: (href: string) => void }) {
+  const readOnly = useReadOnly();
   const [filters, setFilters] = useState(read);
   const [identity, setIdentity] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -110,7 +113,7 @@ export default function RequisitionList({ navigate }: { navigate: (href: string)
   return <section className="req-page req-list" aria-label="Requisition list">
     <header className="req-heading">
       <p>{counts.all === undefined ? "" : `${counts.all} ${counts.all === 1 ? "requisition" : "requisitions"} · amounts in each requisition's currency`}</p>
-      <a className="form-submit" href="/requisitions/new" onClick={e => { e.preventDefault(); navigate("/requisitions/new"); }}><Plus aria-hidden="true" weight="regular" />New requisition</a>
+      {!readOnly && <a className="form-submit" href="/requisitions/new" onClick={e => { e.preventDefault(); navigate("/requisitions/new"); }}><Plus aria-hidden="true" weight="regular" />New requisition</a>}
     </header>
     <div role="tablist" aria-label="Requisition views" className="req-tabs">{TABS.map(([name, text], index) => <button key={name} type="button" role="tab" id={`req-tab-${name}`} aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} onClick={() => change({ tab: name })} onKeyDown={e => {
       const next = e.key === "ArrowRight" ? TABS[(index + 1) % TABS.length] : e.key === "ArrowLeft" ? TABS[(index + TABS.length - 1) % TABS.length] : e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[TABS.length - 1] : undefined;
@@ -121,11 +124,11 @@ export default function RequisitionList({ navigate }: { navigate: (href: string)
       <label>Project<select aria-label="Project filter" value={project} onChange={e => change({ project: e.target.value })}><option value="">All projects</option>{projects.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
       {filtered && <button type="button" onClick={() => change({ status: "", project: "" })}>Clear filters</button>}
     </div>
-    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button></div>}
+    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button><ErrorReference /></div>}
     {!identity && !error && <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading requisitions" /></div>}
     {identity && <div role="tabpanel" aria-labelledby={`req-tab-${tab}`}><DataGrid key={`${tab}|${status}|${project}`} ariaLabel="Requisitions data grid" columns={columns} endpoint="/api/v1/requisitions" loadPage={loadPage}
       emptyActionLabel="Create your first requisition" emptyMessage={filtered ? "No Requisitions Match. Clear filters to see everything in this view." : "No Requisitions Yet"} filterLabel="Search requisitions" filterPlaceholder="Search number, title or project"
-      getRowId={row => row.id} gridId={`requisitions-${tab}`} onEmptyAction={() => navigate("/requisitions/new")} onOpenRow={row => navigate(`/requisitions/${row.id}`)}
+      getRowId={row => row.id} gridId={`requisitions-${tab}`} onEmptyAction={readOnly ? undefined : () => navigate("/requisitions/new")} onOpenRow={row => navigate(`/requisitions/${row.id}`)}
       recordLabel="requisitions" sortableColumnIds={sorts} userId={identity} />
       {info && <div className="req-pager">
         {info.totals.length > 0 && <p className="req-total-row"><span>Total for this view</span>{info.totals.map(t => <Money zero="value" key={t.currency} value={t.amount} currency={t.currency} />)}</p>}

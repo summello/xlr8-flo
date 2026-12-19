@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const path = "/_dev/tag-swatches";
+// TAG-012: each pill in a list carries its group as visually hidden context.
+const inGroup = (...names: string[]) => names.map((name) => `Priority: ${name}`);
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/auth/sessions", (route) =>
@@ -22,7 +24,7 @@ test("shows at most three tags, the rest behind +n, in order", async ({ page }) 
   await expect(page.getByTestId("row-3").locator(".tag-list > li > .tag")).toHaveCount(3);
   await expect(page.getByTestId("row-3").locator(".tag-more-button")).toHaveCount(0);
   const row4 = page.getByTestId("row-4");
-  await expect(row4.locator(".tag-list > li > .tag")).toHaveText(["Strategic", "Regulatory", "High"]);
+  await expect(row4.locator(".tag-list > li > .tag")).toHaveText(inGroup("Strategic", "Regulatory", "High"));
   await expect(row4.getByRole("button", { name: "+1 more tags" })).toBeVisible();
   const row7 = page.getByTestId("row-7");
   await expect(row7.locator(".tag-list > li > .tag")).toHaveCount(3);
@@ -34,7 +36,7 @@ test("shows at most three tags, the rest behind +n, in order", async ({ page }) 
 
 test("TAG-012: a tag name is text, never HTML", async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId("row-3").locator(".tag").nth(2)).toHaveText("<b>x</b>");
+  await expect(page.getByTestId("row-3").locator(".tag").nth(2)).toHaveText("Priority: <b>x</b>");
   await expect(page.locator(".tag b")).toHaveCount(0);
 });
 
@@ -119,7 +121,7 @@ test("hover opens the rest, the pointer can reach it, leaving closes it", async 
   const popover = page.locator(`[id="${(await button.getAttribute("aria-controls"))!}"]`);
   await expect(popover).toBeVisible();
   await expect(popover.evaluate((el) => el.matches(":popover-open"))).resolves.toBe(true);
-  await expect(popover.locator(".tag")).toHaveText(["Regulatory", "Phase 2 Deferred", "High", "Évaluation"]);
+  await expect(popover.locator(".tag")).toHaveText(inGroup("Regulatory", "Phase 2 Deferred", "High", "Évaluation"));
   const b = (await button.boundingBox())!;
   const p = (await popover.boundingBox())!;
   expect(p.x < b.x + b.width && p.x + p.width > b.x && p.y < b.y + b.height && p.y + p.height > b.y).toBe(false);
@@ -160,11 +162,11 @@ test("keyboard only: focus opens, moving on closes, Escape closes and keeps focu
   await expect(one).toBeFocused();
   await expect.poll(() => one.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
   await expect(open1).toHaveCount(1);
-  await expect(open1.locator(".tag")).toHaveText(["Évaluation"]);
+  await expect(open1.locator(".tag")).toHaveText(inGroup("Évaluation"));
   await page.keyboard.press("Tab");
   await expect(four).toBeFocused();
   await expect(open1).toHaveCount(1);
-  await expect(open1.locator(".tag")).toHaveText(["Regulatory", "Phase 2 Deferred", "High", "Évaluation"]);
+  await expect(open1.locator(".tag")).toHaveText(inGroup("Regulatory", "Phase 2 Deferred", "High", "Évaluation"));
   const unclipped = await four.evaluate((el) => {
     const r = el.getBoundingClientRect();
     for (let node = el.parentElement; node !== null; node = node.parentElement) {

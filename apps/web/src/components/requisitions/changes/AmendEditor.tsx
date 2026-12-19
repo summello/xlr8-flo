@@ -11,6 +11,7 @@ import { failure, lookup, mutationHeaders, type LookupOption, type Problem, type
 import { estimateOf, lineBody, localToday, problemFromError, type DraftLine, type SummaryProblem } from "../model";
 import { useLoad } from "../useLoad";
 import type { components } from "../../../api/generated/schema";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Amendment = components["schemas"]["AmendmentRead"];
 type FormHeader = { title: string; justification: string; needed_by: string; department_code: string; ledger_account_code: string; delivery_address_id: string };
@@ -42,7 +43,7 @@ export default function AmendEditor({ id, navigate, onLoaded }: { id: string; na
     return { row, amendment: opened.data };
   }, [id]);
   if (loaded.error) return <section className="req-page" role="alert"><h2>Could not open the amendment</h2><p>{loaded.error}</p>
-    <button type="button" onClick={loaded.reload}>Try again</button> <a href={`/requisitions/${id}`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}`); }}>Back to the requisition</a></section>;
+    <button type="button" onClick={loaded.reload}>Try again</button> <a href={`/requisitions/${id}`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}`); }}>Back to the requisition</a><ErrorReference /></section>;
   if (!loaded.data) return <section className="req-page" aria-busy="true" aria-label="Amendment, loading"><div className="req-grid"><div className="req-main"><CardSkeleton name="the details" /><CardSkeleton name="the lines" /></div><aside className="req-side"><CardSkeleton name="the project" /></aside></div></section>;
   if (!loaded.data.amendment) return <section className="req-page"><h2>Amendment pending approval</h2><p>This amendment has been sent and cannot be edited. The approved version stays in force until it is approved.</p>
     <a href={`/requisitions/${id}`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}`); }}>Back to the requisition</a></section>;
@@ -138,7 +139,7 @@ function Editor({ id, row, initial, navigate }: { id: string; row: Requisition; 
     </header>
     <p className="req-note">The approved version stays in force until this amendment is approved or applied.</p>
     {summary && <SubmitSummary title={summary.title} lead={summary.lead} problems={summary.problems} detail={summary.detail} />}
-    {listError && <div role="alert" className="req-notice"><p>{listError}</p><button type="button" onClick={() => { for (const l of [departments, ledger, uoms, addresses]) if (l.error) l.reload(); }}>Try again</button></div>}
+    {listError && <div role="alert" className="req-notice"><p>{listError}</p><button type="button" onClick={() => { for (const l of [departments, ledger, uoms, addresses]) if (l.error) l.reload(); }}>Try again</button><ErrorReference /></div>}
     <div className="req-grid">
       <div className="req-main">
         <section className="req-card" id="requisition-details" tabIndex={-1} aria-labelledby="amend-details-title">

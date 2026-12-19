@@ -10,6 +10,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget.service import SummaryCurrency, live
 from flo.modules.customfields import service as customfields
+from flo.modules.customfields.schemas import TagSwatch
 from flo.modules.reporting.schemas import BreakdownRead, BreakdownRow, KpiScope
 from flo.modules.reporting.summaries import Conn, _SummaryRepository
 
@@ -17,7 +18,8 @@ _AMOUNTS = ("allocated", "reserved", "committed", "actual", "available")
 # A tree follows its root's tags; a root holding two tags is counted under both.
 _BREAKDOWN = (
     "SELECT now(), r.* FROM (SELECT 1) one LEFT JOIN ("
-    "SELECT t.id, t.name, t.retired_at IS NOT NULL, p.currency, array_agg(DISTINCT root.id), "
+    "SELECT t.id, t.name, t.retired_at IS NOT NULL, t.swatch, "
+    "p.currency, array_agg(DISTINCT root.id), "
     + ", ".join(f"COALESCE(SUM(b.{name}), 0)" for name in _AMOUNTS)
     + " FROM project p "
     "JOIN project root ON root.org_id = p.org_id AND root.id = p.root_id "
@@ -59,7 +61,7 @@ def breakdown(
         )
     rows: dict[object, BreakdownRow] = {}
     roots: dict[object, set[UUID]] = {}
-    for _, tag_id, name, retired, currency, trees, *amounts in found:
+    for _, tag_id, name, retired, swatch, currency, trees, *amounts in found:
         if currency is None:
             continue
         row = rows.setdefault(
@@ -68,6 +70,7 @@ def breakdown(
                 tag_id=cast("UUID | None", tag_id),
                 name=cast(str, name) if tag_id else "(No value)",
                 retired=bool(retired) and tag_id is not None,
+                swatch=cast(TagSwatch | None, swatch),
                 trees=0,
                 totals=[],
             ),

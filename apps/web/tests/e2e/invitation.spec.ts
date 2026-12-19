@@ -1,3 +1,4 @@
+import { planLimit, refuse } from './plan-limit';
 import { test, expect, type Page } from '@playwright/test';
 import { bearer, invitation, stubInvitation, openInvitation, fillInvitation } from '../a11y/invitation-fixture';
 
@@ -213,4 +214,14 @@ test('one invalid field uses singular validation summary', async ({ page }) => {
     await page.getByRole('button', { name: 'Accept and create account' }).click();
     await expect(page.getByRole('alert')).toContainText('Fix 1 thing to continue');
     await expect(page.getByRole('alert')).not.toContainText('Fix 1 things');
+});
+
+test('E18-S04: a full plan shows the limit and keeps what was typed', async ({ page }) => {
+    await stubInvitation(page);
+    await page.route('**/api/v1/invitations/accept', route => refuse(route, 'users'));
+    await openInvitation(page); await fillInvitation(page);
+    await page.getByRole('button', { name: 'Accept and create account' }).click();
+    await expect(page.getByRole('alert')).toContainText(planLimit('users'));
+    await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Invited Person');
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue('a disposable long passphrase');
 });

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 import secrets
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
@@ -17,6 +18,8 @@ from starlette.requests import Request
 
 from flo.kernel.identity.port import IdentityId
 from flo.kernel.session.client_address import trusted_client_host
+
+_logger = logging.getLogger(__name__)
 
 SessionId = NewType("SessionId", UUID)
 Clock = Callable[[], datetime]
@@ -303,6 +306,9 @@ class SessionStore:
                         WHERE identity.id = auth_session.identity_id
                           AND identity.status = 'active'
                    )
+                   AND (auth_session.org_id IS NULL OR EXISTS (
+                       SELECT 1 FROM organization_code c WHERE c.org_id = auth_session.org_id
+                   ))
                 RETURNING {_RETURNING_COLUMNS}
                 )
                 SELECT refreshed.*, refreshed.org_id IS NULL AND
@@ -313,7 +319,9 @@ class SessionStore:
                 (now, now, token_hash, now, now),
             ).fetchone()
             if row is not None:
-                return _record(row)
+                record = _record(row)
+                self._note_active(record, now)
+                return record
 
             rejected = self._connection.execute(
                 "SELECT id, identity_id, revoked_at FROM auth_session WHERE token_hash = %s",
@@ -336,6 +344,23 @@ class SessionStore:
                     ),
                 )
         return None
+
+    def _note_active(self, record: SessionRecord, now: datetime) -> None:
+        """Count a fully authenticated request toward MAU (E18-S03); never fails the request."""
+
+        if record.org_id is None or record.mfa_verified_at is None:
+            return
+        # ponytail: one primary-key probe per request; if Neon compute shows it, skip known
+        # (org, identity, day) triples with an in-process set.
+        try:
+            with self._connection.transaction():  # savepoint: a failure leaves the refresh intact
+                self._connection.execute(
+                    "INSERT INTO mau_day (org_id, identity_id, day) VALUES (%s, %s, %s) "
+                    "ON CONFLICT DO NOTHING",
+                    (record.org_id, record.identity_id, now.astimezone(UTC).date()),
+                )
+        except Exception:
+            _logger.error("mau.record_failed")  # no ids or driver text: it can quote the row
 
     def rotate(
         self,

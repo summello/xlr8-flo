@@ -8,6 +8,7 @@ import Money from "../../components/ui/Money";
 import Signal from "../../components/ui/Signal";
 import { failure, type Problem } from "../../components/requisitions/api";
 import type { GridQuery } from "../../lib/grid-params";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/purchase-orders.css";
@@ -72,7 +73,7 @@ export default function PurchaseOrderList({ navigate }: { navigate: (href: strin
       const next = e.key === "ArrowRight" ? TABS[(i + 1) % TABS.length] : e.key === "ArrowLeft" ? TABS[(i + TABS.length - 1) % TABS.length] : e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[TABS.length - 1] : undefined;
       if (next) { e.preventDefault(); change(next[0]); document.getElementById(`po-tab-${next[0]}`)?.focus(); }
     }}>{text}{counts && <span className="req-tab-count"> {counts[name]}</span>}</button>)}</div>
-    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button></div>}
+    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button><ErrorReference /></div>}
     {!identity && !error && <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading purchase orders" /></div>}
     {identity && <div role="tabpanel" id="po-panel" aria-labelledby={`po-tab-${tab}`}><DataGrid key={tab} ariaLabel="Purchase orders data grid" columns={columns} endpoint="/api/v1/purchase-orders" loadPage={loadPage}
       emptyActionLabel="Show all purchase orders" emptyMessage="No purchase orders here. Orders in this view appear here." filterLabel="Filter orders" filterPlaceholder="Number, vendor or project"

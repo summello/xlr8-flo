@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import base64
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal, Protocol, cast
 from uuid import UUID, uuid4
@@ -14,6 +14,7 @@ from psycopg.types.json import Jsonb
 
 from flo.kernel.audit.writer import CorrelationMissing
 from flo.kernel.db.repo import ScopedRepo
+from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.logging import current_correlation_id
 from flo.kernel.ports.email import EmailAttachment, is_po_template
 from flo.kernel.tenancy.context import Scope
@@ -24,6 +25,33 @@ type JsonObject = dict[str, object]
 # Resend's free tier, platform-wide per 24 hours, and the part of it digests may not spend.
 EMAIL_DAILY_CAP = 100
 EMAIL_TRANSACTIONAL_RESERVE = 30
+# TEN-011: a demo organization's own daily ceiling (UTC calendar day), under the platform one.
+DEMO_EMAIL_DAILY_CAP = 10
+DEMO_CAP_ERROR = "demo tenant: daily email cap reached"
+# D-68: PO transmissions are never counted or blocked by a plan (nor is mail with no org_id:
+# sign-in, MFA, reset, signup). Literal because the kernel imports no module; a test keeps it
+# equal to purchasing/transmission.py.
+UNMETERED_EMAIL_TEMPLATES = ("po-issued-v1", "po-cancelled-v1")
+_UNMETERED = ", ".join(f"'{name}'" for name in UNMETERED_EMAIL_TEMPLATES)
+# Organizations at or over their monthly email limit (TEN-004): sent since the month began,
+# plus rows in flight.
+_OVER_PLAN_SQL = f"""
+SELECT o.org_id FROM outbox o
+JOIN organization_code c ON c.org_id = o.org_id
+JOIN plan p ON p.code = c.plan_code
+WHERE o.topic = 'email'
+  AND COALESCE(o.payload->>'template', '') NOT IN ({_UNMETERED})
+  AND (o.sent_at >= %(month)s OR (o.state IN ('pending', 'failed')
+       AND o.locked_at > now() - interval '5 minutes'))
+GROUP BY o.org_id, c.max_monthly_emails, p.max_monthly_emails
+HAVING count(*) >= COALESCE(c.max_monthly_emails, p.max_monthly_emails)
+"""
+# P8: what a claim may take. Rows with no org_id and unmetered templates always pass.
+_PLAN_ALLOWS = (
+    "(topic <> 'email' OR org_id IS NULL "
+    f"OR payload->>'template' IN ({_UNMETERED}) "
+    f"OR org_id NOT IN ({_OVER_PLAN_SQL}))"
+)
 EMAIL_SENDS_24H_SQL = (
     "SELECT count(*) FROM outbox WHERE topic = 'email' AND sent_at > now() - interval '24 hours'"
 )
@@ -58,6 +86,7 @@ class OutboxRecord:
     idempotency_key: str
     correlation_id: str
     expires_at: datetime | None
+    signup_id: UUID | None = None
 
 
 class QueryResult(Protocol):
@@ -78,7 +107,8 @@ class OutboxConnection(Protocol):
 
 _RETURNING = """
 id, org_id, identity_id, topic, payload, state, attempts, max_attempts, run_after,
-locked_at, last_error, provider_message_id, idempotency_key, correlation_id, expires_at
+locked_at, last_error, provider_message_id, idempotency_key, correlation_id, expires_at,
+signup_id
 """
 
 
@@ -94,6 +124,14 @@ def email_sends_24h(connection: OutboxConnection) -> int:
     if row is None:
         raise RuntimeError("email count returned no row")
     return cast(int, _value(row, 0, "count"))
+
+
+@dataclass(frozen=True, slots=True)
+class PlanHold:
+    """Email rows a claim left waiting because their organizations reached the monthly limit."""
+
+    orgs: int
+    held: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +159,12 @@ def _record(row: DatabaseRow) -> OutboxRecord:
         idempotency_key=cast(str, _value(row, 12, "idempotency_key")),
         correlation_id=cast(str, _value(row, 13, "correlation_id")),
         expires_at=cast(datetime | None, _value(row, 14, "expires_at")),
+        signup_id=cast(UUID | None, _value(row, 15, "signup_id")),
     )
+
+
+class IdentityInactive(RuntimeError):
+    """An identity-scoped email was refused: the identity is not active."""
 
 
 class OutboxStore(ScopedRepo[OutboxRecord]):
@@ -154,10 +197,10 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
             INSERT INTO outbox (
                 id, org_id, topic, payload, max_attempts,
                 idempotency_key, correlation_id, priority
-            ) VALUES (
-                %(id)s, %(org_id)s, %(topic)s, %(payload)s, %(max_attempts)s,
-                %(idempotency_key)s, %(correlation_id)s, %(priority)s
             )
+            SELECT %(id)s, %(org_id)s, %(topic)s, %(payload)s::jsonb, %(max_attempts)s,
+                   %(idempotency_key)s, %(correlation_id)s, %(priority)s
+              FROM organization_code WHERE org_id = %(org_id)s FOR KEY SHARE
             RETURNING {_RETURNING}
             """,
             self.scoped_params(
@@ -173,7 +216,8 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
             ),
         ).fetchone()
         if row is None:
-            raise RuntimeError("outbox insert did not return its row")
+            # The code row is gone: the tenant is deleted or withdrawn (E18-S08 P17).
+            raise ProblemError(ErrorCode.NOT_FOUND)
         return _record(row)
 
     def add_email(
@@ -209,6 +253,18 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
             self.scoped_params({"key": idempotency_key}),
         ).rowcount
 
+    def count_dead(self, since: datetime) -> int:
+        """Dead rows created since `since`; a demo tenant's suppressed sends are not failures."""
+        row = self._connection.execute(
+            "SELECT count(*) FROM outbox WHERE org_id = %(org_id)s AND state = 'dead' "
+            "AND created_at >= %(since)s "
+            "AND COALESCE(last_error, '') NOT LIKE 'demo tenant:%%'",
+            self.scoped_params({"since": since}),
+        ).fetchone()
+        if row is None:
+            raise RuntimeError("dead-outbox count returned no row")
+        return cast(int, _value(row, 0, "count"))
+
     def list_dead(self, limit: int = 100) -> list[OutboxRecord]:
         if limit < 1 or limit > 1000:
             raise ValueError("dead-outbox limit must be between 1 and 1000")
@@ -228,9 +284,13 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
 class WorkerOutboxStore:
     """Cross-tenant claim surface reserved for the authenticated cron worker."""
 
-    def __init__(self, connection: OutboxConnection) -> None:
+    def __init__(
+        self, connection: OutboxConnection, clock: Callable[[], datetime] | None = None
+    ) -> None:
         self._connection = connection
+        self._clock = clock or (lambda: datetime.now(UTC))
         self.email_hold: EmailHold | None = None
+        self.plan_hold: PlanHold | None = None
 
     def claim(
         self, cap: int = EMAIL_DAILY_CAP, reserve: int = EMAIL_TRANSACTIONAL_RESERVE
@@ -240,7 +300,8 @@ class WorkerOutboxStore:
         self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
         self._connection.execute("SET LOCAL app.worker = 'jobs'")
         self._connection.execute(
-            "DELETE FROM outbox WHERE identity_id IS NOT NULL AND expires_at <= CURRENT_TIMESTAMP"
+            # Only the pre-authentication scopes (identity, signup) carry expires_at.
+            "DELETE FROM outbox WHERE expires_at <= CURRENT_TIMESTAMP"
         )
         # Held until this claim commits: two workers cannot both spend the last send.
         self._connection.execute("SELECT pg_advisory_xact_lock(hashtext('outbox-email-cap'))")
@@ -264,6 +325,43 @@ class WorkerOutboxStore:
             ).fetchone()
             if waiting is not None and (held := cast(int, _value(waiting, 0, "count"))):
                 self.email_hold = EmailHold(sent=used, held=held)
+        month = (
+            self._clock().astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        )
+        self.plan_hold = None
+        skipped = self._connection.execute(
+            f"SELECT count(DISTINCT org_id) AS orgs, count(*) AS held FROM outbox "
+            f"WHERE NOT {_PLAN_ALLOWS} AND state IN ('pending', 'failed') "
+            "AND (locked_at IS NULL OR locked_at <= now() - interval '5 minutes')",
+            {"month": month},
+        ).fetchone()
+        if skipped is not None and (held := cast(int, _value(skipped, 1, "held"))):
+            self.plan_hold = PlanHold(orgs=cast(int, _value(skipped, 0, "orgs")), held=held)
+        while (row := self._claim_next(blocked, month)) is not None and self._over_demo_cap(row):
+            self.dead(row, last_error=DEMO_CAP_ERROR)
+        return row
+
+    def is_demo(self, org_id: UUID) -> bool:
+        found = self._connection.execute(
+            "SELECT is_demo FROM organization_code WHERE org_id = %(org_id)s", {"org_id": org_id}
+        ).fetchone()
+        return found is not None and cast(bool, _value(found, 0, "is_demo"))
+
+    def _over_demo_cap(self, row: OutboxRecord) -> bool:
+        """Runs under the claim's advisory lock, so two workers cannot both spend the last send."""
+        if row.topic != "email" or row.org_id is None or not self.is_demo(row.org_id):
+            return False
+        day_start = self._clock().astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        counted = self._connection.execute(
+            "SELECT count(*) FROM outbox WHERE org_id = %(org_id)s AND topic = 'email' "
+            "AND id <> %(id)s AND (sent_at >= %(day)s OR (state IN ('pending', 'failed') "
+            "AND locked_at > now() - interval '5 minutes'))",
+            {"org_id": row.org_id, "id": row.id, "day": day_start},
+        ).fetchone()
+        assert counted is not None
+        return cast(int, _value(counted, 0, "count")) >= DEMO_EMAIL_DAILY_CAP
+
+    def _claim_next(self, blocked: str | None, month: datetime) -> OutboxRecord | None:
         row = self._connection.execute(
             f"""
             UPDATE outbox
@@ -278,12 +376,14 @@ class WorkerOutboxStore:
                       OR locked_at < CURRENT_TIMESTAMP - INTERVAL '5 minutes'
                   )
                   {"" if blocked is None else f"AND NOT ({blocked})"}
+                  AND {_PLAN_ALLOWS}
                 ORDER BY priority, run_after, id
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1
             )
             RETURNING {_RETURNING}
-            """
+            """,
+            {"month": month},
         ).fetchone()
         return None if row is None else _record(row)
 
@@ -292,7 +392,9 @@ class WorkerOutboxStore:
             raise ValueError("provider message id must be non-empty")
         self._transition(
             row,
-            "state = 'sent', locked_at = NULL, payload = '{}'::jsonb, "
+            # The template name is not personal data and the monthly count needs it.
+            "state = 'sent', locked_at = NULL, "
+            "payload = jsonb_strip_nulls(jsonb_build_object('template', payload->'template')), "
             "provider_message_id = %(message_id)s, sent_at = CURRENT_TIMESTAMP",
             {"message_id": provider_message_id},
         )
@@ -337,11 +439,13 @@ class WorkerOutboxStore:
             "WHERE id = %(id)s "
             "AND org_id IS NOT DISTINCT FROM %(org_id)s "
             "AND identity_id IS NOT DISTINCT FROM %(identity_id)s "
+            "AND signup_id IS NOT DISTINCT FROM %(signup_id)s "
             "AND state IN ('pending', 'failed') AND locked_at IS NOT NULL",
             {
                 "id": row.id,
                 "org_id": row.org_id,
                 "identity_id": row.identity_id,
+                "signup_id": row.signup_id,
                 **params,
             },
         )
@@ -352,9 +456,40 @@ class WorkerOutboxStore:
 class IdentityOutboxStore:
     """Pre-authentication email handoff scoped to one resolved identity."""
 
-    def __init__(self, connection: OutboxConnection, identity_id: UUID) -> None:
+    # Fixed identifiers, never input: they are interpolated into SQL below.
+    _column = "identity_id"
+    _setting = "app.identity_id"
+
+    def __init__(self, connection: OutboxConnection, scope_id: UUID) -> None:
         self._connection = connection
-        self._identity_id = identity_id
+        self._scope_id = scope_id
+
+    def _enter_scope(self) -> None:
+        """RLS reads, inserts and deletes only the rows of the scope named here."""
+
+        self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
+        self._connection.execute(
+            f"SELECT set_config('{self._setting}', %(scope_id)s::text, true)",
+            {"scope_id": self._scope_id},
+        )
+
+    def _require_live_scope(self) -> None:
+        """No mail for a deactivated identity; a tenant deletion holds its row (E18-S08 P22)."""
+        live = self._connection.execute(
+            "SELECT 1 FROM identity WHERE id = %(scope_id)s AND status = 'active' FOR SHARE",
+            {"scope_id": self._scope_id},
+        ).fetchone()
+        if live is None:
+            raise IdentityInactive
+
+    def has_email(self, idempotency_key: str) -> bool:
+        self._enter_scope()
+        row = self._connection.execute(
+            f"SELECT 1 FROM outbox WHERE {self._column} = %(scope_id)s "
+            "AND idempotency_key = %(key)s",
+            {"scope_id": self._scope_id, "key": idempotency_key},
+        ).fetchone()
+        return row is not None
 
     def add_email(
         self,
@@ -375,19 +510,16 @@ class IdentityOutboxStore:
         payload: JsonObject = {"to": to, "template": template, "context": dict(context)}
         if subject is not None:
             payload["subject"] = subject
-        self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
-        self._connection.execute(
-            "SELECT set_config('app.identity_id', %(identity_id)s::text, true)",
-            {"identity_id": self._identity_id},
-        )
+        self._enter_scope()
+        self._require_live_scope()
         try:
             row = self._connection.execute(
                 f"""
                 INSERT INTO outbox (
-                    id, identity_id, topic, payload, idempotency_key,
+                    id, {self._column}, topic, payload, idempotency_key,
                     correlation_id, created_at, expires_at
                 ) VALUES (
-                    %(id)s, %(identity_id)s, 'email', %(payload)s,
+                    %(id)s, %(scope_id)s, 'email', %(payload)s,
                     %(idempotency_key)s, %(correlation_id)s, %(created_at)s,
                     %(expires_at)s
                 )
@@ -395,7 +527,7 @@ class IdentityOutboxStore:
                 """,
                 {
                     "id": uuid4(),
-                    "identity_id": self._identity_id,
+                    "scope_id": self._scope_id,
                     "payload": Jsonb(payload),
                     "idempotency_key": idempotency_key,
                     "correlation_id": correlation_id,
@@ -414,22 +546,28 @@ class IdentityOutboxStore:
     def discard_pending_email(self, template: str) -> int:
         """Remove obsolete, unsent reset links before issuing a replacement."""
 
-        self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
-        self._connection.execute(
-            "SELECT set_config('app.identity_id', %(identity_id)s::text, true)",
-            {"identity_id": self._identity_id},
-        )
+        self._enter_scope()
         result = self._connection.execute(
-            """
+            f"""
             DELETE FROM outbox
-             WHERE identity_id = %(identity_id)s
+             WHERE {self._column} = %(scope_id)s
                AND topic = 'email'
                AND state IN ('pending', 'failed')
                AND payload->>'template' = %(template)s
             """,
-            {"identity_id": self._identity_id, "template": template},
+            {"scope_id": self._scope_id, "template": template},
         )
         return result.rowcount
+
+
+class SignupOutboxStore(IdentityOutboxStore):
+    """The third scope (E18-S02): a pending signup has neither a tenant nor an identity."""
+
+    _column = "signup_id"
+    _setting = "app.signup_id"
+
+    def _require_live_scope(self) -> None:
+        """A pending signup has no identity."""
 
 
 def email_route(connection: OutboxConnection, provider_message_id: str) -> tuple[UUID, UUID] | None:

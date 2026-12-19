@@ -613,6 +613,7 @@ Every chart: legend near the plot and interactive, tooltips on hover **and** key
 - the action bar says `Required fields are still empty` or `All required fields complete`, derived with `:has()`.
 Submit and Save **stay enabled**: an incomplete form is refused with a summary (focus moves to it, one `Category: link` item per problem, typed input kept) and the server enforces every required field independently. The tag is `aria-hidden`; assistive technology gets `required`. A lint gate fails any tag whose control is not required and any required control without a tag.
 
+
 ### 7.12 Ancestry trace (signature moment 3, built)
 
 The cross-hierarchy transfer moment (§6.2 item 3) is a table first and an animation second. Each level above the source and below the target is a row with Level, Available Before, Change and Available After. A level shared by both paths reads `No net change`; levels above the two projects are recounted from the two project entries and are not posted to.

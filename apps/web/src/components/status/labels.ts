@@ -31,6 +31,10 @@ export const STATUS_LABELS = {
   nearing: "Nearing limit",
   exceeded: "Exceeded",
   deactivated: "Deactivated",
+  investigating: "Investigating",
+  identified: "Identified",
+  monitoring: "Monitoring",
+  resolved: "Resolved",
 } as const satisfies Record<KnownStatus, string>;
 
 export const DOC_TYPE_LABELS = {
@@ -42,6 +46,7 @@ export const DOC_TYPE_LABELS = {
   vendor: "Vendor",
   budget: "Budget",
   user: "User",
+  incident: "Incident",
 } as const satisfies Record<DocType, string>;
 
 export const UNKNOWN_STATUS_LABEL = "Unknown status";

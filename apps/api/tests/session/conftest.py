@@ -68,9 +68,12 @@ def session_database() -> Iterator[SessionDatabase]:
     connection.execute("DROP TABLE IF EXISTS session_security_event")
     connection.execute("DROP TABLE IF EXISTS auth_session")
     connection.execute("DROP FUNCTION IF EXISTS reject_session_security_event_mutation()")
+    connection.execute("DROP TABLE IF EXISTS organization_code")
     connection.execute("DROP TABLE IF EXISTS identity_membership")
     connection.execute("DROP TABLE IF EXISTS identity")
     identity_migration.upgrade(connection)
+    # authenticate() requires the session's tenant to still have a code row (E18-S01 P5).
+    connection.execute("CREATE TABLE organization_code (code text PRIMARY KEY, org_id uuid)")
     connection.execute(
         "CREATE TABLE identity_membership (identity_id uuid PRIMARY KEY REFERENCES identity(id), "
         "org_id uuid NOT NULL)"
@@ -115,6 +118,7 @@ def session_database() -> Iterator[SessionDatabase]:
         connection.execute("DROP TABLE IF EXISTS session_security_event")
         connection.execute("DROP TABLE IF EXISTS auth_session")
         connection.execute("DROP FUNCTION IF EXISTS reject_session_security_event_mutation()")
+        connection.execute("DROP TABLE IF EXISTS organization_code")
         connection.execute("DROP TABLE IF EXISTS identity_membership")
         connection.execute("DROP TABLE IF EXISTS identity")
         connection.close()

@@ -29,6 +29,12 @@ from tests.isolation.test_real_sessions import client, headers, login
 from tests.org.test_bootstrap import settings
 
 
+@pytest.fixture(autouse=True)
+def import_limit_not_under_test(monkeypatch):
+    # These scenarios upload far more than the abuse limit allows; it is tested in test_throttle.py.
+    monkeypatch.setattr("flo.kernel.throttle.IMPORTS.limit", 10_000)
+
+
 @pytest.fixture
 def concrete(probe):
     conn, org, foreign, actor, _, _ = probe
@@ -487,6 +493,8 @@ def test_1000_projects_background_progress(concrete):
     from tests.imports.test_async_import import sliced_clock, tick
 
     conn, org, _, _, _, _ = concrete
+    with tenant_transaction(conn, Scope(org)):  # the free plan allows 500 projects (E18-S04)
+        conn.execute("UPDATE organization_code SET max_projects = 1000 WHERE org_id = %s", (org,))
 
     async def scenario():
         async with client(app) as browser:

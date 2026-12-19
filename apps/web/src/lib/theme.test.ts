@@ -38,15 +38,29 @@ function fakeStorage() {
 }
 
 describe("theme preference", () => {
-  it("applies an explicit stored theme in the head before the app module loads", () => {
-    const indexPath = fileURLToPath(new URL("../../index.html", import.meta.url));
-    const index = readFileSync(indexPath, "utf8");
-    const prePaintTheme = index.indexOf('localStorage.getItem("xlr8flo.theme")');
+  it("applies an explicit stored theme from a same-origin script in the head before the app module loads", () => {
+    const index = readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
+    const script = readFileSync(
+      fileURLToPath(new URL("../../public/theme-init.js", import.meta.url)),
+      "utf8",
+    );
+    const tag = index.indexOf('<script src="/theme-init.js"></script>');
     const appModule = index.indexOf('<script type="module" src="/src/main.tsx"></script>');
 
-    expect(prePaintTheme, "missing blocking pre-paint theme script").toBeGreaterThan(-1);
-    expect(index).toContain('document.documentElement.setAttribute("data-theme", theme)');
-    expect(prePaintTheme, "theme script must run before the app module").toBeLessThan(appModule);
+    expect(script).toContain('localStorage.getItem("xlr8flo.theme")');
+    expect(script).toContain('document.documentElement.setAttribute("data-theme", theme)');
+    expect(tag, "index.html must load /theme-init.js").toBeGreaterThan(-1);
+    expect(tag, "theme script must run before the app module").toBeLessThan(appModule);
+  });
+
+  it("has no inline script and loads theme-init.js as a plain blocking classic script (CSP script-src 'self')", () => {
+    const index = readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
+    const tags = [...index.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]!);
+
+    expect(tags.filter((attrs) => !/\bsrc\s*=/i.test(attrs)), "inline <script> is blocked by the CSP").toEqual([]);
+    const init = tags.find((attrs) => /\/theme-init\.js/.test(attrs));
+    expect(init, "theme-init.js tag missing").toBeDefined();
+    expect(init).not.toMatch(/\b(defer|async|type)\b/i);
   });
 
   it("persists an explicit preference and restores it on reload", () => {

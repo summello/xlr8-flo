@@ -1,3 +1,4 @@
+import { useReadOnly } from "../../lib/read-only";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -8,11 +9,12 @@ import { useLoad } from "../requisitions/useLoad";
 import Signal from "../ui/Signal";
 import { docWords, type DocState } from "./api";
 import KeyValue from "../help/KeyValue";
+import ErrorReference from "../ui/ErrorReference";
 
 const SCAN = {
   clean: { word: "Scan Clean", tone: "success" },
   pending: { word: "Scanning", tone: "info" },
-  basic_checks_passed: { word: "Scanning", tone: "info" },
+  basic_checks_passed: { word: "Basic Checks Passed", tone: "success" },
   quarantined: { word: "Quarantined", tone: "danger" },
   rejected: { word: "Quarantined", tone: "danger" },
 } as const;
@@ -21,7 +23,9 @@ const SCAN = {
 type Props = { vendorId: string; doc: DocState; canVerify: boolean; opener: HTMLElement | null; onClose: () => void; onChanged: () => void };
 
 /** §3.6 document sheet. Radix traps focus, closes on Escape and returns focus to the opener. */
-export default function DocumentSheet({ vendorId, doc, canVerify, opener, onClose, onChanged }: Props) {
+export default function DocumentSheet({ vendorId, doc, canVerify: mayVerify, opener, onClose, onChanged }: Props) {
+  const readOnly = useReadOnly();
+  const canVerify = mayVerify && !readOnly;
   const [reason, setReason] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -69,7 +73,7 @@ export default function DocumentSheet({ vendorId, doc, canVerify, opener, onClos
           <KeyValue label="Reviewed" help="doc_reviewed">{doc.reviewed_at ? formatDateTime(doc.reviewed_at) : "Not yet"}</KeyValue>
           <KeyValue label="Versions" help="doc_versions">{file.data && file.data.versions > 1 ? `Version ${doc.attachment_version ?? file.data.version} of ${file.data.versions}. Earlier versions are kept.` : "Only one version."}</KeyValue>
         </dl>}
-        {problem && <p role="alert" className="field-error">{problem}</p>}
+        {problem && <p role="alert" className="field-error">{problem}<ErrorReference /></p>}
         {canVerify && !missing && doc.document_id && <footer className="appr-actions">
           {rejecting ? <>
             <label>Reason, shown to the uploader<textarea value={reason} onChange={e => setReason(e.target.value)} /></label>

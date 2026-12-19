@@ -16,7 +16,14 @@ from psycopg.errors import UniqueViolation
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import GrantedScopes
-from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
+from flo.kernel.errors import (
+    ErrorCode,
+    ProblemError,
+    ProblemFieldError,
+    conflict,
+    expected_version,
+    stale,
+)
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.models import DefinitionRepository, RuleRepository
@@ -29,7 +36,6 @@ from flo.modules.customfields.schemas import (
 )
 from flo.modules.customfields.validation import bad, visible
 from flo.modules.customfields.values import _exists
-from flo.modules.vendors.schemas import conflict, expected_version, stale
 
 type Connection = psycopg.Connection[tuple[object, ...]]
 

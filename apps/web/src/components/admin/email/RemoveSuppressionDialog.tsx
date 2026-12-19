@@ -5,6 +5,7 @@ import { apiClient } from "../../../api/client";
 import { writeHeaders } from "../../../features/auth/api";
 import { failure, type Problem } from "../../requisitions/api";
 import type { Suppression } from "./api";
+import ErrorReference from "../../ui/ErrorReference";
 import "../../../styles/vendors.css";
 import "../../../styles/projects.css";
 
@@ -47,7 +48,7 @@ export default function RemoveSuppressionDialog({ row, opener, onClose, onRemove
           <p id={`${uid}-help`}>Why the address can receive email again, for example the mailbox was fixed.</p>
           {fieldError && <p role="alert" id={`${uid}-error`} className="field-error">{fieldError}</p>}
         </div>
-        {refusal && <p role="alert" className="field-error">{refusal} Your reason is kept.</p>}
+        {refusal && <p role="alert" className="field-error">{refusal} Your reason is kept.<ErrorReference /></p>}
         <div className="req-actions">
           <button type="button" ref={safe} onClick={onClose} disabled={busy}>Keep Address</button>
           <button type="button" className="vendor-danger-confirm" onClick={() => void confirm()} aria-busy={busy || undefined}>{busy ? "Removing…" : "Remove Address"}</button>

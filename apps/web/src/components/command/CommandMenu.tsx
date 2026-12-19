@@ -31,6 +31,7 @@ import {
 } from "./useRecordSearch";
 
 type CommandMenuProps = {
+  disabledFeatures?: readonly string[];
   onOpenChange: (open: boolean) => void;
   onSelect: (command: Command) => void;
   open: boolean;
@@ -72,6 +73,7 @@ function HighlightedLabel({ label, query }: { label: string; query: string }) {
 }
 
 export default function CommandMenu({
+  disabledFeatures,
   onOpenChange,
   onSelect,
   open,
@@ -91,7 +93,7 @@ export default function CommandMenu({
   const notice = searching ? searchNotice(search) : null;
 
   const localSections = useMemo<CommandSection[]>(() => {
-    const visible = searchCommands(permittedCommands(permissions, showDestructive), query);
+    const visible = searchCommands(permittedCommands(permissions, showDestructive, disabledFeatures), query);
     if (query.trim().length === 0) {
       const recent = visible.filter((command) => command.recent);
       const remaining = visible.filter((command) => !command.recent);
@@ -107,7 +109,7 @@ export default function CommandMenu({
       commands: visible.filter((command) => command.group === group),
       label: group,
     })).filter((section) => section.commands.length > 0);
-  }, [permissions, query, showDestructive]);
+  }, [disabledFeatures, permissions, query, showDestructive]);
 
   const records: PaletteCommand[] = (search.result?.groups ?? []).flatMap(({ type, hits }) =>
     hits.map((hit) => ({
@@ -242,8 +244,9 @@ export default function CommandMenu({
 
           <div aria-label="Command results" className="command-results" id="command-results" role="listbox">
             {sections.map((section) => (
-              <section aria-labelledby={`command-group-${section.label}`} key={section.label}>
-                <h2 id={`command-group-${section.label}`}>{section.label}</h2>
+              <section aria-labelledby={`command-group-${section.label}`} key={section.label} role="group">
+                {/* E19-S09: a listbox holds groups of options; a heading or region inside it is invalid ARIA (4.1.2). */}
+                <h2 id={`command-group-${section.label}`} role="presentation">{section.label}</h2>
                 {section.label === "Records" && notice !== null ? (
                   <p className="command-status" role="status">{notice}</p>
                 ) : null}

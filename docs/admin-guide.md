@@ -1,0 +1,143 @@
+# Administrator guide
+
+For an organization administrator, task by task, as the product is now. New to it? Read
+`docs/ops/quick-start.md` first. Where a task has no screen, it is listed once under
+Not yet available on screen.
+
+`{id}` in a path stands for the record's id.
+
+## First sign-in and two-step verification
+
+1. Get your account: the operator creates the organization and its first administrator, or you open
+   an invitation link, which takes you to `/invite` to set your name and password (15 characters or
+   more).
+2. Sign in at `/sign-in`.
+3. Administrators and auditors must use two-step verification. At `/sign-in/mfa/enroll`, scan the
+   code with an authenticator app, enter the 6-digit code and keep the recovery codes.
+4. Later sign-ins ask for the code at `/sign-in/mfa`. If you belong to more than one organization,
+   choose one at `/sign-in/organization`.
+
+Password reset is not available on screen yet (see Not yet available on screen). To end a session on another device, open the
+Account menu, choose Sessions and Revoke.
+
+## Approval workflows (do this first)
+
+No workflow is seeded. Publish one for each document type you use before anyone submits. The
+New Workflow screen offers six types: requisition, po, po_change, project, budget_change and
+manual_actual. Awards, vendors and project requests also need a published workflow, and the screen
+cannot create one yet (see Not yet available on screen). Until one is published, submitting a
+vendor change or an award is refused with "No approval workflow is published".
+
+1. Open `/admin/approval-workflows` and choose New Workflow.
+2. Pick one of the six document types and the scope, then Create Workflow.
+3. In the builder (`/admin/approval-workflows/{id}`), add steps and conditions, check the Route
+   Preview, then Publish.
+
+## Organization units, fiscal periods and master data
+
+There is no screen. See Not yet available on screen, at the end.
+
+## Users, roles and plan limits
+
+Inviting people and granting or removing roles have no screen. To see why a person can or cannot do
+something, open their access explorer at `/admin/users/{id}`.
+
+The `free` plan allows 25 users (active members plus open invitations), 500 projects, 1 GB of
+attachments and 300 notification emails a month. See `docs/ops/plans.md` for exactly what counts.
+
+## Budgets and transfers
+
+1. Create a project at `/projects/new`, enter the budget it asks for and at least one sponsor, and
+   submit it. The budget is allocated when the project is approved. A sub-project's budget moves
+   from its main project.
+2. See totals by currency at `/budget`, and one project's figures and ledger at `/projects/{id}`
+   and `/projects/{id}/dashboard`.
+
+Allocating outside project approval and moving money between projects have no screen.
+
+## Requisitions to purchase order
+
+1. Raise a requisition at `/requisitions/new` and submit it. A project requisition reserves its
+   estimate at submit.
+2. Approvers decide at `/approvals`.
+3. Open the approved requisition and choose Start RFQ (`/sourcing/rfqs/new`). Invite vendors at
+   `/sourcing/rfqs/{id}/edit`, then publish the RFQ.
+4. Record each bid on the RFQ at `/sourcing/rfqs/{id}`. After the deadline, compare at
+   `/sourcing/rfqs/{id}/comparison` and submit the award at `/sourcing/rfqs/{id}/award` for
+   approval.
+5. Create draft orders from the approved award at `/purchase-orders/new`, submit each from
+   `/purchase-orders/{id}/edit`, and after approval choose Issue at `/purchase-orders/{id}`.
+
+To be away, pass your approvals to a colleague at `/approvals/availability`.
+
+## Vendors
+
+1. Request a vendor at `/vendors/new`; once a vendor workflow is published it is approved through `/approvals`.
+2. Find vendors and keep documents current at `/vendors` and `/vendors/{id}`.
+3. Set the onboarding questions at `/admin/vendor-questionnaires`.
+4. Check that purchase order email can be delivered, and remove suppressed addresses, at
+   `/admin/sending-domain`. The operator publishes the DNS records.
+
+## Reports and exports
+
+1. Organization figures: `/reporting`. Your own projects: `/reporting/mine`.
+2. Use Export on a report to download HTML, PDF or Excel. A report over 5,000 rows can Run in
+   background; download it from `/reporting/exports` within 7 days.
+
+## Exporting all of your data
+
+Organization administrators (two-step verified) can take everything the organization holds, with
+its attachments, at `/settings/data-export` (account menu, Data Export). Choose Request Export; it
+starts within 15 minutes, you are notified when it is ready, and the files stay for 7 days. One
+export runs at a time, and it stays available while the organization is suspended within its grace
+period. The export is complete, including fields that only some roles can see, so keep the files
+private. Every request and download is audited.
+
+- `data-1.zip`: `data/<table>.csv` for every table holding the organization's records (UTF-8, a
+  header row, RFC 4180 quoting, times in ISO 8601 UTC, JSON columns as JSON text, money as stored),
+  `data/users.csv` (id, email, display name, status of each member) and `manifest.json`.
+- `files-1.zip`, `files-2.zip` ...: every attachment version, live or deleted, that has passed the
+  upload scan, at `attachments/<attachment id>/<version>_<file name>`, up to 100 MB of files per
+  archive. A version that is quarantined, rejected or still unscanned is not included: the manifest
+  lists it with its scan status and no file. The manifest in the last archive lists every archive
+  with its size and SHA-256, and every file with its SHA-256 and the archive that holds it.
+- Sealed bids stay sealed: while an RFQ's bidding deadline has not passed, its bids, bid lines and
+  requirement answers, notes and note revisions are left out of the data files, the text of their
+  audit entries is blanked, and its bid evidence files and their file names are not included
+  (the manifest counts the omitted bids). Export again after the deadline to receive them.
+- Migration bookkeeping tables are not exported.
+- A text cell that a spreadsheet would run as a formula gets a leading apostrophe. Sessions, MFA
+  secrets and recovery codes, password and invitation tokens, replay keys, queues and storage keys
+  are never exported. If a new column looks like a secret, the export fails until it is reviewed.
+
+## Notifications and preferences
+
+Read them at `/notifications`. Each person chooses theme, language, time zone and which events
+reach them in the app or by email at `/settings/preferences`. Security notices are always on.
+
+## When a limit is reached
+
+At the user, project or storage limit the next write is refused and the message names the limit.
+Deactivating a user or withdrawing an invitation frees a seat. At the email limit, mail stays
+queued and sends next month. Reads, exports, sign-in and approvals are never blocked. To raise a
+limit, ask the operator.
+
+## Not yet available on screen
+
+The `/organization` and `/administration` entries in the sidebar are placeholders.
+
+| Task | Who does it instead |
+|---|---|
+| Create the organization and first administrator | Operator: `python -m flo.modules.org.bootstrap` |
+| Raise a plan limit | Operator: `python -m flo.modules.org.plans` |
+| Withdraw an unused organization | Operator: `python -m flo.modules.org.provisioning` |
+| Organization units, addresses, settings, base currency, record label | Support |
+| Fiscal calendar and periods | Support |
+| Departments, ledger accounts and other master data | Support |
+| Custom fields and label groups | Support |
+| Invite people, grant or remove roles, deactivate a user | Support |
+| Allocate or adjust a budget, transfer between projects, record a manual actual | Support |
+| Approval workflows for awards, vendors and project requests | Support |
+| Reset a forgotten password (the Forgot your password link on `/sign-in` only says it is planned) | Support |
+| Spreadsheet imports | Support |
+| Warehouses, stock and fixed assets | Support |

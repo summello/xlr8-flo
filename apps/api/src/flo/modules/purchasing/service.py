@@ -20,6 +20,7 @@ from psycopg.types.json import Jsonb
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
+from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, conflict
@@ -30,14 +31,25 @@ from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
 from flo.modules.approvals.schemas import OutcomeContext
 from flo.modules.approvals.service import require_workflow_for, start, withdraw
 from flo.modules.budget.service import CONSUMED_BY_ACTUAL, get_balance
-from flo.modules.customfields.service import DocumentKey, propagate
-from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
+from flo.modules.customfields.service import DocumentKey, permits_at, propagate, require_tags
+from flo.modules.identity.service import (
+    AuthorizationConnection,
+    AuthorizationResolver,
+    AuthorizationTarget,
+    ScopeType,
+)
 from flo.modules.org.schemas import OrgAddressRead
 from flo.modules.org.service import NumberingService, OrgService, today
 from flo.modules.projects.service import ProjectService, generated_for
 from flo.modules.purchasing.fx import follow_lines, record_base_conversion
 from flo.modules.purchasing.lifecycle import parse_if_match, transition
-from flo.modules.purchasing.models import ATTENTION_SQL, WORST_SENT_SQL, PurchaseOrderRepository
+from flo.modules.purchasing.models import (
+    ATTENTION_SQL,
+    LATEST_ATTEMPT,
+    NEEDS_ATTENTION,
+    WORST_SENT_SQL,
+    PurchaseOrderRepository,
+)
 from flo.modules.purchasing.pricing import Figures, landed, spread
 from flo.modules.purchasing.schemas import (
     AwardedLineRead,
@@ -1359,6 +1371,20 @@ class PurchaseOrderService:
                 )[cast(UUID, h["vendor_id"])]
                 if not found.eligible:
                     raise _not_eligible(found)
+            unit = cast(UUID, h["unit_id"])
+            require_tags(
+                self.connection,
+                self.scope,
+                "purchase_order",
+                id,
+                unit,
+                permits_at(
+                    self.connection,
+                    self.scope,
+                    actor,
+                    cast(TargetProtocol, AuthorizationTarget(ScopeType.BU, unit, "org_unit", unit)),
+                ),
+            )
             transition(self.connection, self.scope, id, "submit", actor, cast(int, h["version"]))
             record_base_conversion(self.connection, self.scope, id, "submit", actor)
             start(
@@ -1438,6 +1464,22 @@ class PurchaseOrderService:
             # the vendor-visible items (E13-S11) join here when that story lands
             "recipients": po.recipients,
         }
+
+
+def failed_po_send_count(conn: Conn, scope: Scope, since: datetime) -> int:
+    """Rows of each PO's latest attempt whose stored result needs a person (OBS-004). A dead
+    outbox email has no stored result: `OutboxStore.count_dead` counts it, not this."""
+    row = (
+        PurchaseOrderRepository(conn, scope)
+        .execute(
+            "SELECT count(*) FROM po_transmission t WHERE t.org_id = %(org_id)s "
+            f"AND {LATEST_ATTEMPT} AND t.result = ANY(%(results)s) "
+            "AND COALESCE(t.result_at, t.created_at) >= %(since)s",
+            {"results": list(NEEDS_ATTENTION), "since": since},
+        )
+        .fetchone()
+    )
+    return cast(int, row[0]) if row else 0
 
 
 def _po_exists(conn: Conn, scope: Scope, award_id: UUID) -> bool:

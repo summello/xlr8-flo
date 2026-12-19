@@ -147,14 +147,9 @@ def test_clean_and_planted_drift_repeat_without_repair(reconcile_db, caplog):
         r[1:] == (row.id, "allocated", "USD", Decimal("100"), Decimal("107"), Decimal("7"))
         for r in rows
     )
-    logs = [
-        r for r in caplog.records if getattr(r, "business_monitor", None) == "unreconciled_balance"
-    ]
-    assert len(logs) == 2
-    assert all(
-        r.org_id == str(db.org_a) and r.projects == 1 and r.difference == "7.0000" for r in logs
-    )
-    assert "100.0000" not in caplog.text and "107.0000" not in caplog.text
+    # E19-S07 P5: the monitor job alone reports drift, and no amount is ever logged
+    assert "business_monitor" not in caplog.text
+    assert not {"100.0000", "107.0000", "7.0000"} & set(caplog.text.split())
     assert "test-origin" not in caplog.text
 
 
@@ -436,6 +431,11 @@ def test_registered_queue_handler_reports_without_repair(reconcile_db):
         row = project(db)
         tamper(db, row)
         before = snapshot(db)
+        # enqueue reads the tenant's code row (E18-S08 P9)
+        db.connection.execute(
+            "INSERT INTO organization_code (code, org_id) VALUES ('A', %s) ON CONFLICT DO NOTHING",
+            (db.org_a,),
+        )
         with tenant_transaction(db.connection, Scope(db.org_a)):
             JobQueue(db.connection, Scope(db.org_a)).enqueue("budget-reconcile", {})
         runner = JobRunner(

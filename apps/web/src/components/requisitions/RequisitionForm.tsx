@@ -15,6 +15,12 @@ import SubmitSummary from "./SubmitSummary";
 import { failure, formatTime, lookup, mutationHeaders, type CatalogueItem, type LookupOption, type Problem, type Requisition, type RequisitionStatus, type RequisitionLine, type SubmissionCheck } from "./api";
 import { EMPTY_HEADER, clientProblems, estimateOf, initialHeader, initialLines, lineBody, localToday, newLine, problemFromError, type DraftLine, type Header, type SummaryProblem } from "./model";
 import { useLoad } from "./useLoad";
+import ErrorReference from "../ui/ErrorReference";
+import { useDocumentTags } from "../tags/DocumentTags";
+import TagCard from "../tags/TagCard";
+import { TAG_TYPE } from "../tags/types";
+import RequiredSummary from "../tags/RequiredSummary";
+import { requiredTagErrors } from "../tags/required";
 
 export type Initial = { row: Requisition; lines: RequisitionLine[] };
 type Summary = { title: string; lead: string; problems: SummaryProblem[]; detail?: string };
@@ -30,6 +36,7 @@ export default function RequisitionForm({ navigate, initial }: { navigate: (href
   const snapshot = (h: Header, l: DraftLine[]) => JSON.stringify([h, l.map(({ key, ...rest }) => (void key, rest))]);
   const [saved, setSaved] = useState(() => snapshot(header, lines));
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [tagProblem, setTagProblem] = useState<Problem | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState(initial ? "Draft loaded" : "Not saved yet");
   const [busy, setBusy] = useState<"save" | "submit" | null>(null);
@@ -78,6 +85,7 @@ export default function RequisitionForm({ navigate, initial }: { navigate: (href
   }, []);
   useEffect(() => { if (initial) refreshCheck(initial.row.id); }, [initial, refreshCheck]);
 
+  const tags = useDocumentTags(TAG_TYPE.requisition, row?.id, version);
   const estimate = estimateOf(lines, math);
   const errorFor = (target: string) => errors[target];
   const show = (s: Summary) => {
@@ -119,7 +127,7 @@ export default function RequisitionForm({ navigate, initial }: { navigate: (href
 
   const saveDraft = async () => {
     if (busy) return;
-    setBusy("save"); setSummary(null); setErrors({}); setToast(null);
+    setBusy("save"); setSummary(null); setTagProblem(null); setErrors({}); setToast(null);
     if (!header.title.trim() || (header.mode === "project" ? !header.project_id : !header.bu_id)) {
       const p = clientProblems(header, lines, localToday()).filter(x => ["req-title", "req-project_id", "req-bu_id"].includes(x.target));
       show({ title: `Not saved. Fix ${p.length} ${p.length === 1 ? "thing" : "things"}`, lead: "Everything you entered is kept.", problems: p });
@@ -133,7 +141,7 @@ export default function RequisitionForm({ navigate, initial }: { navigate: (href
 
   const submit = async () => {
     if (busy) return;
-    setBusy("submit"); setSummary(null); setErrors({}); setToast(null);
+    setBusy("submit"); setSummary(null); setTagProblem(null); setErrors({}); setToast(null);
     const local = clientProblems(header, lines, localToday());
     if (local.length > 0) {
       show({ title: `Fix ${local.length} ${local.length === 1 ? "thing" : "things"} before you submit`, lead: "Nothing was submitted. Everything you entered is kept.", problems: local });
@@ -146,7 +154,8 @@ export default function RequisitionForm({ navigate, initial }: { navigate: (href
     const result = await apiClient.POST("/api/v1/requisitions/{id}/transitions", { params: { path: { id: saved1.id } }, headers: mutationHeaders(`${key.current}-submit`, saved1.version), body: { to: "approval_pending" } });
     if (!result.data) {
       const problem = result.error as Problem | undefined;
-      show(problemSummary(problem, "submit"));
+      if (requiredTagErrors(problem, "requisition")) setTagProblem(problem ?? null); else show(problemSummary(problem, "submit"));
+      tags.reload();
       refreshCheck(saved1.id);
       setBusy(null); return;
     }
@@ -193,7 +202,8 @@ export default function RequisitionForm({ navigate, initial }: { navigate: (href
       <a href="/requisitions" onClick={e => { e.preventDefault(); navigate("/requisitions"); }}>Back to requisitions</a>
     </header>
     {summary && <SubmitSummary title={summary.title} lead={summary.lead} problems={summary.problems} detail={summary.detail} />}
-    {listError && <div role="alert" className="req-notice"><p>{listError}</p><button type="button" onClick={() => { for (const l of [projects, units, people, departments, ledger, uoms, addresses]) if (l.error) l.reload(); }}>Try again</button></div>}
+    {tagProblem && <RequiredSummary problem={tagProblem} documentType="requisition" />}
+    {listError && <div role="alert" className="req-notice"><p>{listError}</p><button type="button" onClick={() => { for (const l of [projects, units, people, departments, ledger, uoms, addresses]) if (l.error) l.reload(); }}>Try again</button><ErrorReference /></div>}
     <div className="req-grid">
       <div className="req-main">
         <section className="req-card" id="requisition-details" tabIndex={-1} aria-labelledby="details-title">
@@ -241,6 +251,7 @@ export default function RequisitionForm({ navigate, initial }: { navigate: (href
         <FundingCheck check={check} estimate={estimate} currency={math} standalone={header.mode === "standalone"} saved={row !== null} error={checkError} retry={() => row && refreshCheck(row.id)} />
         <Catalogue buId={buId} onAdd={(item: CatalogueItem) => editLines(l => [...l, { ...newLine(item.line_type), description: item.description, uom_code: item.uom_code, quantity: "1", unit_price: item.last_unit_price, catalogue_item_id: item.id, category_code: item.category_code }])} />
         <Attachments id={row?.id ?? null} />
+        <TagCard tags={tags} />
       </aside>
     </div>
     <div className="req-action-bar">

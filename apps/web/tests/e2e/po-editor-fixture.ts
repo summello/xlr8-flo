@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 export const poId = "11111111-1111-4111-8111-111111111111";
 const unitId = "55555555-5555-4555-8555-555555555555";
@@ -63,5 +64,6 @@ export async function stubEditor(page: Page, { actions = ["edit", "submit", "del
     if (path === `${base}/attachments/f1/vendor-facing`) { state.marks.f1 = (req.postDataJSON() as { vendor_facing: boolean }).vendor_facing; return send({ vendor_facing: state.marks.f1 }); }
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return state;
 }

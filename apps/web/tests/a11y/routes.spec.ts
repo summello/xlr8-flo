@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { stubWorkflows } from "../e2e/workflow-list-fixture";
 import { stubSendingDomain } from "../e2e/sending-domain-fixture";
+import { ready, stubDataExport } from "../e2e/data-export-fixture";
 import { stubVendors } from "../e2e/vendors-fixture";
 import { stubQuestionnaires } from "../e2e/vendor-questionnaires-fixture";
 import { stubApprovals } from "../e2e/approvals-fixture";
@@ -12,6 +13,7 @@ import { stubDashboard } from "../e2e/dashboard-fixture";
 import { stubReporting } from "../e2e/reporting-fixture";
 import { projectId } from "../e2e/projects-fixture";
 import { ROUTE_PATHS } from "../../src/routes/route-paths";
+import { helpPlacement, noTitleOnlyNames, targetSize } from "./paths/helpers";
 
 expect(ROUTE_PATHS, "MISSING: forms-kit route in the shared route manifest").toContain(
   "/_dev/forms",
@@ -21,7 +23,8 @@ const summarize = (violations: { id: string; nodes: { target: unknown; failureSu
   violations.map(v => `${v.id}: ${v.nodes.map(n => `${JSON.stringify(n.target)} ${n.failureSummary?.split("\n").slice(1).join(" ")}`).join(" | ")}`);
 
 for (const theme of ["light", "dark"] as const) {
-  for (const route of [...ROUTE_PATHS, `/projects/${projectId}/dashboard`]) {
+  // /operator/graduation has no app shell; e2e/graduation.e2e.ts runs axe on it in both themes.
+  for (const route of [...ROUTE_PATHS.filter(path => path !== "/operator/graduation"), `/projects/${projectId}/dashboard`]) {
     test(`${route} passes axe in ${theme} theme`, async ({ page }) => {
       await page.addInitScript((selectedTheme) => {
         localStorage.setItem("xlr8flo.theme", selectedTheme);
@@ -29,6 +32,7 @@ for (const theme of ["light", "dark"] as const) {
       if (route === "/admin/approval-workflows") await stubWorkflows(page);
       if (route === "/admin/vendor-questionnaires") await stubQuestionnaires(page);
       if (route === "/admin/sending-domain") await stubSendingDomain(page);
+      if (route === "/settings/data-export") await stubDataExport(page, { rows: [ready] });
       if (route === "/vendors") await stubVendors(page);
       if (route.startsWith("/approvals")) await stubApprovals(page);
       if (route.startsWith("/requisitions")) await stubRequisitions(page);
@@ -48,9 +52,30 @@ for (const theme of ["light", "dark"] as const) {
       if (route === "/budget" || route === "/" || (route.startsWith("/reporting") && route !== "/reporting/exports") || route.endsWith("/dashboard")) await expect(page.locator(".dashboard-kpi").first()).toBeVisible();
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
+      // E19-S09, WCAG 2.2 additions on every route: 2.5.8, name not from title alone, 3.2.6.
+      await targetSize(page, route);
+      await noTitleOnlyNames(page, route);
+      await helpPlacement(page, route);
     });
   }
 }
+
+test("sign-in allows paste and declares its fields; no cognitive-function test (3.3.8, A11Y-012)", async ({ page }) => {
+  await page.route("**/api/v1/auth/sessions", route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ status: 401, type: "/unauthorized", correlation_id: "fixture" }) }));
+  await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { name: "Sign In", level: 1 })).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).toHaveAttribute("autocomplete", "username");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "current-password");
+  for (const label of ["Email", "Password"]) {
+    const pasted = await page.getByLabel(label, { exact: true }).evaluate(input => {
+      const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: new DataTransfer() });
+      input.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(pasted, `${label} blocks paste`).toBe(false);
+  }
+  expect(await page.locator('iframe, [class*="captcha" i], [id*="captcha" i], [class*="puzzle" i]').count()).toBe(0);
+});
 
 for (const theme of ["light", "dark"] as const) {
   for (const route of ["resubmit", "amend", "amend/review"]) {

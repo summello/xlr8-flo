@@ -271,14 +271,13 @@ def _read(
         ids = [row.id for row in node.rows]
         if isinstance(node, DrillProjectNode):
             ids.append(node.project.id)
-        # ponytail: one tag read per project row (at most MAX_EXPORT_ROWS); batch it in
-        # customfields if a large unit export gets slow.
-        for project_id in ids if dimensions else []:
+        # a reportable group is never restricted, so no permission is ever asked
+        tags = customfields.export_tags_many(
+            conn, scope, "project", ids if dimensions else [], lambda _: False
+        )
+        for project_id, found in tags.items():
             held = row_tags.setdefault(project_id, {})
-            # a reportable group is never restricted, so no permission is ever asked
-            for tag in customfields.export_tags(
-                conn, scope, "project", project_id, lambda _: False
-            ):
+            for tag in found:
                 held.setdefault(tag.group_id, []).append(tag.tag_name)
     return ExportData(
         dimensions=dimensions,

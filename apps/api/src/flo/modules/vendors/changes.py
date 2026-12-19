@@ -15,6 +15,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import Outcome
 from flo.modules.approvals.service import require_workflow_for, start, withdraw
+from flo.modules.customfields.service import require_tags
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
@@ -309,6 +310,10 @@ class ChangesMixin:
                     )
                 payload |= {"duplicates": cast(JsonValue, fields)}
                 payload["override_reason"] = body.override_reason
+            # A requester without vendor.view sees no tags, so their own submit is not held to
+            # required groups (operator, 12 Dec 2026, E24-S08 B5); staff tag the vendor later.
+            if creator != self.actor_id or self._holds("vendor.view"):
+                require_tags(self.connection, self.scope, "vendor", id, None, self._holds)
             change_id = self._open_request(id, "create", payload, None)
             if fields:
                 self._audit(

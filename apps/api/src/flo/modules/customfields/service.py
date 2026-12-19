@@ -12,17 +12,22 @@ from pydantic import JsonValue
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import GrantedScopes
-from flo.kernel.errors import ErrorCode, ProblemError
+from flo.kernel.errors import ErrorCode, ProblemError, conflict, expected_version, stale
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.labels import (
     LabelService,
+    MissingGroup,
+    document_tag_options,
     export_tags,
+    export_tags_many,
     matching_roots,
     missing_required,
     not_reportable,
+    permits_at,
     read_tags,
     reportable_groups,
+    require_tags,
     set_tags,
 )
 from flo.modules.customfields.models import EDITABLE, DefinitionRepository
@@ -41,6 +46,9 @@ from flo.modules.customfields.schemas import (
     TAG_DOCUMENT_TYPES,
     ActiveRule,
     DocumentKey,
+    DocumentTagOptions,
+    DocumentTagRead,
+    DocumentTagsWrite,
     FieldDefinitionCreate,
     FieldDefinitionPatch,
     FieldDefinitionRead,
@@ -84,7 +92,6 @@ from flo.modules.customfields.values import (
 )
 from flo.modules.identity.service import is_permission_code
 from flo.modules.org.service import OrgService, today, validate_master_dates
-from flo.modules.vendors.schemas import conflict, expected_version, stale
 
 __all__ = [
     "DOCUMENT_TYPES",
@@ -93,11 +100,15 @@ __all__ = [
     "ActiveRule",
     "CustomFieldService",
     "DocumentKey",
+    "DocumentTagOptions",
+    "DocumentTagRead",
+    "DocumentTagsWrite",
     "FieldFilter",
     "FieldPermits",
     "FormField",
     "ImportField",
     "LabelService",
+    "MissingGroup",
     "ReportDimensionRead",
     "RulePublish",
     "RuleVersionRead",
@@ -107,7 +118,9 @@ __all__ = [
     "cell_value",
     "copy_values",
     "definitions_for",
+    "document_tag_options",
     "export_tags",
+    "export_tags_many",
     "export_values",
     "filter_documents",
     "find_documents",
@@ -119,6 +132,8 @@ __all__ = [
     "import_fields",
     "matching_roots",
     "missing_required",
+    "permits_at",
+    "require_tags",
     "not_reportable",
     "propagate",
     "publish",

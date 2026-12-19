@@ -239,7 +239,8 @@ def refresh_org(
                 {"error": error},
             )
         logger.error(
-            "business_monitor=reporting_refresh_failed org_id=%s error=%s",
+            "business_monitor=reporting_refresh_failed org_id=%s error=%s "
+            "runbook=docs/ops/reporting-summaries.md",
             scope.org_id,
             error,
             extra={

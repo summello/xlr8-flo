@@ -349,8 +349,19 @@ def outside_the_door(root: Path) -> list[str]:
         path.relative_to(root).as_posix()
         for path in sorted(root.rglob("*.py"))
         if not (path.name == "repo.py" and path.parent.name == "vendors")
-        if DOOR.search(path.read_text(encoding="utf-8"))
+        if DOOR.search(_source(path))
     ]
+
+
+def _source(path: Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    if path.name != "retention_map.py":
+        return text
+    # E18-S08: the deletion data map classifies every table and names the columns it clears, so
+    # it says each word once. It reads nothing; any second mention still fails.
+    for word in ("vendor_sensitive", "bank_account_number"):
+        text = text.replace(word, "", 1)
+    return text
 
 
 def test_only_the_vendors_repo_names_the_sensitive_columns():
@@ -366,6 +377,17 @@ def test_the_door_test_fails_on_a_planted_second_reader(tmp_path, planted):
     assert outside_the_door(tmp_path) == []
     (vendors / "service.py").write_text(f"SELECT {planted} FROM t\n", encoding="utf-8")
     assert outside_the_door(tmp_path) == ["flo/modules/vendors/service.py"]
+
+
+def test_the_deletion_map_may_say_each_door_word_only_once(tmp_path):
+    ops = tmp_path / "flo" / "modules" / "ops"
+    ops.mkdir(parents=True)
+    path = ops / "retention_map.py"
+    path.write_text("vendor_sensitive bank_account_number", encoding="utf-8")
+    assert outside_the_door(tmp_path) == []
+    for word in ("vendor_sensitive", "bank_account_number"):
+        path.write_text(f"{word} {word}", encoding="utf-8")
+        assert outside_the_door(tmp_path) == ["flo/modules/ops/retention_map.py"]
 
 
 def test_only_the_reveal_route_skips_idempotency():

@@ -28,7 +28,7 @@ export function useFocusOnRouteChange(
   mainRef: RefObject<HTMLElement | null>,
 ): string {
   const previousRoute = useRef<string | null>(null);
-  const [announcement, setAnnouncement] = useState("");
+  const [arrived, setArrived] = useState("");
 
   useEffect(() => {
     if (previousRoute.current === null) {
@@ -44,12 +44,14 @@ export function useFocusOnRouteChange(
     if (previousRoute.current === routeKey) return;
     previousRoute.current = routeKey;
 
-    const frame = requestAnimationFrame(() => {
+    // Not cancelled on cleanup: a title that resolves a frame later (a record's number) re-runs this effect, whose
+    // equal-route early return would otherwise leave focus on the body after the page changed (2.4.3).
+    requestAnimationFrame(() => {
       mainRef.current?.focus();
-      setAnnouncement(title);
+      setArrived(routeKey);
     });
-    return () => cancelAnimationFrame(frame);
   }, [mainRef, routeKey, title]);
 
-  return announcement;
+  // The title as it stands now, once this route has taken focus: a record's name that resolves a frame later is heard too.
+  return arrived === routeKey ? title : "";
 }

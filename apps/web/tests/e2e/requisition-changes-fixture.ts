@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import type { components } from "../../src/api/generated/schema";
 import { instanceId, reqId, stubRequisitions } from "./requisitions-fixture";
 import { projectId } from "./projects-fixture";
+import { stubTags } from "./tags-fixture";
 
 type Req = components["schemas"]["RequisitionRead"];
 type Line = components["schemas"]["LineRead"];
@@ -102,5 +103,6 @@ export async function stubChanges(page: Page, initial: { row: Req; lines?: Line[
     }
     return route.fallback();
   });
+  await stubTags(page);
   return state;
 }

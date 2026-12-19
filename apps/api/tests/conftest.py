@@ -23,6 +23,21 @@ def pytest_configure(config: pytest.Config) -> None:
         )
 
 
+@pytest.fixture(autouse=True)
+def fresh_throttle_windows() -> None:
+    # Process-wide abuse windows (SEC-010) must not carry one test's requests into the next.
+    from flo.kernel import throttle
+
+    for window in (
+        throttle.IMPORTS,
+        throttle.EXPORTS,
+        throttle.TENANT_EXPORTS,
+        throttle.UPLOADS,
+        throttle.EMAIL_WEBHOOK,
+    ):
+        window.windows.clear()
+
+
 MIGRATIONS = Path(__file__).resolve().parents[3] / "migrations"
 
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import type { components } from "../../api/generated/schema";
 import { writeHeaders } from "../../features/auth/api";
+import ErrorReference from "../ui/ErrorReference";
 import "../../styles/requisitions.css";
 
 type Codes = components["schemas"]["CodesRead"];
@@ -71,7 +72,7 @@ export default function SubstituteCodes({ target, id, codes, onDone }: { target:
           <label className="t-label" htmlFor="sub-reason">Reason</label>
           <textarea id="sub-reason" rows={3} value={reason} onChange={e => setReason(e.target.value)} />
         </div>
-        {error && <p role="alert" className="field-error">{error}</p>}
+        {error && <p role="alert" className="field-error">{error}<ErrorReference /></p>}
         <div className="req-actions">
           <Dialog.Close className="req-link-button" type="button">Cancel</Dialog.Close>
           <button type="button" className="form-submit" aria-busy={busy} onClick={() => void submit()}>Substitute</button>

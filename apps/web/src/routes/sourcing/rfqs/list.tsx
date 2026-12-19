@@ -1,4 +1,5 @@
 import { Plus } from "@phosphor-icons/react";
+import { useReadOnly } from "../../../lib/read-only";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../../api/client";
 import DataGrid, { type GridPage } from "../../../components/grid/DataGrid";
@@ -8,6 +9,7 @@ import { MAX_INVITEES, relativeDeadline, type RfqCounts, type RfqListRow } from 
 import Person from "../../../components/ui/Person";
 import { failure, formatDate } from "../../../components/requisitions/api";
 import type { GridQuery } from "../../../lib/grid-params";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/sourcing.css";
@@ -23,6 +25,7 @@ function read(): Tab {
 }
 
 export default function RfqList({ navigate }: { navigate: (href: string) => void }) {
+  const readOnly = useReadOnly();
   const [tab, setTab] = useState(read);
   const [identity, setIdentity] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,12 +68,12 @@ export default function RfqList({ navigate }: { navigate: (href: string) => void
   }, [tab]);
   return <section className="req-page req-list" aria-label="RFQ list">
     <header className="req-heading"><p>{counts ? `${counts.all} ${counts.all === 1 ? "RFQ" : "RFQs"}` : ""}</p>
-      <a className="req-link-button form-submit" href="/sourcing/rfqs/new" onClick={e => { e.preventDefault(); navigate("/sourcing/rfqs/new"); }}><Plus aria-hidden="true" weight="regular" />New RFQ</a></header>
+      {!readOnly && <a className="req-link-button form-submit" href="/sourcing/rfqs/new" onClick={e => { e.preventDefault(); navigate("/sourcing/rfqs/new"); }}><Plus aria-hidden="true" weight="regular" />New RFQ</a>}</header>
     <div role="tablist" aria-label="RFQ views" className="req-tabs">{TABS.map(([name, text], i) => <button key={name} type="button" role="tab" id={`rfq-tab-${name}`} aria-selected={tab === name} aria-controls="rfq-panel" tabIndex={tab === name ? 0 : -1} onClick={() => change(name)} onKeyDown={e => {
       const next = e.key === "ArrowRight" ? TABS[(i + 1) % TABS.length] : e.key === "ArrowLeft" ? TABS[(i + TABS.length - 1) % TABS.length] : e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[TABS.length - 1] : undefined;
       if (next) { e.preventDefault(); change(next[0]); document.getElementById(`rfq-tab-${next[0]}`)?.focus(); }
     }}>{text}{counts && <span className="req-tab-count"> {counts[name]}</span>}</button>)}</div>
-    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button></div>}
+    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button><ErrorReference /></div>}
     {!identity && !error && <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading RFQs" /></div>}
     {identity && <div role="tabpanel" id="rfq-panel" aria-labelledby={`rfq-tab-${tab}`}><DataGrid key={tab} ariaLabel="RFQs data grid" columns={columns} endpoint="/api/v1/sourcing/rfqs" loadPage={loadPage}
       emptyActionLabel="Show all RFQs" emptyMessage="No RFQs here. RFQs in this view appear here." filterLabel="Search RFQs" filterPlaceholder="Search number or title"

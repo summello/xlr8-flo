@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { cspFromHeaders } from "../vite.config";
+
 // The API sets these on its own responses, but the API serves JSON. The document response is
 // what a CSP protects, and Pages serves that from public/_headers — so this is where the
 // application's framing, sniffing and referrer defences actually live.
@@ -61,5 +63,12 @@ describe("document security headers", () => {
     expect(parts["style-src-attr"]).toEqual(["'unsafe-inline'"]);
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
     expect(csp).not.toMatch(/[\s:]\*/);
+  });
+
+  it("preview CSP comes from the /* block, not an earlier route stanza", () => {
+    expect(cspFromHeaders(headers)).toBe(directive("Content-Security-Policy"));
+    const decoy = `/admin/*\n  Content-Security-Policy: default-src 'none'\n\n${headers}`;
+    expect(cspFromHeaders(decoy)).toBe(directive("Content-Security-Policy"));
+    expect(() => cspFromHeaders("/*\n  X-Frame-Options: DENY\n")).toThrow(/no Content-Security-Policy/);
   });
 });

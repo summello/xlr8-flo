@@ -74,7 +74,7 @@ CLASSES = {
     **every("TimeBucket", "rows", "allocated reserved committed actual available"),
     # derived from the request and the fiscal calendar; no row value
     **every("TimeBucket", "request", "starts_on ends_on fiscal_year number"),
-    **every("BreakdownRow", "rows", "tag_id name retired trees totals"),
+    **every("BreakdownRow", "rows", "tag_id name retired swatch trees totals"),
     **every("BreakdownRead", "rows", "rows"),
     **every("BreakdownRead", "dimension", "group"),
     **every("BreakdownRead", "definition", "overlapping"),

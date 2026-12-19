@@ -77,7 +77,7 @@ type DataGridProps<TData extends RowData> = {
   filterPlaceholder: string;
   getRowId: (row: TData) => string;
   gridId: string;
-  onEmptyAction: () => void;
+  onEmptyAction?: () => void;
   onOpenRow: (row: TData, origin: HTMLElement) => void;
   parseRow?: (value: unknown) => TData;
   loadPage?: (query: GridQuery, signal: AbortSignal) => Promise<GridPage<TData>>;
@@ -562,8 +562,8 @@ export default function DataGrid<TData extends RowData>({
             <GridEmpty
               actionLabel={query.filter === "" ? emptyActionLabel : "Clear filter"}
               message={query.filter === "" ? emptyMessage : "No records match this filter."}
-              onAction={() => {
-                if (query.filter === "") onEmptyAction();
+              onAction={query.filter === "" && !onEmptyAction ? undefined : () => {
+                if (query.filter === "") onEmptyAction?.();
                 else {
                   setFilterDraft("");
                   setLoadMode("replace");

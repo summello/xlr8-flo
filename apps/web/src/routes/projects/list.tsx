@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useReadOnly } from "../../lib/read-only";
 import { apiClient } from "../../api/client";
 import DataGrid, { type GridPage } from "../../components/grid/DataGrid";
 import { gridColumnHelper } from "../../components/grid/config";
@@ -12,6 +13,7 @@ import type { GridQuery } from "../../lib/grid-params";
 import { isFieldFilters, type GridViewDefinition } from "../../lib/grid-preferences";
 import { formatDate, formatDateTime } from "../../lib/format";
 import type { components } from "../../api/generated/schema";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 
 type Extra = NonNullable<GridViewDefinition["extra"]>;
@@ -153,6 +155,7 @@ function readExtra(): Extra {
 }
 
 export default function ProjectList({ navigate }: { navigate: (href: string) => void }) {
+  const readOnly = useReadOnly();
   const [preview, setPreview] = useState<Project | null>(null);
   const [origin, setOrigin] = useState<HTMLElement | null>(null);
   const [extra, setExtra] = useState<Extra>(readExtra);
@@ -261,19 +264,19 @@ export default function ProjectList({ navigate }: { navigate: (href: string) => 
     return { rows: data.rows, total: data.total, startIndex: 0, nextCursor: data.next_cursor, previousCursor: null, lastCursor: null };
   }, [extra]);
   return <section className="projects">
-    <div className="project-toolbar"><a className="form-submit" href="/projects/new" onClick={e => { e.preventDefault(); navigate("/projects/new"); }}>Create project</a>
+    <div className="project-toolbar">{!readOnly && <a className="form-submit" href="/projects/new" onClick={e => { e.preventDefault(); navigate("/projects/new"); }}>Create project</a>}
       <label>Group by<select aria-label="Group by" value={extra.group_by ?? ""} onChange={e => changeExtra({ ...extra, group_by: e.target.value as Extra["group_by"] || undefined })}><option value="">None</option><option value="status">Status</option><option value="bu">Business unit</option></select></label>
       <label>Status filter<select aria-label="Status filter" value={extra.status ?? ""} onChange={e => changeExtra({ ...extra, status: e.target.value || undefined })}><option value="">All statuses</option>{statuses.map(s => <option key={s} value={s}>{label(s)}</option>)}</select></label>
       <label>Business unit filter<select aria-label="Business unit filter" value={extra.bu_id ?? ""} onChange={e => changeExtra({ ...extra, bu_id: e.target.value || undefined })}><option value="">All units</option>{units.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}</select></label>
       <CustomFilters fields={fields} applied={extra.cf ?? []} apply={cf => changeExtra({ ...extra, cf: cf.length ? cf : undefined })} />
     </div>
     <p aria-live="polite">{extra.group_by ? "Sorting is disabled while grouped. Projects are ordered by group, number and id." : "Search, sort and save a personal project view."}</p>
-    {error && <div role="alert"><p>{error}</p><button onClick={() => setRetry(n => n + 1)}>Try again</button></div>}
+    {error && <div role="alert"><p>{error}</p><button onClick={() => setRetry(n => n + 1)}>Try again</button><ErrorReference /></div>}
     {valuesFailed && <div role="status"><p>Custom field values could not be loaded.</p><button onClick={() => setValuesFailed(false)}>Try again</button></div>}
     {!identity && !error && <p role="status">Loading your project views…</p>}
     {identity && <DataGrid ariaLabel="Projects data grid" columns={columns} endpoint="/api/v1/projects" loadPage={loadPage}
       emptyActionLabel="Add your first project — press C" emptyMessage="No projects match this view." filterLabel="Search projects" filterPlaceholder="Search number or name"
-      getRowId={row => row.id} gridId="projects" onEmptyAction={() => navigate("/projects/new")} onOpenRow={(row, element) => { setOrigin(element); setPreview(row); }}
+      getRowId={row => row.id} gridId="projects" onEmptyAction={readOnly ? undefined : () => navigate("/projects/new")} onOpenRow={(row, element) => { setOrigin(element); setPreview(row); }}
       recordLabel="projects" sortableColumnIds={sorts} userId={identity} viewExtra={extra} onViewExtra={changeExtra} />}
     <ProjectPreview project={preview} origin={origin} close={() => setPreview(null)} open={id => navigate(`/projects/${id}`)} />
   </section>;

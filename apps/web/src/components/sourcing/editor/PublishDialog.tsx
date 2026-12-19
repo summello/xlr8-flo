@@ -3,6 +3,7 @@ import { PaperPlaneTilt, X } from "@phosphor-icons/react";
 import { useRef } from "react";
 import Person from "../../ui/Person";
 import type { Rfq } from "../api";
+import ErrorReference from "../../ui/ErrorReference";
 
 /** Publishing is a promise to every invitee: say who receives what, and which files stay internal. */
 export default function PublishDialog({ rfq, open, busy, message, onOpenChange, onConfirm }: { rfq: Rfq; open: boolean; busy: boolean; message: string | null; onOpenChange: (open: boolean) => void; onConfirm: () => void }) {
@@ -21,7 +22,7 @@ export default function PublishDialog({ rfq, open, busy, message, onOpenChange, 
         {files.length === 0 ? <p>No files are attached.</p> : <>
           <p>Shared with vendors: {files.filter(f => f.vendor_visible).map(f => f.display_name).join(", ") || "none"}.</p>
           <p>Stay internal: {files.filter(f => !f.vendor_visible).map(f => f.display_name).join(", ") || "none"}.</p></>}
-        {message && <p role="alert" className="field-error">{message}</p>}
+        {message && <p role="alert" className="field-error">{message}<ErrorReference /></p>}
         <div className="req-actions">
           <button type="button" ref={keep} onClick={() => onOpenChange(false)} disabled={busy}>Keep Editing</button>
           <button type="button" onClick={onConfirm} aria-busy={busy || undefined} disabled={busy}><PaperPlaneTilt aria-hidden="true" weight="regular" />{busy ? "Publishing…" : "Publish RFQ"}</button>

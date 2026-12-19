@@ -6,6 +6,7 @@ import Person from "../../ui/Person";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import { useLoad } from "../../requisitions/useLoad";
 import type { CardProps } from "./cards";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Eligible = components["schemas"]["EligibleEvaluator"];
 const PAGE = 20;
@@ -23,7 +24,7 @@ export default function EvaluatorsCard({ rfq, report }: CardProps) {
 
   const head = <header className="req-card-head"><h2 id="rfq-card-evaluators">Evaluators</h2></header>;
   if (!rfq.can_edit) return null;
-  if (load.error) return <section className="req-card" aria-labelledby="rfq-card-evaluators">{head}<div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button></div></section>;
+  if (load.error) return <section className="req-card" aria-labelledby="rfq-card-evaluators">{head}<div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button><ErrorReference /></div></section>;
   if (!load.data) return <section className="req-card req-card-skeleton" aria-labelledby="rfq-card-evaluators" aria-busy="true">{head}<p className="req-skeleton" role="status" aria-label="Loading evaluators" /></section>;
   const evaluators = load.data;
 

@@ -1,3 +1,4 @@
+import Writable from "../../../components/shell/Writable";
 import { ShieldCheck, UserMinus } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -9,6 +10,7 @@ import Surface from "../../../components/ui/Surface";
 import KeyValue from "../../../components/help/KeyValue";
 import { formatDateTime as formatDate } from "../../../lib/format";
 import { formatNumber } from "../../../lib/format";
+import ErrorReference from "../../../components/ui/ErrorReference";
 
 function record(value: unknown, label: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -164,13 +166,13 @@ function GrantList({ grants, heading, onRevoke, pending = false }: GrantListProp
                 <KeyValue label="Granted by" help="granted_by">{grant.grantedBy ?? "Recorded before provenance tracking"}</KeyValue>
                 <KeyValue label={pending ? "Effective" : "Granted"} help="granted">{formatDate((pending ? grant.effectiveFrom : grant.grantedAt) ?? grant.grantedAt)}</KeyValue>
               </dl>
-              <button
+              <Writable><button
                 aria-label={`Revoke ${grant.roleName} at ${grant.scopeName}`}
                 onClick={() => onRevoke(grant)}
                 type="button"
               >
                 Revoke
-              </button>
+              </button></Writable>
             </li>
           ))}
         </ul>
@@ -251,7 +253,7 @@ export default function EffectiveAccessExplorer({ userId }: { userId: string }) 
           >
             Retry
           </button>
-        </div>
+        <ErrorReference /></div>
       </Surface>
     );
   }
@@ -275,14 +277,14 @@ export default function EffectiveAccessExplorer({ userId }: { userId: string }) 
           <span className="access-user-id">{access.user.id}</span>
         </div>
         <StatusPill docType="user" status={access.user.status} />
-        <button
+        <Writable><button
           disabled={access.user.status === "deactivated"}
           onClick={() => runCommand(`${endpoint.replace("/effective-access", "")}/deactivate`, "POST", `${personLabel(access.user.name, access.user.email)} was deactivated.`)}
           type="button"
         >
           <UserMinus aria-hidden="true" weight="regular" />
           Deactivate user
-        </button>
+        </button></Writable>
       </Surface>
 
       {actionError === null ? undefined : (
@@ -291,7 +293,7 @@ export default function EffectiveAccessExplorer({ userId }: { userId: string }) 
             <h2>Change was not applied</h2>
             <p>Cause: {actionError}</p>
             <p>No access data was changed. Re-authenticate, then retry the same action.</p>
-          </div>
+          <ErrorReference /></div>
         </Surface>
       )}
 

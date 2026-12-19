@@ -1,6 +1,7 @@
 import { apiClient } from "../api/client";
 import type { components } from "../api/generated/schema";
 import { writeHeaders } from "../features/auth/api";
+import { isReadOnly } from "./read-only";
 
 export type GridDensity = "comfortable" | "compact";
 
@@ -145,6 +146,8 @@ function loadFromServerDocument(doc: unknown): GridPreferences {
 }
 
 export async function putServerGridPreferences(gridId: string, preferences: GridPreferences): Promise<boolean> {
+  // A suspended organization is read-only: a grid change lasts for the page visit and raises no alert.
+  if (isReadOnly()) return false;
   try {
     const { response } = await apiClient.PUT("/api/v1/me/grid-preferences/{grid_id}", {
       params: { path: { grid_id: gridId } },

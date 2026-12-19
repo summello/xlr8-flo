@@ -50,6 +50,7 @@ def _database_url() -> tuple[str, bool]:
 
 def _drop_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None:
     connection.execute("RESET ROLE")
+    connection.execute("DROP TABLE IF EXISTS organization_code")
     connection.execute("DROP TABLE IF EXISTS outbox")
     connection.execute("DROP TABLE IF EXISTS job")
     rows = connection.execute(
@@ -77,11 +78,22 @@ def jobs_database() -> Iterator[tuple[psycopg.Connection[tuple[object, ...]], st
     _drop_objects(connection)
     _load_migration(AUDIT_MIGRATION, "job_audit_migration").upgrade(connection)
     _load_migration(JOBS_MIGRATION, "jobs_migration").upgrade(connection)
+    # this database has no tenant registry; enqueue reads it
+    connection.execute("CREATE TABLE organization_code (org_id uuid)")
     try:
         yield connection, database_url
     finally:
         _drop_objects(connection)
         connection.close()
+
+
+def _register(connection, org_id) -> None:
+    """The kernel writes work only for a tenant that still has its code row (E18-S08 P9, P17)."""
+    connection.execute(
+        "INSERT INTO organization_code (org_id) SELECT %s "
+        "WHERE NOT EXISTS (SELECT 1 FROM organization_code WHERE org_id = %s)",
+        (org_id, org_id),
+    )
 
 
 def _enqueue(
@@ -91,6 +103,7 @@ def _enqueue(
     kind: str = "test.execute",
     correlation_id: str = "originating-request",
 ) -> UUID:
+    _register(connection, org_id)
     with (
         correlation_context(correlation_id),
         tenant_transaction(cast(JobConnection, connection), Scope(org_id)),

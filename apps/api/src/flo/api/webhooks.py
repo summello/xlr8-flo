@@ -17,6 +17,7 @@ from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.outbox.store import OutboxConnection, email_route
 from flo.kernel.tenancy.context import Scope
+from flo.kernel.throttle import EMAIL_WEBHOOK, per_client
 from flo.modules.purchasing.transmission import apply_email_event
 
 UNROUTED_RETRY_SECONDS = 3600
@@ -64,7 +65,12 @@ def _apply(settings: Settings, event_id: str, body: bytes) -> bool:
     return False
 
 
-@router.post("/email", status_code=200, include_in_schema=False)
+@router.post(
+    "/email",
+    status_code=200,
+    include_in_schema=False,
+    dependencies=[Depends(per_client(EMAIL_WEBHOOK))],
+)
 @public_route
 async def email_webhook(
     request: Request,

@@ -112,6 +112,11 @@ class Settings(BaseSettings):
         min_length=1,
         validation_alias="RESEND_DOMAIN_ID",
     )
+    # Off unless set (E19-S04): attachment hash lookup, docs/ops/attachment-scanning.md.
+    malware_hash_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias="MALWARE_HASH_API_KEY",
+    )
     smtp_host: str = Field(default="localhost", min_length=1, validation_alias="SMTP_HOST")
     smtp_port: int = Field(default=1025, ge=1, le=65535, validation_alias="SMTP_PORT")
     email_timeout_seconds: float = Field(default=10.0, gt=0, le=30)
@@ -132,7 +137,13 @@ class Settings(BaseSettings):
         default="flo",
         validation_alias="ARTIFACT_REGISTRY_REPOSITORY",
     )
+    # read-only Neon API key for the compute-hours monitor; empty means "Not measured"
+    neon_project_id: str | None = Field(default=None, validation_alias="NEON_PROJECT_ID")
+    neon_api_key: SecretStr | None = Field(default=None, validation_alias="NEON_API_KEY")
     quota_timeout_seconds: float = Field(default=5.0, gt=0, le=15)
+    # E20-S06 B1: whitespace-separated, not a list (pydantic reads lists as JSON, and a comma would
+    # split the deploy's --set-env-vars string). Empty means nobody is an operator.
+    operator_emails: str = Field(default="", validation_alias="OPERATOR_EMAILS")
     readiness_timeout_seconds: float = Field(default=1.0, gt=0, le=5)
     readiness_cache_ttl_seconds: float = Field(default=2.0, gt=0, le=5)
     graceful_shutdown_timeout_seconds: int = Field(default=30, ge=1, le=300)
@@ -174,6 +185,15 @@ class Settings(BaseSettings):
     )
     password_reset_email_limit: int = Field(default=5, ge=1, le=1000)
     password_reset_ip_limit: int = Field(default=20, ge=1, le=5000)
+    signup_enabled: bool = False
+    signup_ip_limit: int = Field(default=5, ge=1, le=1000)
+    signup_domain_limit: int = Field(default=20, ge=1, le=10000)
+    signup_email_limit: int = Field(default=3, ge=1, le=100)
+    signup_rate_window_seconds: int = Field(default=60 * 60, ge=60, le=24 * 60 * 60)
+    signup_resend_seconds: int = Field(default=60, ge=10, le=60 * 60)
+    signup_verify_ip_limit: int = Field(default=30, ge=1, le=1000)
+    signup_token_ttl_seconds: int = Field(default=24 * 60 * 60, ge=60 * 60, le=7 * 24 * 60 * 60)
+    signup_terms_version: str = "2026-12-draft"
 
     @model_validator(mode="after")
     def require_ordered_session_timeouts(self) -> Settings:

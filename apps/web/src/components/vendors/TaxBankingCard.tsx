@@ -1,3 +1,4 @@
+import { useReadOnly } from "../../lib/read-only";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { apiClient } from "../../api/client";
 import { failure, formatTime, mutationHeaders } from "../requisitions/api";
@@ -5,6 +6,7 @@ import type { HelpTermId } from "../../help/terms";
 import KeyValue from "../help/KeyValue";
 import MaskedValue from "../ui/MaskedValue";
 import type { components } from "../../api/generated/schema";
+import ErrorReference from "../ui/ErrorReference";
 
 type Masked = components["schemas"]["SensitiveMasked"];
 type Values = components["schemas"]["SensitiveValues"];
@@ -30,6 +32,7 @@ const EDIT_FIELDS = [["tax_id", "Tax ID"], ["tax_id_country", "Tax ID country"],
 
 /** Tax and Banking (VEN-014, CUS-008). Revealed values live only in this component's state: re-masking drops them, it does not hide them. */
 export default function TaxBankingCard({ vendorId, masked, access, onSaved }: { vendorId: string; masked: Masked; access: Access; onSaved: () => void }) {
+  const readOnly = useReadOnly();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
@@ -109,9 +112,9 @@ export default function TaxBankingCard({ vendorId, masked, access, onSaved }: { 
     onBlur={shown ? e => { if (!card.current?.contains(e.relatedTarget as Node | null)) remask(); } : undefined}>
     <dl className="vendor-facts">{rows.map(([name, hidden, clear, help]) => <KeyValue key={name} label={name} help={help}><MaskedValue value={shown ? clear : hidden} /></KeyValue>)}</dl>
     {shown && <p className="req-sub" role="status">Revealed by you, {formatTime(shown.at)}. Logged.</p>}
-    {shown && access.can_edit && !edit && <button type="button" onClick={startEdit}>Edit</button>}
+    {shown && access.can_edit && !edit && !readOnly && <button type="button" onClick={startEdit}>Edit</button>}
     {shown && edit && <form className="tax-reveal" onSubmit={save} noValidate>
-      {editErrors.form && <p role="alert">{editErrors.form}</p>}
+      {editErrors.form && <p role="alert">{editErrors.form}<ErrorReference /></p>}
       {EDIT_FIELDS.map(([key, name]) => <div key={key} className="tax-field">
         <label htmlFor={`edit-${key}`}>{name}</label>
         <input id={`edit-${key}`} value={edit[key]} autoComplete="off" onChange={e => setEdit({ ...edit, [key]: e.target.value })} aria-invalid={editErrors[key] ? true : undefined} aria-describedby={editErrors[key] ? `edit-${key}-error` : undefined} />
@@ -123,7 +126,7 @@ export default function TaxBankingCard({ vendorId, masked, access, onSaved }: { 
       </div>
     </form>}
     {!access.can_reveal && <p><strong>Restricted</strong> <span className="req-sub">Ask {access.ask} to reveal these values.</span></p>}
-    {access.can_reveal && !shown && !asking && <button type="button" onClick={() => setAsking(true)}>Reveal Values</button>}
+    {access.can_reveal && !readOnly && !shown && !asking && <button type="button" onClick={() => setAsking(true)}>Reveal Values</button>}
     {access.can_reveal && !shown && asking && <form className="tax-reveal" onSubmit={submit} noValidate>
       {errors.form && <p role="alert">{errors.form}</p>}
       <label htmlFor="reveal-reason">Reason</label>

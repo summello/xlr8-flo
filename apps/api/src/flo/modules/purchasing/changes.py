@@ -20,7 +20,7 @@ from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
-from flo.kernel.money import quantize
+from flo.kernel.money import quantize, quantize_unit_price
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
@@ -98,7 +98,7 @@ class Proposal:
 
 
 def _q4(value: Decimal) -> str:
-    return _fmt(value.quantize(Decimal("0.0001")))
+    return _fmt(quantize_unit_price(value))
 
 
 def _entry(

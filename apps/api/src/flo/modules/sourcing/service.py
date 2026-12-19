@@ -1213,6 +1213,20 @@ def rfq_access(connection: Conn, scope: Scope, id: UUID) -> TargetProtocol:
     return cast(TargetProtocol, AuthorizationTarget(ScopeType.BU, cast(UUID, row[0]), "rfq", id))
 
 
+def rfq_unit(connection: Conn, scope: Scope, id: UUID) -> UUID:
+    return rfq_access(connection, scope, id).scope_id
+
+
+def rfq_status(connection: Conn, scope: Scope, id: UUID) -> str:
+    row = connection.execute(
+        "SELECT status FROM rfq WHERE org_id = %(org_id)s AND id = %(id)s",
+        {"org_id": scope.org_id, "id": id},
+    ).fetchone()
+    if row is None:
+        raise ProblemError(ErrorCode.NOT_FOUND)
+    return cast(str, row[0])
+
+
 def rfq_number(connection: Conn, scope: Scope, id: UUID) -> str:
     row = connection.execute(
         "SELECT number FROM rfq WHERE org_id = %(org_id)s AND id = %(id)s",
@@ -1499,6 +1513,8 @@ def register_access() -> None:
             rfq_attachments_open,
             page="/sourcing/rfqs/{id}",
             reference=rfq_number,
+            unit=rfq_unit,
+            final=lambda c, s, i: rfq_status(c, s, i) != "draft",
         )
     )
     # Evidence content holds the vendor's figures, so reading it needs rfq.approve (narrower).

@@ -251,3 +251,24 @@ test("a definitive refusal drops the key; a request_in_flight conflict keeps it"
   expect(keys[2]).toBe(keys[1]);
   expect(puts(state)).toBe(2);
 });
+
+/** TEN-007: registered after the stub, so it wins over the stub's own /auth/me. */
+const suspend = (page: Page) => page.route("**/api/v1/auth/me", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ identity_id: meId, organization: { id: unitId, demo: false, administrator: false, access_ended: false, suspended: { read_only_until: "2026-12-31T00:00:00Z" } } }) }));
+
+test("suspended: scoring shows saved values with nothing to type into", async ({ page }) => {
+  await stubEvaluation(page, { declared: "clear" });
+  await suspend(page);
+  await page.goto(evaluation);
+  await expect(page.getByRole("region", { name: "Organization status" })).toContainText("Organization Suspended");
+  await expect(page.getByText("Technical fit").first()).toBeVisible();
+  await expect(page.locator("main input, main textarea")).toHaveCount(0);
+  await expect(page.getByText("Submit Scores")).toHaveCount(0);
+});
+
+test("suspended: an undeclared evaluator is told why there is no form", async ({ page }) => {
+  await stubEvaluation(page);
+  await suspend(page);
+  await page.goto(evaluation);
+  await expect(page.getByText("no declaration or score can be recorded while the organization is suspended")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save Declaration" })).toHaveCount(0);
+});

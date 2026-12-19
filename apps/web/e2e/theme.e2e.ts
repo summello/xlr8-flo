@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const storageKey = "xlr8flo.theme";
 
@@ -83,3 +83,61 @@ for (const width of [375, 768, 1024, 1440]) {
     expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
   });
 }
+
+async function seedDarkAndWatch(page: Page) {
+  await page.addInitScript((key) => {
+    const w = window as unknown as { __csp: string[]; __themeAtDcl: string | null };
+    w.__csp = [];
+    w.__themeAtDcl = null;
+    document.addEventListener("securitypolicyviolation", (event) => {
+      w.__csp.push(`${event.violatedDirective} ${event.blockedURI} ${event.sourceFile}:${event.lineNumber}`);
+    });
+    document.addEventListener("DOMContentLoaded", () => {
+      w.__themeAtDcl = document.documentElement.getAttribute("data-theme");
+    });
+    // Seed only the first load; later navigations keep what the app stores.
+    if (sessionStorage.getItem("seeded") === null) {
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem(key, "dark");
+    }
+  }, storageKey);
+}
+
+async function seen(page: Page) {
+  return page.evaluate(() => {
+    const w = window as unknown as { __csp: string[]; __themeAtDcl: string | null };
+    return { csp: w.__csp, theme: w.__themeAtDcl };
+  });
+}
+
+test("the app loads under the production CSP with zero violations", async ({ page }) => {
+  await seedDarkAndWatch(page);
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy|violates/i.test(message.text())) consoleErrors.push(message.text());
+  });
+
+  for (const path of ["/", "/sign-in"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["content-security-policy"], "preview must serve the _headers CSP").toContain(
+      "script-src 'self';",
+    );
+    await page.reload();
+    expect((await seen(page)).csp, `CSP violations on ${path}`).toEqual([]);
+  }
+  expect(consoleErrors).toEqual([]);
+});
+
+test("only /theme-init.js can set the stored theme before first paint", async ({ page }) => {
+  await seedDarkAndWatch(page);
+  // Without the app bundle, anything that sets data-theme by DOMContentLoaded is the pre-paint script.
+  await page.route("**/assets/*.js", (route) => route.abort());
+
+  for (const path of ["/", "/sign-in"]) {
+    await page.goto(path);
+    await page.reload();
+    const result = await seen(page);
+    expect(result.theme, `data-theme at DOMContentLoaded on ${path}`).toBe("dark");
+    expect(result.csp, `CSP violations on ${path}`).toEqual([]);
+  }
+});

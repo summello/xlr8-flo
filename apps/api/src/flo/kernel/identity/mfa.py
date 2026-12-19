@@ -270,6 +270,13 @@ class MfaService:
         now = self._clock()
         encrypted = self._cipher.encrypt(identity_id, secret)
         with self._connection.transaction():
+            # Re-read after the hashing: a tenant deletion may have de-identified it (E18-S08).
+            active = self._connection.execute(
+                "SELECT 1 FROM identity WHERE id = %s AND status = 'active' FOR SHARE",
+                (identity_id,),
+            ).fetchone()
+            if active is None:
+                raise ProblemError(ErrorCode.UNAUTHORIZED)
             self._connection.execute(
                 """
                 INSERT INTO mfa_factor (

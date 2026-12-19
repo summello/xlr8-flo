@@ -8,6 +8,7 @@ import Money from "../ui/Money";
 import type { FilterQuery } from "./filters";
 import { BUCKETS, PERIODS, basisKind, targetQuery, type Target } from "./model";
 import PanelError from "./PanelError";
+import { referenceOf } from "../../lib/support";
 
 type Definition = components["schemas"]["KpiDefinitionRead"];
 type Card = { definition: Definition; value: components["schemas"]["KpiValueRead"] };
@@ -20,6 +21,7 @@ export default function KpiRow({ target, audience = "executive", label: name = "
   const kind = target.kind, id = "id" in target ? target.id : undefined;
   const [cards, setCards] = useState<Card[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const filterKey = JSON.stringify(filters ?? {});
   useEffect(() => {
@@ -31,24 +33,24 @@ export default function KpiRow({ target, audience = "executive", label: name = "
       if (!definitions.data) {
         const status = definitions.response.status;
         if (status === 403 || status === 404) return { cards: [], problem: null, denied: status === 403 };
-        return { cards: null, problem: failure(definitions.error, "Loading key figures"), denied: false };
+        return { cards: null, problem: failure(definitions.error, "Loading key figures"), reference: referenceOf(definitions.error), denied: false };
       }
       const ordered = [...definitions.data].sort((a, b) => rank(a.code) - rank(b.code));
       const values = await Promise.allSettled(ordered.map(({ code }) => kind === "mine"
         ? apiClient.GET("/api/v1/reporting/kpis/{code}/mine", { params: { path: { code }, query: { period: "life", ...filter } } })
         : apiClient.GET("/api/v1/reporting/kpis/{code}/values", { params: { path: { code }, query: { ...targetQuery(kind, id), period: "life", ...filter } } })));
-      let problem: string | null = null;
+      let problem: string | null = null, reference: string | null = null;
       const shown: Card[] = [];
       values.forEach((result, i) => {
         if (result.status === "rejected") problem = failure(undefined, "Loading key figures");
         else if (result.value.data) shown.push({ definition: ordered[i]!, value: result.value.data });
-        else if (![403, 404].includes(result.value.response.status)) problem = failure(result.value.error, "Loading key figures");
+        else if (![403, 404].includes(result.value.response.status)) { problem = failure(result.value.error, "Loading key figures"); reference = referenceOf(result.value.error); }
       });
-      return { cards: shown, problem, denied: false };
+      return { cards: shown, problem, reference, denied: false };
     };
     void load().catch(() => ({ cards: null, problem: failure(undefined, "Loading key figures"), denied: false })).then(result => {
       if (!live) return;
-      setCards(result.cards); setError(result.problem);
+      setCards(result.cards); setError(result.problem); setReference("reference" in result ? result.reference ?? null : null);
       if (result.denied) onDenied?.();
       if (!result.problem && !result.cards?.length) onEmpty?.();
       onSettled();
@@ -60,7 +62,7 @@ export default function KpiRow({ target, audience = "executive", label: name = "
   if (!error && !cards?.length) return null;
   const rates = new Map((cards ?? []).flatMap(({ value }) => value.fx.map(fx => [fx.from_currency, { ...fx, to: value.currency }] as const)));
   return <section aria-label={name} tabIndex={-1}>
-    {error && <PanelError message={error} retry={() => setAttempt(n => n + 1)} />}
+    {error && <PanelError message={error} reference={reference} retry={() => setAttempt(n => n + 1)} />}
     {!!cards?.length && <>
       <div className="dashboard-kpis" data-count={cards.length}>{cards.map(({ definition, value }) => <div className="dashboard-kpi-card" key={definition.code}><div className="dashboard-kpi">
         <span className="dashboard-kpi-label">{definition.name}</span>

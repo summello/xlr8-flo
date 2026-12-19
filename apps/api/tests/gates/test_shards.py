@@ -1,5 +1,6 @@
 """Shards preserve the full suite and cloned databases preserve the migration head."""
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -207,3 +208,22 @@ def test_shard_rejects_invalid_numbers(shard, total):
     )
     assert result.returncode == 2
     assert "require 1 <= shard <= total" in result.stderr
+
+
+@pytest.mark.skipif(shutil.which("timeout") is None, reason="needs coreutils timeout")
+def test_a_hung_test_fails_the_ci_shard_with_a_stack_dump(tmp_path: Path) -> None:
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    line = next(x for x in workflow.splitlines() if "test_shard.py ${{ matrix.shard }}" in x)
+    assert "run: timeout 45m pytest " in line and " -o faulthandler_timeout=600 " in line
+    planted = tmp_path / "test_hang.py"
+    planted.write_text("import time\n\n\ndef test_hang():\n    time.sleep(60)\n")
+    command = ["timeout", "6", sys.executable, "-m", "pytest", "-q", "-c", "/dev/null"]
+    done = subprocess.run(
+        [*command, "-o", "faulthandler_timeout=1", str(planted)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 124
+    assert "Timeout (0:00:01)" in done.stderr and "in test_hang" in done.stderr

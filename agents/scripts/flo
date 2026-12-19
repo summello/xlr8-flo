@@ -508,7 +508,10 @@ def cmd_account(argv):
 
     Prints `new|resume <config_dir> <session_id>`. The least-loaded account with a free slot
     wins; a tie goes to the account not used last. A story that already has a session keeps it,
-    so a continuation, a review round or a CI fix resumes the same conversation.
+    so a continuation, a review round or a CI fix resumes the same conversation. The one exception
+    is the supervisor's handover (FLO_HANDOVER=1 with another FLO_ACCOUNT, when the story's own
+    account is capped): a session cannot be resumed from another login, so it prints `handover`
+    and starts a fresh one there.
     """
     if not argv:
         die("usage: flo account <STORY_ID>")
@@ -517,7 +520,10 @@ def cmd_account(argv):
     name = pkt["author"]
     cfg = load_yaml(FLEET)["agents"][name]
     rec = (pkt.get("sessions") or {}).get(name) or {}
-    if rec.get("id") and rec.get("account"):
+    pinned = os.environ.get("FLO_ACCOUNT")  # the planner may pin an account; it must have a slot
+    recorded = bool(rec.get("id") and rec.get("account"))
+    move = recorded and bool(os.environ.get("FLO_HANDOVER")) and bool(pinned) and pinned != rec["account"]
+    if recorded and not move:
         print(f"resume {config_dir(cfg['accounts'][rec['account']])} {rec['id']} {rec['account']}")
         return
     free = free_accounts(name, cfg)
@@ -527,18 +533,20 @@ def cmd_account(argv):
     last = s.get("last_account", {}).get(name)
     tied = [a for a in free if load.get(a, 0) == load.get(free[0], 0)]
     acct = next((a for a in tied if a != last), tied[0])
-    pinned = os.environ.get("FLO_ACCOUNT")  # the planner may pin an account; it must have a slot
     if pinned:
         if pinned not in free:
             die(f"{name}: account {pinned} has no free slot — the story waits")
         acct = pinned
     s.setdefault("last_account", {})[name] = acct
     save_state(s)
+    old = rec
     rec = {"agent": name, "id": str(uuid.uuid4()), "source": "launch:--session-id",
            "account": acct, "cwd": str(worktree_path(sid)), "role": "xlr8flo-worker"}
+    if move:
+        rec["handover_from"] = {"id": old["id"], "account": old["account"]}
     pkt.setdefault("sessions", {})[name] = rec
     task.write_text(json.dumps(pkt, indent=2) + "\n")
-    print(f"new {config_dir(cfg['accounts'][acct])} {rec['id']} {acct}")
+    print(f"{'handover' if move else 'new'} {config_dir(cfg['accounts'][acct])} {rec['id']} {acct}")
 
 
 def cmd_launch_model(argv):
@@ -1024,7 +1032,9 @@ def cmd_review(argv):
         evidence_line = "the story has no submitted commit yet; ask the planner before reviewing."
     elif evidence_for(pkt, submitted, "light"):
         evidence_line = (f"flo already holds a passing, clean light check for {submitted[:10]}. You may cite it "
-                         f"instead of re-running, if your worktree is on that commit and clean.")
+                         f"instead of re-running, if your worktree is on that commit and clean. The runner moves "
+                         f"reviews/*.json aside while you work, so ` D reviews/...` lines in git status still "
+                         f"count as clean: leave those files alone.")
     else:
         evidence_line = (f"flo holds no passing light check for {submitted[:10]} yet: run "
                          f"flo check --light on a clean tree at that commit, then cite it.")
@@ -2718,7 +2728,6 @@ def cmd_facts(argv):
             if review and seen and seen == sub and F.leftover(review, seen, pkt.get("carried_reviews") or []):
                 review = None  # the run on `sub` wrote nothing; the file is an earlier commit's verdict
             verdicts[r] = _verdict(sc, sid, r, review, seen, sub)
-        approved = bool(verdicts) and all(v == "approve" for v in verdicts.values())
         out.append({
             "id": sid, "title": s["t"], "st": s["st"], "merged": s["st"] == "done",
             "author": author, "account": ((pkt.get("sessions") or {}).get(author) or {}).get("account"),
@@ -2732,12 +2741,14 @@ def cmd_facts(argv):
             "verdicts": verdicts, "ci_red": red,
             "ci_jobs": F.red_jobs(_read(sc / f"{sid}.ci-red")) if red else [],
             # asked of GitHub only where it decides something: a gated story waiting to finish
-            "ci": _ci_on(pkt["branch"], sub) if approved and pkt.get("opus_final") else None,
+            "ci": _ci_on(pkt["branch"], sub) if pkt.get("opus_final") and F.ci_decides(verdicts) else None,
         })
     sonnet = fleet["agents"].get("sonnet") or {}
     # a story flo start would refuse (no valid pre-flight record) is not offered as startable
-    ready = [s["id"] for _, s in stories(rm) if s["st"] == "todo" and deps_satisfied(rm, s)
-             and (ROOT / "design" / f"{s['id']}.md").exists()]
+    # an `unscheduled: true` milestone (M7) holds packets the operator has not released: never offered
+    parked = {m["id"] for m in rm["milestones"] if m.get("unscheduled")}
+    ready = [s["id"] for e, s in stories(rm) if s["st"] == "todo" and deps_satisfied(rm, s)
+             and e["milestone"] not in parked and (ROOT / "design" / f"{s['id']}.md").exists()]
     print(json.dumps({
         "project": ROOT.name, "max_in_flight": pol["max_stories_in_flight"],
         "max_rounds": pol.get("max_review_rounds", 3),
@@ -2753,6 +2764,7 @@ def cmd_facts(argv):
         # and naming a ## Blocked one idled the fleet two days with six pre-flight-ready packets behind it
         "needs_preflight": sorted((i for i in ready if not preflight_state(i)[0]),
                                   key=lambda i: "\n## Blocked" in (ROOT / "design" / f"{i}.md").read_text()),
+        "preflight_reasons": {i: preflight_state(i)[1] for i in ready if not preflight_state(i)[0]},
         "free_accounts": free_accounts("sonnet", sonnet) if sonnet.get("accounts") else [],
         "stories": out,
     }, indent=1))

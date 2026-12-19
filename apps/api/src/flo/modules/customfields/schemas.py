@@ -272,6 +272,41 @@ class DocumentTagRead(BaseModel):
     group_retired: bool
 
 
+class TagOptionTag(BaseModel):
+    id: UUID
+    name: str
+    swatch: TagSwatch
+    retired: bool
+
+
+class TagOptionGroup(BaseModel):
+    id: UUID
+    name: str
+    retired: bool
+    editable: bool
+    selection: Literal["single", "multi"]
+    required: bool
+    tags: list[TagOptionTag]  # retired ones only when chosen
+    chosen: list[UUID]
+
+
+class DocumentTagOptions(BaseModel):
+    """What the Tags card and Edit Tags sheet show for one document (E24-S08)."""
+
+    groups: list[TagOptionGroup]
+    can_edit: bool
+    final: bool
+    can_manage_groups: bool
+
+
+class DocumentTagsWrite(BaseModel):
+    """Replace the tags in each named group; groups not named are untouched."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    groups: dict[UUID, Annotated[list[UUID], Field(max_length=100)]] = Field(max_length=50)
+
+
 class ActiveRule(NamedTuple):
     """The active rule of one target: its highest version row, when not a retire."""
 
@@ -305,6 +340,7 @@ class ImportField(NamedTuple):
 class DimensionTag(BaseModel):
     id: UUID
     name: str
+    swatch: TagSwatch
     retired: bool
 
 

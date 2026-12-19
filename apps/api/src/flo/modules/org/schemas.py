@@ -1,7 +1,7 @@
 """Organization HTTP contracts."""
 
 from datetime import UTC, date, datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
@@ -218,3 +218,52 @@ class CodesRead(BaseModel):
         return any(
             c.status not in ("usable", "missing") for c in (self.department, self.ledger_account)
         )
+
+
+class TenantMau(BaseModel):
+    org_id: UUID
+    code: str
+    name: str
+    mau: int
+
+
+class MauReport(BaseModel):
+    window_days: int
+    as_of: date
+    total: int
+    tenants: list[TenantMau]
+
+
+class SignupRequest(BaseModel):
+    """Self-serve signup (E18-S02). Fields default to empty so the service owns every message."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = ""
+    company: str = ""
+    email: str = ""
+
+
+class SignupResendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = ""
+
+
+class SignupVerifyRequest(BaseModel):
+    """The link holder sets the password and accepts the terms (E18-S10)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = ""
+    password: str = ""
+    # Untyped on the wire: only the literal ``true`` is agreement.
+    accept_terms: Any = Field(default=None, json_schema_extra={"type": "boolean"})
+
+
+class SignupConfig(BaseModel):
+    enabled: bool
+
+
+class SignupVerified(BaseModel):
+    status: Literal["verified"] = "verified"

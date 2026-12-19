@@ -5,11 +5,13 @@ import { useLoad } from "../../requisitions/useLoad";
 import Card from "../Card";
 import ChangeContactDialog from "../ChangeContactDialog";
 import type { Rfq } from "../api";
+import { useReadOnly } from "../../../lib/read-only";
 import BidSheet from "./BidSheet";
 import { bidState, currentBid, type AnyBid } from "./api";
 
 /** The Invitees card with each vendor's bid state and `Record Bid`. Only a caller who can list bids reads them; an `rfq.view` reader gets 403, so the call is never made (E12-S14). */
 export default function InviteesCard({ rfq, onChanged }: { rfq: Rfq; onChanged: () => void }) {
+  const readOnly = useReadOnly(); // TEN-007: bids stay listed and readable
   const canList = !!(rfq.can_edit || rfq.can_approve);
   const bids = useLoad<AnyBid[]>(async () => {
     if (!canList) return [];
@@ -32,8 +34,8 @@ export default function InviteesCard({ rfq, onChanged }: { rfq: Rfq; onChanged: 
         {states.length > 0 && <span className="req-sub">Email: {states.map(([state, n]) => `${n} ${state}`).join(", ")}</span>}
         {notTold.length > 0 && <span className="req-sub" role="status">Not yet told of version {notTold.join(", ")}</span>}
         {canList && <span className="req-sub">Bid: {bidState(bid, rfq.deadline_at, now)}</span>}
-        {bounced && rfq.can_edit && <ChangeContactDialog rfq={rfq} invitee={i} onDone={onChanged} />}
-        {rfq.can_edit && ["published", "closed"].includes(rfq.status) && <button type="button" onClick={e => { setOpener(e.currentTarget); setOpen(i.vendor_id); }}>Record Bid</button>}
+        {bounced && rfq.can_edit && !readOnly && <ChangeContactDialog rfq={rfq} invitee={i} onDone={onChanged} />}
+        {rfq.can_edit && ["published", "closed"].includes(rfq.status) && (!readOnly || bid) && <button type="button" onClick={e => { setOpener(e.currentTarget); setOpen(i.vendor_id); }}>{readOnly ? "View Bid" : "Record Bid"}</button>}
       </div>;
     })}
     {chosen && <BidSheet key={chosen.vendor_id} rfq={rfq} invitee={chosen} bid={currentBid(bids.data ?? [], chosen.vendor_id)} opener={opener} onClose={() => setOpen(null)} onChanged={() => { bids.reload(); onChanged(); }} />}

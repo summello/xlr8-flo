@@ -1,6 +1,7 @@
 /* RFQ comparison (E12-S10). Tokens only; layout follows design-system/pages/rfq-comparison.md. */
 .cmp { container-type: inline-size; display: grid; gap: var(--space-4); align-content: start; padding-block-end: var(--space-8); }
 .cmp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.cmp-head > a { display: inline-flex; align-items: center; min-height: calc(var(--icon-inline) * 1.5); } /* E19-S09: WCAG 2.5.8, a 24 px target */
 .cmp h3 { font-size: var(--text-heading); line-height: var(--leading-heading); font-weight: var(--weight-heading); margin: 0; }
 .cmp-basis, .cmp-matrix { display: grid; gap: var(--space-3); }
 .cmp-radios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }

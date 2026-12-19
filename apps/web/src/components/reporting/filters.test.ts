@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { checkDraft, filterLabels, filterQuery, type Dimension } from "./filters";
 
 const dimensions: Dimension[] = [
-  { id: "fs", name: "Funding Source", selection: "multi", tags: [{ id: "grant", name: "Grant", retired: false }, { id: "loan", name: "Loan", retired: false }] },
-  { id: "risk", name: "Risk Tier", selection: "single", tags: [{ id: "high", name: "High", retired: false }] },
+  { id: "fs", name: "Funding Source", selection: "multi", tags: [{ id: "grant", name: "Grant", retired: false, swatch: "teal" }, { id: "loan", name: "Loan", retired: false, swatch: "teal" }] },
+  { id: "risk", name: "Risk Tier", selection: "single", tags: [{ id: "high", name: "High", retired: false, swatch: "teal" }] },
 ];
 const view = { grain: "month", period: "ytd" } as const;
 

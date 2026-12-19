@@ -28,7 +28,8 @@ any file; read only. Never open dotfiles, never write outside this directory. Fo
 only a real mismatch with the file and line that proves it:
 1. Names that exist: every router, permission, table, column, setting, ErrorCode, helper and file the packet cites.
 2. Gates in the request path: middleware that would reject the new route before the handler (CSRF, MFA, idempotency).
-3. Tenancy: job and outbox rows are tenant-scoped; anything global cannot be a queue row.
+3. Tenancy: job and outbox rows are tenant-scoped; anything global cannot be a queue row. Exception: a
+   scope listed under "Decisions already made" in agents/project-memory.md is settled by the operator; do not report it.
 4. Who calls it and when: a job nobody schedules does not exist.
 5. Dependencies in the production image, not only dev.
 6. Every UI value the packet states numerically exists as a token in apps/web/src/styles/tokens.css.

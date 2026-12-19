@@ -81,6 +81,12 @@ const expectedStatus = {
     active: "success",
     deactivated: "neutral",
   },
+  incident: {
+    investigating: "warning",
+    identified: "warning",
+    monitoring: "info",
+    resolved: "success",
+  },
 } as const;
 
 const expectedLabels = {
@@ -114,6 +120,10 @@ const expectedLabels = {
   nearing: "Nearing limit",
   exceeded: "Exceeded",
   deactivated: "Deactivated",
+  investigating: "Investigating",
+  identified: "Identified",
+  monitoring: "Monitoring",
+  resolved: "Resolved",
 } as const;
 
 function renderSelection(selection: StatusSelection): string {

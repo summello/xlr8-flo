@@ -7,7 +7,9 @@ import time
 from collections.abc import Awaitable, Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, cast
+from uuid import UUID
 
 import psycopg
 import uvicorn
@@ -21,6 +23,7 @@ from flo.api.auth import (
     _database_url,
     production_mfa_service_factory,
     production_session_store_factory,
+    require_feature,
 )
 from flo.api.auth import router as auth_router
 from flo.api.authz_factory import production_authorization_resolver
@@ -29,6 +32,7 @@ from flo.api.catalogue import router as catalogue_router
 from flo.api.collaboration import router as collaboration_router
 from flo.api.customfields import router as customfields_router
 from flo.api.document_types import register_document_types
+from flo.api.feedback import router as feedback_router
 from flo.api.fiscal import router as fiscal_router
 from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.fx import router as fx_router
@@ -38,6 +42,7 @@ from flo.api.invitations import router as invitations_router
 from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
 from flo.api.notifications import router as notifications_router
+from flo.api.operator import router as operator_router
 from flo.api.org import router as org_router
 from flo.api.origin_auth import require_origin_secret
 from flo.api.preferences import router as preferences_router
@@ -55,7 +60,9 @@ from flo.api.reporting import summaries_router as reporting_summaries_router
 from flo.api.reporting import time_router as reporting_time_router
 from flo.api.requisitions import router as requisitions_router
 from flo.api.search import router as search_router
+from flo.api.signup import router as signup_router
 from flo.api.sourcing import router as sourcing_router
+from flo.api.tenant_export import router as tenant_export_router
 from flo.api.vendor_questionnaires import router as vendor_questionnaires_router
 from flo.api.vendors import router as vendors_router
 from flo.api.webhooks import router as webhooks_router
@@ -74,6 +81,8 @@ from flo.kernel.session import (
 from flo.kernel.storage import create_storage
 from flo.kernel.tenancy.middleware import install_tenant_context
 from flo.kernel.tenancy.selection import OrganizationSelectionMiddleware
+from flo.kernel.tenancy.suspension import SuspensionMiddleware
+from flo.modules.org.service import suspension_of
 
 HealthProbe = Callable[[Settings], Awaitable[None]]
 
@@ -135,11 +144,12 @@ app.include_router(labels_router)
 app.include_router(fiscal_router)
 app.include_router(fx_router)
 app.include_router(projects_router)
-app.include_router(assets_router)
-app.include_router(fixed_assets_router)
+app.include_router(assets_router, dependencies=[Depends(require_feature("assets"))])
+app.include_router(fixed_assets_router, dependencies=[Depends(require_feature("assets"))])
 register_document_types()
 app.include_router(collaboration_router)
 app.include_router(notifications_router)
+app.include_router(feedback_router)
 app.include_router(requisitions_router)
 app.include_router(vendors_router)
 app.include_router(vendor_questionnaires_router)
@@ -151,6 +161,7 @@ app.include_router(webhooks_router)
 app.include_router(catalogue_router)
 app.include_router(budget_router)
 app.include_router(reporting_router)
+app.include_router(tenant_export_router)
 app.include_router(reporting_summaries_router)
 app.include_router(reporting_drill_router)
 app.include_router(reporting_time_router)
@@ -164,6 +175,8 @@ app.include_router(imports_router)
 app.include_router(invitations_router)
 app.include_router(workflows_router)
 app.include_router(approvals_router)
+app.include_router(signup_router)
+app.include_router(operator_router)
 
 
 install_authorization(
@@ -187,9 +200,20 @@ def production_idempotency_connection() -> Iterator[IdempotencyConnection]:
         connection.close()
 
 
+def production_suspension(org_id: UUID) -> tuple[datetime | None, int] | None:
+    """One indexed read of the global registry per authenticated request."""
+
+    try:
+        with psycopg.connect(_database_url(Settings()), autocommit=True) as connection:
+            return suspension_of(connection, org_id)
+    except psycopg.Error as exc:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE) from exc
+
+
 # Starlette prepends user middleware. Request flow is CSRF -> session -> tenancy;
 # correlation then serializes their failures, and browser headers wrap every path.
 install_idempotency(app, production_idempotency_connection)
+app.add_middleware(SuspensionMiddleware, lookup=production_suspension)  # after tenancy, before keys
 install_tenant_context(app)
 app.add_middleware(OrganizationSelectionMiddleware)
 install_mfa_access_gate(app, production_mfa_service_factory())

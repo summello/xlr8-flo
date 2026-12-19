@@ -134,6 +134,14 @@ def test_a_blocked_packet_is_named_after_an_actionable_one(runner, monkeypatch, 
     assert json.loads(capsys.readouterr().out)["needs_preflight"] == [SID, "E00-S00"]
 
 
+def test_an_unscheduled_milestone_story_is_never_offered(runner, capsys):
+    F.roadmap()["milestones"][0]["unscheduled"] = True
+    F.cmd_facts([])
+    facts = json.loads(capsys.readouterr().out)
+    assert facts["needs_preflight"] == []
+    assert facts["next"] == []
+
+
 def test_scratch_is_ignored_by_git():
     assert ".scratch/" in (REPO / ".gitignore").read_text().splitlines()
 

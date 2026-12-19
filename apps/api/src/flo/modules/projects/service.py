@@ -29,6 +29,7 @@ from flo.modules.customfields.service import (
     filter_documents,
     form_fields,
     grid_values,
+    require_tags,
     write_values,
 )
 from flo.modules.identity.service import (
@@ -43,6 +44,7 @@ from flo.modules.org.service import (
     NumberingService,
     OrgService,
     assert_usable,
+    assert_within,
     codes_read,
     list_currencies,
 )
@@ -284,6 +286,14 @@ class ProjectService:
                     "Projects",
                 )
                 self._submission_ready(project_id, before)
+                require_tags(
+                    self.connection,
+                    self.scope,
+                    "project",
+                    project_id,
+                    cast(UUID, before["bu_id"]),
+                    permitted,
+                )
             lifecycle.write(before, blocked, body)
             after = self._get(project_id)
             self._audit(
@@ -646,6 +656,7 @@ class ProjectService:
                 self.check_main_currency(body.parent_id, currency)
             self._check_budget(body.budget, currency, body.parent_id)
             self._dates(body.planned_start, body.planned_end)
+            assert_within(self.connection, self.scope.org_id, "projects")
             created = self._insert_project(body, codes=codes, owner=owner, on_date=on_date)
             if body.sponsor_ids:
                 apply_sponsors(self.connection, self.scope, created.id, body.sponsor_ids)
