@@ -3566,6 +3566,24 @@ epics:
           - E18-S02
           - E18-S03
         st: done
+      - id: E18-S10
+        t: Signup hardening, password set at verify, repeat signup cannot kill a pending link
+        k: security
+        s: M
+        tags:
+          - auth
+          - security
+          - migration
+          - concurrency
+        reqs:
+          - AUTH-007
+          - AUTH-008
+          - AUTH-004
+          - TEN-012
+          - SEC-010
+        dep:
+          - E18-S02
+        st: todo
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)
