@@ -403,20 +403,36 @@ class RoleRepository(ScopedRepo[Role]):
             return None
         return _user_role(row), RoleCode(cast(str, _value(row, 8, "code")))
 
-    def lock_user_status(self, user_id: IdentityId) -> tuple[str, str] | None:
-        """Lock a current-tenant identity before changing its global login state."""
+    def lock_user_status(
+        self, user_id: IdentityId, *, by_membership: bool = False
+    ) -> tuple[str, str] | None:
+        """Lock a current-tenant identity before changing its global login state.
 
+        `by_membership` also finds a member who holds no role (tenant deletion, E18-S08).
+        """
+
+        member = (
+            """ OR EXISTS (
+                   SELECT 1 FROM identity_membership
+                    WHERE identity_membership.org_id = %(org_id)s
+                      AND identity_membership.identity_id = identity.id
+               )"""
+            if by_membership
+            else ""
+        )
         row = self._connection.execute(
             """
             SELECT identity.email, identity.status
               FROM identity
              WHERE identity.id = %(user_id)s
-               AND EXISTS (
+               AND (EXISTS (
                    SELECT 1
                      FROM user_role
                     WHERE user_role.org_id = %(org_id)s
                       AND user_role.user_id = identity.id
-               )
+               )"""
+            + member
+            + """)
              FOR UPDATE OF identity
             """,
             self.scoped_params({"user_id": user_id}),
@@ -472,6 +488,16 @@ class IdentityAuthorizationService:
         self._connection = connection
         self._scope = scope
         self._actor = AuditActor(ActorKind.USER, actor_id)
+        self._reason: str | None = None
+
+    @classmethod
+    def for_system(
+        cls, connection: IdentityAuthorizationConnection, scope: Scope, reason: str
+    ) -> IdentityAuthorizationService:
+        """Revocation and member deactivation by an operator command: no user is the actor."""
+        service = cls(connection, scope, cast(IdentityId, scope.org_id))
+        service._actor, service._reason = AuditActor(ActorKind.SYSTEM), reason
+        return service
 
     def _repository(self) -> RoleRepository:
         return RoleRepository(self._connection, self._scope)
@@ -644,6 +670,7 @@ class IdentityAuthorizationService:
                 target_type="user_role",
                 target_id=assignment.id,
                 outcome=Outcome.SUCCESS,
+                reason=self._reason,
                 before=assignment,
                 before_fields=(
                     "id",
@@ -676,6 +703,7 @@ class IdentityAuthorizationService:
                 target_type="user_role",
                 target_id=assignment.id,
                 outcome=Outcome.SUCCESS,
+                reason=self._reason,
                 before=assignment,
                 before_fields=(
                     "id",
@@ -690,12 +718,12 @@ class IdentityAuthorizationService:
             )
             return True
 
-    def deactivate_user(self, user_id: IdentityId) -> bool:
+    def deactivate_user(self, user_id: IdentityId, *, by_membership: bool = False) -> bool:
         """Deactivate an identity and revoke every session without deleting attribution."""
 
         with tenant_transaction(self._connection, self._scope):
             repository = self._repository()
-            locked = repository.lock_user_status(user_id)
+            locked = repository.lock_user_status(user_id, by_membership=by_membership)
             if locked is None:
                 raise LookupError("user was not found")
             email, status = locked
@@ -719,6 +747,7 @@ class IdentityAuthorizationService:
                 target_type="identity",
                 target_id=user_id,
                 outcome=Outcome.SUCCESS,
+                reason=self._reason,
                 before={"email": email, "status": "active"},
                 before_fields=("email", "status"),
                 after={"email": email, "status": "deactivated"},
@@ -817,11 +846,25 @@ def identity_organization(connection: IdentityAuthorizationConnection, email: st
 def add_identity_membership(
     connection: IdentityAuthorizationConnection, identity_id: IdentityId, org_id: UUID
 ) -> None:
-    """Add one organization membership; the database rejects duplicate membership."""
-    connection.execute(
-        "INSERT INTO identity_membership (identity_id, org_id) VALUES (%(identity)s, %(org)s)",
-        {"identity": identity_id, "org": org_id},
-    )
+    """Add one organization membership; the database rejects duplicate membership.
+
+    Refused (404) once the organization's code row is gone or the identity is not active, under
+    locks a concurrent tenant deletion conflicts with (E18-S08 P13, P21).
+    """
+    with connection.transaction():
+        for query in (
+            "SELECT 1 FROM organization_code WHERE org_id = %(org)s FOR KEY SHARE",
+            "SELECT 1 FROM identity WHERE id = %(identity)s AND status = 'active' FOR SHARE",
+        ):
+            if (
+                connection.execute(query, {"identity": identity_id, "org": org_id}).fetchone()
+                is None
+            ):
+                raise ProblemError(ErrorCode.NOT_FOUND)
+        connection.execute(
+            "INSERT INTO identity_membership (identity_id, org_id) VALUES (%(identity)s, %(org)s)",
+            {"identity": identity_id, "org": org_id},
+        )
 
 
 class OrganizationMembership(BaseModel):

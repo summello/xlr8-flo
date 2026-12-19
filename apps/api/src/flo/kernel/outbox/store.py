@@ -14,6 +14,7 @@ from psycopg.types.json import Jsonb
 
 from flo.kernel.audit.writer import CorrelationMissing
 from flo.kernel.db.repo import ScopedRepo
+from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.logging import current_correlation_id
 from flo.kernel.ports.email import EmailAttachment, is_po_template
 from flo.kernel.tenancy.context import Scope
@@ -162,6 +163,10 @@ def _record(row: DatabaseRow) -> OutboxRecord:
     )
 
 
+class IdentityInactive(RuntimeError):
+    """An identity-scoped email was refused: the identity is not active."""
+
+
 class OutboxStore(ScopedRepo[OutboxRecord]):
     """Append external effects on the caller's active business transaction."""
 
@@ -192,10 +197,10 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
             INSERT INTO outbox (
                 id, org_id, topic, payload, max_attempts,
                 idempotency_key, correlation_id, priority
-            ) VALUES (
-                %(id)s, %(org_id)s, %(topic)s, %(payload)s, %(max_attempts)s,
-                %(idempotency_key)s, %(correlation_id)s, %(priority)s
             )
+            SELECT %(id)s, %(org_id)s, %(topic)s, %(payload)s::jsonb, %(max_attempts)s,
+                   %(idempotency_key)s, %(correlation_id)s, %(priority)s
+              FROM organization_code WHERE org_id = %(org_id)s FOR KEY SHARE
             RETURNING {_RETURNING}
             """,
             self.scoped_params(
@@ -211,7 +216,8 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
             ),
         ).fetchone()
         if row is None:
-            raise RuntimeError("outbox insert did not return its row")
+            # The code row is gone: the tenant is deleted or withdrawn (E18-S08 P17).
+            raise ProblemError(ErrorCode.NOT_FOUND)
         return _record(row)
 
     def add_email(
@@ -467,6 +473,15 @@ class IdentityOutboxStore:
             {"scope_id": self._scope_id},
         )
 
+    def _require_live_scope(self) -> None:
+        """No mail for a deactivated identity; a tenant deletion holds its row (E18-S08 P22)."""
+        live = self._connection.execute(
+            "SELECT 1 FROM identity WHERE id = %(scope_id)s AND status = 'active' FOR SHARE",
+            {"scope_id": self._scope_id},
+        ).fetchone()
+        if live is None:
+            raise IdentityInactive
+
     def has_email(self, idempotency_key: str) -> bool:
         self._enter_scope()
         row = self._connection.execute(
@@ -496,6 +511,7 @@ class IdentityOutboxStore:
         if subject is not None:
             payload["subject"] = subject
         self._enter_scope()
+        self._require_live_scope()
         try:
             row = self._connection.execute(
                 f"""
@@ -549,6 +565,9 @@ class SignupOutboxStore(IdentityOutboxStore):
 
     _column = "signup_id"
     _setting = "app.signup_id"
+
+    def _require_live_scope(self) -> None:
+        """A pending signup has no identity."""
 
 
 def email_route(connection: OutboxConnection, provider_message_id: str) -> tuple[UUID, UUID] | None:

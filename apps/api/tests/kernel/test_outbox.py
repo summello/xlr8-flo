@@ -115,12 +115,22 @@ def outbox_database() -> Iterator[psycopg.Connection[tuple[object, ...]]]:
         connection.close()
 
 
+def _register(connection, org_id) -> None:
+    """The kernel writes work only for a tenant that still has its code row (E18-S08 P9, P17)."""
+    connection.execute(
+        "INSERT INTO organization_code (org_id) SELECT %s "
+        "WHERE NOT EXISTS (SELECT 1 FROM organization_code WHERE org_id = %s)",
+        (org_id, org_id),
+    )
+
+
 def _add_email(
     connection: psycopg.Connection[tuple[object, ...]],
     org_id: UUID,
     *,
     key: str = "send-purchase-order-42",
 ) -> UUID:
+    _register(connection, org_id)
     with (
         correlation_context("po-issue-request"),
         tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),
@@ -144,6 +154,7 @@ def test_business_change_and_outbox_row_commit_or_roll_back_together(
     org_id = uuid4()
     business_table = f"outbox_business_{uuid4().hex[:12]}"
     committed, rolled_back = uuid4(), uuid4()
+    _register(connection, org_id)
     connection.execute(
         sql.SQL("CREATE TABLE {} (id uuid PRIMARY KEY)").format(sql.Identifier(business_table))
     )
@@ -519,6 +530,7 @@ def test_adapters_carry_the_attachment_only_when_given() -> None:
 def test_outbox_payload_has_an_attachments_key_only_when_given(outbox_database) -> None:
     connection = outbox_database
     org_id = uuid4()
+    _register(connection, org_id)
     with (
         correlation_context("attach"),
         tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),
@@ -622,6 +634,7 @@ def test_adapters_set_the_subject_only_when_given_and_refuse_header_injection() 
 def test_outbox_payload_has_a_subject_key_only_when_given(outbox_database) -> None:
     connection = outbox_database
     org_id = uuid4()
+    _register(connection, org_id)
     with (
         correlation_context("subject"),
         tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),
@@ -639,7 +652,7 @@ def test_outbox_payload_has_a_subject_key_only_when_given(outbox_database) -> No
 
 
 def _plan_tenant(connection, org_id, *, sent: int, template: str = "rfq-v1") -> None:
-    connection.execute("INSERT INTO organization_code (org_id) VALUES (%s)", (org_id,))
+    _register(connection, org_id)
     with tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)):
         connection.execute(
             "INSERT INTO outbox (id, org_id, topic, payload, idempotency_key, state, "
@@ -651,6 +664,7 @@ def _plan_tenant(connection, org_id, *, sent: int, template: str = "rfq-v1") -> 
 
 
 def _queue(connection, org_id, template: str) -> UUID:
+    _register(connection, org_id)
     with (
         correlation_context("plan"),
         tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),

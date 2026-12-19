@@ -7,8 +7,32 @@ from typing import Any
 import psycopg
 
 from flo.modules.ops.quota import STALE_AFTER
+from flo.modules.ops.retention_map import (
+    APPEND_ONLY,
+    BACKUP_RETENTION_DAYS,
+    BY_SERVICE,
+    DELETE,
+    IDENTITY_COLUMNS,
+    KEPT_ATTACHMENTS,
+    PO_ISSUED,
+    RETAIN,
+    RETENTION,
+    Deidentify,
+)
 
-__all__ = ["uploads_paused"]
+__all__ = [
+    "APPEND_ONLY",
+    "BACKUP_RETENTION_DAYS",
+    "BY_SERVICE",
+    "DELETE",
+    "IDENTITY_COLUMNS",
+    "KEPT_ATTACHMENTS",
+    "PO_ISSUED",
+    "RETAIN",
+    "RETENTION",
+    "Deidentify",
+    "uploads_paused",
+]
 
 
 def uploads_paused(connection: psycopg.Connection[Any]) -> bool:

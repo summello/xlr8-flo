@@ -13,6 +13,7 @@ The administrator guide is `docs/admin-guide.md`.
 | `business-monitors.md` | The daily business monitors and their alerts |
 | `ci-gates.md` | CI gates, release controls and secret scanning |
 | `custom-fields.md` | Custom fields, tags and label groups |
+| `data-retention.md` | Retention periods, tenant deletion, legal hold, backup expiry |
 | `delivery-status.md` | Delivery board, Mission Control and release steps |
 | `email-deliverability.md` | Bounces, complaints and sending domains |
 | `email.md` | Daily email cap and notification digests |
@@ -48,6 +49,7 @@ password on the command line; the commands prompt for it.
 | `python -m flo.kernel.migrate` | Apply database migrations (`--check` validates the chain only) |
 | `python -m flo.kernel.storage` | Object storage smoke check (`ensure-bucket` creates the bucket) |
 | `python -m flo.modules.org.bootstrap` | Create a tenant and its first administrator |
+| `python -m flo.modules.org.deletion` | Legal hold, retention years, tenant deletion and its certificate (`data-retention.md`) |
 | `python -m flo.modules.org.plans` | Raise or reset a tenant's plan limit (`set-limit`) |
 | `python -m flo.modules.org.billing` | Record a tenant's billing status and period (`set`) |
 | `python -m flo.modules.org.suspension` | Suspend or resume a tenant (`suspend`, `resume`) |

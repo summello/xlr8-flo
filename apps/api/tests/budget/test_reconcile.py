@@ -431,6 +431,11 @@ def test_registered_queue_handler_reports_without_repair(reconcile_db):
         row = project(db)
         tamper(db, row)
         before = snapshot(db)
+        # enqueue reads the tenant's code row (E18-S08 P9)
+        db.connection.execute(
+            "INSERT INTO organization_code (code, org_id) VALUES ('A', %s) ON CONFLICT DO NOTHING",
+            (db.org_a,),
+        )
         with tenant_transaction(db.connection, Scope(db.org_a)):
             JobQueue(db.connection, Scope(db.org_a)).enqueue("budget-reconcile", {})
         runner = JobRunner(

@@ -174,6 +174,7 @@ def test_export_is_complete_scoped_to_the_tenant_and_the_manifest_matches(header
     assert len(rows(data["data/organization.csv"])) == 1
     assert not [n for n in data if n.startswith("data/audit_log_") or "ledger_lineage" in n]
     assert "storage_key" not in rows(data["data/attachment_version.csv"])[0]
+    assert "legal_hold_reason" not in rows(data["data/organization_code.csv"])[0]
     assert not {"data/auth_session.csv", "data/job.csv", "data/outbox.csv"} & data.keys()
     # The manifest's counts and digests are those of the files.
     manifest = json.loads(data["manifest.json"])

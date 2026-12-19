@@ -14404,6 +14404,73 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E18-S08",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "security",
+        "migration",
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 2,
+          "blockers": 2,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "33111f04-f955-4a7c-b046-8cffd4f98074",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S08",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a28c13-c908-7652-9f11-009422cfc8ba",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Operator CLI deletes a suspended tenant: keeps the money and audit record de-identified for its retention years, removes the rest and its files, and stores a hashed certificate. Legal hold blocks it, and new guards stop jobs, email, reset tokens, MFA factors and memberships landing during the deletion.",
+      "title": "Tenant deletion honouring retention and legal hold, de-identification, deletion certificate",
+      "durations": {
+        "wall_s": 26675,
+        "author_s": 13698,
+        "review_s": {
+          "codex-a": 28,
+          "opus": 689
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

@@ -709,7 +709,9 @@ to the `ops/restore-drills` branch. A failed run mails the repository owner. RPO
 Operator setup (once, after merge):
 
 1. Create R2 bucket `flo-backups` with lifecycle rules `db/daily/` expire 30 days and `db/monthly/`
-   expire 365 days (the nightly run fails if either is missing). Create an R2 API token with
+   expire 365 days (the nightly run fails if either is missing), and `attachments/` expire 365 days
+   (tenant deletion certifies that a deleted object is gone from backups by then; the nightly copy
+   re-uploads an expired object that still exists, so only deleted ones disappear). Create an R2 API token with
    read/write on `flo-backups` and read on `flo-attachments`.
 2. `age-keygen`: public key becomes repository variable `BACKUP_AGE_RECIPIENT`; private key becomes
    repository secret `BACKUP_AGE_IDENTITY` and keychain item `FLO_BACKUP_AGE_IDENTITY`.
@@ -722,5 +724,6 @@ Operator setup (once, after merge):
 Restore production from a dump: download the key from `db/latest.json` (or a `db/monthly/` copy),
 `age -d -i <(security find-generic-password -a "$USER" -s FLO_BACKUP_AGE_IDENTITY -w) flo.dump.age |
 pg_restore --no-owner --no-acl -d "$NEW_BRANCH_URL"` into a new Neon branch, then point
-`flo-database-url` at it and redeploy. The app never deletes a stored object, so attachments are
-restored by copying `attachments/` back into `flo-attachments`.
+`flo-database-url` at it and redeploy. The app deletes a stored object only on tenant deletion, so
+attachments are restored by copying `attachments/` back into `flo-attachments`; then re-run every
+deletion newer than the dump (`docs/ops/data-retention.md`).

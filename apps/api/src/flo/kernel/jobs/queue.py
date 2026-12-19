@@ -13,6 +13,7 @@ from psycopg.types.json import Jsonb
 
 from flo.kernel.audit.writer import CorrelationMissing
 from flo.kernel.db.repo import ScopedRepo
+from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.logging import current_correlation_id
 from flo.kernel.tenancy.context import Scope
 
@@ -131,10 +132,10 @@ class JobQueue(ScopedRepo[Job]):
             f"""
             INSERT INTO job (
                 id, org_id, kind, payload, max_attempts, run_after, correlation_id
-            ) VALUES (
-                %(id)s, %(org_id)s, %(kind)s, %(payload)s, %(max_attempts)s,
-                COALESCE(%(run_after)s, CURRENT_TIMESTAMP), %(correlation_id)s
             )
+            SELECT %(id)s, %(org_id)s, %(kind)s, %(payload)s::jsonb, %(max_attempts)s,
+                   COALESCE(%(run_after)s, CURRENT_TIMESTAMP), %(correlation_id)s
+              FROM organization_code WHERE org_id = %(org_id)s FOR KEY SHARE
             RETURNING {_RETURNING}
             """,
             self.scoped_params(
@@ -149,7 +150,8 @@ class JobQueue(ScopedRepo[Job]):
             ),
         ).fetchone()
         if row is None:
-            raise RuntimeError("job insert did not return its row")
+            # The code row is gone: the tenant is deleted or withdrawn (E18-S08 P9).
+            raise ProblemError(ErrorCode.NOT_FOUND)
         return _job(row)
 
     def update_progress(self, job_id: UUID, progress: JobProgress) -> None:

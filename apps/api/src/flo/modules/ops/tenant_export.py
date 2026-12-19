@@ -136,7 +136,11 @@ def _redaction(table: str) -> tuple[frozenset[str], str]:
 # Only these scan states may leave the server (E19-S04 P4, ACC-009).
 READABLE_SCANS = ("basic_checks_passed", "clean")
 # Columns that are storage keys or secrets inside a table that is otherwise exported.
-DROP_COLUMNS: dict[str, frozenset[str]] = {"attachment_version": frozenset({"storage_key"})}
+DROP_COLUMNS: dict[str, frozenset[str]] = {
+    "attachment_version": frozenset({"storage_key"}),
+    # The operator's own note about the tenant (E18-S08), never theirs to download.
+    "organization_code": frozenset({"legal_hold_reason"}),
+}
 SECRET_COLUMN = re.compile(r"password|secret|token|hash|ciphertext", re.IGNORECASE)
 # Columns the gate above matches that were reviewed and hold no secret.
 REVIEWED_COLUMNS = frozenset({("import_row", "state_token")})

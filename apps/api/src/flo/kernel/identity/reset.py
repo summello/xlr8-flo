@@ -91,7 +91,8 @@ class PasswordResetService:
         with self._connection.transaction():
             limited = self._record_and_check_rate_limit(email_key, ip_key, now)
             identity_row = self._connection.execute(
-                "SELECT id, email FROM identity WHERE email = %s",
+                # Tenant deletion holds this row FOR UPDATE: no token is issued meanwhile (E18-S08).
+                "SELECT id, email FROM identity WHERE email = %s AND status = 'active' FOR SHARE",
                 (normalized_email,),
             ).fetchone()
             if limited or identity_row is None:

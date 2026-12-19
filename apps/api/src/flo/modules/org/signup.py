@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import re
@@ -28,7 +29,7 @@ from flo.kernel.identity import (
 )
 from flo.kernel.identity.policy import PASSWORD_MAXIMUM, is_disposable_domain
 from flo.kernel.outbox import IdentityOutboxStore, SignupOutboxStore
-from flo.kernel.outbox.store import OutboxConnection
+from flo.kernel.outbox.store import IdentityInactive, OutboxConnection
 from flo.kernel.session.store import hash_session_token
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
@@ -419,15 +420,17 @@ class SignupService:
         outbox = IdentityOutboxStore(cast(OutboxConnection, self._connection), identity_id)
         if outbox.has_email(key):
             return
-        outbox.add_email(
-            to=email,
-            template=EXISTING_TEMPLATE,
-            subject=subject_for("security.signup_existing"),
-            context={"sign_in_url": f"{APP_ORIGIN}/sign-in"},
-            idempotency_key=key,
-            created_at=now,
-            expires_at=now + self._ttl,
-        )
+        # A deactivated (or de-identified) account gets no notice; the response is unchanged.
+        with contextlib.suppress(IdentityInactive):
+            outbox.add_email(
+                to=email,
+                template=EXISTING_TEMPLATE,
+                subject=subject_for("security.signup_existing"),
+                context={"sign_in_url": f"{APP_ORIGIN}/sign-in"},
+                idempotency_key=key,
+                created_at=now,
+                expires_at=now + self._ttl,
+            )
 
     def _sweep(self, now: datetime, window: timedelta) -> None:
         # ponytail: the sweep rides signup traffic; move it to the nightly tick if signup
