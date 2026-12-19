@@ -1,10 +1,9 @@
 import { planLimit, refuse } from "./plan-limit";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { comparison } from "./comparison-fixture";
 import { inFlight, refusal, scripted } from "./submit-retry-fixture";
 
-import { HOUR, minute, reqId, rfqId, stubBids, unitId, vendorId, NOW, type Options } from "./sourcing-bids-fixture";
+import { HOUR, minute, rfqId, stubBids, type Options } from "./sourcing-bids-fixture";
 
 const stamp = (iso: string) => ({ date: iso.slice(0, 10), time: iso.slice(11, 16) });
 async function key(page: Page, sent: { date: string; time: string }, { prices = true }: { prices?: boolean } = {}) {

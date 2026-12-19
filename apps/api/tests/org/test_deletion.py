@@ -606,7 +606,7 @@ def deleting(conn, monkeypatch, code="FIRST"):
                 correlation_context("t"),
             ):
                 deletion.delete(own, code, REASON)
-        except BaseException as exc:
+        except Exception as exc:
             failures.append(exc)
             paused.set()
 
@@ -636,7 +636,7 @@ def race(conn, go, racer: Callable[[psycopg.Connection], None]):
                 correlation_context("t"),
             ):
                 racer(own)
-        except BaseException as exc:
+        except Exception as exc:
             raised.append(exc)
 
     thread = threading.Thread(target=work)

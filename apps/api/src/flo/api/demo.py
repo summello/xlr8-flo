@@ -493,9 +493,7 @@ class _Seed:
             ),
             str(award.version),
         )
-        award = awards.patch(
-            rfq_id, AwardPatch(rationale="Lowest landed cost."), str(award.version)
-        )
+        awards.patch(rfq_id, AwardPatch(rationale="Lowest landed cost."), str(award.version))
         award = awards.submit(rfq_id)
         self.approve("award", award.id, "sourcing_approver", award.version)
         return award.id, line_id

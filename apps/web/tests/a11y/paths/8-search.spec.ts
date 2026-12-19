@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { activate, announce, axe, focusOk, press, reducedMotionSame, reflow, tabTo, THEMES, useTheme } from "./helpers";
+import { announce, axe, focusOk, press, reducedMotionSame, reflow, tabTo, THEMES, useTheme } from "./helpers";
 
 test.setTimeout(180_000); // Many keyboard steps, each with an axe pass in a theme: well past the 30 s CI default.
 

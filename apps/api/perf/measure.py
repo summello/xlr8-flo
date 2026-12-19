@@ -147,7 +147,7 @@ def start_server(origin_secret: str) -> tuple[subprocess.Popen[bytes], int, floa
             if reply.status_code == 200:
                 return process, port, time.perf_counter() - started
         except httpx.HTTPError:
-            pass
+            pass  # not up yet: keep polling
         time.sleep(0.02)
     process.kill()
     raise MeasureError("the API did not become healthy within 120 s")
