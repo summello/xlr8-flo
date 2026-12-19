@@ -123,5 +123,5 @@ async def verify_signup(
     body: SignupVerifyRequest,
     service: Annotated[SignupService, Depends(get_signup_service)],
 ) -> SignupVerified:
-    await service.verify(body.token)
+    await service.verify(body)
     return SignupVerified()

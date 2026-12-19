@@ -124,6 +124,7 @@ RETENTION: Final[Mapping[str, str | Deidentify]] = {
             "mfa_security_event",
             "session_security_event",
             "signup_request",
+            "signup_token",  # link hashes of a signup request; deleted with it by cascade
         ),
         IDENTITY,
     ),

@@ -23392,10 +23392,6 @@
         "additionalProperties": false,
         "description": "Self-serve signup (E18-S02). Fields default to empty so the service owns every message.",
         "properties": {
-          "accept_terms": {
-            "title": "Accept Terms",
-            "type": "boolean"
-          },
           "company": {
             "default": "",
             "title": "Company",
@@ -23409,11 +23405,6 @@
           "full_name": {
             "default": "",
             "title": "Full Name",
-            "type": "string"
-          },
-          "password": {
-            "default": "",
-            "title": "Password",
             "type": "string"
           }
         },
@@ -23446,7 +23437,17 @@
       },
       "SignupVerifyRequest": {
         "additionalProperties": false,
+        "description": "The link holder sets the password and accepts the terms (E18-S10).",
         "properties": {
+          "accept_terms": {
+            "title": "Accept Terms",
+            "type": "boolean"
+          },
+          "password": {
+            "default": "",
+            "title": "Password",
+            "type": "string"
+          },
           "token": {
             "default": "",
             "title": "Token",

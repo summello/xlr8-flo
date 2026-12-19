@@ -611,6 +611,9 @@ resets it).
 
 ## Self-serve signup (E18-S02)
 
+The sign-up form takes no password: the person who opens the emailed link sets it and accepts the
+terms (`POST /api/v1/signup/verify`). Downgrading migration `20261219_0148` deletes pending signups.
+
 Off by default. Before turning it on, create the `signup-verify-v1` (variables `verify_url`,
 `expires_hours`) and `signup-existing-v1` (`sign_in_url`) templates in the Resend dashboard, then
 set `FLO_SIGNUP_ENABLED=true` on the service. Limits: `FLO_SIGNUP_IP_LIMIT`, `_DOMAIN_LIMIT`,

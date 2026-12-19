@@ -84,6 +84,8 @@ def org_tables(conn):
 def test_every_tenant_table_is_classified_and_a_planted_one_fails_the_gate(bootstrap_db):
     conn = bootstrap_db
     assert retention_map.unclassified(conn) == []
+    # signup_token has no org_id and no identity reference, so discovery would not miss it
+    assert retention_map.RETENTION["signup_token"] == retention_map.RETENTION["signup_request"]
     conn.execute("CREATE TABLE planted_tenant (org_id uuid)")
     conn.execute("CREATE TABLE planted_person (who uuid REFERENCES identity (id))")
     conn.execute("ALTER TABLE vendor_contact RENAME COLUMN phone TO telephone")

@@ -63,6 +63,7 @@ def _drop_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None:
     connection.execute("DROP TABLE IF EXISTS outbox")
     connection.execute("DROP TABLE IF EXISTS job")
     connection.execute("DROP TABLE IF EXISTS signup_rate_limit")
+    connection.execute("DROP TABLE IF EXISTS signup_token")
     connection.execute("DROP TABLE IF EXISTS signup_request")
     connection.execute("DROP TABLE IF EXISTS password_reset_rate_limit")
     connection.execute("DROP TABLE IF EXISTS password_reset")

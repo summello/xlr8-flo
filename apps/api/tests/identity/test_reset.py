@@ -821,8 +821,9 @@ def test_migration_contracts_are_present_bite_and_downgrade_preserves_seeded_row
     )
     with connection.transaction(force_rollback=True):
         # 0140's identity SELECT policy depends on the column 0010 removes: revert it first.
-        signup = next(m for m in _load_migration_chain() if m.revision == "20261212_0140")
-        signup.downgrade(connection)
+        chain = {m.revision: m for m in _load_migration_chain()}
+        chain["20261219_0148"].downgrade(connection)
+        chain["20261212_0140"].downgrade(connection)
         reset_database.migration.downgrade(connection)
 
         assert connection.execute(

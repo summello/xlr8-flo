@@ -14471,6 +14471,74 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E18-S10",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "auth",
+        "security",
+        "migration",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "e256decb-4166-4d2b-add5-182c907f8728",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S10",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a28dce-a403-7520-ba00-302d7ec26900",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "The person who opens the emailed link now sets the password and accepts the terms. A repeat signup or resend adds another link instead of killing the earlier one (max 5 unexpired).",
+      "title": "Signup hardening, password set at verify, repeat signup cannot kill a pending link",
+      "durations": {
+        "wall_s": 6316,
+        "author_s": 4539,
+        "review_s": {
+          "codex-a": 324,
+          "opus": 473
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

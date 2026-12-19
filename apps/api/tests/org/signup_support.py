@@ -48,8 +48,6 @@ def form(email="new@acme.example", **changes):
         "full_name": "Ada Admin",
         "company": "Acme Works",
         "email": email,
-        "password": PASSWORD,
-        "accept_terms": True,
     }
     return {**body, **changes}
 
@@ -119,5 +117,9 @@ def sign_up(email="new@acme.example", **changes) -> None:
     assert post("/api/v1/signup", form(email, **changes)).status_code == 202
 
 
-def verify(token: str, ip=IP):
-    return post("/api/v1/signup/verify", {"token": token}, ip=ip)
+def verify_body(token: str, password=PASSWORD, accept_terms=True):
+    return {"token": token, "password": password, "accept_terms": accept_terms}
+
+
+def verify(token: str, ip=IP, **changes):
+    return post("/api/v1/signup/verify", verify_body(token, **changes), ip=ip)

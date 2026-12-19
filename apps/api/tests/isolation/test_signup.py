@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from flo.kernel.idempotency.middleware import IDEMPOTENCY_BYPASS_PATHS
 from flo.modules.org.schemas import SignupRequest, SignupResendRequest, SignupVerifyRequest
 from tests.kernel.test_migrate import empty_database as empty_database
-from tests.org.signup_support import CSRF_HEADER_NAME, count, form, outbox, post, token_of
+from tests.org.signup_support import CSRF_HEADER_NAME, count, form, outbox, post, token_of, verify
 from tests.org.signup_support import signup_db as signup_db
 from tests.org.test_bootstrap import bootstrap_db as bootstrap_db
 from tests.org.test_bootstrap import create
@@ -29,7 +29,7 @@ def test_signup_routes_select_no_tenant_and_grant_no_session(signup_db):
         assert response.status_code == 422, path
     assert count(conn, "signup_request") == 0
     assert post("/api/v1/signup", form()).status_code == 202
-    verified = post("/api/v1/signup/verify", {"token": token_of(outbox(conn)[0])})
+    verified = verify(token_of(outbox(conn)[0]))
     assert verified.status_code == 200
     assert "flo_session" not in verified.headers.get("set-cookie", "")
     assert count(conn, "auth_session") == 0
@@ -42,7 +42,8 @@ def test_signup_posts_are_never_replayed(signup_db):
     for _ in range(2):
         assert post("/api/v1/signup", form(), headers=key).status_code == 202
     assert count(signup_db, "idempotency_key") == 0
-    assert count(signup_db, "signup_request") == 2  # the second ran: it superseded the first
+    assert count(signup_db, "signup_rate_limit") > 3  # both ran
+    assert count(signup_db, "signup_request") == 1  # and the second replaced nothing
 
 
 def test_signup_posts_without_the_csrf_token_are_refused(signup_db):

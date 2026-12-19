@@ -13471,8 +13471,6 @@ export interface components {
          * @description Self-serve signup (E18-S02). Fields default to empty so the service owns every message.
          */
         SignupRequest: {
-            /** Accept Terms */
-            accept_terms?: boolean;
             /**
              * Company
              * @default
@@ -13488,11 +13486,6 @@ export interface components {
              * @default
              */
             full_name?: string;
-            /**
-             * Password
-             * @default
-             */
-            password?: string;
         };
         /** SignupResendRequest */
         SignupResendRequest: {
@@ -13511,8 +13504,18 @@ export interface components {
              */
             status?: "verified";
         };
-        /** SignupVerifyRequest */
+        /**
+         * SignupVerifyRequest
+         * @description The link holder sets the password and accepts the terms (E18-S10).
+         */
         SignupVerifyRequest: {
+            /** Accept Terms */
+            accept_terms?: boolean;
+            /**
+             * Password
+             * @default
+             */
+            password?: string;
             /**
              * Token
              * @default

@@ -242,9 +242,6 @@ class SignupRequest(BaseModel):
     full_name: str = ""
     company: str = ""
     email: str = ""
-    password: str = ""
-    # Untyped on the wire: only the literal ``true`` is agreement.
-    accept_terms: Any = Field(default=None, json_schema_extra={"type": "boolean"})
 
 
 class SignupResendRequest(BaseModel):
@@ -254,9 +251,14 @@ class SignupResendRequest(BaseModel):
 
 
 class SignupVerifyRequest(BaseModel):
+    """The link holder sets the password and accepts the terms (E18-S10)."""
+
     model_config = ConfigDict(extra="forbid")
 
     token: str = ""
+    password: str = ""
+    # Untyped on the wire: only the literal ``true`` is agreement.
+    accept_terms: Any = Field(default=None, json_schema_extra={"type": "boolean"})
 
 
 class SignupConfig(BaseModel):

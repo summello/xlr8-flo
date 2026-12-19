@@ -42,6 +42,7 @@ from tests.org.signup_support import (
     sign_up,
     token_of,
     verify,
+    verify_body,
     with_service,
 )
 from tests.org.signup_support import signup_db as signup_db
@@ -124,13 +125,6 @@ def test_happy_path_provisions_one_tenant_and_no_session(signup_db):
         ({"email": "nobody"}, "email", "Enter a valid work email."),
         ({"email": "a@b@acme.example"}, "email", "Enter a valid work email."),
         ({"email": "a@localhost"}, "email", "Enter a valid work email."),
-        ({"password": PASSWORD + "\ud800"}, "password", "Enter a valid password."),
-        ({"password": "short one"}, "password", "Use at least 15 characters."),
-        ({"password": "p" * 257}, "password", "Use at most 256 characters."),
-        ({"password": "password"}, "password", "Use at least 15 characters."),
-        ({"accept_terms": False}, "accept_terms", "Agree to continue."),
-        ({"accept_terms": "true"}, "accept_terms", "Agree to continue."),
-        ({"accept_terms": 1}, "accept_terms", "Agree to continue."),
     ],
 )
 def test_validation_messages(signup_db, changes, field, message):
@@ -142,21 +136,81 @@ def test_validation_messages(signup_db, changes, field, message):
     assert count(signup_db, "signup_rate_limit") > 0
 
 
-def test_compromised_password_message_and_several_errors_in_request_order(signup_db, monkeypatch):
-    monkeypatch.setattr(
-        "flo.kernel.identity.policy.BreachBlocklist.contains", lambda self, value: True
-    )
-    response = post(
-        "/api/v1/signup",
-        {"full_name": "", "company": "", "email": "x", "password": PASSWORD},
-    )
+def test_several_errors_in_request_order(signup_db):
+    response = post("/api/v1/signup", {"full_name": "", "company": "", "email": "x"})
     assert [(e["field"], e["message"]) for e in response.json()["errors"]] == [
         ("full_name", "Enter your full name."),
         ("company", "Enter your company name."),
         ("email", "Enter a valid work email."),
-        ("password", "This password is too common or has appeared in a breach. Choose another."),
-        ("accept_terms", "Agree to continue."),
     ]
+
+
+@pytest.mark.parametrize("extra", [{"password": PASSWORD}, {"accept_terms": True}])
+def test_signup_refuses_a_password_or_terms_field(signup_db, extra):
+    response = post("/api/v1/signup", form(**extra))
+    assert response.status_code == 422
+    assert [e["field"] for e in response.json()["errors"]] == list(extra)
+    for table in ("signup_request", "identity", "outbox"):
+        assert count(signup_db, table) == 0, table
+    assert count(signup_db, "signup_rate_limit") > 0
+
+
+@pytest.mark.parametrize(
+    ("changes", "field", "message"),
+    [
+        ({"password": PASSWORD + "\ud800"}, "password", "Enter a valid password."),
+        ({"password": "short one"}, "password", "Use at least 15 characters."),
+        ({"password": "p" * 257}, "password", "Use at most 256 characters."),
+        ({"password": "password"}, "password", "Use at least 15 characters."),
+        ({"accept_terms": False}, "accept_terms", "Agree to continue."),
+        ({"accept_terms": "true"}, "accept_terms", "Agree to continue."),
+        ({"accept_terms": 1}, "accept_terms", "Agree to continue."),
+    ],
+)
+def test_verify_validation_keeps_the_link(signup_db, changes, field, message):
+    conn = signup_db
+    token = signed_up(conn)
+    for candidate in (token, "unknown"):
+        response = verify(candidate, **changes)
+        assert response.status_code == 422
+        assert response.json()["errors"] == [{"field": field, "message": message}]
+    assert_link_invalid(verify("unknown"))
+    assert count(conn, "identity") == 0
+    assert verify(token).status_code == 200
+
+
+def test_compromised_password_is_refused_at_verify(signup_db, monkeypatch):
+    conn = signup_db
+    token = signed_up(conn)
+    with monkeypatch.context() as patched:
+        patched.setattr(
+            "flo.kernel.identity.policy.BreachBlocklist.contains", lambda self, value: True
+        )
+        response = verify(token)
+    assert response.json()["errors"] == [
+        {
+            "field": "password",
+            "message": "This password is too common or has appeared in a breach. Choose another.",
+        }
+    ]
+    assert verify(token).status_code == 200
+
+
+def test_only_the_link_holders_password_signs_in(signup_db):
+    conn = signup_db
+    theirs = "the attacker's own long passphrase"
+    mine = "the link holder's long passphrase"
+    assert post("/api/v1/signup", form(password=theirs)).status_code == 422
+    assert verify(signed_up(conn), password=mine).status_code == 200
+
+    async def sign_in(password):
+        async with client() as browser:
+            headers = await csrf_headers(browser)
+            body = {"email": "new@acme.example", "password": password}
+            return await browser.post("/api/v1/auth/login", json=body, headers=headers)
+
+    assert asyncio.run(sign_in(mine)).status_code == 204
+    assert asyncio.run(sign_in(theirs)).status_code == 401
 
 
 def test_idn_domain_is_punycode_and_trailing_dot_stripped():
@@ -212,13 +266,15 @@ def test_known_and_unknown_addresses_are_indistinguishable(signup_db, monkeypatc
     # The CSRF cookie is minted per browser; every other observable byte matches.
     assert len({(s, str(h), b) for s, h, b in seen}) == 1
     assert seen[0][0] == 202 and seen[0][2] == b""
-    assert len(hashed) == 4
+    assert hashed == []
     assert len(slept) == 4 and all(50 < value <= 60 for value in slept)
     assert rows(conn, "SELECT email FROM signup_request ORDER BY email") == [
         ("fresh@acme.example",),
         ("pending@acme.example",),
-        ("pending@acme.example",),
     ]
+    good = token_of(outbox(conn)[0])
+    assert verify("unknown").status_code == 400 and hashed == ["hash"]
+    assert verify(good).status_code == 200 and hashed == ["hash", "hash"]
 
 
 def test_existing_account_is_told_once_a_day_and_deactivated_never(signup_db):
@@ -263,7 +319,14 @@ def test_signup_outbox_works_without_bypassrls(signup_db):
         for address in ("active@acme.example", "new@acme.example") * 2:
             request_as_app(address)
         assert len(outbox(conn, "signup-existing-v1")) == 1
-        # The superseded signup's unsent link was deleted, not silently kept.
+        assert len(outbox(conn)) == 1
+        # Superseding an expired request deletes its unsent link under the app role too.
+        later = datetime.now(UTC) + timedelta(days=2)
+        with psycopg.connect(connection_url(conn), autocommit=True) as own:
+            own.execute(sql.SQL("SET ROLE {}").format(role))
+            with correlation_context("signup-test"):
+                body = signup.SignupRequest(**form("new@acme.example"))
+                asyncio.run(service(own, clock=lambda: later).request(body))
         assert len(outbox(conn)) == 1
     finally:
         conn.execute(sql.SQL("DROP OWNED BY {}").format(role))
@@ -283,19 +346,22 @@ def test_password_is_never_stored_or_logged(signup_db, caplog):
     conn = signup_db
     password = "ｆｕｌｌwidth secret passphrase"
     with caplog.at_level(logging.DEBUG):
-        token = signed_up(conn, password=password)
-        stored = str(rows(conn, "SELECT * FROM signup_request")) + str(
-            rows(conn, "SELECT payload FROM outbox")
-        )
-        assert verify(token).status_code == 200
-    stored += str(rows(conn, "SELECT * FROM signup_request"))
+        token = signed_up(conn)
+        assert verify(token, password=password).status_code == 200
+    stored = str(rows(conn, "SELECT * FROM signup_request")) + str(
+        rows(conn, "SELECT payload FROM outbox")
+    )
     for secret in (password, unicodedata.normalize("NFKC", password)):
         assert secret not in stored and secret not in caplog.text
     for secret in (token, "new@acme.example", "Ada Admin", "Acme Works"):
         assert secret not in "".join(
             r.getMessage() for r in caplog.records if r.name.startswith("flo.")
         )
-    assert rows(conn, "SELECT password_hash FROM signup_request") == [(None,)]
+    assert rows(
+        conn,
+        "SELECT count(*) FROM information_schema.columns "
+        "WHERE table_name = 'signup_request' AND column_name LIKE '%%password%%'",
+    ) == [(0,)]
 
 
 def test_ip_limit_answers_429_with_retry_after_and_counts_invalid_attempts(signup_db):
@@ -322,12 +388,21 @@ def test_domain_limit_answers_429_on_the_twenty_first(signup_db):
     assert post("/api/v1/signup", form("p@other.example"), ip="10.0.1.1").status_code == 202
 
 
-def test_email_limit_is_silent_and_windows_expire(signup_db):
+def test_email_limit_is_silent_and_windows_expire(signup_db, monkeypatch):
     conn = signup_db
+    handled: list[str] = []
+    original = signup.SignupService.request
+
+    async def spy(self, body):
+        handled.append(body.email)
+        await original(self, body)
+
+    monkeypatch.setattr(signup.SignupService, "request", spy)
     responses = [post("/api/v1/signup", form(), ip=f"10.1.0.{n}") for n in range(4)]
     assert len({(r.status_code, r.content) for r in responses}) == 1
     assert responses[0].status_code == 202
-    assert count(conn, "signup_request") == 3
+    assert len(handled) == 3  # the fourth was dropped without a word
+    assert count(conn, "signup_request") == 1
     assert len(outbox(conn)) == 1
     later = datetime.now(UTC) + timedelta(hours=1, seconds=5)
     assert (
@@ -357,67 +432,194 @@ def test_resend_and_verify_have_their_own_buckets(signup_db):
     assert verify(token, ip="198.51.100.77").status_code == 200
 
 
-def test_unknown_used_expired_and_superseded_links_answer_alike(signup_db):
-    conn = signup_db
-    old = signed_up(conn)
-    live = signed_up(conn)
-    assert len(outbox(conn)) == 1  # superseding discarded the first pending email
-    expired = signed_up(conn, "late@acme.example")
+def expire(conn, email):
+    """Move a request and its links into the past, as a day's wait would."""
+
     conn.execute(
         "UPDATE signup_request SET expires_at = created_at + interval '1 microsecond' "
-        "WHERE email = 'late@acme.example'"
+        "WHERE email = %s",
+        (email,),
     )
+    conn.execute(
+        "UPDATE signup_token t SET expires_at = r.expires_at FROM signup_request r "
+        "WHERE r.id = t.request_id AND r.email = %s",
+        (email,),
+    )
+
+
+def at(conn, seconds, action):
+    later = datetime.now(UTC) + timedelta(seconds=seconds)
+    return with_service(conn, action, clock=lambda: later)
+
+
+def resend_at(conn, seconds, email="new@acme.example"):
+    at(conn, seconds, lambda s: s.resend(email))
+
+
+def request_at(conn, seconds, email="new@acme.example"):
+    body = signup.SignupRequest(**form(email))
+    at(conn, seconds, lambda s: asyncio.run(s.request(body)))
+
+
+def links(conn):
+    return [token_of(payload) for payload in outbox(conn)]
+
+
+def test_unknown_used_and_expired_links_answer_alike(signup_db):
+    conn = signup_db
+    live = signed_up(conn)
+    expired = signed_up(conn, "late@acme.example")
+    expire(conn, "late@acme.example")
     assert verify(live).status_code == 200
-    organizations = count(conn, "organization_code")
     bodies = []
-    for token in ("unknown", "", "né", old, expired, live):
+    for token in ("unknown", "", "né", expired, live):
         response = verify(token)
         assert_link_invalid(response)
         body = response.json()
         body.pop("correlation_id")
         bodies.append(body)
     assert all(body == bodies[0] for body in bodies)
-    assert count(conn, "organization_code") == organizations == 1
-
-
-def test_two_concurrent_verifies_make_exactly_one_tenant(signup_db):
-    conn = signup_db
-    token = signed_up(conn)
-    barrier = Barrier(2)
-
-    def run(_):
-        def action(service):
-            barrier.wait(timeout=10)
-            try:
-                asyncio.run(service.verify(token))
-            except ProblemError as error:
-                return error.code
-            return "verified"
-
-        return with_service(conn, action)
-
-    with ThreadPoolExecutor(2) as pool:
-        results = sorted(map(str, pool.map(run, range(2))))
-    assert results == sorted([str(ErrorCode.BAD_REQUEST), "verified"])
     assert count(conn, "organization_code") == 1
 
 
-def test_resend_waits_a_minute_then_rotates(signup_db):
+def test_a_token_past_its_own_expiry_is_refused(signup_db):
+    conn = signup_db
+    token = signed_up(conn)
+    conn.execute("UPDATE signup_token SET expires_at = created_at + interval '1 microsecond'")
+    assert_link_invalid(verify(token))
+
+
+@pytest.mark.parametrize("first", [0, 1])
+def test_a_repeat_signup_adds_a_link_and_either_one_consumes_the_request(signup_db, first):
+    conn = signup_db
+    old = signed_up(conn, full_name="Ada Admin")
+    before = rows(conn, "SELECT * FROM signup_request")
+    request_at(conn, 1)  # inside the interval: nothing at all
+    assert rows(conn, "SELECT * FROM signup_request") == before
+    assert links(conn) == [old] and count(conn, "signup_token") == 1
+
+    later = datetime.now(UTC) + timedelta(seconds=61)
+    body = signup.SignupRequest(**form(full_name="Mallory", company="Evil"))
+    with_service(conn, lambda s: asyncio.run(s.request(body)), clock=lambda: later)
+    assert rows(conn, "SELECT full_name, company FROM signup_request") == [
+        ("Ada Admin", "Acme Works")
+    ]
+    tokens = links(conn)
+    assert len(tokens) == 2 == count(conn, "signup_token") and tokens[0] == old
+    assert verify(tokens[first]).status_code == 200
+    assert_link_invalid(verify(tokens[1 - first]))
+    assert count(conn, "organization_code") == 1
+
+
+def test_resend_adds_a_link_after_the_interval_and_stops_at_five(signup_db):
     conn = signup_db
     old = signed_up(conn)
-    post("/api/v1/signup/resend", {"email": "new@acme.example"})
-    assert token_of(outbox(conn)[0]) == old
-    later = datetime.now(UTC) + timedelta(seconds=61)
-    with_service(conn, lambda s: s.resend("NEW@acme.example"), clock=lambda: later)
-    [payload] = outbox(conn)
-    assert token_of(payload) != old
-    keys = rows(conn, "SELECT idempotency_key FROM outbox")
-    assert keys[0][0].startswith("signup-verify:") and token_of(payload) not in keys[0][0]
-    assert_link_invalid(verify(old))
-    assert verify(token_of(payload)).status_code == 200
+    assert post("/api/v1/signup/resend", {"email": "new@acme.example"}).status_code == 202
+    assert links(conn) == [old]
+    resend_at(conn, 61, "NEW@acme.example")
+    assert len(links(conn)) == 2 and links(conn)[0] == old
+    for minute in range(2, 8):
+        resend_at(conn, 61 * minute)
+    assert len(links(conn)) == 5 == count(conn, "signup_token")
+    keys = [key for (key,) in rows(conn, "SELECT idempotency_key FROM outbox")]
+    assert len(set(keys)) == 5 and not any(token in "".join(keys) for token in links(conn))
+    assert verify(old).status_code == 200
     for address in ("new@acme.example", "nobody@acme.example", "not an address"):
         assert post("/api/v1/signup/resend", {"email": address}).status_code == 202
-    assert len(outbox(conn)) == 1
+    assert count(conn, "signup_token") == 5
+
+
+@pytest.mark.parametrize(("minutes_left", "sent"), [(59, 1), (61, 2)])
+def test_a_link_never_outlives_the_request(signup_db, minutes_left, sent):
+    conn = signup_db
+    signed_up(conn)
+    resend_at(conn, 24 * 3600 - minutes_left * 60)
+    assert len(outbox(conn)) == sent == count(conn, "signup_token")
+    assert rows(
+        conn,
+        "SELECT count(*) FROM outbox o JOIN signup_token t ON t.created_at = o.created_at "
+        "JOIN signup_request r ON r.id = t.request_id "
+        "WHERE o.expires_at = t.expires_at AND t.expires_at = r.expires_at",
+    ) == [(sent,)]
+    if sent == 2:
+        assert outbox(conn)[1]["context"]["expires_hours"] == 1
+
+
+def test_every_link_dies_with_the_request(signup_db):
+    conn = signup_db
+    signed_up(conn)
+    resend_at(conn, 61)
+    day = 24 * 3600 + 1
+    for token in links(conn):
+        later = datetime.now(UTC) + timedelta(seconds=day)
+        body = signup.SignupVerifyRequest(**verify_body(token))
+        with pytest.raises(ProblemError) as refused:
+            with_service(conn, lambda s: asyncio.run(s.verify(body)), clock=lambda: later)
+        assert refused.value.code is ErrorCode.BAD_REQUEST
+
+
+def test_a_signup_after_expiry_supersedes_the_old_request(signup_db):
+    conn = signup_db
+    old = signed_up(conn)
+    expire(conn, "new@acme.example")
+    new = signed_up(conn)
+    assert new != old and links(conn) == [new]  # the dead request's unsent link went
+    assert rows(
+        conn, "SELECT superseded_at IS NOT NULL FROM signup_request ORDER BY created_at"
+    ) == [(True,), (False,)]
+    assert_link_invalid(verify(old))
+    assert verify(new).status_code == 200
+
+
+def race(conn, actions):
+    barrier = Barrier(len(actions))
+
+    def run(action):
+        def waiting(service):
+            barrier.wait(timeout=10)
+            try:
+                asyncio.run(action(service))
+            except ProblemError as error:
+                return str(error.code)
+            return "ok"
+
+        return with_service(conn, waiting)
+
+    with ThreadPoolExecutor(len(actions)) as pool:
+        return sorted(pool.map(run, actions))
+
+
+def test_two_concurrent_verifies_make_exactly_one_tenant(signup_db, monkeypatch):
+    conn = signup_db
+    provisioned: list[str] = []
+    original = signup.SignupService._provision
+
+    async def spy(self, company, email, password_hash):
+        provisioned.append(email)
+        return await original(self, company, email, password_hash)
+
+    monkeypatch.setattr(signup.SignupService, "_provision", spy)
+    signed_up(conn)
+    resend_at(conn, 61)
+    bodies = [signup.SignupVerifyRequest(**verify_body(token)) for token in links(conn)]
+    results = race(conn, [lambda s, body=body: s.verify(body) for body in bodies])
+    assert results == sorted([str(ErrorCode.BAD_REQUEST), "ok"])
+    assert count(conn, "organization_code") == 1
+    assert len(provisioned) == 1  # the loser stops at the request's row lock
+
+
+def test_two_concurrent_repeat_signups_add_one_link(signup_db):
+    conn = signup_db
+    signed_up(conn)
+    later = datetime.now(UTC) + timedelta(seconds=61)
+    body = signup.SignupRequest(**form())
+
+    def action(service):
+        service._clock = lambda: later
+        return service.request(body)
+
+    assert race(conn, [action, action]) == ["ok", "ok"]
+    assert count(conn, "signup_request") == 1 and count(conn, "signup_token") == 2
 
 
 @pytest.mark.parametrize("membership", [True, False])
@@ -435,9 +637,7 @@ def test_address_registered_after_signup_gets_no_tenant(signup_db, membership):
     assert count(conn, "organization_code") == 1
     assert count(conn, "identity_membership") == memberships
     assert rows(conn, "SELECT password_hash FROM identity") == before
-    assert rows(conn, "SELECT verified_at IS NOT NULL, password_hash FROM signup_request") == [
-        (True, None)
-    ]
+    assert rows(conn, "SELECT verified_at IS NOT NULL FROM signup_request") == [(True,)]
 
 
 def test_concurrent_signups_leave_one_live_row(signup_db):
@@ -459,9 +659,10 @@ def test_concurrent_signups_leave_one_live_row(signup_db):
     # the database backstop, without the service's lock
     with pytest.raises(UniqueViolation):
         conn.execute(
-            "INSERT INTO signup_request SELECT gen_random_uuid(), email, full_name, company, "
-            "password_hash, repeat('a', 64), terms_version, accepted_at, created_at, "
-            f"last_sent_at, expires_at FROM signup_request WHERE {live}"
+            "INSERT INTO signup_request (id, email, full_name, company, terms_version, "
+            "created_at, last_sent_at, expires_at) SELECT gen_random_uuid(), email, full_name, "
+            "company, terms_version, created_at, last_sent_at, expires_at "
+            f"FROM signup_request WHERE {live}"
         )
 
 
@@ -601,7 +802,7 @@ def test_half_finished_sessions_can_still_sign_up(signup_db, monkeypatch, requir
                 "/api/v1/signup/resend", json={"email": "a@acme.example"}, headers=headers
             )
             verified = await browser.post(
-                "/api/v1/signup/verify", json={"token": "x"}, headers=headers
+                "/api/v1/signup/verify", json=verify_body("x"), headers=headers
             )
             return blocked, signed, config, resend, verified
 

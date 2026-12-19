@@ -36,7 +36,7 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.identity.service import set_initial_display_name
 from flo.modules.notifications.service import subject_for
 from flo.modules.org.bootstrap import BootstrapConflict, OrgCodeTaken, bootstrap
-from flo.modules.org.schemas import SignupRequest
+from flo.modules.org.schemas import SignupRequest, SignupVerifyRequest
 
 VERIFY_TEMPLATE = "signup-verify-v1"
 EXISTING_TEMPLATE = "signup-existing-v1"
@@ -45,6 +45,8 @@ LINK_INVALID_DETAIL = (
     "No account was created. Sign up again to receive a new link."
 )
 _CODE_ATTEMPTS = 5
+_MAX_TOKENS = 5
+_MIN_LINK_LIFE = timedelta(hours=1)
 _BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 _LOCAL_PART = re.compile(r'[^\s@,;:<>()\[\]\\"\x00-\x1f\x7f-\x9f\ud800-\udfff]+')
 _DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}")
@@ -108,6 +110,13 @@ def organization_code(company: str) -> str:
     if not stem[:1].isalpha():
         stem = f"ORG-{stem}" if stem else "ORG"
     return f"{stem[:27].rstrip('-')}-{_suffix()}"
+
+
+def _invalid(*errors: tuple[str, str]) -> ProblemError:
+    return ProblemError(
+        ErrorCode.VALIDATION_FAILED,
+        errors=tuple(ProblemFieldError(field=f, message=m) for f, m in errors),
+    )
 
 
 class _Refused(Exception):
@@ -189,11 +198,8 @@ class SignupService:
         return bool(over)
 
     async def request(self, body: SignupRequest) -> None:
-        """Create or replace the pending signup; an existing account gets the same work."""
+        """Start a pending signup, or re-send its link; an existing account gets the same work."""
 
-        provider = await build_local_identity_provider(
-            cast(IdentityConnection, self._connection), self._settings
-        )
         full_name, company = _name(body.full_name), _name(body.company)
         email = normalize_email(body.email)
         errors: list[tuple[str, str]] = []
@@ -210,21 +216,9 @@ class SignupService:
                     "Use your work email. We cannot create accounts for this email provider.",
                 )
             )
-        if any(unicodedata.category(c) == "Cs" for c in body.password):
-            # A lone surrogate cannot be encoded, so it can be neither checked nor hashed.
-            errors.append(("password", "Enter a valid password."))
-        elif violations := provider.verify_password_policy(body.password).violations:
-            errors.append(("password", _PASSWORD_MESSAGES[violations[0]]))
-        if body.accept_terms is not True:
-            errors.append(("accept_terms", "Agree to continue."))
         if errors or full_name is None or company is None or email is None:
-            raise ProblemError(
-                ErrorCode.VALIDATION_FAILED,
-                errors=tuple(ProblemFieldError(field=f, message=m) for f, m in errors),
-            )
+            raise _invalid(*errors)
 
-        # Hashed before the account lookup, so both outcomes cost the same (AUTH-007).
-        password_hash = await provider.hash_new_password(body.password)
         now = self._clock()
         conn = self._connection
         with conn.transaction():
@@ -236,11 +230,27 @@ class SignupService:
                 if identity[1] == "active":
                     self._notify_existing(cast(UUID, identity[0]), cast(str, identity[2]), now)
             else:
-                self._replace_pending(email, full_name, company, password_hash, now)
+                live = conn.execute(
+                    "SELECT id, expires_at, last_sent_at FROM signup_request WHERE email = %s "
+                    "AND verified_at IS NULL AND superseded_at IS NULL FOR UPDATE",
+                    (email,),
+                ).fetchone()
+                if live is None:
+                    self._create_pending(email, full_name, company, now)
+                else:
+                    request_id, expires_at, last_sent_at = cast(
+                        tuple[UUID, datetime, datetime], live
+                    )
+                    if expires_at <= now:
+                        self._supersede(request_id, now)
+                        self._create_pending(email, full_name, company, now)
+                    else:
+                        # A repeat submission never replaces a live request or its links.
+                        self._add_link(request_id, expires_at, last_sent_at, email, now)
         _logger.info("signup.requested")
 
     def resend(self, value: str) -> None:
-        """Rotate the live link at most once per interval; otherwise do nothing."""
+        """Add one more link at most once per interval; earlier links stay valid."""
 
         email = normalize_email(value)
         if email is None:
@@ -250,26 +260,35 @@ class SignupService:
         with conn.transaction():
             self._lock_email(email)
             row = conn.execute(
-                "SELECT id FROM signup_request WHERE email = %s AND verified_at IS NULL "
-                "AND superseded_at IS NULL AND expires_at > %s AND last_sent_at <= %s "
+                "SELECT id, expires_at, last_sent_at FROM signup_request WHERE email = %s "
+                "AND verified_at IS NULL AND superseded_at IS NULL AND expires_at > %s "
                 "FOR UPDATE",
-                (email, now, now - timedelta(seconds=self._settings.signup_resend_seconds)),
+                (email, now),
             ).fetchone()
-            if row is None:
-                return
-            token = secrets.token_urlsafe(32)
-            conn.execute(
-                "UPDATE signup_request SET token_hash = %s, expires_at = %s, last_sent_at = %s "
-                "WHERE id = %s",
-                (hash_session_token(token), now + self._ttl, now, row[0]),
-            )
-            self._send_link(cast(UUID, row[0]), email, token, now)
+            if row is not None:
+                request_id, expires_at, last_sent_at = cast(tuple[UUID, datetime, datetime], row)
+                self._add_link(request_id, expires_at, last_sent_at, email, now)
 
-    async def verify(self, token: str) -> None:
-        """Consume the link once and provision the tenant in the same transaction."""
+    async def verify(self, body: SignupVerifyRequest) -> None:
+        """Set the link holder's password, consume the request once and provision the tenant."""
 
+        token, password = body.token, body.password
         if not token or not token.isascii():
             raise link_invalid()
+        # Everything that can answer 422 runs before the token is looked up: no oracle, and
+        # the link survives a correction.
+        if body.accept_terms is not True:
+            raise _invalid(("accept_terms", "Agree to continue."))
+        provider = await build_local_identity_provider(
+            cast(IdentityConnection, self._connection), self._settings
+        )
+        if any(unicodedata.category(c) == "Cs" for c in password):
+            # A lone surrogate cannot be encoded, so it can be neither checked nor hashed.
+            raise _invalid(("password", "Enter a valid password."))
+        if violations := provider.verify_password_policy(password).violations:
+            raise _invalid(("password", _PASSWORD_MESSAGES[violations[0]]))
+        # Hashed before the token lookup, so valid and invalid tokens cost the same.
+        password_hash = await provider.hash_new_password(password)
         now = self._clock()
         conn = self._connection
         request_id: UUID | None = None
@@ -278,22 +297,24 @@ class SignupService:
                 row = conn.execute(
                     """
                     WITH live AS (
-                        SELECT id, password_hash FROM signup_request
-                         WHERE token_hash = %s AND verified_at IS NULL
-                           AND superseded_at IS NULL AND expires_at > %s
-                           FOR UPDATE
+                        SELECT r.id FROM signup_token t
+                          JOIN signup_request r ON r.id = t.request_id
+                         WHERE t.token_hash = %s AND t.expires_at > %s
+                           AND r.verified_at IS NULL AND r.superseded_at IS NULL
+                           AND r.expires_at > %s
+                           FOR UPDATE OF r
                     )
-                    UPDATE signup_request r SET verified_at = %s, password_hash = NULL
+                    UPDATE signup_request r SET verified_at = %s, accepted_at = %s
                       FROM live WHERE r.id = live.id
                     RETURNING r.id, r.email, r.full_name, r.company, r.terms_version,
-                              r.accepted_at, live.password_hash
+                              r.accepted_at
                     """,
-                    (hash_session_token(token), now, now),
+                    (hash_session_token(token), now, now, now, now),
                 ).fetchone()
                 if row is None:
                     raise link_invalid()
-                request_id, email, full_name, company, terms, accepted_at, password_hash = cast(
-                    tuple[UUID, str, str, str, str, datetime, str], row
+                request_id, email, full_name, company, terms, accepted_at = cast(
+                    tuple[UUID, str, str, str, str, datetime], row
                 )
                 org_id = await self._provision(company, email, password_hash)
                 identity = conn.execute(
@@ -320,9 +341,9 @@ class SignupService:
             # The provisioning rolled back; mark the request used so it cannot loop.
             with conn.transaction():
                 conn.execute(
-                    "UPDATE signup_request SET verified_at = %s, password_hash = NULL "
+                    "UPDATE signup_request SET verified_at = %s, accepted_at = %s "
                     "WHERE id = %s AND verified_at IS NULL AND superseded_at IS NULL",
-                    (now, request_id),
+                    (now, now, request_id),
                 )
             raise link_invalid() from None
         _logger.info("signup.verified org_id=%s", org_id)
@@ -356,61 +377,82 @@ class SignupService:
             (f"signup:{_key('email', email)}",),
         )
 
-    def _replace_pending(
-        self, email: str, full_name: str, company: str, password_hash: str, now: datetime
-    ) -> None:
+    def _supersede(self, request_id: UUID, now: datetime) -> None:
+        """Retire an expired request so a new one can take the address."""
+
         conn = self._connection
-        live = conn.execute(
-            "SELECT id FROM signup_request WHERE email = %s AND verified_at IS NULL "
-            "AND superseded_at IS NULL FOR UPDATE",
-            (email,),
-        ).fetchone()
-        if live is not None:
-            SignupOutboxStore(
-                cast(OutboxConnection, conn), cast(UUID, live[0])
-            ).discard_pending_email(VERIFY_TEMPLATE)
-            conn.execute(
-                "UPDATE signup_request SET superseded_at = %s, password_hash = NULL WHERE id = %s",
-                (now, live[0]),
-            )
-        request_id = uuid4()
-        token = secrets.token_urlsafe(32)
+        outbox = SignupOutboxStore(cast(OutboxConnection, conn), request_id)
+        outbox.discard_pending_email(VERIFY_TEMPLATE)
         conn.execute(
-            "INSERT INTO signup_request (id, email, full_name, company, password_hash, "
-            "token_hash, terms_version, accepted_at, created_at, last_sent_at, expires_at) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            "UPDATE signup_request SET superseded_at = %s WHERE id = %s", (now, request_id)
+        )
+
+    def _create_pending(self, email: str, full_name: str, company: str, now: datetime) -> None:
+        request_id = uuid4()
+        self._connection.execute(
+            "INSERT INTO signup_request (id, email, full_name, company, terms_version, "
+            "created_at, last_sent_at, expires_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 request_id,
                 email,
                 full_name,
                 company,
-                password_hash,
-                hash_session_token(token),
                 self._settings.signup_terms_version,
-                now,
                 now,
                 now,
                 now + self._ttl,
             ),
         )
-        self._send_link(request_id, email, token, now)
+        self._send_link(request_id, email, now + self._ttl, now)
 
-    def _send_link(self, request_id: UUID, email: str, token: str, now: datetime) -> None:
-        outbox = SignupOutboxStore(cast(OutboxConnection, self._connection), request_id)
-        outbox.discard_pending_email(VERIFY_TEMPLATE)
+    def _add_link(
+        self,
+        request_id: UUID,
+        request_expires: datetime,
+        last_sent: datetime,
+        email: str,
+        now: datetime,
+    ) -> None:
+        """One more link on a live, locked request, within the interval, life and count bounds."""
+
+        if last_sent > now - timedelta(seconds=self._settings.signup_resend_seconds):
+            return
+        # The email states whole hours, and a request is never extended.
+        if request_expires - now < _MIN_LINK_LIFE:
+            return
+        conn = self._connection
+        (unexpired,) = cast(
+            tuple[int],
+            conn.execute(
+                "SELECT count(*) FROM signup_token WHERE request_id = %s AND expires_at > %s",
+                (request_id, now),
+            ).fetchone(),
+        )
+        if unexpired >= _MAX_TOKENS:
+            return
+        conn.execute("UPDATE signup_request SET last_sent_at = %s WHERE id = %s", (now, request_id))
+        self._send_link(request_id, email, min(now + self._ttl, request_expires), now)
+
+    def _send_link(self, request_id: UUID, email: str, expires_at: datetime, now: datetime) -> None:
+        token = secrets.token_urlsafe(32)
+        self._connection.execute(
+            "INSERT INTO signup_token (token_hash, request_id, created_at, expires_at) "
+            "VALUES (%s, %s, %s, %s)",
+            (hash_session_token(token), request_id, now, expires_at),
+        )
         generation = (now - datetime(1970, 1, 1, tzinfo=UTC)) // timedelta(microseconds=1)
-        outbox.add_email(
+        SignupOutboxStore(cast(OutboxConnection, self._connection), request_id).add_email(
             to=email,
             template=VERIFY_TEMPLATE,
             subject=subject_for("security.signup_verify"),
             context={
                 # token_urlsafe output needs no query encoding
                 "verify_url": f"{APP_ORIGIN}/verify?token={token}",
-                "expires_hours": int(self._ttl.total_seconds() // 3600),
+                "expires_hours": int((expires_at - now).total_seconds() // 3600),
             },
             idempotency_key=f"signup-verify:{request_id}:{generation}",
             created_at=now,
-            expires_at=now + self._ttl,
+            expires_at=expires_at,
         )
 
     def _notify_existing(self, identity_id: UUID, email: str, now: datetime) -> None:
