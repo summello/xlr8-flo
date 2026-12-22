@@ -3584,6 +3584,26 @@ epics:
         dep:
           - E18-S02
         st: done
+      - id: E18-S11
+        t: Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold
+        k: security
+        s: M
+        tags:
+          - security
+        reqs:
+          - TEN-009
+          - PRIV-002
+          - PRIV-003
+          - PRIV-006
+          - REL-004
+          - REL-006
+          - OPS-001
+          - OPS-002
+        dep:
+          - E18-S08
+          - E19-S05
+          - E20-S06
+        st: todo
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)
@@ -4165,4 +4185,27 @@ epics:
           - DATA-002
         dep:
           - E22-S02
+        st: todo
+      - id: E30-S04
+        t: Withdrawn tenants can be de-identified and their stored exports are purged
+        k: security
+        s: M
+        tags:
+          - security
+        reqs:
+          - TEN-009
+          - PRIV-003
+        dep:
+          - E18-S11
+        st: todo
+      - id: E30-S05
+        t: Import source files count toward the storage quota, or are deleted once the batch is finished
+        k: engine
+        s: S
+        tags: []
+        reqs:
+          - TEN-004
+          - OPS-004
+        dep:
+          - E18-S11
         st: todo
