@@ -549,7 +549,7 @@ Filter chips render as `GroupName: TagName` so two groups may share a tag name w
 | Numeric | right-aligned, mono, tabular, slashed zero |
 | Virtualization | mandatory above 50 rows |
 | Bulk actions | bar rises from the bottom on first selection, 180ms |
-| Empty | phase-tinted glyph + one sentence + one action ("Add your first project — press C") |
+| Empty | phase-tinted glyph + one sentence + one action ("Add your first project") |
 | Loading | skeleton rows at **exact** final height. Never a full-pane spinner |
 | Error | message + cause + retry, inside the grid frame |
 | Keyboard | arrows move cell · `Home`/`End` row · `Ctrl+Home`/`End` grid · `Space` select · `Enter` open sheet · `/` filter |

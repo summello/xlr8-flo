@@ -3855,6 +3855,19 @@ epics:
         dep:
           - E19-S06
         st: done
+      - id: E19-S11
+        t: Accessibility fixes, page titles, no single-key shortcut, quieter announcements
+        k: ui
+        s: S
+        tags:
+          - ui
+        reqs:
+          - A11Y-001
+          - XFN-010
+        dep:
+          - E19-S09
+          - E18-S10
+        st: todo
 
   - id: E20
     name: Launch
