@@ -3603,7 +3603,7 @@ epics:
           - E18-S08
           - E19-S05
           - E20-S06
-        st: todo
+        st: in_progress
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)
@@ -3867,7 +3867,7 @@ epics:
         dep:
           - E19-S09
           - E18-S10
-        st: todo
+        st: in_progress
 
   - id: E20
     name: Launch

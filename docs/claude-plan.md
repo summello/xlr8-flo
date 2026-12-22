@@ -788,7 +788,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E18-S08** Tenant deletion honouring retention and legal hold, de-identification, deletion certificate | E18 | security | L | TEN-009, PRIV-002, PRIV-003, PRIV-006, AUD-008 | ~~E18-S07~~ |
 | ✅ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | ~~E18-S01~~, ~~E18-S02~~, ~~E18-S03~~ |
 | ✅ | **E18-S10** Signup hardening, password set at verify, repeat signup cannot kill a pending link | E18 | security | M | AUTH-007, AUTH-008, AUTH-004, TEN-012, SEC-010 | ~~E18-S02~~ |
-| ⬜ | **E18-S11** Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold | E18 | security | M | TEN-009, PRIV-002, PRIV-003, PRIV-006, REL-004, REL-006, OPS-001, OPS-002 | ~~E18-S08~~, ~~E19-S05~~, ~~E20-S06~~ |
+| 🔨 | **E18-S11** Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold | E18 | security | M | TEN-009, PRIV-002, PRIV-003, PRIV-006, REL-004, REL-006, OPS-001, OPS-002 | ~~E18-S08~~, ~~E19-S05~~, ~~E20-S06~~ |
 | ✅ | **E24-S01** Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4) | E24 | ui | M | XFN-005, XFN-006 | ~~E17-S02~~, ~~E17-S04~~ |
 | ✅ | **E24-S02** Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review) | E24 | ui | M | AUTH-001, UX-007, XFN-005 | ~~E17-S06~~, ~~E17-S02~~ |
 | ✅ | **E24-S03** Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08) | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
@@ -807,7 +807,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E19-S08** Performance baseline at reference load; cold start measured separately | E19 | test | L | PERF-001, PERF-002, PERF-003, PERF-006, OPS-006 | ~~E19-S07~~ |
 | ✅ | **E19-S09** WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation | E19 | test | L | A11Y-001, A11Y-007, A11Y-011, A11Y-012, ACC-008 | ~~E17-S08~~ |
 | ✅ | **E19-S10** Headroom metrics for the remaining free-tier limits in plan section 2.2 | E19 | engine | S | OPS-001 | ~~E19-S06~~ |
-| ⬜ | **E19-S11** Accessibility fixes, page titles, no single-key shortcut, quieter announcements | E19 | ui | S | A11Y-001, XFN-010 | ~~E19-S09~~, ~~E18-S10~~ |
+| 🔨 | **E19-S11** Accessibility fixes, page titles, no single-key shortcut, quieter announcements | E19 | ui | S | A11Y-001, XFN-010 | ~~E19-S09~~, ~~E18-S10~~ |
 | ✅ | **E20-S01** Terms of Service, Privacy Policy, subprocessor list, DPA template | E20 | docs | M | LEG-001, LEG-002, LEG-003 | ~~E19-S02~~ |
 | ✅ | **E20-S02** Public status page and incident notification commitment | E20 | chore | M | SUP-003, LEG-004 | ~~E19-S07~~ |
 | ✅ | **E20-S03** Correlation id surfaced in user errors; in-app feedback capture | E20 | ui | M | SUP-001, SUP-002, OBS-006 | ~~E03-S03~~ |
