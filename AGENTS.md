@@ -53,7 +53,9 @@ Your packet is in your worktree at `design/<STORY_ID>.md` — packets are tracke
   never seen the author's or the planner's. Which account it runs on does not matter; headroom
   decides. An Opus blocker on a gated story is an escape against its Codex review.
 - Opus reads each **epic's diff once** when the epic's last story merges (§2.5), with Codex.
-- Release review stays qwen and deepseek on the milestone diff, before the PR leaves draft.
+- Release review is codex-a (`gpt-6.3-astra`), then a fresh Opus 5.6 session on account B, on the
+  milestone diff, before the PR leaves draft (operator, 23 Dec 2026: OpenRouter is not topped up;
+  this replaces qwen and deepseek).
 
 The 10 Oct 2026 arrangement (Opus alone on gated stories, qwen on the rest) is superseded.
 
