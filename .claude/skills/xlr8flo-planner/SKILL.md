@@ -55,8 +55,8 @@ launchd runs a tick every 5 minutes that reads `flo facts`, starts each story's 
    Max 3 rounds, then arbitrate per `agents/claude.md` §3.
 7. **Finish.** `agents/scripts/finish.sh <S>`: one light gate (cached when the tree is
    unchanged), gated stories need green story CI on the submitted commit, squash-merge, push.
-8. **Story CI.** Red on `story/<S>` or the milestone branch → resume the author session with
-   the failing log (`gh run view <id> --log-failed | tail -200`). Fixes after merge land on the
+8. **Story CI.** Red on `story/<S>` or the milestone branch → the fleet holds the story
+   for you, as in step 6; fix it from the log in `.scratch/<S>.ci-red`. Fixes after merge land on the
    milestone branch as `<S>: fix CI ...`. Red milestone CI stops further merges.
    Green → `flo reap <S>`.
 9. **Epic checkpoint.** When an epic's last story merges: milestone CI green, then a whole-epic
