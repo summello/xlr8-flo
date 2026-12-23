@@ -3614,7 +3614,7 @@ epics:
           - PRIV-003
         dep:
           - E18-S02
-        st: todo
+        st: in_progress
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)

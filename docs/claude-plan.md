@@ -790,7 +790,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | ~~E18-S01~~, ~~E18-S02~~, ~~E18-S03~~ |
 | ✅ | **E18-S10** Signup hardening, password set at verify, repeat signup cannot kill a pending link | E18 | security | M | AUTH-007, AUTH-008, AUTH-004, TEN-012, SEC-010 | ~~E18-S02~~ |
 | 👀 | **E18-S11** Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold | E18 | security | M | TEN-009, PRIV-002, PRIV-003, PRIV-006, REL-004, REL-006, OPS-001, OPS-002 | ~~E18-S08~~, ~~E19-S05~~, ~~E20-S06~~ |
-| ⬜ | **E18-S12** Terms and Privacy say customers are archived, not deleted, unless they ask | E18 | ui | S | PRIV-002, PRIV-003 | ~~E18-S02~~ |
+| 🔨 | **E18-S12** Terms and Privacy say customers are archived, not deleted, unless they ask | E18 | ui | S | PRIV-002, PRIV-003 | ~~E18-S02~~ |
 | ✅ | **E24-S01** Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4) | E24 | ui | M | XFN-005, XFN-006 | ~~E17-S02~~, ~~E17-S04~~ |
 | ✅ | **E24-S02** Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review) | E24 | ui | M | AUTH-001, UX-007, XFN-005 | ~~E17-S06~~, ~~E17-S02~~ |
 | ✅ | **E24-S03** Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08) | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
