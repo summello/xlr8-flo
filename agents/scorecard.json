@@ -14663,6 +14663,63 @@
         },
         "gate_s": 974
       }
+    },
+    {
+      "story": "E18-S12",
+      "kind": "ui",
+      "size": "S",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "dc79d00a-2b3c-48b2-8381-f055024d45e7",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S12",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2a456-9f3e-7691-aabc-d196030b9100",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Terms and Privacy now say a suspended or inactive organization is archived, not deleted; deletion needs a verified written request or a legal requirement. Both pages remain drafts.",
+      "title": "Terms and Privacy say customers are archived, not deleted, unless they ask",
+      "durations": {
+        "wall_s": 12965,
+        "author_s": 2020,
+        "review_s": {
+          "codex-a": 26
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

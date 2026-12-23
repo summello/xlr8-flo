@@ -25,6 +25,37 @@ describe("content", () => {
     for (const words of ["best-effort", "24 hours", "48 hours"]) expect(html).toContain(words);
   });
 
+  it.each([
+    [
+      "/terms",
+      [
+        "After that, access ends and we archive your organization&#x27;s data.",
+        "We do not delete an organization because it is suspended or inactive.",
+        "We delete an organization only when its administrator asks in writing and we have verified the request, or when the law requires it.",
+      ],
+    ],
+    [
+      "/privacy",
+      [
+        "After that, its data is archived.",
+        "We do not delete an organization because it is suspended or inactive.",
+        "We delete it when its administrator asks in writing and we have verified the request, or when the law requires it.",
+      ],
+    ],
+  ] as const)("%s says archived, and deleted only on request or legal order (D-71)", (path, sentences) => {
+    const html = renderToStaticMarkup(<LegalPage path={path} />);
+    for (const sentence of sentences) expect(html).toContain(sentence);
+  });
+
+  it("privacy states the backup retention the nightly backup enforces (PRIV-002)", () => {
+    const html = renderToStaticMarkup(<LegalPage path="/privacy" />).replace(/\s+/g, " ");
+    for (const sentence of [
+      "daily copies are kept for 30 days and monthly copies for 365 days.",
+      "attachments and imported files: each copy is kept for 365 days.",
+    ])
+      expect(html).toContain(sentence);
+  });
+
   it("subprocessor page names the LEG-001 providers and GitHub", () => {
     const html = renderToStaticMarkup(<LegalPage path="/subprocessors" />);
     for (const name of ["Google Cloud", "Cloudflare", "Neon", "Resend", "GitHub"]) expect(html).toContain(`>${name}</h2>`);

@@ -62,7 +62,9 @@ function Terms() {
       <Section id="terms-suspension" title="Suspension and Export">
         <p>
           We may suspend an organization that breaks these terms. From the moment of suspension, signing in to make
-          changes and every change are blocked. You keep read and export access for 30 days by default.
+          changes and every change are blocked. You keep read and export access for 30 days by default. After that, access
+          ends and we archive your organization&apos;s data. We do not delete an organization because it is suspended or
+          inactive.
         </p>
         <p>
           Your organization&apos;s administrators can ask for an export of its business data and attachments in
@@ -71,7 +73,8 @@ function Terms() {
       </Section>
       <Section id="terms-deletion" title="Ending the Service and Deletion">
         <p>
-          When your organization is deleted, we de-identify financial and audit records and keep them for 8 years by
+          We delete an organization only when its administrator asks in writing and we have verified the request, or
+          when the law requires it. When your organization is deleted, we de-identify financial and audit records and keep them for 8 years by
           default. A legal hold blocks deletion. The <a href="/privacy">Privacy Policy</a> says what else is kept.
         </p>
       </Section>
@@ -137,6 +140,11 @@ function Privacy() {
         <ul>
           <li>While your organization uses the service, its records are kept.</li>
           <li>A suspended organization keeps read and export access for 30 days by default.</li>
+          <li>
+            After that, its data is archived. We do not delete an organization because it is suspended or inactive. We
+            delete it when its administrator asks in writing and we have verified the request, or when the law requires
+            it.
+          </li>
           <li>Export files are kept for 7 days.</li>
           <li>
             After an organization is deleted, financial and audit records are kept, de-identified, for 8 years by
@@ -144,7 +152,8 @@ function Privacy() {
           </li>
           <li>Database backups: daily copies are kept for 30 days and monthly copies for 365 days.</li>
           <li>
-            Backup copies of attachments do not expire automatically today. They remain until removed by hand.
+            Backup copies of attachments and imported files: each copy is kept for 365 days. Deleted data can stay in
+            backups until the copy that holds it expires.
           </li>
         </ul>
       </Section>

@@ -58,8 +58,8 @@ Controller's data, say what is known and what is being done, and follow up.
 - The Processor deletes an organization on the Controller's verified written request, or when the law requires it.
 - On deletion, financial and audit records are de-identified and kept for 8 years by default; a legal hold blocks
   deletion.
-- Database backups expire after 30 days (daily) and 365 days (monthly). Attachment backup copies have no automatic
-  expiry today: **[to be confirmed: period]**.
+- Database backups expire after 30 days (daily) and 365 days (monthly). Backup copies of attachments
+  and imported files expire after 365 days. Deleted data can stay in backups until the copy that holds it expires.
 
 ## 9. Audit
 
