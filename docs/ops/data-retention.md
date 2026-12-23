@@ -24,7 +24,22 @@ definitions and values (free text entered there is not rewritten), and the recip
 order that was issued. Business names of vendors and organizations are part of the financial record.
 The certificate lists them.
 
+## Archive by default (D-71)
+
+A customer is archived, never deleted, for suspension or inactivity. Archiving is suspension: the
+customer can read and export for the grace period (30 days by default), then access ends and every
+record stays. `python -m flo.modules.org.suspension` has the commands. No job deletes a customer.
+
+Archived data has no end date today. Counsel must confirm that this is acceptable for personal data
+before the legal pages take effect.
+
+Withdrawing an organization that was created by mistake and never used is not deletion.
+
 ## Deleting a tenant
+
+Only on a verified written request from the customer, or a legal order. Confirm that the request
+comes from an administrator of that organization, offer an export first, and put the request's date
+and reference in `--reason`. Never put personal details there: the reason is kept.
 
 Operator only, from a shell with `DATABASE_URL` and storage settings:
 

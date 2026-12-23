@@ -53,6 +53,9 @@ Controller's data, say what is known and what is being done, and follow up.
 
 - The Controller can export its business data and attachments in documented formats; export files are kept 7 days.
 - A suspended organization keeps read and export access for 30 days by default.
+- After that period access ends and the data is archived. The Processor does not delete an organization because it is
+  suspended or inactive.
+- The Processor deletes an organization on the Controller's verified written request, or when the law requires it.
 - On deletion, financial and audit records are de-identified and kept for 8 years by default; a legal hold blocks
   deletion.
 - Database backups expire after 30 days (daily) and 365 days (monthly). Attachment backup copies have no automatic

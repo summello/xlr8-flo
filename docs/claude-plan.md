@@ -94,6 +94,7 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-68 | The first plan | One plan, **Free**: 25 users, 500 projects, 1 GB of attachments, 300 notification emails a month (PO transmissions and security notices are never counted or blocked, TEN-005). Limits are data on the plan and an operator may raise them per tenant. Operator decision, 9 Dec 2026 (E18-S04). |
 | D-69 | Suspension grace period | A suspended tenant keeps read and export access for **30 days** by default, configurable per tenant; sign-in for writes and every write are blocked from the moment of suspension. Operator decision, 9 Dec 2026 (E18-S06). |
 | D-70 | Retention after tenant deletion | Financial and audit records outlive a tenant's deletion, de-identified, for **8 years** by default (India Companies Act s.128), configurable per tenant for other jurisdictions. A legal hold blocks deletion outright. Operator decision, 9 Dec 2026 (E18-S08). |
+| D-71 | Archive by default | A customer is **archived, never deleted**, for suspension or inactivity. Archiving is the existing suspension: read and export access for the grace period (D-69), then access ends and every record stays. Nothing deletes a customer automatically. The operator's deletion command (D-70) runs only on a verified written request from the customer or a legal order. Operator decision, 23 Dec 2026. |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -772,7 +773,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 34/36 done
+#### M5 — Customer-ready · 34/37 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
@@ -789,6 +790,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | ~~E18-S01~~, ~~E18-S02~~, ~~E18-S03~~ |
 | ✅ | **E18-S10** Signup hardening, password set at verify, repeat signup cannot kill a pending link | E18 | security | M | AUTH-007, AUTH-008, AUTH-004, TEN-012, SEC-010 | ~~E18-S02~~ |
 | 👀 | **E18-S11** Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold | E18 | security | M | TEN-009, PRIV-002, PRIV-003, PRIV-006, REL-004, REL-006, OPS-001, OPS-002 | ~~E18-S08~~, ~~E19-S05~~, ~~E20-S06~~ |
+| ⬜ | **E18-S12** Terms and Privacy say customers are archived, not deleted, unless they ask | E18 | ui | S | PRIV-002, PRIV-003 | ~~E18-S02~~ |
 | ✅ | **E24-S01** Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4) | E24 | ui | M | XFN-005, XFN-006 | ~~E17-S02~~, ~~E17-S04~~ |
 | ✅ | **E24-S02** Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review) | E24 | ui | M | AUTH-001, UX-007, XFN-005 | ~~E17-S06~~, ~~E17-S02~~ |
 | ✅ | **E24-S03** Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08) | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
