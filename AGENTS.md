@@ -139,7 +139,13 @@ Rules while reviewing:
 
 ### 2.3 Rounds and arbitration
 
-Maximum **3** author↔reviewer rounds. Opus reviews and, if it comes to it, arbitrates; `flo escalate <STORY_ID>` exists for a story where the author and Opus have deadlocked and the operator needs to see it. Opus's ruling is final and is recorded in the task packet.
+**The planner fixes review findings (operator, 23 Dec 2026).** When a reviewer requests changes on a
+story, the planner's Opus session makes the fix in the story worktree and commits it; the Sonnet
+author is not resumed. `agents/scripts/hold-round.sh` holds the story in `notes.blocked` until then.
+The reviewers then review the new commit as usual, and the planner never reviews its own fix. Red
+story CI still goes to the author's session.
+
+Maximum **3** fix↔review rounds. Opus reviews and, if it comes to it, arbitrates; `flo escalate <STORY_ID>` exists for a story where the author and Opus have deadlocked and the operator needs to see it. Opus's ruling is final and is recorded in the task packet.
 
 ### 2.3b You are measured
 

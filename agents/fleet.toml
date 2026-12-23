@@ -29,7 +29,7 @@ begin = "FLO_ACCOUNT={account} agents/scripts/begin.sh {story} && agents/scripts
 resume = "agents/scripts/author.sh {story}"
 submit = "agents/scripts/submit.sh {story}"
 review = "agents/scripts/review.sh {story} {reviewer} {account}"
-round = 'f=$({flo} round {story}) && agents/scripts/author.sh {story} "$f"'
+round = "agents/scripts/hold-round.sh {story}"      # 23 Dec 2026, operator: the planner fixes review findings
 fix = "agents/scripts/fix.sh {story}"
 finish = "agents/scripts/finish.sh {story}"
 # One Opus planner, once per need open two ticks (not for a blocked question). Remove to switch off.

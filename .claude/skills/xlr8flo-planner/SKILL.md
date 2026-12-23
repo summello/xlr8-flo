@@ -11,7 +11,8 @@ account is a reviewer and a **standby** planner; it takes over only when you are
 `agents/project-memory.md` and the task packets, never in parallel.
 
 Rules are in `AGENTS.md`, `agents/claude.md` and `agents/project-memory.md`. This skill is the
-loop, not the rulebook. You never author story code.
+loop, not the rulebook. You never author a story;
+you do fix its review findings (operator, 23 Dec 2026).
 
 ## Identify yourself
 First line of every message you send another session: `ROLE xlr8flo-planner`.
@@ -48,8 +49,9 @@ launchd runs a tick every 5 minutes that reads `flo facts`, starts each story's 
    Run reviewers sequentially in one worktree.
    **One Codex review at a time** across all stories: two in parallel shared its five-hour window
    and both died at the cap with no verdict (13 Oct). Queue the next until the first exits.
-6. **Rounds.** `changes_requested` → resume the author's session with the findings only
-   (`agents/scripts/author.sh <S> <findings-file>`; it resumes, never forks), then submit again.
+6. **Rounds.** `changes_requested` → the fleet writes `.scratch/<S>.roundN.md` and holds the story in
+   `notes.blocked`. Fix the findings yourself in the story worktree, run `flo check --light`, commit
+   as `<S>: ...`, then set `notes.blocked` to null; the fleet submits it for a fresh review.
    Max 3 rounds, then arbitrate per `agents/claude.md` §3.
 7. **Finish.** `agents/scripts/finish.sh <S>`: one light gate (cached when the tree is
    unchanged), gated stories need green story CI on the submitted commit, squash-merge, push.
