@@ -95,6 +95,7 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-69 | Suspension grace period | A suspended tenant keeps read and export access for **30 days** by default, configurable per tenant; sign-in for writes and every write are blocked from the moment of suspension. Operator decision, 9 Dec 2026 (E18-S06). |
 | D-70 | Retention after tenant deletion | Financial and audit records outlive a tenant's deletion, de-identified, for **8 years** by default (India Companies Act s.128), configurable per tenant for other jurisdictions. A legal hold blocks deletion outright. Operator decision, 9 Dec 2026 (E18-S08). |
 | D-71 | Archive by default | A customer is **archived, never deleted**, for suspension or inactivity. Archiving is the existing suspension: read and export access for the grace period (D-69), then access ends and every record stays. Nothing deletes a customer automatically. The operator's deletion command (D-70) runs only on a verified written request from the customer or a legal order. Operator decision, 23 Dec 2026. |
+| D-72 | 30-day trials | Each trial gets its **own tenant** with one default business unit. Limits: **3 users, 10 projects, 100 MB, 100 emails a month**. A trial that does not convert is **deleted 90 days after it ends**, after a warning email: the one exception to D-71. D-70 still applies, so de-identified financial and audit rows remain. Operator decision, 24 Dec 2026 (E30-S09). |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
