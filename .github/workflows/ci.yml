@@ -637,7 +637,7 @@ jobs:
               --args=-m,flo.kernel.migrate \
               --max-retries 0 \
               --task-timeout 10m \
-              --set-secrets DATABASE_URL=flo-database-url:latest
+              --set-secrets DATABASE_URL=flo-migrate-database-url:latest
           else
             gcloud run jobs create flo-migrate --region us-central1 \
               --image "${{ steps.push.outputs.digest }}" \
@@ -646,7 +646,7 @@ jobs:
               --args=-m,flo.kernel.migrate \
               --max-retries 0 \
               --task-timeout 10m \
-              --set-secrets DATABASE_URL=flo-database-url:latest
+              --set-secrets DATABASE_URL=flo-migrate-database-url:latest
           fi
           gcloud run jobs execute flo-migrate --region us-central1 --wait
 

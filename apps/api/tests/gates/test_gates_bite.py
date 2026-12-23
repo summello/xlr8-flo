@@ -140,7 +140,12 @@ def assert_migration_workflow_policy(source: str) -> None:
     assert configure.count("--args=-m,flo.kernel.migrate") == 2
     assert configure.count("--max-retries 0") == 2
     assert configure.count("--task-timeout 10m") == 2
-    assert configure.count("--set-secrets DATABASE_URL=flo-database-url:latest") == 2
+    # E19-S12: migrations have their own login, the API never gets it, and neither falls back.
+    assert configure.count("--set-secrets DATABASE_URL=flo-migrate-database-url:latest") == 2
+    assert "flo-database-url" not in configure
+    deploy = workflow_step(source, "Deploy API by immutable digest")
+    assert "DATABASE_URL=flo-database-url:latest," in deploy
+    assert "flo-migrate-database-url" not in deploy
 
 
 def _deploy_condition(source: str) -> str:
@@ -1971,3 +1976,30 @@ def test_full_profile_e2e_axe_is_single_attempt(
     monkeypatch.setattr(flo.subprocess, "run", fake)
     assert flo.run_check(repo, "full") is False
     assert calls == [["e2e"]]
+
+
+@pytest.mark.parametrize(
+    ("step", "secret", "swapped"),
+    [
+        (
+            "Configure and run migrations before serving the new revision",
+            "flo-migrate-database-url:latest",
+            "flo-database-url:latest",
+        ),
+        (
+            "Deploy API by immutable digest",
+            "flo-database-url:latest",
+            "flo-migrate-database-url:latest",
+        ),
+    ],
+)
+def test_migration_policy_rejects_each_database_secret_swap(
+    step: str, secret: str, swapped: str
+) -> None:
+    source = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    original = workflow_step(source, step)
+    planted = original.replace(secret, swapped, 1)
+    assert planted != original
+
+    with pytest.raises(AssertionError):
+        assert_migration_workflow_policy(source.replace(original, planted))

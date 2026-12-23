@@ -46,7 +46,7 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 | Threat | Existing control (path) | Residual | Rating |
 |---|---|---|---|
 | I/T: cross-tenant read or write by id | `org_id` from the session only (`apps/api/src/flo/kernel/tenancy/middleware.py`); scoped queries; cross-tenant sweep in CI (`apps/api/tests/isolation/test_cross_tenant_sweep.py`) | Low while the sweep covers each new route | low |
-| I: a query that forgets the organisation | Forced row-level security (`apps/api/src/flo/kernel/tenancy/rls.py`) | Inert if the production database role has `BYPASSRLS`; the role is an account setting not verified here (13.2.2) | medium |
+| I: a query that forgets the organisation | Forced row-level security (`apps/api/src/flo/kernel/tenancy/rls.py`) | Tests now enforce a login without `BYPASSRLS`; the production switch is an operator step that is still open (13.2.2, `infra/SETUP.md`, "Database logins"). The application login owns its tables on purpose, to create audit partitions, and forced row-level security applies to it | medium |
 | I: object storage key guessing | Opaque keys, private bucket, download through the API (`apps/api/src/flo/kernel/ports/storage.py`) | One bucket for all tenants | low |
 | I: an edge cache serving one tenant's download to another caller | Attachment downloads send `private, no-store` | Other API responses send no `Cache-Control`; `errors.csv` has a cacheable extension (14.3.2) | medium |
 

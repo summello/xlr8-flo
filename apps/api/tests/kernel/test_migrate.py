@@ -19,6 +19,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from flo.kernel import migrate
 from flo.kernel.config import Settings
+from tests import restricted_login
 
 ROOT = Path(__file__).resolve().parents[4]
 MIGRATIONS = ROOT / "migrations"
@@ -55,6 +56,7 @@ def empty_database() -> Iterator[str]:
             pytest.fail(f"configured Postgres is unavailable: {type(exc).__name__}")
         pytest.skip("local Postgres is unavailable; run the repository stack")
         raise
+    restricted_login.own_new_objects(database_url)  # E19-S12: as production owns its tables
     try:
         yield database_url
     finally:

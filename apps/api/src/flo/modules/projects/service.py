@@ -985,7 +985,8 @@ class ProjectService:
 
     def form_fields(self, project_id: UUID, permits: FieldPermits) -> list[FormField]:
         """The project's fields the reader may see, closed ones holding a value included."""
-        row = self._get(project_id)
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            row = self._get(project_id)
         return form_fields(
             self.connection,
             self.scope,

@@ -1,8 +1,8 @@
 """Authorized, tenant-scoped notes and retained private attachment versions."""
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
-from typing import NoReturn, cast
+from dataclasses import dataclass, fields, replace
+from typing import Any, NoReturn, cast
 from uuid import UUID, uuid4
 
 import psycopg
@@ -102,8 +102,25 @@ REPUTATION_JOB = "attachment-reputation"
 _ACCESS: dict[str, DocumentAccess] = {}
 
 
+def _scoped(hook: Callable[..., Any]) -> Callable[..., Any]:
+    def run(
+        connection: psycopg.Connection[tuple[object, ...]], scope: Scope, *args: object
+    ) -> object:
+        with tenant_transaction(cast(RlsSession, connection), scope):
+            return hook(connection, scope, *args)
+
+    return run
+
+
 def register_document_access(access: DocumentAccess) -> None:
-    _ACCESS[access.document_type] = access
+    """E19-S12: routes call these hooks before any service opens a transaction, and the database
+    refuses a query that has no tenant set, so each runs in its own tenant transaction."""
+    hooks: dict[str, Any] = {
+        field.name: _scoped(hook)
+        for field in fields(access)
+        if callable(hook := getattr(access, field.name))
+    }
+    _ACCESS[access.document_type] = replace(access, **hooks)
 
 
 NOTE_FIELDS = tuple(NoteRead.model_fields)

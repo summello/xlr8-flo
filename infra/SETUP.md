@@ -31,7 +31,7 @@ The fixed resource names are:
 - runtime service account `flo-runtime`, deploy service account `flo-deploy`
 - R2 bucket `flo-attachments`
 - Pages project `flo-web`
-- Secret Manager secrets `flo-database-url`, `flo-origin-shared-secret`,
+- Secret Manager secrets `flo-database-url`, `flo-migrate-database-url`, `flo-origin-shared-secret`,
   `flo-r2-access-key-id`, `flo-r2-secret-access-key`, and `flo-resend-api-key`
 
 ## 2. Create and secure the GCP project
@@ -212,11 +212,12 @@ security add-generic-password -U -a "$USER" -s FLO_PROD_RESEND_WEBHOOK_SECRET -w
 
 ## 6. Create one Secret Manager secret per value
 
-Create nine secret resources (the ninth, `flo-neon-api-key`, is described below). Pipe each keychain value directly into a new version, and generate
+Create ten secret resources (the tenth, `flo-neon-api-key`, is described below). Pipe each keychain value directly into a new version, and generate
 the 32-byte urlsafe-base64 MFA encryption key directly into Secret Manager:
 
 ```bash
 gcloud secrets create flo-database-url --replication-policy=automatic
+gcloud secrets create flo-migrate-database-url --replication-policy=automatic
 gcloud secrets create flo-origin-shared-secret --replication-policy=automatic
 gcloud secrets create flo-r2-access-key-id --replication-policy=automatic
 gcloud secrets create flo-r2-secret-access-key --replication-policy=automatic
@@ -228,6 +229,9 @@ python3 -c "import os,base64;print(base64.urlsafe_b64encode(os.urandom(32)).deco
 
 security find-generic-password -a "$USER" -s FLO_PROD_DATABASE_URL -w \
   | gcloud secrets versions add flo-database-url --data-file=-
+# Same value until the logins are separated ("Database logins" below).
+security find-generic-password -a "$USER" -s FLO_PROD_DATABASE_URL -w \
+  | gcloud secrets versions add flo-migrate-database-url --data-file=-
 security find-generic-password -a "$USER" -s FLO_PROD_ORIGIN_SHARED_SECRET -w \
   | gcloud secrets versions add flo-origin-shared-secret --data-file=-
 security find-generic-password -a "$USER" -s FLO_PROD_R2_ACCESS_KEY_ID -w \
@@ -258,7 +262,7 @@ the metric reads "Not measured". Secret Manager's free tier counts active versio
 Grant `flo-runtime` access on each secret resource, not all secrets in the project:
 
 ```bash
-for secret_name in flo-database-url flo-origin-shared-secret flo-r2-access-key-id flo-r2-secret-access-key flo-resend-api-key flo-resend-domain-api-key flo-resend-webhook-secret flo-mfa-encryption-key flo-neon-api-key; do
+for secret_name in flo-database-url flo-migrate-database-url flo-origin-shared-secret flo-r2-access-key-id flo-r2-secret-access-key flo-resend-api-key flo-resend-domain-api-key flo-resend-webhook-secret flo-mfa-encryption-key flo-neon-api-key; do
   gcloud secrets add-iam-policy-binding "$secret_name" \
     --member='serviceAccount:flo-runtime@GCP_PROJECT_ID.iam.gserviceaccount.com' \
     --role='roles/secretmanager.secretAccessor'
@@ -284,7 +288,7 @@ gcloud run jobs create flo-migrate \
   --region=us-central1 \
   --image=INITIAL_IMAGE_DIGEST \
   --service-account=flo-runtime@GCP_PROJECT_ID.iam.gserviceaccount.com \
-  --set-secrets=DATABASE_URL=flo-database-url:latest \
+  --set-secrets=DATABASE_URL=flo-migrate-database-url:latest \
   --command=python \
   --args=-m,flo.kernel.migrate \
   --max-retries=0 \
@@ -384,6 +388,8 @@ when `apps/web` changed) and uploaded as the `web-dist` artifact with a `dist.sh
 job downloads it from the same run, verifies the manifest, runs the bundle guards (secret marker, GCP
 project id, Cloud Run host, absolute API URL) against those bytes, and uploads that bundle. It runs no
 `npm ci` or `vite build`; a failed `frontend-build` stops the deploy.
+
+The migration job alone reads `flo-migrate-database-url`; the service never does ("Database logins").
 
 The fixed release order is:
 
@@ -609,6 +615,52 @@ approval) or a legal hold (release it first); 4 unknown code; 5 work in progress
 again with the same email re-attaches that administrator and keeps the old password ("Forgot password"
 resets it).
 
+## Database logins
+
+Row-level security is inert for a login with `BYPASSRLS`, so the API and the migrations log in
+separately. The arrangement once all the steps below are done:
+
+| Login | Attributes | Used by |
+|---|---|---|
+| `flo_api` | `LOGIN NOBYPASSRLS`, owns every table | the API (`flo-database-url`) |
+| `flo_app` | `BYPASSRLS`, member of `flo_api` | migrations only (`flo-migrate-database-url`) |
+| `flo_backup` | `BYPASSRLS`, read only | backups ("Backups and restore drills") |
+
+`flo_api` owns the tables because the application creates the monthly `audit_log` partitions and
+their policies at run time. Forced row-level security still applies to an owner without `BYPASSRLS`.
+Migrations read across tenants, so they fail under `flo_api`; after each revision the runner hands
+what it created to the owner of `schema_migration`.
+
+In order:
+
+1. **Before merging the change that adds this section:** create the secret
+   `flo-migrate-database-url`, holding the connection URL of `flo_app`, readable by `flo-runtime`
+   (section 6). The deploy fails without it. Nothing else changes yet.
+2. **After a successful deploy, rehearsed on a staging branch first**, connected as `flo_app`:
+
+   ```sql
+   CREATE ROLE flo_api LOGIN NOBYPASSRLS PASSWORD '...';
+   GRANT flo_api TO flo_app WITH INHERIT TRUE, SET TRUE;
+   GRANT CREATE, USAGE ON SCHEMA public TO flo_api;
+   REASSIGN OWNED BY flo_app TO flo_api;
+   ```
+
+   Create the role with SQL: a role created in the Neon console gets `BYPASSRLS`.
+3. Check. Both rows must show `rolsuper` false, and `flo_api` must show `rolbypassrls` false:
+
+   ```sql
+   SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname IN ('flo_api', 'flo_app');
+   ```
+
+   Then, connected as `flo_api`, `SELECT count(*) FROM role;` must be refused.
+4. Add the `flo_api` pooled URL as a new version of `flo-database-url`, and deploy a new revision.
+5. **To undo:** make the previous secret version current again and redeploy. `flo_app` still works,
+   because it is a member of `flo_api`.
+
+`ALTER DEFAULT PRIVILEGES` covers only tables created by the login that runs it. Both logins create
+tables, so run the two `flo_backup` default-privilege statements once as `flo_app` and once as
+`flo_api`.
+
 ## Self-serve signup (E18-S02)
 
 The sign-up form takes no password: the person who opens the emailed link sets it and accepts the
@@ -721,10 +773,10 @@ Operator setup (once, after merge):
    repository secret `BACKUP_AGE_IDENTITY` and keychain item `FLO_BACKUP_AGE_IDENTITY`.
 3. Secret Manager: `flo-r2-backup-access-key-id`, `flo-r2-backup-secret-access-key`. Service account
    `flo-backup` with `secretAccessor` on those two and `flo-backup-database-url` (**not** on
-   `flo-database-url`), bound to this repository's
+   `flo-database-url` or `flo-migrate-database-url`), bound to this repository's
    `main` ref in the WIF provider; its email becomes repository secret `GCP_BACKUP_SA`.
 4. Create the backup's own read-only database login (every tenant table forces row-level security,
-   so `pg_dump` needs `BYPASSRLS`, which the application role must not have). Run it only after the
+   so `pg_dump` needs `BYPASSRLS`, which the API login `flo_api` must not have). Run it only after the
    application's migrations have run, as the role that owns the tables:
 
    ```sql
@@ -737,6 +789,9 @@ Operator setup (once, after merge):
    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO flo_backup;
    ```
 
+   Run the two `ALTER DEFAULT PRIVILEGES` statements once as `flo_app` and once as `flo_api`
+   ("Database logins"): both create tables.
+
    Store its pooled URL (host containing `-pooler`) as the secret `flo-backup-database-url`. A missing
    grant or attribute makes the nightly run fail loudly; it never produces a partial backup.
 5. Run `backup.yml`, then `restore-drill.yml`, once by hand (Actions, Run workflow). The first
@@ -744,8 +799,10 @@ Operator setup (once, after merge):
 
 Restore production from a dump: download the key from `db/latest.json` (or a `db/monthly/` copy),
 `age -d -i <(security find-generic-password -a "$USER" -s FLO_BACKUP_AGE_IDENTITY -w) flo.dump.age |
-pg_restore --no-owner --no-acl -d "$NEW_BRANCH_URL"` into a new Neon branch, then point
-`flo-database-url` at it and redeploy. The app deletes a stored object only on tenant deletion, so
+pg_restore --no-owner --no-acl -d "$NEW_BRANCH_URL"` into a new Neon branch. `--no-owner` leaves
+every object owned by the restoring login, so restore as `flo_app` and repeat the ownership step of
+"Database logins" (step 2, without `CREATE ROLE` if the branch already has `flo_api`). Then point
+`flo-database-url` and `flo-migrate-database-url` at the new branch and redeploy. The app deletes a stored object only on tenant deletion, so
 attachments are restored by copying `attachments/` back into `flo-attachments`; then re-run every
 deletion newer than the dump (`docs/ops/data-retention.md`). A tenant deletion that runs during a
 backup is accepted: its files were copied on earlier nights and that re-run removes them again.

@@ -306,7 +306,7 @@ No open `critical` or `high`.
 |---|---|---|---|---|---|
 | V13.1.1 | 2 | fail | low | - | External services are named across docs/claude-plan.md and infra/SETUP.md; no single list of communication needs. |
 | V13.2.1 | 2 | fail | medium | - | Service calls use static secrets (origin secret, database password, API keys), not short-term or certificate credentials. |
-| V13.2.2 | 2 | planned | medium | operator | Confirm the production database role is not the table owner and lacks `BYPASSRLS`; row-level security and append-only triggers depend on it. |
+| V13.2.2 | 2 | planned | medium | operator | Tests run application connections as a login without `BYPASSRLS` (`apps/api/tests/isolation/test_restricted_login.py`). Switching production to that login is an operator step that is still open (`infra/SETUP.md`, "Database logins"). The API login owns its tables on purpose: it creates monthly audit partitions and their policies, and forced row-level security applies to the owner too. |
 | V13.2.3 | 2 | planned | low | operator | No default credential is shipped; confirm production secrets were generated (infra/SETUP.md). |
 | V13.2.4 | 2 | pass | - | - | `apps/api/src/flo/kernel/config.py` `apps/api/src/flo/kernel/adapters/resend.py` `apps/web/worker/api-proxy.ts` |
 | V13.2.5 | 2 | fail | low | - | No network-level egress allow-list; outbound hosts are fixed in code only. |

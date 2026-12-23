@@ -14720,6 +14720,71 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E19-S12",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "bd099746-7fd9-44ba-822e-1ca5eb6246b3",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S12",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2a536-1286-7e41-b243-c1780fbd6e48",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Application connections in tests log in as a role RLS applies to, and migrations have their own deploy secret and hand new objects to the schema owner. The first full CI run found application reads that ran with no tenant set (they filter by org_id, so nothing leaked); all now run inside tenant_transaction.",
+      "title": "Tenant isolation holds in the database, tests run as a restricted login, migrations get their own",
+      "durations": {
+        "wall_s": 20104,
+        "author_s": 10692,
+        "review_s": {
+          "codex-a": 14,
+          "opus": 759
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

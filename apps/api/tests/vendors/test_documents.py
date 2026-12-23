@@ -597,3 +597,27 @@ def test_expiry_digest_skips_a_recipient_who_turned_email_off_and_still_reaches_
     assert [d["to"] for d in digests(db)] == ["second-manager@example.test"]
     stamped = "SELECT count(*) FROM vendor_document WHERE notified_expiring_at IS NOT NULL"
     assert sql(db, stamped)[0][0] == 1
+
+
+def test_following_and_tagging_a_vendor_outlive_the_request(header_db):
+    """E19-S12: the access check ran outside a tenant transaction. That left one open on the
+    request's connection, so the write after it was never committed, though it answered 200."""
+    from tests.customfields.test_document_tag_routes import group
+
+    db = header_db
+    one, (tag,) = group(db, "One", "a", document_types=["vendor"])
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser)
+            vid = (await send(browser, "POST", data=body())).json()["id"]
+            url = f"/api/v1/documents/vendor/{vid}"
+            key = headers(browser, uuid4().hex)
+            followed = await browser.put(f"{url}/subscription", headers=key)
+            assert followed.json() == {"subscribed": True}
+            assert (await browser.get(f"{url}/subscription")).json() == {"subscribed": True}
+            tagged = await browser.put(f"{url}/tags", json={"groups": {one: [tag]}}, headers=key)
+            assert tagged.status_code == 200, tagged.text
+            assert [t["tag_name"] for t in (await browser.get(f"{url}/tags")).json()] == ["a"]
+
+    asyncio.run(scenario())

@@ -3891,7 +3891,7 @@ epics:
           - SEC-001
         dep:
           - E18-S11
-        st: in_progress
+        st: done
 
   - id: E20
     name: Launch

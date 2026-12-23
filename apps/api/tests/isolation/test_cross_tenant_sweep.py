@@ -117,6 +117,10 @@ def test_body_and_query_ids_on_routes_with_a_path_id_hold_nothing_of_a(world):  
 
 
 # --- plants: each violation must fail the sweep -------------------------------------------------
+#
+# E19-S12: on an application connection the database itself now hides the other tenant's rows, so a
+# missing filter no longer leaks there (test_restricted_login.py proves that). These plants read
+# through `world.conn`, the test's own login, to show the sweep still sees a response that leaks.
 
 
 @contextmanager
@@ -153,8 +157,8 @@ def unit_by_id(connection: Connection, id: str):  # type: ignore[no-untyped-def]
 
 
 def test_plant_1_read_by_id_without_the_org_filter_fails_the_sweep(world):  # type: ignore[no-untyped-def]
-    def read(id: str, _user: Member, connection: Connection):  # type: ignore[no-untyped-def]
-        row = unit_by_id(connection, id)  # no org_id in the WHERE
+    def read(id: str, _user: Member):  # type: ignore[no-untyped-def]
+        row = unit_by_id(world.conn, id)  # no org_id in the WHERE
         if row is None:
             raise ProblemError(ErrorCode.NOT_FOUND)
         return {"name": row[0]}
@@ -165,11 +169,11 @@ def test_plant_1_read_by_id_without_the_org_filter_fails_the_sweep(world):  # ty
 
 
 def test_plant_1b_path_read_unscoped_behind_a_scoped_filter_fails_the_sweep(world):  # type: ignore[no-untyped-def]
-    def read(id: str, _user: Member, connection: Connection, bu_id: UUID | None = None):  # type: ignore[no-untyped-def]
+    def read(id: str, _user: Member, bu_id: UUID | None = None):  # type: ignore[no-untyped-def]
         scoped = "SELECT 1 FROM org_unit WHERE id=%s AND org_id=%s"
-        if bu_id is not None and not connection.execute(scoped, (bu_id, world.b_org)).fetchone():
+        if bu_id is not None and not world.conn.execute(scoped, (bu_id, world.b_org)).fetchone():
             raise ProblemError(ErrorCode.NOT_FOUND)
-        row = unit_by_id(connection, id)  # no org_id in the WHERE
+        row = unit_by_id(world.conn, id)  # no org_id in the WHERE
         if row is None:
             raise ProblemError(ErrorCode.NOT_FOUND)
         return {"name": row[0]}
@@ -180,8 +184,8 @@ def test_plant_1b_path_read_unscoped_behind_a_scoped_filter_fails_the_sweep(worl
 
 
 def test_plant_2_list_query_missing_the_scope_fails_the_sweep(world):  # type: ignore[no-untyped-def]
-    def listing(_user: Member, connection: Connection):  # type: ignore[no-untyped-def]
-        return [r[0] for r in connection.execute("SELECT name FROM org_unit").fetchall()]
+    def listing(_user: Member):  # type: ignore[no-untyped-def]
+        return [r[0] for r in world.conn.execute("SELECT name FROM org_unit").fetchall()]
 
     with planted({f"{PLANT}/units": listing}):
         failures = plant_sweep(world)
@@ -189,11 +193,11 @@ def test_plant_2_list_query_missing_the_scope_fails_the_sweep(world):  # type: i
 
 
 def test_plant_2b_unscoped_list_with_a_scoped_filter_fails_the_sweep(world):  # type: ignore[no-untyped-def]
-    def listing(_user: Member, connection: Connection, bu_id: UUID | None = None):  # type: ignore[no-untyped-def]
-        if bu_id is not None and unit_by_id(connection, str(bu_id)) is None:
+    def listing(_user: Member, bu_id: UUID | None = None):  # type: ignore[no-untyped-def]
+        if bu_id is not None and unit_by_id(world.conn, str(bu_id)) is None:
             raise ProblemError(ErrorCode.NOT_FOUND)
         return [
-            r[0] for r in connection.execute("SELECT name FROM org_unit").fetchall()
+            r[0] for r in world.conn.execute("SELECT name FROM org_unit").fetchall()
         ]  # unscoped
 
     with planted({f"{PLANT}/filtered": listing}):
@@ -212,7 +216,7 @@ def test_plant_3_export_query_holding_another_tenants_rows_fails_the_check(world
     monkeypatch.setattr(
         export,
         "_read",
-        lambda conn, scope, *rest, **kw: read(conn, Scope(world.a_org), *rest, **kw),
+        lambda conn, scope, *rest, **kw: read(world.conn, Scope(world.a_org), *rest, **kw),
     )
     a, b = clients(world)
     failures = asyncio.run(run.search_and_exports(app, world, a, b))
@@ -249,12 +253,14 @@ def test_plant_6_kpi_values_read_as_another_tenant_fail_the_aggregate_check(worl
 
 
 def test_plant_6b_breakdown_without_the_org_filter_fails_the_aggregate_check(world, monkeypatch):  # type: ignore[no-untyped-def]
-    from flo.modules.reporting import breakdown
+    from flo.modules.reporting import breakdown, service
 
     scoped = "p.org_id = %(org_id)s AND p.status"
     assert scoped in breakdown._BREAKDOWN
     unscoped = breakdown._BREAKDOWN.replace(scoped, "(p.org_id = %(org_id)s OR true) AND p.status")
     monkeypatch.setattr(breakdown, "_BREAKDOWN", unscoped)
+    rows = breakdown.breakdown
+    monkeypatch.setattr(service, "breakdown", lambda _, *rest, **kw: rows(world.conn, *rest, **kw))
     a, b = clients(world)
     failures = asyncio.run(run.aggregates_are_zero(world, a, b))
     assert any("breakdown: B reads" in f and ".allocated=" in f for f in failures), failures
@@ -292,8 +298,8 @@ def test_plant_7_read_all_without_the_org_filter_changes_a(world, monkeypatch): 
 
 
 def test_plant_8_child_read_by_id_alone_fails_the_sweep(world):  # type: ignore[no-untyped-def]
-    def read(id: str, risk_id: str, _user: Member, connection: Connection):  # type: ignore[no-untyped-def]
-        row = connection.execute(
+    def read(id: str, risk_id: str, _user: Member):  # type: ignore[no-untyped-def]
+        row = world.conn.execute(
             "SELECT title FROM project_risk WHERE id=%s", (risk_id,)
         ).fetchone()
         if row is None:
@@ -365,7 +371,7 @@ def test_plant_13_rfq_line_written_by_id_alone_fails_the_sweep(world, monkeypatc
     def unscoped(self, id, body):  # type: ignore[no-untyped-def]
         for line, text in (body.line_specifications or {}).items():
             sql = "UPDATE rfq_line SET specification=%s WHERE id=%s"  # no org_id, no rfq_id
-            if self.connection.execute(sql, (text, line)).rowcount == 0:
+            if world.conn.execute(sql, (text, line)).rowcount == 0:
                 raise ProblemError(ErrorCode.NOT_FOUND)
         return {}, {}
 
@@ -392,7 +398,7 @@ def test_plant_14_tag_lookups_without_the_org_filter_fail_the_sweep(world, monke
 
     def unscoped(self, table, fields, where, params):  # type: ignore[no-untyped-def]
         sql = f"SELECT {', '.join(fields)} FROM {table} WHERE true {where}"  # noqa: S608
-        rows = self.connection.execute(sql, self.scoped_params(params)).fetchall()
+        rows = world.conn.execute(sql, self.scoped_params(params)).fetchall()
         # a foreign row must be seen as applying to the document, or its own check hides the leak
         found = [dict(zip(fields, row, strict=True)) for row in rows]
         return [
@@ -444,8 +450,8 @@ def test_plant_16_an_untyped_field_nobody_described_fails_the_sweep(world, monke
 
 
 def test_plant_4_403_for_a_foreign_id_and_404_for_a_random_one_fails_the_sweep(world):  # type: ignore[no-untyped-def]
-    def read(id: str, _user: Member, connection: Connection):  # type: ignore[no-untyped-def]
-        if unit_by_id(connection, id) is not None:
+    def read(id: str, _user: Member):  # type: ignore[no-untyped-def]
+        if unit_by_id(world.conn, id) is not None:
             raise ProblemError(ErrorCode.FORBIDDEN)
         raise ProblemError(ErrorCode.NOT_FOUND)
 

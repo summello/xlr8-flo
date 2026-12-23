@@ -1,11 +1,13 @@
 """Only tenant-scoped header queries."""
 
 from collections.abc import Mapping
+from typing import cast
 
 import psycopg
 
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.tenancy.context import Scope
+from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 
 FIELDS = (
     "id",
@@ -58,11 +60,13 @@ class RequisitionRepository(ScopedRepo[object]):
 
 def doc_type(connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: object) -> str:
     """The approval document type: a standalone request is a Project Request (D-M2-18)."""
-    row = (
-        RequisitionRepository(connection, scope)
-        .execute(
-            "SELECT standalone FROM requisition WHERE org_id=%(org_id)s AND id=%(id)s", {"id": id}
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        row = (
+            RequisitionRepository(connection, scope)
+            .execute(
+                "SELECT standalone FROM requisition WHERE org_id=%(org_id)s AND id=%(id)s",
+                {"id": id},
+            )
+            .fetchone()
         )
-        .fetchone()
-    )
     return "project_request" if row and row[0] else "requisition"
