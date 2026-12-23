@@ -3603,7 +3603,7 @@ epics:
           - E18-S08
           - E19-S05
           - E20-S06
-        st: in_progress
+        st: review
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)
@@ -3867,7 +3867,7 @@ epics:
         dep:
           - E19-S09
           - E18-S10
-        st: in_progress
+        st: review
 
   - id: E20
     name: Launch
@@ -4221,4 +4221,15 @@ epics:
           - OPS-004
         dep:
           - E18-S11
+        st: todo
+      - id: E30-S06
+        t: flo.kernel.session imports in a fresh interpreter (session, identity import cycle)
+        k: engine
+        s: S
+        tags:
+          - auth
+        reqs:
+          - OPS-007
+        dep:
+          - E19-S11
         st: todo
