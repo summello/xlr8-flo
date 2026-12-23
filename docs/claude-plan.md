@@ -810,7 +810,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E19-S09** WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation | E19 | test | L | A11Y-001, A11Y-007, A11Y-011, A11Y-012, ACC-008 | ~~E17-S08~~ |
 | ✅ | **E19-S10** Headroom metrics for the remaining free-tier limits in plan section 2.2 | E19 | engine | S | OPS-001 | ~~E19-S06~~ |
 | ✅ | **E19-S11** Accessibility fixes, page titles, no single-key shortcut, quieter announcements | E19 | ui | S | A11Y-001, XFN-010 | ~~E19-S09~~, ~~E18-S10~~ |
-| ⬜ | **E19-S12** Tenant isolation holds in the database, tests run as a restricted login, migrations get their own | E19 | security | M | TEN-001, TEN-010, SEC-001 | ~~E18-S11~~ |
+| 🔨 | **E19-S12** Tenant isolation holds in the database, tests run as a restricted login, migrations get their own | E19 | security | M | TEN-001, TEN-010, SEC-001 | ~~E18-S11~~ |
 | ✅ | **E20-S01** Terms of Service, Privacy Policy, subprocessor list, DPA template | E20 | docs | M | LEG-001, LEG-002, LEG-003 | ~~E19-S02~~ |
 | ✅ | **E20-S02** Public status page and incident notification commitment | E20 | chore | M | SUP-003, LEG-004 | ~~E19-S07~~ |
 | ✅ | **E20-S03** Correlation id surfaced in user errors; in-app feedback capture | E20 | ui | M | SUP-001, SUP-002, OBS-006 | ~~E03-S03~~ |
@@ -818,7 +818,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 0/6 done
+#### M7 — Future roadmap · 0/10 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
@@ -830,6 +830,10 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E30-S04** Withdrawn tenants can be de-identified and their stored exports are purged | E30 | security | M | TEN-009, PRIV-003 | ~~E18-S11~~ |
 | ⬜ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | ~~E18-S11~~ |
 | ⬜ | **E30-S06** flo.kernel.session imports in a fresh interpreter (session, identity import cycle) | E30 | engine | S | OPS-007 | ~~E19-S11~~ |
+| ⬜ | **E30-S07** UI/UX review: every screen meets the impeccable and taste standards | E30 | ui | L | UX-001, UX-004, UX-005, UX-006, UX-008, A11Y-001 | ~~E19-S11~~ |
+| ⬜ | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, E30-S06 |
+| ⬜ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | E30-S08, ~~E18-S06~~ |
+| ⬜ | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | E30-S09 |
 
 #### MT — Delivery tooling · 20/20 done
 

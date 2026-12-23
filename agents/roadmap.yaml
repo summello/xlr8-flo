@@ -3891,7 +3891,7 @@ epics:
           - SEC-001
         dep:
           - E18-S11
-        st: todo
+        st: in_progress
 
   - id: E20
     name: Launch
@@ -4256,4 +4256,68 @@ epics:
           - OPS-007
         dep:
           - E19-S11
+        st: todo
+      - id: E30-S07
+        t: 'UI/UX review: every screen meets the impeccable and taste standards'
+        k: ui
+        s: L
+        tags:
+          - ui
+        reqs:
+          - UX-001
+          - UX-004
+          - UX-005
+          - UX-006
+          - UX-008
+          - A11Y-001
+        dep:
+          - E19-S11
+        st: todo
+      - id: E30-S08
+        t: 'Sign in with Google: an external identity beside the password'
+        k: security
+        s: L
+        tags:
+          - auth
+          - security
+          - migration
+        reqs:
+          - AUTH-012
+          - AUTH-006
+          - AUTH-007
+          - SEC-010
+        dep:
+          - E18-S10
+          - E30-S06
+        st: todo
+      - id: E30-S09
+        t: '30-day trial: a private tenant with one business unit, created on sign-up'
+        k: security
+        s: L
+        tags:
+          - auth
+          - security
+          - migration
+        reqs:
+          - TEN-001
+          - TEN-004
+          - TEN-007
+          - TEN-010
+          - TEN-012
+        dep:
+          - E30-S08
+          - E18-S06
+        st: todo
+      - id: E30-S10
+        t: 'Trial screens: sign-up, email verification, Continue with Google, days left'
+        k: ui
+        s: L
+        tags:
+          - ui
+        reqs:
+          - UX-005
+          - AUTH-007
+          - A11Y-001
+        dep:
+          - E30-S09
         st: todo
