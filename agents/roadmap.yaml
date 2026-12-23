@@ -4229,6 +4229,7 @@ epics:
         s: M
         tags:
           - security
+          - migration
         reqs:
           - TEN-009
           - PRIV-003
