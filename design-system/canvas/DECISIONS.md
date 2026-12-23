@@ -562,6 +562,20 @@ Self-review (inline, no sub-agents: DEGRADED against the two-assessment critique
 316. **The error summary count is grammatical:** `Fix 1 thing to continue`, `Fix 2 things to continue`. The invitation board's `Fix 1 things` was a copy error and is corrected in the shared component.
 317. **Suspension rules (operator, 15 Dec 2026: proceed with the recommendations; answers 6p questions 1, 2, 4 and the after-grace screen).** Sign-in stays allowed during the grace period and after it (credentials, MFA, password reset, organization switch), as a read-only session. During grace the only unsafe requests allowed are sign-in, sign-out, organization switch, starting or cancelling an export job, password and MFA changes, and notification read marks; every other write is refused from the moment of suspension (D-69). After grace a valid sign-in sees `Access Ended`, with no data and no export. Everyone sees the end date; no reason is stored or shown. Deletion is E18-S08. Backed by E18-S06 P3.
 
+## 6s. 30-day trial and Continue with Google (24 Dec 2026; operator: "draw the screens using existing components"; for E30-S08 to E30-S10)
+
+Boards: the 39 `Tr*` boards on Common Screens (`canvas-2`). Page spec: `design-system/pages/trial.md`. Everything not marked *(operator)* is *(Claude)* until the operator has looked at the boards.
+
+318. **Existing components only** *(operator)*. The sign-in card, field and summary patterns, status strip, cards and preferences page are reused. The one addition is the Google button with its divider.
+319. **Exception E-5:** Google's branding rules fix the colours of that button and its logo, in both themes. Nothing else may use them, and a test plants a violation.
+320. **What happens afterwards is said before sign-up,** under the form and at the company step: read-only after 30 days, deletion 90 days after the trial ends, and that financial and audit records stay with names removed (D-70, D-72). Wording for the lawyer to confirm.
+321. **A trip to Google keeps what was typed,** except the password.
+322. **`This email already has an account` and `You have already had a trial` appear only after Google has proved the person controls the address** (AUTH-007). The email path never shows either.
+323. **The strip stays silent until 14 days remain** and turns to the warning tone at 3. The end date is always in Your Preferences.
+324. **A trial that ended says `Trial Ended`, not `Organization Suspended`,** and `Access Ended` names the earliest deletion date.
+325. **Getting Started is three steps ticked from real data,** with no dismiss control; one line replaces it when all three are done.
+326. **Disconnect Google is absent, not disabled, when it is the only way to sign in,** with the reason beside it (277).
+
 ## 7. Findings to feed back into MASTER.md (amended 9 Oct 2026, see 97)
 
 - **The MASTER amendment is deferred until after Budget Transfer (item 84), which is now built: the next session can draft it for the operator.** It would fold in the items below plus the ancestry state rows (6f item 86).

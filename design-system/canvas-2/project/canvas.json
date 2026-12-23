@@ -1603,6 +1603,396 @@
       "w": 1440,
       "x": 7600,
       "y": 3720
+    },
+    "TrSignUp.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Sign-Up",
+      "w": 1440,
+      "x": 0,
+      "y": 12060
+    },
+    "TrSignIn.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Sign-In With Google",
+      "w": 1440,
+      "x": 1520,
+      "y": 12060
+    },
+    "TrGoogleBusy.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Opening Google",
+      "w": 1440,
+      "x": 3040,
+      "y": 12060
+    },
+    "TrCompany.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Company After Google",
+      "w": 1440,
+      "x": 4560,
+      "y": 12060
+    },
+    "TrCompanyErrors.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Company Errors",
+      "w": 1440,
+      "x": 6080,
+      "y": 12060
+    },
+    "TrSignUpDark.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Sign-Up, Dark",
+      "w": 1440,
+      "x": 7600,
+      "y": 12060
+    },
+    "TrGCancelled.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Left Google",
+      "w": 1440,
+      "x": 0,
+      "y": 13560
+    },
+    "TrGExpired.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Google Took Too Long",
+      "w": 1440,
+      "x": 1520,
+      "y": 13560
+    },
+    "TrGDown.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Google Unavailable",
+      "w": 1440,
+      "x": 3040,
+      "y": 13560
+    },
+    "TrGAddress.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Email Needs Our Link",
+      "w": 1440,
+      "x": 4560,
+      "y": 13560
+    },
+    "TrGRegistered.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Email Already Registered",
+      "w": 1440,
+      "x": 6080,
+      "y": 13560
+    },
+    "TrGUsed.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Already Used",
+      "w": 1440,
+      "x": 7600,
+      "y": 13560
+    },
+    "TrLinkDone.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Email Confirmed",
+      "w": 1440,
+      "x": 0,
+      "y": 15160
+    },
+    "TrLinkChecking.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Confirming Email",
+      "w": 1440,
+      "x": 1520,
+      "y": 15160
+    },
+    "TrLinkBad.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Link No Longer Works",
+      "w": 1440,
+      "x": 3040,
+      "y": 15160
+    },
+    "TrLinkDown.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Link Not Confirmed Yet",
+      "w": 1440,
+      "x": 4560,
+      "y": 15160
+    },
+    "TrReauth.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Google Account, Confirm Your Identity",
+      "w": 1440,
+      "x": 6080,
+      "y": 15160
+    },
+    "TrReauthWrong.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Google Account, Different Account Used",
+      "w": 1440,
+      "x": 7600,
+      "y": 15160
+    },
+    "TrHome.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, First Home Page",
+      "w": 1440,
+      "x": 0,
+      "y": 16560
+    },
+    "TrHomePart.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, One Step Done",
+      "w": 1440,
+      "x": 1520,
+      "y": 16560
+    },
+    "TrHomeDone.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Setup Complete",
+      "w": 1440,
+      "x": 3040,
+      "y": 16560
+    },
+    "TrDays14.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, 14 Days Left",
+      "w": 1440,
+      "x": 4560,
+      "y": 16560
+    },
+    "TrDays3.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, 3 Days Left",
+      "w": 1440,
+      "x": 6080,
+      "y": 16560
+    },
+    "TrDays3Dark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, 3 Days Left, Dark",
+      "w": 1440,
+      "x": 7600,
+      "y": 16560
+    },
+    "TrPreferences.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Preferences",
+      "w": 1440,
+      "x": 9120,
+      "y": 16560
+    },
+    "TrConnect.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Google Not Connected, Preferences",
+      "w": 1440,
+      "x": 10640,
+      "y": 16560
+    },
+    "TrBoth.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Google and Password, Preferences",
+      "w": 1440,
+      "x": 12160,
+      "y": 16560
+    },
+    "TrEnded.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial Ended, Administrator",
+      "w": 1440,
+      "x": 0,
+      "y": 18260
+    },
+    "TrEndedMember.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial Ended, Member",
+      "w": 1440,
+      "x": 1520,
+      "y": 18260
+    },
+    "TrEndedDark.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial Ended, Dark",
+      "w": 1440,
+      "x": 3040,
+      "y": 18260
+    },
+    "TrOver.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial Ended, Access Ended",
+      "w": 1440,
+      "x": 4560,
+      "y": 18260
+    },
+    "TrSignUpW1024.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Sign-Up, 1024",
+      "w": 1024,
+      "x": 0,
+      "y": 19660
+    },
+    "TrSignUpW768.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Sign-Up, 768",
+      "w": 768,
+      "x": 1104,
+      "y": 19660
+    },
+    "TrSignUpW375.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Sign-Up, 375",
+      "w": 375,
+      "x": 1952,
+      "y": 19660
+    },
+    "TrCompanyW375.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Company, 375",
+      "w": 375,
+      "x": 2407,
+      "y": 19660
+    },
+    "TrHomeW768.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Home, 768",
+      "w": 768,
+      "x": 2862,
+      "y": 19660
+    },
+    "TrHomeW375.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, Home, 375",
+      "w": 375,
+      "x": 3710,
+      "y": 19660
+    },
+    "TrDays14W375.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial, 14 Days Left, 375",
+      "w": 375,
+      "x": 4165,
+      "y": 19660
+    },
+    "TrEndedW375.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "common-screens",
+      "title": "Trial Ended, 375",
+      "w": 375,
+      "x": 4620,
+      "y": 19660
     }
   },
   "order": [
@@ -1761,7 +2151,46 @@
     "TnDemoW1024.dc.html",
     "TnDemoW768.dc.html",
     "TnDemoW375.dc.html",
-    "TnDemoW375Dark.dc.html"
+    "TnDemoW375Dark.dc.html",
+    "TrSignUp.dc.html",
+    "TrSignIn.dc.html",
+    "TrGoogleBusy.dc.html",
+    "TrCompany.dc.html",
+    "TrCompanyErrors.dc.html",
+    "TrSignUpDark.dc.html",
+    "TrGCancelled.dc.html",
+    "TrGExpired.dc.html",
+    "TrGDown.dc.html",
+    "TrGAddress.dc.html",
+    "TrGRegistered.dc.html",
+    "TrGUsed.dc.html",
+    "TrLinkDone.dc.html",
+    "TrLinkChecking.dc.html",
+    "TrLinkBad.dc.html",
+    "TrLinkDown.dc.html",
+    "TrReauth.dc.html",
+    "TrReauthWrong.dc.html",
+    "TrHome.dc.html",
+    "TrHomePart.dc.html",
+    "TrHomeDone.dc.html",
+    "TrDays14.dc.html",
+    "TrDays3.dc.html",
+    "TrDays3Dark.dc.html",
+    "TrPreferences.dc.html",
+    "TrConnect.dc.html",
+    "TrBoth.dc.html",
+    "TrEnded.dc.html",
+    "TrEndedMember.dc.html",
+    "TrEndedDark.dc.html",
+    "TrOver.dc.html",
+    "TrSignUpW1024.dc.html",
+    "TrSignUpW768.dc.html",
+    "TrSignUpW375.dc.html",
+    "TrCompanyW375.dc.html",
+    "TrHomeW768.dc.html",
+    "TrHomeW375.dc.html",
+    "TrDays14W375.dc.html",
+    "TrEndedW375.dc.html"
   ],
   "notes": {
     "c1": {
@@ -2026,6 +2455,60 @@
       "w": 240,
       "x": 0,
       "y": 10400
+    },
+    "tr1": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Trial: Sign-Up, Sign-In and the Company Step",
+      "w": 240,
+      "x": 0,
+      "y": 11800
+    },
+    "tr2": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Trial: Google Problems",
+      "w": 240,
+      "x": 0,
+      "y": 13300
+    },
+    "tr3": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Trial: The Emailed Link and Confirming With Google",
+      "w": 240,
+      "x": 0,
+      "y": 14900
+    },
+    "tr4": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Trial: First Run, Days Left and Preferences",
+      "w": 240,
+      "x": 0,
+      "y": 16300
+    },
+    "tr5": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Trial: Ended",
+      "w": 240,
+      "x": 0,
+      "y": 18000
+    },
+    "tr6": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "common-screens",
+      "text": "Trial: Responsive Widths",
+      "w": 240,
+      "x": 0,
+      "y": 19400
     }
   },
   "attachments": {},

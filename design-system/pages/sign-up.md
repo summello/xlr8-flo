@@ -1,6 +1,6 @@
 # Page spec: Sign up and verify your email
 
-**Stories:** E18-S02 is back end only (self-serve signup with email verification and anti-abuse controls). **There is no UI story yet.** See `design-system/canvas/STORY-NOTES.md`, item 2. **Read first:** `design-system/MASTER.md`, then `design-system/pages/sign-in.md`, which this page inherits entirely (card, panels, backdrop, field and summary patterns, 44px controls, motion, overrides E-2 to E-4). Only the differences are written here.
+**Stories:** E18-S02 is back end only (self-serve signup with email verification and anti-abuse controls). The screens are E30-S10; the trial and Google parts are in `trial.md`. **Read first:** `design-system/MASTER.md`, then `design-system/pages/sign-in.md`, which this page inherits entirely (card, panels, backdrop, field and summary patterns, 44px controls, motion, overrides E-2 to E-4). Only the differences are written here.
 
 **Source of truth:** canvas boards `SignInSignup`, `SignInSignupErrors`, `SignInVerify` in `design-system/canvas-2/project/` (second canvas, moved 14 Oct 2026). Requirements: AUTH-002, 003, 004, 005, 007, 008, SEC-006, SEC-007, A11Y-006, UX-005.
 
@@ -12,7 +12,8 @@
 |---|---|
 | `/sign-up` | Create your account |
 | `/sign-up/verify` | Check your email (shown after submit) |
-| `/verify?token=…` | Landing page for the emailed link: success or expired. **Planned, not designed yet** (DECISIONS 6c item 2). |
+| `/sign-up/company` | Company and terms, for a person arriving from Google. See `trial.md` section 2. |
+| `/verify?token=…` | Landing page for the emailed link. See `trial.md` section 3. |
 
 Outside the app shell. Shown only when self-serve sign-up is enabled for the deployment; when it is off, `/sign-up` returns 404 and the `Create an account` link on sign in is hidden.
 

@@ -20,6 +20,10 @@
 .tn-row .sig { align-self: flex-start; }
 .tn-susp { background: var(--st-warning-bg); }
 .tn-demo { background: var(--st-info-bg); }
+.tn-steps { list-style: none; margin: 0; padding: 0; }
+.tn-steps li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.tn-steps li > div { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tn-steps h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 560; }
 .cols-req { grid-template-columns: 110px minmax(0,1fr) 170px 170px; }
 .tn-form { display: flex; flex-direction: column; gap: 16px; max-width: 75ch; }
 .tn-form .inp { width: 100%; }
@@ -52,7 +56,7 @@
     <div class="tn-pin">
     <header class="top">
       <button class="iconbtn menu-btn" type="button" onClick="{{toggleNav}}" aria-label="Open navigation" aria-expanded="{{navOpen}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
-      <div class="crumbs"><span class="crumb-parent"><a href="#" class="secondary">Requisitions</a></span><span class="sep" aria-hidden="true">/</span><b>{{crumb}}</b></div>
+      <div class="crumbs"><sc-if value="{{notHome}}" hint-placeholder-val="{{ true }}"><span class="crumb-parent"><a href="#" class="secondary">Requisitions</a></span><span class="sep" aria-hidden="true">/</span></sc-if><b>{{crumb}}</b></div>
       <button class="cmdk" type="button" aria-label="Open command menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"></path></svg><span class="txt">Search or run a command</span><kbd>⌘K</kbd></button>
       <button class="iconbtn" type="button" aria-label="Notifications"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 1112 0v6l2 2H4zM10 21h4"></path></svg></button>
       <span class="avatar" aria-label="Signed in as Sonam">SM</span>
@@ -60,6 +64,9 @@
       <sc-if value="{{showStrip}}" hint-placeholder-val="{{ true }}">
       <section class="tn" aria-label="Organization status">
         <sc-if value="{{susp}}" hint-placeholder-val="{{ true }}"><div class="tn-row tn-susp"><span class="sig is-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM10 9v6M14 9v6"></path></svg><span>Organization Suspended</span></span><span class="tn-txt">Read-only until <time datetime="2027-01-08">8 Jan 2027</time>. {{suspCopy}}</span></div></sc-if>
+        <sc-if value="{{trialSoon}}" hint-placeholder-val="{{ false }}"><div class="tn-row tn-demo"><span class="sig is-info"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"></path></svg><span>{{trialTitle}}</span></span><span class="tn-txt">It ends on <time datetime="2027-01-23">23 Jan 2027</time>. {{trialCopy}}</span></div></sc-if>
+        <sc-if value="{{trialLast}}" hint-placeholder-val="{{ false }}"><div class="tn-row tn-susp"><span class="sig is-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"></path></svg><span>{{trialTitle}}</span></span><span class="tn-txt">It ends on <time datetime="2027-01-23">23 Jan 2027</time>. {{trialCopy}}</span></div></sc-if>
+        <sc-if value="{{trialEnded}}" hint-placeholder-val="{{ false }}"><div class="tn-row tn-susp"><span class="sig is-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM10 9v6M14 9v6"></path></svg><span>Trial Ended</span></span><span class="tn-txt">Your data is safe. {{endedCopy}}</span></div></sc-if>
         <sc-if value="{{demo}}" hint-placeholder-val="{{ false }}"><div class="tn-row tn-demo"><span class="sig is-info"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8"></path></svg><span>Demo Organization</span></span><span class="tn-txt">Sample data, not for real purchasing.</span></div></sc-if>
       </section>
       </sc-if>
@@ -81,6 +88,21 @@
           <sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><div class="row cols-req" role="row" style="min-height:48px"><span role="cell" class="num" style="text-align:left">{{r.num}}</span><span role="cell"><a href="#" class="u">{{r.title}}</a></span><span role="cell"><span class="{{r.cls}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.d}}"></path></svg>{{r.status}}</span></span><span role="cell" class="num r"><span class="amt">{{r.whole}}<span class="d">{{r.dec}}</span> <span class="cur">USD</span></span></span></div></sc-for>
         </div>
       </section>
+      </sc-if>
+
+      <sc-if value="{{isHome}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{setupOpen}}" hint-placeholder-val="{{ true }}">
+      <section class="card" aria-labelledby="h-setup">
+        <div class="card-h" style="padding-bottom:12px"><h2 class="t-heading" id="h-setup">Getting Started</h2><span class="t-caption">{{setupCount}}</span></div>
+        <ol class="tn-steps">
+          <sc-for list="{{steps}}" as="p" hint-placeholder-count="3"><li><div><h3>{{p.title}}</h3><p class="t-dense secondary">{{p.text}}</p></div>
+            <sc-if value="{{p.done}}" hint-placeholder-val="{{ false }}"><span class="sig is-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM8 12l3 3 5-6"></path></svg><span>Done</span></span></sc-if>
+            <sc-if value="{{p.todo}}" hint-placeholder-val="{{ true }}"><a href="#" class="btn">{{p.action}}</a></sc-if></li></sc-for>
+        </ol>
+      </section>
+      </sc-if>
+      <sc-if value="{{setupDone}}" hint-placeholder-val="{{ false }}"><p class="sig is-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM8 12l3 3 5-6"></path></svg><span>Setup is complete: you have a project, a vendor and an approval workflow.</span></p></sc-if>
+      <section class="card" aria-labelledby="h-fig"><div class="state"><h2 class="t-heading" id="h-fig">Your Dashboard</h2><p class="t-dense secondary">Nothing to show here yet. Choose Customise to add key figures or a saved report.</p><button class="btn" type="button">Customise</button></div></section>
       </sc-if>
 
       <sc-if value="{{isDetail}}" hint-placeholder-val="{{ false }}">
@@ -128,6 +150,18 @@
 </main>
 </sc-if>
 
+<sc-if value="{{isTrialOver}}" hint-placeholder-val="{{ false }}">
+<main class="tn-solo">
+  <section class="card" aria-labelledby="h-over"><div class="card-b" style="display:flex;flex-direction:column;gap:12px;padding:24px">
+    <span class="brand-mark">FL</span>
+    <h1 class="t-title" id="h-over">Access Ended</h1>
+    <p class="sig is-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"></path></svg><span>Your trial ended on <time datetime="2027-01-23">23 Jan 2027</time>.</span></p>
+    <p class="t-dense secondary">Your data can no longer be opened from here. We keep it until at least <time datetime="2027-04-23">23 Apr 2027</time>, then delete it. Financial and audit records stay, with names removed. To continue, or to get a copy, contact XLR8 FLO support before that date.</p>
+    <div class="tn-acts"><button class="btn" type="button">Back to Sign In</button></div>
+  </div></section>
+</main>
+</sc-if>
+
 <sc-if value="{{isOrgs}}" hint-placeholder-val="{{ false }}">
 <main class="tn-solo">
   <section class="card" aria-labelledby="h-org"><div class="card-b" style="display:flex;flex-direction:column;gap:12px;padding:24px">
@@ -146,7 +180,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"collapsed":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"navOpen":{"editor":"boolean","default":false},"kind":{"editor":"enum","default":"suspended","options":["suspended","demo","both","ended"]},"who":{"editor":"enum","default":"admin","options":["admin","member"]},"view":{"editor":"enum","default":"list","options":["list","detail","form","create","orgs"]},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"collapsed":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"navOpen":{"editor":"boolean","default":false},"kind":{"editor":"enum","default":"suspended","options":["suspended","demo","both","ended","trial","trial-ended","trial-over"]},"days":{"editor":"number","default":30},"done":{"editor":"number","default":0},"who":{"editor":"enum","default":"admin","options":["admin","member"]},"view":{"editor":"enum","default":"list","options":["list","detail","form","create","orgs","home"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   componentDidMount() {
     if ((this.props.collapsed ?? 'auto') === 'auto') {
@@ -191,7 +225,7 @@ class Component extends DCLogic {
     const link = (label, d, ph, on) => ({ isLink: true, isHead: false, label, d, cls: 'nav-i ' + ph + (on ? ' on' : '') });
     const hd = (label) => ({ isHead: true, isLink: false, label });
     const nav = [
-      link('Home', I.home, '', false),
+      link('Home', I.home, '', act === 'Home'),
       hd('Foundation'), link('Organization', I.org, 'p-foundation'), link('Administration', I.admin, 'p-foundation'),
       hd('Plan'), link('Projects', I.proj, 'p-plan', act === 'Projects'), link('Budget', I.budget, 'p-plan'), link('Reporting', I.rep, 'p-plan'),
       hd('Demand'), link('Requisitions', I.req, 'p-demand', act === 'Requisitions'), link('Approvals', I.appr, 'p-demand'),
@@ -223,21 +257,31 @@ class Component extends DCLogic {
     };
   }
 
-  get activeNav() { return 'Requisitions'; }
+  get activeNav() { return this.props.view === 'home' ? 'Home' : 'Requisitions'; }
   renderVals() {
     const st = this.state || {};
     const kind = this.props.kind ?? 'suspended', who = this.props.who ?? 'admin', view = this.props.view ?? 'list';
     const susp = kind === 'suspended' || kind === 'both', demo = kind === 'demo' || kind === 'both';
-    const isEnded = kind === 'ended', isOrgs = !isEnded && view === 'orgs', isShell = !isEnded && !isOrgs;
+    const isTrialOver = kind === 'trial-over', trialEnded = kind === 'trial-ended';
+    // nothing until 14 days remain; the last 3 days use the warning tone
+    const days = Number(this.props.days ?? 30), trial = kind === 'trial', trialLast = trial && days <= 3, trialSoon = trial && days <= 14 && !trialLast;
+    const done = Number(this.props.done ?? 0), admin = who === 'admin';
+    const isEnded = kind === 'ended', isOrgs = !isEnded && !isTrialOver && view === 'orgs', isShell = !isEnded && !isOrgs && !isTrialOver;
     const refused = !!st.refused;
     const D = { ok: 'M12 21a9 9 0 100-18 9 9 0 000 18zM8 12l3 3 5-6', info: 'M20 11a8 8 0 00-14-4M4 4v4h4M4 13a8 8 0 0014 4M20 20v-4h-4', n: 'M12 21a9 9 0 100-18 9 9 0 000 18z' };
     const row = (num, title, status, tone, d, whole) => ({ num, title, status, cls: 'pill ' + tone, d, whole, dec: '.00' });
     return {
-      ...this.shellVals(st), susp, demo, isEnded, isOrgs, isShell, showStrip: susp || demo, canWrite: !susp, refused,
+      ...this.shellVals(st), susp, demo, isEnded, isOrgs, isShell, showStrip: susp || demo || trialSoon || trialLast || trialEnded, canWrite: !susp && !trialEnded, refused,
+      isTrialOver, trialEnded, trialSoon, trialLast,
+      trialTitle: days < 1 ? 'Your Trial Ends Today' : 'Your Trial Ends in ' + days + (days === 1 ? ' Day' : ' Days'),
+      trialCopy: 'After that you can view and export for 30 days, but not change anything. ' + (admin ? 'To continue, contact XLR8 FLO support.' : 'Ask your organization administrator about continuing.'),
+      endedCopy: admin ? 'View and export it until 22 Feb 2027. To continue, contact XLR8 FLO support.' : 'You can view and export it until 22 Feb 2027, but not change anything. Ask your organization administrator.',
+      isHome: isShell && view === 'home', notHome: view !== 'home', setupOpen: done < 3, setupDone: done >= 3, setupCount: done + ' of 3 done',
+      steps: [['Create a project', 'Give your first capital project a name and a budget.', 'Create Project'], ['Add a vendor', 'Add a company you buy from.', 'Add Vendor'], ['Publish an approval workflow', 'Decide who approves what. Requests need this before they can be approved.', 'Set Up Approvals']].map(([title, text, action], i) => ({ title: title.replace(/\b[a-z]{4,}/g, (w) => w[0].toUpperCase() + w.slice(1)), text, action, done: i < done, todo: i >= done })),
       isList: isShell && view === 'list', isDetail: isShell && view === 'detail', isForm: isShell && view === 'form', isCreate: isShell && view === 'create',
-      crumb: { list: 'Requisition List', detail: 'REQ-00412', form: 'New Requisition', create: 'New Requisition' }[view] || '',
-      h1: { list: 'Requisitions', detail: 'Conveyor Drive Replacement', form: 'New Requisition', create: 'New Requisition' }[view] || '',
-      sub: { list: 'Everything raised in your units', detail: 'REQ-00412 · Plant 4', form: 'Plant 4', create: 'Plant 4' }[view] || '',
+      crumb: { home: 'Home', list: 'Requisition List', detail: 'REQ-00412', form: 'New Requisition', create: 'New Requisition' }[view] || '',
+      h1: { home: 'Welcome, Dev', list: 'Requisitions', detail: 'Conveyor Drive Replacement', form: 'New Requisition', create: 'New Requisition' }[view] || '',
+      sub: { home: 'Northwind Projects', list: 'Everything raised in your units', detail: 'REQ-00412 · Plant 4', form: 'Plant 4', create: 'Plant 4' }[view] || '',
       suspCopy: who === 'admin' ? 'Export what you need before then. To restore access, contact XLR8 FLO support.' : 'You can view and export, but not change anything. Ask your organization administrator.',
       rows: [row('REQ-00412', 'Conveyor drive replacement', 'Pending Approval', 'info', D.info, '12,480'), row('REQ-00398', 'Packaging line guarding', 'Approved', 'success', D.ok, '8,150'), row('REQ-00391', 'Forklift battery bank', 'Pending Approval', 'info', D.info, '21,900'), row('REQ-00377', 'Compressor overhaul', 'Draft', 'neutral', D.n, '4,320')],
       doExport: () => this.toast('Export started. You will be notified when it is ready.'),

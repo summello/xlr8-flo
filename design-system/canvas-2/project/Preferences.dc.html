@@ -123,6 +123,26 @@
         </div>
       </div>
       <div class="pf-col">
+        <sc-if value="{{trial}}" hint-placeholder-val="{{ false }}"><section class="card" id="trial" aria-labelledby="h-trial">
+          <div class="card-h"><h2 class="t-heading" id="h-trial">Your Trial</h2></div>
+          <div class="card-b"><dl class="kv" style="margin:0">
+            <dt class="t-label">Ends On</dt><dd style="margin:0"><time datetime="2027-01-23">23 Jan 2027</time>, in 30 days</dd>
+            <dt class="t-label">Includes</dt><dd style="margin:0">3 users, 10 projects, 100 MB of files and 100 notification emails a month</dd>
+            <dt class="t-label">Afterwards</dt><dd style="margin:0">Read-only until <time datetime="2027-02-22">22 Feb 2027</time>. If you do not continue, data is deleted 90 days after the trial ends, and we email administrators first. Financial and audit records stay, with names removed.</dd>
+            <dt class="t-label">To Continue</dt><dd style="margin:0">Contact XLR8 FLO support.</dd>
+          </dl></div>
+        </section></sc-if>
+        <sc-if value="{{google}}" hint-placeholder-val="{{ false }}"><section class="card" id="sign-in-methods" aria-labelledby="h-methods">
+          <div class="card-h"><h2 class="t-heading" id="h-methods">Sign-In Methods</h2></div>
+          <div class="card-b"><dl class="kv" style="margin:0">
+            <dt class="t-label">Password</dt><dd style="margin:0">{{pwState}}</dd>
+            <dt class="t-label">Google</dt><dd style="margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px">
+              <sc-if value="{{gOn}}" hint-placeholder-val="{{ true }}"><span style="overflow-wrap:anywhere">Connected as dev.patel@northwind.example</span></sc-if>
+              <sc-if value="{{gOnly}}" hint-placeholder-val="{{ true }}"><span class="secondary">Google is your only way to sign in. To disconnect it, first set a password with Forgot your password? on the sign-in page.</span></sc-if>
+              <sc-if value="{{gBoth}}" hint-placeholder-val="{{ false }}"><button class="btn" type="button">Disconnect Google</button></sc-if>
+              <sc-if value="{{gOff}}" hint-placeholder-val="{{ false }}"><span class="secondary">Not connected</span><button class="btn" type="button">Connect Google</button></sc-if></dd>
+          </dl></div>
+        </section></sc-if>
         <section class="card" id="display" aria-labelledby="h-display">
           <div class="card-h"><h2 class="t-heading" id="h-display" tabindex="-1">Display</h2></div>
           <form class="card-b pf-form" onSubmit="{{saveDisplay}}" novalidate>
@@ -180,7 +200,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"collapsed":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"navOpen":{"editor":"boolean","default":false},"view":{"editor":"enum","default":"ready","options":["ready","saved","conflict","partial","invalid"]},"stored":{"editor":"enum","default":"listed","options":["listed","unlisted"]},"unread":{"editor":"enum","default":"3","options":["0","3","12"]},"$preview":{"width":1440,"height":1651}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["light","dark"]},"collapsed":{"editor":"enum","default":"auto","options":["auto","yes","no"]},"navOpen":{"editor":"boolean","default":false},"view":{"editor":"enum","default":"ready","options":["ready","saved","conflict","partial","invalid"]},"trial":{"editor":"enum","default":"no","options":["no","yes"]},"google":{"editor":"enum","default":"no","options":["no","only","both","off"]},"stored":{"editor":"enum","default":"listed","options":["listed","unlisted"]},"unread":{"editor":"enum","default":"3","options":["0","3","12"]},"$preview":{"width":1440,"height":1651}}'>
 class Component extends DCLogic {
   componentDidMount() {
     if ((this.props.collapsed ?? 'auto') === 'auto') {
@@ -423,7 +443,8 @@ class Component extends DCLogic {
     });
     const sv = this.shellVals(st);
     const applied = st.applied ?? 'system';
-    return {
+    const g = this.props.google ?? 'no';
+    return { trial: this.props.trial === 'yes', google: g !== 'no', gOn: g === 'only' || g === 'both', gOnly: g === 'only', gBoth: g === 'both', gOff: g === 'off', pwState: g === 'only' ? 'Not set' : 'Set',
       ...sv, ...this.bellVals(st), crumb: 'Your Preferences',
       theme: applied === 'system' ? sv.theme : applied,
       themes: [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match System']].map(([v, label]) => ({ v, label, on: pend.theme === v, go: () => setD('theme', v) })),

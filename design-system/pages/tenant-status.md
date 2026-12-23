@@ -21,6 +21,8 @@ Requirements: TEN-007, TEN-011, PRIV-004, UX-005, A11Y-004. Operator decision D-
 
 {date} is the grace end in the person's own date format and time zone.
 
+Trial rows (days left, trial ended) are in `trial.md` section 5.
+
 ## Screens and states
 
 | Screen | Behaviour | Board |

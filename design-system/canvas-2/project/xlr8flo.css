@@ -452,6 +452,13 @@ button.sort:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px;
 .inp-wrap .reveal:is(:hover, .is-hover) { background: var(--sunken); }
 .btn.block { width: 100%; justify-content: center; height: 44px; font-size: 15px; }
 .btn.block[aria-busy="true"] { cursor: progress; }
+/* E-5: Google's branding rules fix these colours for this one button and its logo. Nothing else may use them. */
+.btn.google { background: #FFFFFF; border-color: #747775; color: #1F1F1F; }
+.xf[data-theme="dark"] .btn.google { background: #131314; border-color: #8E918F; color: #E3E3E3; }
+.btn.google:is(:hover, .is-hover) { text-decoration: underline; }
+.g-b { fill: #4285F4; } .g-g { fill: #34A853; } .g-y { fill: #FBBC05; } .g-r { fill: #EA4335; }
+.auth-or { display: flex; align-items: center; gap: 12px; color: var(--fg-secondary); font-size: 13px; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; border-top: 1px solid var(--border-strong); }
 .field-err { display: flex; gap: 6px; align-items: flex-start; color: var(--st-danger-fg); font-size: 12px; line-height: 16px; }
 .field-err svg { flex: none; margin-top: 1px; }
 .summary { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: var(--radius-control); border: 1px solid var(--st-danger-fg); background: var(--st-danger-bg); color: var(--st-danger-fg); }
