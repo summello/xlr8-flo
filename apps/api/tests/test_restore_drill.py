@@ -100,6 +100,39 @@ def test_check_reconciles_both_tenants_and_samples_versions(restored, tmp_path, 
     assert len(json.loads((run_check(url, tmp_path, sample=1)[1]).read_text())) == 1
 
 
+def test_the_sample_skips_files_a_tenant_deletion_removed(restored, tmp_path):
+    url, conn, (org_a, _), _b = restored
+    kept = add_attachment(conn, org_a, "purchase_order", f"{org_a}/po")
+    conn.execute(
+        "INSERT INTO tenant_deletion (org_id, code, deleted_at, retain_until, certificate, "
+        "certificate_sha256) VALUES (%s, 'TENANTA', now(), now(), '{}', 'x')",
+        (org_a,),
+    )
+    sample = json.loads(run_check(url, tmp_path)[1].read_text())
+    keys = {entry["storage_key"] for entry in sample}
+    assert kept in keys and not keys & {f"{org_a}/1", f"{org_a}/2"}
+    assert len(keys) == 2  # plus the other tenant's one version
+
+
+def add_attachment(conn, org, document_type, key):
+    attachment = uuid4()
+    user = conn.execute("SELECT id FROM identity LIMIT 1").fetchone()[0]
+    conn.execute("SELECT set_config('app.org_id', %s, false)", (str(org),))
+    conn.execute(
+        "INSERT INTO attachment(id,org_id,document_type,document_id,created_by) "
+        "VALUES (%s,%s,%s,%s,%s)",
+        (attachment, org, document_type, uuid4(), user),
+    )
+    conn.execute(
+        "INSERT INTO attachment_version(id,org_id,attachment_id,version,original_filename,"
+        "display_name,storage_key,media_type,size_bytes,sha256,scan_status,uploaded_by) "
+        "VALUES (%s,%s,%s,1,'f','f',%s,'text/plain',3,%s,'clean',%s)",
+        (uuid4(), org, attachment, key, hashlib.sha256(b"abc").hexdigest(), user),
+    )
+    conn.execute("RESET app.org_id")
+    return key
+
+
 def test_drift_in_the_tenant_without_a_membership_fails(restored, tmp_path):
     url, conn, _a, (org_b, project_b) = restored
     conn.execute("UPDATE project_balance SET allocated = 101 WHERE project_id = %s", (project_b,))

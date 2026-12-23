@@ -15,9 +15,13 @@ below, stores the latest reading in `platform_quota_state` and logs an alert on 
 | `cloud_run_memory_gib_seconds` | Cloud Monitoring memory allocation time, this calendar month | 360,000 GiB-s | none: the limit |
 | `email_sends_month` | `outbox`, since the 1st 00:00 UTC | 3,000/mo | none: the limit |
 | `log_ingest_bytes` | Cloud Monitoring billed log bytes, this calendar month, whole project | 50 GiB/mo | none: the limit |
+| `paying_customers` | tenants with `billing_status` active, demo excluded | none | 10 |
+| `monthly_active_users` | distinct users of the last 30 days, demo excluded | none | 200 |
 
-The last four are not graduation triggers and are not on the operator dashboard. Their steps are
-shares of the free-tier limit itself. No log series at all is a failed reading, not zero.
+The `cloud_run_*_seconds`, `email_sends_month` and `log_ingest_bytes` rows are not graduation triggers
+and are not on the operator dashboard. Their steps are shares of the free-tier limit itself.
+`paying_customers` and `monthly_active_users` are the plan's headline graduation triggers, not
+free-tier headroom, so section 2.2 below does not list them; the dashboard shows their figures. No log series at all is a failed reading, not zero.
 
 ## Coverage of `docs/claude-plan.md` section 2.2
 

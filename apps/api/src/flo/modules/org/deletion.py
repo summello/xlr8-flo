@@ -300,6 +300,11 @@ def _pending_objects(conn: Connection, org_id: UUID) -> tuple[list[dict[str, str
                 (org_id,),
             )
         ]
+    # Uploaded import source files are stored under the batch id; no column records the key.
+    pending += [
+        {"kind": "import", "key": str(r[0])}
+        for r in _rows(conn, "SELECT id FROM import_batch WHERE org_id = %s", (org_id,))
+    ]
     kept = len(_rows(conn, sql.SQL(cast(Any, versions.format(""))), params))
     return pending, kept
 
@@ -395,7 +400,7 @@ def delete(conn: Connection, org_code: str, reason: str) -> UUID:
                 "append_only_retained": list(APPEND_ONLY),
                 "objects": {
                     "pending": pending,
-                    "deleted": {"attachment": 0, "export": 0},
+                    "deleted": {"attachment": 0, "export": 0, "import": 0},
                     "retained": {"attachment": kept_objects},
                 },
                 "retention_years": years,

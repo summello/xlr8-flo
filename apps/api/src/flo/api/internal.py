@@ -52,7 +52,13 @@ from flo.modules.collaboration import jobs as collaboration_jobs
 from flo.modules.imports.jobs import handlers as import_handlers
 from flo.modules.notifications import digest as notification_digest
 from flo.modules.ops import monitors, quota, tenant_export
-from flo.modules.ops.graduation import NEON_COMPUTE_LIMIT_SECONDS, NEON_COMPUTE_TRIGGER_SECONDS
+from flo.modules.ops.graduation import (
+    CUSTOMER_TARGET,
+    MAU_TARGET,
+    NEON_COMPUTE_LIMIT_SECONDS,
+    NEON_COMPUTE_TRIGGER_SECONDS,
+    paying_customers,
+)
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
 from flo.modules.org.mau import mau_report
 from flo.modules.org.schemas import FxIngestReport, MauReport
@@ -77,7 +83,7 @@ TokenProvider = Callable[[float], str]
 TickProcessor = Callable[[], Awaitable["TickReport"]]
 
 
-QuotaUnit = Literal["bytes", "requests", "emails", "seconds", "gib_seconds"]
+QuotaUnit = Literal["bytes", "requests", "emails", "seconds", "gib_seconds", "customers", "users"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,6 +188,25 @@ QUOTA_POLICIES: dict[str, QuotaPolicy] = {
         thresholds=(60, 80, 90),
         action="Lower the log level or add an exclusion",
         cost="$0.50/GiB",
+    ),
+    # E18-S11: the plan's two headline graduation triggers, not free-tier headroom
+    "paying_customers": QuotaPolicy(
+        label="Paying customers",
+        limit=CUSTOMER_TARGET,
+        trigger=CUSTOMER_TARGET,
+        unit="customers",
+        thresholds=(60, 80, 90),
+        action="Graduation trigger: review section 7 of docs/claude-plan.md",
+        cost="see section 7",
+    ),
+    "monthly_active_users": QuotaPolicy(
+        label="Monthly active users",
+        limit=MAU_TARGET,
+        trigger=MAU_TARGET,
+        unit="users",
+        thresholds=(60, 80, 90),
+        action="Graduation trigger: review section 7 of docs/claude-plan.md",
+        cost="see section 7",
     ),
 }
 
@@ -456,6 +481,20 @@ async def _email_sends_month(settings: Settings, now: datetime | None = None) ->
     )
 
 
+async def _business_count(
+    settings: Settings, read: Callable[[psycopg.Connection[tuple[object, ...]]], int]
+) -> int:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    url = settings.database_url.get_secret_value()
+
+    def run() -> int:
+        with psycopg.connect(url) as connection:
+            return read(connection)
+
+    return await asyncio.to_thread(run)
+
+
 def _neon_compute_seconds(
     settings: Settings, *, request_json: JsonRequester = _authorized_json
 ) -> int:
@@ -526,6 +565,10 @@ def get_quota_collectors(
         "cloud_run_memory_gib_seconds": memory_gib_seconds,
         "email_sends_month": lambda: _email_sends_month(settings),
         "log_ingest_bytes": log_ingest_bytes,
+        "paying_customers": lambda: _business_count(settings, paying_customers),
+        "monthly_active_users": lambda: _business_count(
+            settings, lambda conn: mau_report(conn, now=datetime.now(UTC)).total
+        ),
     }
 
 

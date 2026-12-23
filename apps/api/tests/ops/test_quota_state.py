@@ -5,12 +5,13 @@ import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from uuid import uuid4
 
 import psycopg
 import pytest
 
 from flo.api import internal
-from flo.api.internal import QUOTA_POLICIES
+from flo.api.internal import QUOTA_POLICIES, get_quota_collectors
 from flo.kernel.config import Settings
 from flo.kernel.migrate import apply_migrations, discover_migrations
 from flo.modules.ops import quota
@@ -269,3 +270,69 @@ def test_the_route_answers_503_when_the_state_cannot_be_written():
     settings = Settings(database_url="postgresql://127.0.0.1:1/none")
     with pytest.raises(internal.ProblemError):
         asyncio.run(internal.quota_health(_collectors({}), settings))
+
+
+def add_tenants(conn, first, last, *, billing="active", demo=False):
+    for n in range(first, last):
+        org = uuid4()
+        conn.execute("INSERT INTO organization(id, name) VALUES (%s, 'T')", (org,))
+        conn.execute(
+            "INSERT INTO organization_code(code, org_id, display_name, billing_status, is_demo, "
+            "billing_period_start, billing_period_end) "
+            "VALUES (%s, %s, 'T', %s, %s, current_date, current_date)",
+            (f"T{n}", org, billing, demo),
+        )
+    return org
+
+
+def add_users(conn, org, count):
+    for _ in range(count):
+        user = uuid4()
+        conn.execute(
+            "INSERT INTO identity(id, email, password_hash) VALUES (%s, %s, '$argon2id$x')",
+            (user, f"{user}@example.test"),
+        )
+        with conn.transaction():
+            conn.execute("SELECT set_config('app.org_id', %s, true)", (str(org),))
+            conn.execute(
+                "INSERT INTO mau_day (org_id, identity_id, day) VALUES (%s, %s, current_date)",
+                (org, user),
+            )
+
+
+def tick(url, metric, caplog):
+    """One real collector run and record; the alert lines it wrote."""
+    settings = Settings(database_url=url)
+    collect = get_quota_collectors(settings)[metric]
+    caplog.clear()
+    run(url, asyncio.run(collect()), metric)
+    return [(r.metric, r.step) for r in alerts(caplog)]
+
+
+def test_paying_customers_alert_at_each_crossing(migrated_database, caplog):
+    caplog.set_level(logging.ERROR, logger=LOGGER)
+    with psycopg.connect(migrated_database, autocommit=True) as conn:
+        add_tenants(conn, 0, 5)
+        add_tenants(conn, 20, 23, demo=True)
+        add_tenants(conn, 30, 33, billing="past_due")
+        assert tick(migrated_database, "paying_customers", caplog) == []
+        add_tenants(conn, 5, 6)
+        assert tick(migrated_database, "paying_customers", caplog) == [("paying_customers", 60)]
+        assert tick(migrated_database, "paying_customers", caplog) == []
+        add_tenants(conn, 6, 10)
+        assert tick(migrated_database, "paying_customers", caplog) == [("paying_customers", 100)]
+
+
+def test_monthly_active_users_alert_at_each_crossing(migrated_database, caplog):
+    caplog.set_level(logging.ERROR, logger=LOGGER)
+    metric = "monthly_active_users"
+    with psycopg.connect(migrated_database, autocommit=True) as conn:
+        org = add_tenants(conn, 0, 1)
+        add_users(conn, add_tenants(conn, 1, 2, demo=True), 5)
+        add_users(conn, org, 119)
+        assert tick(migrated_database, metric, caplog) == []
+        add_users(conn, org, 1)
+        assert tick(migrated_database, metric, caplog) == [(metric, 60)]
+        assert tick(migrated_database, metric, caplog) == []
+        add_users(conn, org, 80)
+        assert tick(migrated_database, metric, caplog) == [(metric, 100)]

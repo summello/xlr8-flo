@@ -46,6 +46,10 @@ class WithdrawRefused(Exception):
         self.table = table
 
 
+class WithdrawHeld(Exception):
+    """The tenant is under a legal hold."""
+
+
 class WithdrawBusy(Exception):
     """A running job or a claimed outbox row is in flight."""
 
@@ -59,10 +63,13 @@ def withdraw(conn: psycopg.Connection[tuple[object, ...]], *, org_code: str) -> 
     code = org_code.upper()
     with conn.transaction(), correlation_context(code):
         row = conn.execute(
-            "SELECT org_id FROM organization_code WHERE code = %s FOR UPDATE", (code,)
+            "SELECT org_id, legal_hold_reason FROM organization_code WHERE code = %s FOR UPDATE",
+            (code,),
         ).fetchone()
         if row is None:
             raise TenantNotFound
+        if row[1] is not None:
+            raise WithdrawHeld
         org_id = cast(UUID, row[0])
         scope = Scope(org_id)
         # Creators insert without touching the code registry; SHARE conflicts with their
@@ -151,6 +158,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "Withdrawal is only possible before first use.",
             file=sys.stderr,
         )
+        return 3
+    except WithdrawHeld:
+        print(f"Refused: {code} has a legal hold. Release it first.", file=sys.stderr)
         return 3
     except TenantNotFound:
         print(f"Not found: no organization has code {code}.", file=sys.stderr)

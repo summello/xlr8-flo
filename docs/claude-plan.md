@@ -773,7 +773,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 34/37 done
+#### M5 — Customer-ready · 35/37 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
@@ -789,7 +789,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E18-S08** Tenant deletion honouring retention and legal hold, de-identification, deletion certificate | E18 | security | L | TEN-009, PRIV-002, PRIV-003, PRIV-006, AUD-008 | ~~E18-S07~~ |
 | ✅ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | ~~E18-S01~~, ~~E18-S02~~, ~~E18-S03~~ |
 | ✅ | **E18-S10** Signup hardening, password set at verify, repeat signup cannot kill a pending link | E18 | security | M | AUTH-007, AUTH-008, AUTH-004, TEN-012, SEC-010 | ~~E18-S02~~ |
-| 👀 | **E18-S11** Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold | E18 | security | M | TEN-009, PRIV-002, PRIV-003, PRIV-006, REL-004, REL-006, OPS-001, OPS-002 | ~~E18-S08~~, ~~E19-S05~~, ~~E20-S06~~ |
+| ✅ | **E18-S11** Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold | E18 | security | M | TEN-009, PRIV-002, PRIV-003, PRIV-006, REL-004, REL-006, OPS-001, OPS-002 | ~~E18-S08~~, ~~E19-S05~~, ~~E20-S06~~ |
 | 🔨 | **E18-S12** Terms and Privacy say customers are archived, not deleted, unless they ask | E18 | ui | S | PRIV-002, PRIV-003 | ~~E18-S02~~ |
 | ✅ | **E24-S01** Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4) | E24 | ui | M | XFN-005, XFN-006 | ~~E17-S02~~, ~~E17-S04~~ |
 | ✅ | **E24-S02** Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review) | E24 | ui | M | AUTH-001, UX-007, XFN-005 | ~~E17-S06~~, ~~E17-S02~~ |
@@ -826,8 +826,8 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E30-S01** Organisation budget pool: allocations draw from an organisation-level pool instead of creating budget | E30 | ledger | L | BUD-007 | — |
 | ⬜ | **E30-S02** Release and re-reserve when an amendment or substitution changes a code or ledger account | E30 | ledger | M | REQ-012 | ~~E09-S18~~ |
 | ⬜ | **E30-S03** Bin: view and restore soft-deleted drafts | E30 | ui | M | DATA-002 | ~~E22-S02~~ |
-| ⬜ | **E30-S04** Withdrawn tenants can be de-identified and their stored exports are purged | E30 | security | M | TEN-009, PRIV-003 | E18-S11 |
-| ⬜ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | E18-S11 |
+| ⬜ | **E30-S04** Withdrawn tenants can be de-identified and their stored exports are purged | E30 | security | M | TEN-009, PRIV-003 | ~~E18-S11~~ |
+| ⬜ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | ~~E18-S11~~ |
 | ⬜ | **E30-S06** flo.kernel.session imports in a fresh interpreter (session, identity import cycle) | E30 | engine | S | OPS-007 | E19-S11 |
 
 #### MT — Delivery tooling · 20/20 done

@@ -605,7 +605,7 @@ A mistyped code is undone before first use with
 (audit is append-only) but frees the code, removes memberships, revokes sessions and invitations, and
 dead-letters queued work. Exit 3 means the tenant already has business records (a project, requisition,
 RFQ, purchase order, ledger entry, vendor, asset, import, stock movement or count, budget change or
-approval); 4 unknown code; 5 work in progress, retry in a few minutes. Bootstrapping the freed code
+approval) or a legal hold (release it first); 4 unknown code; 5 work in progress, retry in a few minutes. Bootstrapping the freed code
 again with the same email re-attaches that administrator and keeps the old password ("Forgot password"
 resets it).
 
@@ -704,7 +704,8 @@ code, page path, reference, message and time, and no person identifier. No email
 
 `backup.yml` (00:15 UTC daily) dumps production with `pg_dump -Fc`, encrypts it with `age`, and
 writes `db/daily/YYYY/MM/DD/flo.dump.age` to the `flo-backups` R2 bucket (day 01 also copies it to
-`db/monthly/YYYY/MM/`), copies attachments to `attachments/`, and writes `db/latest.json`.
+`db/monthly/YYYY/MM/`), copies attachments and import source files (the keys `apps/api/scripts/backup_keys.sql` lists,
+never exports) to `attachments/`, and writes `db/latest.json`.
 `restore-drill.yml` (03:00 UTC on the 1st) restores the latest dump into a throwaway Postgres,
 reconciles every tenant, hashes 50 sampled attachments and commits `docs/ops/restore-drills/YYYY-MM.md`
 to the `ops/restore-drills` branch. A failed run mails the repository owner. RPO 24 h, RTO 48 h.
@@ -719,9 +720,26 @@ Operator setup (once, after merge):
 2. `age-keygen`: public key becomes repository variable `BACKUP_AGE_RECIPIENT`; private key becomes
    repository secret `BACKUP_AGE_IDENTITY` and keychain item `FLO_BACKUP_AGE_IDENTITY`.
 3. Secret Manager: `flo-r2-backup-access-key-id`, `flo-r2-backup-secret-access-key`. Service account
-   `flo-backup` with `secretAccessor` on those two and `flo-database-url`, bound to this repository's
+   `flo-backup` with `secretAccessor` on those two and `flo-backup-database-url` (**not** on
+   `flo-database-url`), bound to this repository's
    `main` ref in the WIF provider; its email becomes repository secret `GCP_BACKUP_SA`.
-4. Run `backup.yml`, then `restore-drill.yml`, once by hand (Actions, Run workflow). The first
+4. Create the backup's own read-only database login (every tenant table forces row-level security,
+   so `pg_dump` needs `BYPASSRLS`, which the application role must not have). Run it only after the
+   application's migrations have run, as the role that owns the tables:
+
+   ```sql
+   CREATE ROLE flo_backup LOGIN BYPASSRLS PASSWORD '...';
+   GRANT CONNECT ON DATABASE <database> TO flo_backup;
+   GRANT USAGE ON SCHEMA public TO flo_backup;
+   GRANT SELECT ON ALL TABLES IN SCHEMA public TO flo_backup;
+   GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO flo_backup;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO flo_backup;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO flo_backup;
+   ```
+
+   Store its pooled URL (host containing `-pooler`) as the secret `flo-backup-database-url`. A missing
+   grant or attribute makes the nightly run fail loudly; it never produces a partial backup.
+5. Run `backup.yml`, then `restore-drill.yml`, once by hand (Actions, Run workflow). The first
    evidence file lands on `ops/restore-drills`.
 
 Restore production from a dump: download the key from `db/latest.json` (or a `db/monthly/` copy),
@@ -729,4 +747,5 @@ Restore production from a dump: download the key from `db/latest.json` (or a `db
 pg_restore --no-owner --no-acl -d "$NEW_BRANCH_URL"` into a new Neon branch, then point
 `flo-database-url` at it and redeploy. The app deletes a stored object only on tenant deletion, so
 attachments are restored by copying `attachments/` back into `flo-attachments`; then re-run every
-deletion newer than the dump (`docs/ops/data-retention.md`).
+deletion newer than the dump (`docs/ops/data-retention.md`). A tenant deletion that runs during a
+backup is accepted: its files were copied on earlier nights and that re-run removes them again.

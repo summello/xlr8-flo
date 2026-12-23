@@ -4,8 +4,10 @@ import asyncio
 import logging
 import urllib.parse
 from collections.abc import Iterator, Mapping
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import httpx
@@ -101,6 +103,8 @@ def test_quota_endpoint_reports_every_required_metric_with_current_percentages(
         "cloud_run_memory_gib_seconds",
         "email_sends_month",
         "log_ingest_bytes",
+        "paying_customers",
+        "monthly_active_users",
     }
     assert {
         name: (metric["current"], metric["percentage"])
@@ -116,6 +120,8 @@ def test_quota_endpoint_reports_every_required_metric_with_current_percentages(
         "cloud_run_memory_gib_seconds": (0, 0.0),
         "email_sends_month": (0, 0.0),
         "log_ingest_bytes": (0, 0.0),
+        "paying_customers": (0, 0.0),
+        "monthly_active_users": (0, 0.0),
     }
     # 256 MB is 64% of the 400 MB trigger (50% of the cap): the steps follow the trigger
     assert [(a["metric"], a["threshold_percent"]) for a in document["alerts"]] == [
@@ -143,6 +149,11 @@ def test_quota_authentication_rejects_before_opening_a_database_connection(
         nonlocal database_connections
         database_connections += 1
         return FakeConnection()
+
+    def connect_sync(_: str) -> nullcontext[None]:
+        nonlocal database_connections
+        database_connections += 1
+        return nullcontext()
 
     class FakeGoogleUsage:
         def cloud_run_requests_this_month(self) -> int:
@@ -175,6 +186,9 @@ def test_quota_authentication_rejects_before_opening_a_database_connection(
     quota_app.dependency_overrides[get_origin_settings] = lambda: settings
     quota_app.dependency_overrides[get_internal_settings] = lambda: settings
     monkeypatch.setattr(internal.psycopg.AsyncConnection, "connect", connect)
+    monkeypatch.setattr(internal.psycopg, "connect", connect_sync)
+    monkeypatch.setattr(internal, "paying_customers", lambda _: 1)
+    monkeypatch.setattr(internal, "mau_report", lambda _, now: SimpleNamespace(total=1))
     monkeypatch.setattr(internal, "GoogleCloudUsage", lambda _: FakeGoogleUsage())
     monkeypatch.setattr(internal, "create_storage", lambda _: FakeStorage())
 
@@ -203,7 +217,7 @@ def test_quota_authentication_rejects_before_opening_a_database_connection(
     assert missing.status_code == 404
     assert wrong.status_code == 404
     assert correct.status_code == 200
-    assert database_connections == 3  # the Neon size and the two email counts
+    assert database_connections == 5  # Neon size, two email counts, customers and MAU
 
 
 @pytest.mark.parametrize(
@@ -613,7 +627,7 @@ def test_new_limits_alert_at_their_share_and_pause_no_upload(
 def test_new_limits_are_not_graduation_triggers() -> None:
     assert len(GRADUATION_TRIGGERS) == 9
     assert not {trigger.metric for trigger in GRADUATION_TRIGGERS} & set(NEW_METRICS)
-    assert len(QUOTA_POLICIES) == 10
+    assert len(QUOTA_POLICIES) == 12
 
 
 def test_the_headroom_doc_covers_every_section_2_2_row() -> None:
@@ -633,4 +647,5 @@ def test_the_headroom_doc_covers_every_section_2_2_row() -> None:
     assert set(doc) == set(plan)
     assert all(measured or reason for measured, reason in doc.values())
     named = {m.strip("` ") for measured, _ in doc.values() for m in measured.split(",") if m}
-    assert named == set(QUOTA_POLICIES)
+    # the headline graduation triggers are not section 2.2 headroom rows (E18-S11)
+    assert named == set(QUOTA_POLICIES) - {"paying_customers", "monthly_active_users"}

@@ -14539,6 +14539,71 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E18-S11",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "211ca094-44f8-4695-8534-67798c0af4be",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E18-S11",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2a38c-50b7-7a80-9244-4e154fd34180",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Tenant deletion now removes import files and vendor identifiers, backups copy only database-listed keys with their own read-only login, customers and MAU alert, and a legal hold blocks withdrawal. Plants all failed as expected: no import keys, old database secret, dropped kept type, whole-bucket copy, removed attachments lifecycle clause, no hold check.",
+      "title": "Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold",
+      "durations": {
+        "wall_s": 77096,
+        "author_s": 9079,
+        "review_s": {
+          "codex-a": 16,
+          "opus": 1464
+        },
+        "gate_s": 608
+      }
     }
   ]
 }

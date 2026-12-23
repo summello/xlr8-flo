@@ -10,9 +10,9 @@ Requirements: TEN-009, PRIV-002, PRIV-003, PRIV-006, AUD-008, D-70. The table-by
 | Financial and audit record | ledger, balances, audit, approvals, budget, projects, requisitions, sourcing, purchase orders, actuals, assets, stock, numbering | Tenant; operator holds it | Indefinitely | Retained until `retain_until` (8 years by default, 1 to 30 per tenant), de-identified |
 | Contact data in the record | vendor bank details and tax numbers (cleared), vendor contacts, send records of issued orders, recipients of never-issued orders | Tenant | Indefinitely | Replaced with `Deleted contact` / `deleted-<uuid>@invalid` |
 | People | identity, MFA factors, sessions | The person | Until deactivated | Sole-member identities de-identified and deactivated; MFA removed; sessions deleted unless a security event references them (then revoked and kept). A person who also belongs to another organization loses only this membership |
-| Working data | notifications, preferences, subscriptions, feedback, invitations, grid preferences, imports, exports, search and usage rows, jobs, email queue, idempotency keys, signup requests | Tenant | Per feature | Deleted |
+| Working data | notifications, preferences, subscriptions, feedback, invitations, grid preferences, imports, vendor identifiers (tax or national ids), exports, search and usage rows, jobs, email queue, idempotency keys, signup requests | Tenant | Per feature | Deleted |
 | Files | attachments on purchase orders, actuals, bids and awards | Tenant | Indefinitely | Retained |
-| Files | every other attachment, report exports, tenant export archives | Tenant | Per feature | Deleted |
+| Files | every other attachment, uploaded import source files, report exports, tenant export archives | Tenant | Per feature | Deleted |
 
 ## Accepted residual
 
@@ -83,7 +83,10 @@ encoded UTF-8, with SHA-256, and compare. Save a copy outside the database.
 |---|---|
 | `db/daily/` | 30 days |
 | `db/monthly/` | 365 days |
-| `attachments/` | 365 days (lifecycle rule in `infra/SETUP.md`; the operator must apply it) |
+| `attachments/` | 365 days (lifecycle rule in `infra/SETUP.md`, checked every night) |
+
+Backups copy attachments and import source files only, never exports. A deleted tenant's non-kept
+files are not copied again.
 
 Deleted data and files remain in backups until the certificate's `backup_expiry_date`.
 

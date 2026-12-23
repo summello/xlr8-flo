@@ -170,6 +170,14 @@ def _row(trigger: Trigger, state: tuple[Any, ...] | None) -> TriggerRow:
     )
 
 
+def paying_customers(connection: psycopg.Connection[Any]) -> int:
+    row = connection.execute(
+        "SELECT count(*) FROM organization_code WHERE billing_status = 'active' AND NOT is_demo"
+    ).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
 def dashboard(connection: psycopg.Connection[Any], *, mau_total: int) -> GraduationRead:
     """The nine plan rows joined to their latest reading. Read only; the step is the stored one."""
 
@@ -183,13 +191,11 @@ def dashboard(connection: psycopg.Connection[Any], *, mau_total: int) -> Graduat
     }
     rows = [_row(t, states.get(t.metric)) for t in GRADUATION_TRIGGERS]
     steps = [row.step for row in rows if row.step is not None]
-    paying = connection.execute(
-        "SELECT count(*) FROM organization_code WHERE billing_status = 'active' AND NOT is_demo"
-    ).fetchone()
-    assert paying is not None
     return GraduationRead(
         generated_at=datetime.now(UTC),
-        customers=BusinessFigure(current=paying[0], target=CUSTOMER_TARGET, reason=None),
+        customers=BusinessFigure(
+            current=paying_customers(connection), target=CUSTOMER_TARGET, reason=None
+        ),
         mau=MauFigure(
             current=mau_total, target=MAU_TARGET, reason=None, window_days=MAU_WINDOW_DAYS
         ),

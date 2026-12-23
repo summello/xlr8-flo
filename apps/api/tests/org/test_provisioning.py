@@ -25,11 +25,13 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.identity.invitation import InvitationService
 from flo.modules.identity.schemas import InvitationAccept, InvitationCreate
+from flo.modules.org import deletion
 from flo.modules.org.bootstrap import BootstrapConflict
 from flo.modules.org.master_kinds import validate_attributes
 from flo.modules.org.provisioning import (
     TenantNotFound,
     WithdrawBusy,
+    WithdrawHeld,
     WithdrawRefused,
     withdraw,
 )
@@ -388,6 +390,23 @@ def test_setup_data_does_not_block_withdrawal(bootstrap_db):
             ),
         )
     store(conn).issue(identity, DEVICE)
+    assert withdraw(conn, org_code="FIRST") == org
+
+
+def test_a_legal_hold_refuses_withdrawal_until_released(bootstrap_db, monkeypatch, capsys):
+    conn = bootstrap_db
+    org = create(conn).org_id
+    assert store(conn).issue(admin_id(conn), DEVICE)
+    deletion.hold(conn, "FIRST", "SECRET-matter")
+    before = snapshot(conn, org)
+    with pytest.raises(WithdrawHeld):
+        withdraw(conn, org_code="first")
+    monkeypatch.setenv("DATABASE_URL", connection_url(conn))
+    assert withdraw_main(["withdraw", "--org-code", "FIRST", "--confirm", "FIRST"]) == 3
+    err = capsys.readouterr().err
+    assert "Refused: FIRST has a legal hold. Release it first." in err and "SECRET" not in err
+    assert snapshot(conn, org) == before and before == (1, 1, 1, 1)
+    deletion.release(conn, "FIRST")
     assert withdraw(conn, org_code="FIRST") == org
 
 

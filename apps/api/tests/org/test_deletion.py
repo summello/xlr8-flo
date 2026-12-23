@@ -282,7 +282,7 @@ def test_resume_after_failed_object_deletion_and_two_tombstones_of_one_code(
     certificate = printed["certificate"]
     assert certificate["objects"] == {
         "pending": [],
-        "deleted": {"attachment": 0, "export": 1},
+        "deleted": {"attachment": 0, "export": 1, "import": 0},
         "retained": {"attachment": 0},
     }
     assert certificate["org_id"] == str(first) and certificate["completed_at"]
@@ -341,6 +341,60 @@ def personal_hits(conn, patterns):
             if conn.execute(query, (f"%{pattern}%",)).fetchone():
                 hits.add((table, pattern))
     return sorted(hits)
+
+
+def import_batch(conn, org, admin):
+    batch = uuid4()
+    conn.execute(
+        "INSERT INTO import_batch (id, org_id, template, template_version, uploader_id, "
+        "file_sha256) VALUES (%s, %s, 't', 1, %s, %s)",
+        (batch, org, admin, "a" * 64),
+    )
+    return str(batch)
+
+
+def vendor_identifier(conn, org):
+    """A raw row: the vendor itself does not matter to the sweep."""
+    with tenant_transaction(conn, Scope(org)):
+        conn.execute("SET LOCAL session_replication_role = replica")
+        conn.execute(
+            "INSERT INTO vendor_identifier (org_id, vendor_id, type_code, value_normalised) "
+            "VALUES (%s, %s, 'TAX', 'PERSONAL-TAXID')",
+            (org, uuid4()),
+        )
+
+
+def identifiers(conn, org):
+    return one(conn, "SELECT count(*) FROM vendor_identifier WHERE org_id = %s", org)
+
+
+def test_import_files_and_vendor_identifiers_go_and_resume_finishes(
+    bootstrap_db, monkeypatch, capsys
+):
+    conn = bootstrap_db
+    first = create(conn).org_id
+    second = create(conn, "SECOND", "other@example.test").org_id
+    keys = {}
+    for org, email in ((first, "admin@example.test"), (second, "other@example.test")):
+        admin = one(conn, "SELECT id FROM identity WHERE email = %s", email)
+        with tenant_transaction(conn, Scope(org)):
+            keys[org] = import_batch(conn, org, admin)
+        vendor_identifier(conn, org)
+    suspend(conn, "FIRST")
+
+    assert run(conn, monkeypatch, *delete_args(), storage=Broken()) == 1
+    pending = one(conn, "SELECT certificate->'objects'->'pending' FROM tenant_deletion")
+    assert pending == [{"kind": "import", "key": keys[first]}]
+    storage = MemoryStorage()
+    storage.objects |= {keys[first]: b"mine", keys[second]: b"theirs"}
+    capsys.readouterr()
+    assert run(conn, monkeypatch, "resume", "--org-id", str(first), storage=storage) == 0
+    certificate = json.loads(capsys.readouterr().out)["certificate"]
+    assert storage.objects == {keys[second]: b"theirs"}
+    assert certificate["objects"]["deleted"]["import"] == 1
+    assert certificate["objects"]["pending"] == []
+    assert certificate["tables"]["deleted"]["vendor_identifier"] == 1
+    assert (identifiers(conn, first), identifiers(conn, second)) == (0, 1)
 
 
 def seed_personal(world):
@@ -495,6 +549,7 @@ def test_deleting_a_full_tenant(migrated_template, monkeypatch):
             sent = 1
         shared_views = one(conn, "SELECT count(*) FROM shared_view WHERE org_id = %s", a)
 
+        imports = one(conn, "SELECT count(*) FROM import_batch WHERE org_id = %s", a)
         suspend(conn, "DEMO")
         with correlation_context("t"):
             org_id = deletion.delete(conn, "DEMO", REASON)
@@ -516,7 +571,11 @@ def test_deleting_a_full_tenant(migrated_template, monkeypatch):
                 assert one(conn, left, a) == 0, table
         assert personal_hits(conn, markers) == []
         assert set(world.storage.objects) >= kept and not set(world.storage.objects) & gone
-        assert certificate["objects"]["deleted"] == {"attachment": len(gone) - 2, "export": 2}
+        assert certificate["objects"]["deleted"] == {
+            "attachment": len(gone) - 2,
+            "export": 2,
+            "import": imports,
+        }
         assert certificate["objects"]["retained"] == {"attachment": len(kept)}
         assert kept and one(
             conn,

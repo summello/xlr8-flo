@@ -71,7 +71,7 @@ requisition_sponsor requisition_status_event rfq rfq_attachment_visibility rfq_c
 rfq_criterion rfq_evaluator rfq_evaluator_declaration rfq_invitee rfq_invitee_version
 rfq_line rfq_requirement rfq_score rfq_version role role_permission shared_view
 stock_assignment stock_balance stock_count stock_layer stock_movement stock_movement_layer
-tenant_deletion vendor vendor_change vendor_document vendor_identifier vendor_local_disable
+tenant_deletion vendor vendor_change vendor_document vendor_local_disable
 vendor_onboarding vendor_question vendor_questionnaire vendor_questionnaire_version
 vendor_score vendor_score_dispute vendor_unit warehouse warehouse_category
 warehouse_custodian warehouse_location workflow_definition workflow_version
@@ -82,7 +82,7 @@ _DELETED = """
 import_row import_result import_batch custom_field_search invitation_token invitation
 notification notification_preference document_subscription feedback user_grid_preference
 report_export tenant_export_part tenant_export mau_day job outbox idempotency_key
-email_message_route email_suppression identity_membership organization_code
+email_message_route email_suppression vendor_identifier identity_membership organization_code
 """.split()
 
 RETENTION: Final[Mapping[str, str | Deidentify]] = {

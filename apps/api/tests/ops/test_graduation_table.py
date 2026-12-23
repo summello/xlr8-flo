@@ -43,9 +43,11 @@ def test_every_row_has_an_owner_and_names_a_measured_metric_or_none():
         "email_sends_month",
         "log_ingest_bytes",
     }
+    # E18-S11: the headline triggers; the dashboard shows them as their own figures, not rows
+    business = {"paying_customers", "monthly_active_users"}
     assert {t.metric for t in GRADUATION_TRIGGERS if t.metric} == set(
         QUOTA_POLICIES
-    ) - headroom_only
+    ) - headroom_only - business
     assert {t.id for t in GRADUATION_TRIGGERS if t.metric is None} == {
         "cold_start_complaints",
         "ci_minutes",

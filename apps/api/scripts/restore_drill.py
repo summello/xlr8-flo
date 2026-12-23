@@ -20,6 +20,7 @@ import psycopg
 
 from flo.kernel.tenancy.context import Scope
 from flo.modules.budget.reconcile import reconcile_org
+from flo.modules.ops.service import KEPT_ATTACHMENTS
 
 # Fixed table names: one global count(*) each, never per tenant (superuser bypasses RLS).
 COUNTED = ("project", "ledger_entry", "purchase_order", "audit_log", "attachment_version")
@@ -42,9 +43,13 @@ def check(database_url: str, sample: int, out: Path) -> int:
             for t in COUNTED
         }
         rows = conn.execute(
-            "SELECT storage_key, sha256, size_bytes FROM attachment_version "
+            # A tenant deletion removed these objects (backup_keys.sql leaves them out too).
+            "SELECT v.storage_key, v.sha256, v.size_bytes FROM attachment_version v "
+            "JOIN attachment a ON a.org_id = v.org_id AND a.id = v.attachment_id "
+            "WHERE NOT (a.org_id IN (SELECT org_id FROM tenant_deletion) "
+            "AND a.document_type <> ALL(%s)) "
             "ORDER BY random() LIMIT %s",
-            (sample,),
+            (list(KEPT_ATTACHMENTS), sample),
         ).fetchall()
     out.write_text(
         json.dumps([{"storage_key": k, "sha256": s, "size_bytes": n} for k, s, n in rows])

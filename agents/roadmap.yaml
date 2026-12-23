@@ -3603,7 +3603,7 @@ epics:
           - E18-S08
           - E19-S05
           - E20-S06
-        st: review
+        st: done
       - id: E18-S12
         t: Terms and Privacy say customers are archived, not deleted, unless they ask
         k: ui
