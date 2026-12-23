@@ -167,8 +167,8 @@ jobs:
     if: needs.detect.outputs.api == 'true'
     services:
       postgres:
-        # AWS mirror of the Docker official image (same digest): Docker Hub answers runners with 429
-        image: public.ecr.aws/docker/library/postgres:17
+        # Google mirror of the Docker official image: Docker Hub and the AWS mirror both refuse shared runners
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: flo_test
@@ -248,7 +248,7 @@ jobs:
     if: needs.detect.outputs.api == 'true'
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: flo_test
