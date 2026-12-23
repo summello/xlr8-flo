@@ -150,6 +150,8 @@ gcloud iam workload-identity-pools providers describe github \
 
 ```bash
 security add-generic-password -U -a "$USER" -s FLO_PROD_DATABASE_URL -w
+# The login that runs migrations ("Database logins"):
+security add-generic-password -U -a "$USER" -s FLO_PROD_MIGRATE_DATABASE_URL -w
 ```
 
 Paste the value only at the hidden keychain prompt.
@@ -229,8 +231,8 @@ python3 -c "import os,base64;print(base64.urlsafe_b64encode(os.urandom(32)).deco
 
 security find-generic-password -a "$USER" -s FLO_PROD_DATABASE_URL -w \
   | gcloud secrets versions add flo-database-url --data-file=-
-# Same value until the logins are separated ("Database logins" below).
-security find-generic-password -a "$USER" -s FLO_PROD_DATABASE_URL -w \
+# The login that runs migrations has its own keychain item, never the API's ("Database logins" below).
+security find-generic-password -a "$USER" -s FLO_PROD_MIGRATE_DATABASE_URL -w \
   | gcloud secrets versions add flo-migrate-database-url --data-file=-
 security find-generic-password -a "$USER" -s FLO_PROD_ORIGIN_SHARED_SECRET -w \
   | gcloud secrets versions add flo-origin-shared-secret --data-file=-
@@ -635,7 +637,8 @@ In order:
 
 1. **Before merging the change that adds this section:** create the secret
    `flo-migrate-database-url`, holding the connection URL of `flo_app`, readable by `flo-runtime`
-   (section 6). The deploy fails without it. Nothing else changes yet.
+   (section 6). Keep that URL in the keychain as `FLO_PROD_MIGRATE_DATABASE_URL`.
+   The deploy fails without the secret. Nothing else changes yet.
 2. **After a successful deploy, rehearsed on a staging branch first**, connected as `flo_app`:
 
    ```sql
@@ -653,7 +656,9 @@ In order:
    ```
 
    Then, connected as `flo_api`, `SELECT count(*) FROM role;` must be refused.
-4. Add the `flo_api` pooled URL as a new version of `flo-database-url`, and deploy a new revision.
+4. Store the `flo_api` pooled URL in the keychain as `FLO_PROD_DATABASE_URL`, add it as a new version of
+   `flo-database-url`, and deploy a new revision. Leave `FLO_PROD_MIGRATE_DATABASE_URL` and its secret as
+   they are: swapped, the API would bypass row-level security without an error.
 5. **To undo:** make the previous secret version current again and redeploy. `flo_app` still works,
    because it is a member of `flo_api`.
 
