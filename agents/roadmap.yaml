@@ -4218,6 +4218,7 @@ epics:
         s: M
         tags:
           - ui
+          - migration
         reqs:
           - DATA-002
         dep:
