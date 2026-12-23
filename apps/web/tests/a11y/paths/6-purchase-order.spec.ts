@@ -37,6 +37,9 @@ for (const theme of THEMES) {
     await typeInto(page, page.getByLabel("Tax, line 2"), "39");
     await announce(page, () => activate(page, page.getByRole("button", { name: "Submit for Approval" })), /^Purchase Order$/);
     await focusOk(page, "after submit");
+    // The submitted state, not just the address (screen-reader script, path 6 step 4).
+    await expect(page.getByRole("region", { name: "Purchase order detail" }).getByText("Approval pending", { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: /not found|does not exist/i })).toHaveCount(0);
     await axe(page, "PO submitted");
 
     // Issue it.

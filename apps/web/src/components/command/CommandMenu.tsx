@@ -135,6 +135,9 @@ export default function CommandMenu({
     : localSections;
 
   const results = sections.flatMap((section) => section.commands);
+  // Announce a count only when it is true: records searched and settled, or no query at all (4.1.3).
+  const counted = term === "" || (searching && search.state !== "loading");
+  const count = results.filter((command) => command.id !== SEE_ALL).length;
   // Until the user moves, Enter takes the first real match; "See all" only when nothing else matches.
   const chosen = results.findIndex((command) => command.id === activeId);
   const selectedIndex =
@@ -279,7 +282,6 @@ export default function CommandMenu({
                         )}
                       </span>
                       {command.destructive ? <span className="command-modifier">Alt</span> : null}
-                      {command.shortcut ? <kbd>{command.shortcut}</kbd> : null}
                     </button>
                   );
                 })}
@@ -288,7 +290,7 @@ export default function CommandMenu({
             {results.length === 0 ? <p className="command-empty">No permitted commands match.</p> : null}
           </div>
           <p aria-live="polite" className="command-footer">
-            {results.length} {results.length === 1 ? "result" : "results"}. Hold Alt for destructive commands.
+            {counted ? `${count} ${count === 1 ? "result" : "results"}. ` : null}Hold Alt for destructive commands.
           </p>
         </Dialog.Content>
       </Dialog.Portal>

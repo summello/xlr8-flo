@@ -14604,6 +14604,65 @@
         },
         "gate_s": 608
       }
+    },
+    {
+      "story": "E19-S11",
+      "kind": "ui",
+      "size": "S",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d8b207c8-8ecd-40d8-a5dd-595c41a2a39e",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E19-S11",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2a3a6-291f-7601-9fb9-5c5cb56dda1d",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "Every page now sets its own title, the C shortcut is gone, the command menu counts results only when true, and a chart bar is announced once; path 6 proves the submitted state. P6 (import cycle) is left out because a second cycle sits behind it.",
+      "title": "Accessibility fixes, page titles, no single-key shortcut, quieter announcements",
+      "durations": {
+        "wall_s": 82775,
+        "author_s": 10737,
+        "review_s": {
+          "codex-a": 29
+        },
+        "gate_s": 974
+      }
     }
   ]
 }

@@ -31,7 +31,7 @@ export default function BarChart({ title, description, caption, rows, hidden: in
           <rect x="0" y={i * rowHeight + size("--space-6")} width={`${share(amounts[i]! < 0n ? -amounts[i]! : amounts[i]!, maximum(r.currency))}%`} height={size("--space-2")} fill={`url(#${id}-${r.bucket})`} stroke={`var(--chart-${r.series + 1})`} strokeDasharray={`var(--chart-${r.series + 1}-stroke)`} />
           <text className="chart-value" data-negative={r.value.startsWith("-") || undefined} data-value={r.value} data-currency={r.currency} x="100%" textAnchor="end" y={i * rowHeight + size("--space-8")}>{formatMoney(r.value, r.currency)} {r.currency}</text>
         </g>)}
-      </svg><p role="status" className="dashboard-tooltip">{tooltip ?? "Focus or hover a bar for its amount."}</p></div>
+      </svg><p className="dashboard-tooltip">{tooltip ?? "Focus or hover a bar for its amount."}</p></div>
       <table><caption>{caption}</caption><thead><tr><th>{noun.column} / bucket</th><th>Amount</th></tr></thead><tbody>{records.map(r => <tr key={`${r.id}-${r.bucket}`}><th scope="row">{r.name} / {r.bucket}</th><td className="chart-table-value" data-value={r.value} data-currency={r.currency}><Money value={r.value} currency={r.currency} /></td></tr>)}</tbody></table>
     </div>}<p>{rows.length} {noun.many} shown. Reservations, commitments and actuals consume the allocated budget.</p>
   </section>;

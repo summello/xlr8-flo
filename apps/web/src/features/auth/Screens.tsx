@@ -6,6 +6,7 @@ import { destination, probe, safeReturn, writeHeaders, type Enrollment } from '.
 import OrganizationChooser from './OrganizationChooser';
 import Backdrop from './Backdrop';
 import ErrorReference from "../../components/ui/ErrorReference";
+import { setPageTitle } from '../../lib/page-title';
 import '../../styles/auth.css';
 const UNIFORM = 'The email or password is incorrect, or the account is locked. Try again or reset your password.';
 const NETWORK = 'Nothing was submitted. Your email is kept. Check your connection and try again.';
@@ -89,6 +90,7 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
     useEffect(() => { if (isChoose) headingRef.current?.focus(); }, [isChoose]);
     const heading = isChoose ? 'Choose an Organization' : isLogin ? 'Sign In' : isEnroll ? confirmed ? 'Save Your Recovery Codes' : 'Secure Your Account' : 'Two-Step Verification';
     const subline = isChoose ? 'Your account belongs to more than one. Pick where to work. You can switch later from the menu.' : isLogin ? 'Use your work email and password.' : isEnroll ? confirmed ? 'Each code works once if you lose your device. We show them only now.' : 'Your organization requires a second step. It takes a minute.' : 'Enter the 6-digit code from your authenticator app.';
+    useEffect(() => setPageTitle(heading), [heading]);
     async function finish() {
         const access = await probe();
         if (access === 'error') {

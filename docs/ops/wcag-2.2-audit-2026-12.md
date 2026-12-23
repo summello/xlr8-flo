@@ -77,16 +77,16 @@ checkable the row says what the manual part is.
 | 1.4.5 | Images of Text | pass | none in the UI; the sign-in backdrop has no text |
 | 1.4.10 | Reflow | fail-fixed | the same checks at 320 px, paths 1 to 9; the inbox sort fix |
 | 1.4.11 | Non-text Contrast | pass | axe `color-contrast` plus MASTER §2.7 `contrast.test.ts` pairs; focus ring |
-| 1.4.12 | Text Spacing | pending-manual | not machine-checked: SR record, "Display checks" section |
+| 1.4.12 | Text Spacing | pending-manual | partial: Playwright measurement on the main screen of all nine paths, `screen-reader-playwright-2026-12-23.md`; SR record, "Display checks" section |
 | 1.4.13 | Content on Hover or Focus | pass | `tests/a11y/help.spec.ts` (axe with the help bubble open, both themes); `tests/e2e/help.spec.ts` (Escape dismisses) |
 | 2.1.1 | Keyboard | pass | all nine paths complete with no pointer |
 | 2.1.2 | No Keyboard Trap | pass | dialogs and sheets close with Escape and return focus (paths 4, 6, 8, 9) |
-| 2.1.4 | Character Key Shortcuts | pending-manual | single-key shortcuts exist (the `shortcut` entries of `command/registry.ts`); SR record "Display checks": turn off or remap |
+| 2.1.4 | Character Key Shortcuts | pass | no single-key shortcut exists outside a focused grid; `tests/e2e/shell.spec.ts` (pressing `c` does nothing) |
 | 2.2.1 | Timing Adjustable | not applicable | no content time limit; server session expiry keeps the return path (`sign-in.spec.ts` "session expiry") |
 | 2.2.2 | Pause, Stop, Hide | pass | motion respects `prefers-reduced-motion` (`routes.spec.ts`; every path runs `reducedMotionSame`: same content, same order, main control operable); no auto-updating content except polled status that is a live region |
 | 2.3.1 | Three Flashes | pass | no flashing content; the issue moment is a finished-picture fade (`po-issue.spec.ts` reduced motion) |
 | 2.4.1 | Bypass Blocks | pass | "Skip to main content" link first in every shell route; axe `bypass`, `region` |
-| 2.4.2 | Page Titled | pass | axe `document-title` at every route |
+| 2.4.2 | Page Titled | pass | `tests/a11y/paths/1-sign-in.spec.ts`, `tests/e2e/invitation.spec.ts`, `tests/e2e/shell.spec.ts` (title equals the heading, or "Page Not Found"); axe `document-title` only proves a title exists |
 | 2.4.3 | Focus Order | pending-manual | automated partial: `focusOk` after every key (a focus dropped to the body now fails); route changes focus `main`. Closes with the SR record's focus-order rows |
 | 2.4.4 | Link Purpose (In Context) | pending-manual | automated partial: axe `link-name`; "Open report" repeats by card, each inside a named section. Closes with the SR links list |
 | 2.4.5 | Multiple Ways | pass | sidebar, breadcrumb, command menu, search page |
@@ -127,6 +127,6 @@ checkable the row says what the manual part is.
 
 ## Open items for the planner
 
-- `pending-manual`: 1.3.2, 1.3.3, 1.4.12, 2.1.4, 1.3.1, 2.4.3 and 2.4.4 (each with its automated partial evidence in the table). They close when
+- `pending-manual`: 1.3.2, 1.3.3, 1.4.12, 1.3.1, 2.4.3 and 2.4.4 (each with its automated partial evidence in the table). They close when
   the operator attaches the filled record from `docs/ops/screen-reader-review.md` to the M5 pull request.
 - No `fail-story` rows.

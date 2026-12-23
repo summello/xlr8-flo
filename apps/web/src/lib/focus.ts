@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-export function isEditableTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName))
-  );
-}
-
 export function restoreFocus(target: HTMLElement | null): void {
   if (target?.isConnected) target.focus();
 }

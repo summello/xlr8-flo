@@ -5,7 +5,6 @@ import CommandMenu from "../command/CommandMenu";
 import Tour, { type TourOutcome } from "../onboarding/Tour";
 import {
   DEFAULT_PERMISSIONS,
-  permittedCommands,
   type Command,
   type Phase,
 } from "../command/registry";
@@ -15,7 +14,7 @@ import type { components } from "../../api/generated/schema";
 import { setDemoTitle } from "../../lib/page-title";
 import { setFormatPreferences } from "../../lib/preferences";
 import { syncThemePreference } from "../../lib/theme";
-import { isEditableTarget, useFocusOnRouteChange } from "../../lib/focus";
+import { useFocusOnRouteChange } from "../../lib/focus";
 import Surface from "../ui/Surface";
 import { applyOrganization, clearRefusal, isReadOnly, useTenantStatus } from "../../lib/read-only";
 import AccessEnded from "./AccessEnded";
@@ -52,7 +51,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
   const [demo, setDemo] = useState(false);
   const tenant = useTenantStatus();
   const suspended = tenant.readOnlyUntil !== null;
-  // One set for the command menu and the single-key shortcuts (TEN-007).
+  // The command menu's set; a suspended organization cannot create (TEN-007).
   const permissions = useMemo(() => suspended ? new Set([...DEFAULT_PERMISSIONS].filter((permission) => permission !== "project.create")) : DEFAULT_PERMISSIONS, [suspended]);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [commandReturnFocus, setCommandReturnFocus] = useState<HTMLElement | null>(null);
@@ -165,31 +164,11 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
         event.preventDefault();
         if (tourOpen) return;
         openCommandMenu();
-        return;
-      }
-      if (
-        commandOpen ||
-        tourOpen ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.repeat ||
-        isEditableTarget(event.target)
-      ) {
-        return;
-      }
-
-      const command = permittedCommands(permissions).find(
-        (candidate) => candidate.shortcut === event.key.toLocaleUpperCase(),
-      );
-      if (command !== undefined) {
-        event.preventDefault();
-        executeCommand(command);
       }
     };
     window.addEventListener("keydown", onShortcut, true);
     return () => window.removeEventListener("keydown", onShortcut, true);
-  }, [commandOpen, executeCommand, mobileNavigationOpen, permissions, tourOpen]);
+  }, [commandOpen, mobileNavigationOpen, tourOpen]);
 
   if (tenant.accessEnded) return <AccessEnded navigate={navigate} />;
 

@@ -3614,7 +3614,7 @@ epics:
           - PRIV-003
         dep:
           - E18-S02
-        st: in_progress
+        st: review
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)
@@ -3878,7 +3878,20 @@ epics:
         dep:
           - E19-S09
           - E18-S10
-        st: review
+        st: done
+      - id: E19-S12
+        t: Tenant isolation holds in the database, tests run as a restricted login, migrations get their own
+        k: security
+        s: M
+        tags:
+          - security
+        reqs:
+          - TEN-001
+          - TEN-010
+          - SEC-001
+        dep:
+          - E18-S11
+        st: todo
 
   - id: E20
     name: Launch

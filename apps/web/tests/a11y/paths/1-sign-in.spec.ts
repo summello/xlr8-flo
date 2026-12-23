@@ -38,6 +38,7 @@ for (const theme of THEMES) {
     await stubAuth(page);
     await page.goto("/sign-in");
     await expect(page.getByRole("heading", { name: "Sign In", level: 1 })).toBeFocused();
+    await expect(page).toHaveTitle("Sign In");
     await axe(page, "sign-in");
     await reflow(page);
     await reducedMotionSame(page, page.getByRole("button", { name: "Sign in", exact: true }));
@@ -60,6 +61,7 @@ for (const theme of THEMES) {
 
     // MFA
     await expect(page.getByLabel("Verification code")).toBeFocused();
+    await expect(page).toHaveTitle("Two-Step Verification");
     await axe(page, "mfa");
     await page.keyboard.type("123456");
     await press(page, "Tab");
@@ -68,6 +70,7 @@ for (const theme of THEMES) {
     // Organization
     const chooser = page.getByRole("group", { name: "Your organizations" });
     await expect(chooser).toBeVisible();
+    await expect(page).toHaveTitle("Choose an Organization");
     await axe(page, "organization chooser");
     await tabTo(page, chooser.getByRole("button").first());
     await press(page, "Enter"); // a full page load: the new document's title and focus are the announcement, not a live region

@@ -50,7 +50,6 @@ export type Command = {
   phase?: Phase;
   recent?: boolean;
   requiredPermissions?: readonly Permission[];
-  shortcut?: string;
 };
 
 export type FuzzyResult = {
@@ -150,7 +149,6 @@ export const COMMANDS: readonly Command[] = [
     phase: "plan",
     recent: true,
     requiredPermissions: ["project.create"],
-    shortcut: "C",
   },
   {
     group: "Actions",

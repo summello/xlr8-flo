@@ -36,8 +36,11 @@ test("assets off: no navigation, no command, not-found pages, axe and keyboard",
   await expect(dialog.getByRole("option", { name: "Go to Purchase orders" })).toBeVisible();
   await expect(dialog.getByRole("option", { name: "Go to Assets" })).toHaveCount(0);
 
+  await expect(page).toHaveTitle("Page Not Found");
+
   await page.goto("/assets/123");
   await expect(notFound(page)).toBeVisible();
+  await expect(page).toHaveTitle("Page Not Found");
 });
 
 test("assets off: no mobile navigation item", async ({ page }) => {

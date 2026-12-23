@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { components } from "../../src/api/generated/schema";
 import { stubTags } from "./tags-fixture";
 
 export const poId = "11111111-1111-4111-8111-111111111111";
@@ -21,15 +22,15 @@ const line = (n: number, over: Record<string, string> = {}) => ({ line_no: n, rf
 
 /** An in-memory PO API for the editor. Every response figure is deliberately odd: the page must show the server's, never its own sum. */
 export async function stubEditor(page: Page, { actions = ["edit", "submit", "delete", "cancel"], taxConsumes = true, status = "draft", patch = "ok", submit = "ok" }: Options = {}) {
-  const state = { version: 3, calls: [] as Recorded[], notes: [] as { id: string; body: string; visibility: string; author_name: string; author_email: string; created_at: string }[], marks: { f1: false } };
+  const state = { status, actions, version: 3, calls: [] as Recorded[], notes: [] as { id: string; body: string; visibility: string; author_name: string; author_email: string; created_at: string }[], marks: { f1: false } };
   let mode = "line";
   const po = () => ({
     id: poId, number: "PO-0007", unit_id: unitId, vendor_id: vendorId, vendor_snapshot: { trading_name: "Acme Tooling", eligibility: { eligible: true } }, requisition_id: reqId, award_id: "a1", currency: "USD", converted_currency: "USD",
     rate: { rate: "1", to: "USD" }, bill_to: { line1: "1 Main St", city: "Springfield", country: "US" }, ship_to_address_id: shipA, recipients: [{ name: "Dock", email: "dock@example.test" }], requester_id: unitId,
-    terms: "Net 30", needed_by: null, status, version: state.version, revision: 0, supersedes_id: null, created_at: NOW, freight_mode: mode, document_freight: mode === "document" ? "12.3400" : null,
+    terms: "Net 30", needed_by: null, status: state.status, version: state.version, revision: 0, supersedes_id: null, created_at: NOW, freight_mode: mode, document_freight: mode === "document" ? "12.3400" : null,
     lines: [line(1, mode === "document" ? { freight: "7.7700" } : {}), line(2, mode === "document" ? { freight: "4.5700" } : {})],
     price_total: "801.0000", tax_total: "79.5000", freight_total: mode === "document" ? "12.3400" : "20.0000", total: "913.2500", budget_total: "913.2500", budget_total_project: "913.2500", total_converted: "913.2500",
-    released_amount: null, released_currency: null, vendor_status: "active", actions,
+    released_amount: null, released_currency: null, vendor_status: "active", actions: state.actions,
     tax_consumes_budget: taxConsumes, freight_consumes_budget: null,
   });
   await page.route("**/api/v1/**", async route => {
@@ -50,8 +51,14 @@ export async function stubEditor(page: Page, { actions = ["edit", "submit", "del
     }
     if (path === `${base}/submit` && method === "POST") {
       if (submit === "workflow") return send({ title: "Conflict", status: 409, detail: "No workflow.", correlation_id: "c", checks: { problem: "workflow_not_set_up" } }, 409);
+      state.status = "approval_pending";
+      state.actions = state.actions.filter(action => action !== "edit" && action !== "submit");
       return send(po());
     }
+    // What the order page reads after a submit.
+    if (path === `${base}/transmissions`) return send([] satisfies components["schemas"]["PoTransmissionRead"][]);
+    if (path === `${base}/history`) return send({ entries: [], truncated: false } satisfies components["schemas"]["PoHistoryRead"]);
+    if (path === `/api/v1/requisitions/${reqId}/links`) return send({ edges: [], nodes: [], partial: false } satisfies components["schemas"]["LinksRead"]);
     if (path === `${base}/budget-summary`) return send({ projects: [{ project_id: projectId, project_code: "P-100", project_name: "Plant 4", currency: "USD", committed: "5000.0000", this_po: "17.0300", this_po_state: "reserved", available_after_issue: "1.0000", actual: "250.0000" }] });
     if (path === `${base}/ship-to-options`) return send([{ id: shipA, kind: "ship_to", line1: "9 Dock Rd", city: "Springfield", country: "US" }, { id: shipB, kind: "ship_to", line1: "2 Yard Ln", city: "Shelbyville", country: "US" }]);
     if (path === `/api/v1/vendors/${vendorId}/eligibility`) return send({ eligible: true, reasons: [], warnings: [] });

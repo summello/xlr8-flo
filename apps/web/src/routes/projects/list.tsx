@@ -275,7 +275,7 @@ export default function ProjectList({ navigate }: { navigate: (href: string) => 
     {valuesFailed && <div role="status"><p>Custom field values could not be loaded.</p><button onClick={() => setValuesFailed(false)}>Try again</button></div>}
     {!identity && !error && <p role="status">Loading your project views…</p>}
     {identity && <DataGrid ariaLabel="Projects data grid" columns={columns} endpoint="/api/v1/projects" loadPage={loadPage}
-      emptyActionLabel="Add your first project — press C" emptyMessage="No projects match this view." filterLabel="Search projects" filterPlaceholder="Search number or name"
+      emptyActionLabel="Add your first project" emptyMessage="No projects match this view." filterLabel="Search projects" filterPlaceholder="Search number or name"
       getRowId={row => row.id} gridId="projects" onEmptyAction={readOnly ? undefined : () => navigate("/projects/new")} onOpenRow={(row, element) => { setOrigin(element); setPreview(row); }}
       recordLabel="projects" sortableColumnIds={sorts} userId={identity} viewExtra={extra} onViewExtra={changeExtra} />}
     <ProjectPreview project={preview} origin={origin} close={() => setPreview(null)} open={id => navigate(`/projects/${id}`)} />

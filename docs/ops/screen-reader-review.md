@@ -121,7 +121,7 @@ Result values: `pass`, `fail` (say what was heard), `n/a`.
 | Check | How | Result |
 |---|---|---|
 | 1.4.12 Text spacing | Apply the "Text Spacing" bookmarklet (line height 1.5, paragraph 2 x, letter 0.12 em, word 0.16 em) on paths 2, 3, 6, 7: nothing clips or overlaps | |
-| 2.1.4 Character key shortcuts | Single-key shortcuts (the `shortcut` entries in the command menu) do nothing while a text field has focus, and the command menu lists them | |
+| 2.1.4 Character key shortcuts | Pressing a letter outside a text field or grid does nothing | |
 | 1.3.2 Meaningful sequence | Turn author CSS off (Safari Develop menu): reading order still makes sense on paths 2, 3, 7 | |
 
 ## Sign-off

@@ -83,14 +83,8 @@ describe("command registry", () => {
     expect(fuzzyMatch("nrz", "North plant renewal")).toBeNull();
   });
 
-  it("binds the displayed C shortcut to the create-project registry entry", () => {
-    expect(
-      COMMANDS.filter((command) => command.shortcut === "C").map(({ href, id, label }) => ({
-        href,
-        id,
-        label,
-      })),
-    ).toEqual([{ href: "/projects/new", id: "create-project", label: "Create project" }]);
+  it("declares no single-key shortcut (WCAG 2.1.4)", () => {
+    expect(COMMANDS.filter((command) => "shortcut" in command)).toEqual([]);
   });
 
   it("holds no static Records entry: records come from the search API", () => {

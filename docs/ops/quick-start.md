@@ -34,8 +34,7 @@ For approvers. Open Approvals under Demand. Your inbox lists every decision wait
 
 ## Start a project (`plan`)
 
-For people who can create projects. Open Projects under Plan and choose Create project, or press C
-anywhere outside a text field.
+For people who can create projects. Open Projects under Plan and choose Create project.
 
 ## Ask vendors to quote (`source`)
 

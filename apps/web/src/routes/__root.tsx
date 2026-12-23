@@ -292,7 +292,7 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   },
   "/help/keyboard": {
     activeHref: "/projects",
-    description: "Press Command K or Control K for the command menu, or C to create a project.",
+    description: "Press Command K or Control K for the command menu.",
     hierarchy: [ORGANIZATION, ["/help/keyboard", "Keyboard help"]],
     phase: "foundation",
     title: "Keyboard help",
@@ -446,9 +446,13 @@ function routeFor(path: string): ShellRoute {
   };
 }
 
+const NOT_FOUND_TITLE = "Page Not Found";
+const isKnown = (path: string) => path in ROUTES || DYNAMIC_PATHS.some(pattern => pattern.test(path));
+
 function activateRoute(path: string): ShellRoute {
   const route = routeFor(path);
-  setPageTitle(route.title);
+  // An unknown address falls back to the Home shell; only its title says otherwise (2.4.2).
+  setPageTitle(isKnown(path) ? route.title : NOT_FOUND_TITLE);
   return route;
 }
 
@@ -486,6 +490,9 @@ export default function RootRoute() {
     if (window.location.pathname !== href) window.history.pushState(null, "", href);
     setRoute(activateRoute(new URL(href, window.location.origin).pathname));
   }, []);
+  // SUP-004: a module switched off for this tenant looks like a page that never existed, title included.
+  const hidden = disabledFeatures.includes("assets") && /^\/assets(\/|$)/.test(route.path);
+  useEffect(() => { if (hidden) setPageTitle(NOT_FOUND_TITLE); }, [hidden, route]);
   useEffect(() => {
     if (route.path === "/status" || LEGAL_PATHS.includes(route.path) || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
     let active = true;
@@ -573,10 +580,10 @@ export default function RootRoute() {
   const evaluationRfqId = shellRoute.path.match(RFQ_EVALUATION_PATH)?.[1];
   const amendRfqId = shellRoute.path.match(RFQ_AMEND_PATH)?.[1];
 
-  // SUP-004: a module switched off for this tenant looks like a page that never existed.
-  const hidden = disabledFeatures.includes("assets") && /^\/assets(\/|$)/.test(shellRoute.path);
-  const notFound = hidden || (!(shellRoute.path in ROUTES) && !DYNAMIC_PATHS.some(pattern => pattern.test(shellRoute.path)));
-  const shownRoute = hidden ? { ...routeFor("/"), path: shellRoute.path } : titledRoute;
+  // While a probe is in flight the shell still shows the last approved route, not `route`.
+  const shellHidden = disabledFeatures.includes("assets") && /^\/assets(\/|$)/.test(shellRoute.path);
+  const notFound = shellHidden || !isKnown(shellRoute.path);
+  const shownRoute = shellHidden ? { ...routeFor("/"), path: shellRoute.path } : titledRoute;
   return (
     <AppShell disabledFeatures={disabledFeatures} onDisabledFeatures={setDisabledFeatures} navigate={navigate} route={{ ...shownRoute, breadcrumbs: shownRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
       {readOnly && WRITE_ROUTE.test(shellRoute.path) ? <ReadOnlyOrganization navigate={navigate} /> : <>
