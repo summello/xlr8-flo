@@ -4392,6 +4392,7 @@ epics:
         s: M
         tags:
           - security
+          - migration
         reqs:
           - PRIV-003
           - PRIV-006
