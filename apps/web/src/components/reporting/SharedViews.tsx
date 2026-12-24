@@ -1,3 +1,4 @@
+import Writable from "../shell/Writable";
 import { ArrowRight, ArrowsClockwise, ShareNetwork } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
@@ -7,6 +8,7 @@ import RetireSharedView from "./RetireSharedView";
 import { readView, type Target } from "./model";
 import { bodyFor, loadSharedViews, publishSharedView, retireSharedView, toReportView, updateSharedView, type SharedView } from "./sharedViewsApi";
 import { reportViewHref } from "./views";
+import ErrorReference from "../ui/ErrorReference";
 
 const LOAD_FAILED = "Shared views could not be loaded. Your report is unaffected.";
 const NONE_SELECTED = "Choose a shared view first. Your report is unchanged.";
@@ -128,7 +130,7 @@ export default function SharedViews({ target, navigate }: { target: Target; navi
           </select>
           <button onClick={open} type="button"><ArrowRight aria-hidden="true" weight="regular" />Open</button>
         </div>
-        {canPublish && (
+        {canPublish && <Writable>
           <form className="grid-view-save" noValidate onSubmit={(event) => void publish(event)}>
             <label htmlFor={nameId}>Shared view name</label>
             <HelpTip term="shared_view_name" />
@@ -146,9 +148,9 @@ export default function SharedViews({ target, navigate }: { target: Target; navi
             <RetireSharedView view={selected} onNothingSelected={() => { clear(); setError(NONE_SELECTED); }} retire={retire} onDone={retired} />
             {nameError && <p className="grid-field-error" id={`${nameId}-error`} role="alert">{NO_NAME}</p>}
           </form>
-        )}
+        </Writable>}
       </div>
-      {error !== null && <p className="grid-field-error" role="alert">{error}</p>}
+      {error !== null && <p className="grid-field-error" role="alert">{error}<ErrorReference /></p>}
       {loadFailed && <button onClick={() => void load(true)} type="button">Retry</button>}
       <p role="status">{status}</p>
     </div>

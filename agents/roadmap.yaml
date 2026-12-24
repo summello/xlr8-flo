@@ -46,6 +46,7 @@ milestones:
   - id: M7
     name: Future roadmap
     branch: milestone/M7-future
+    unscheduled: true
     goal: Agreed future items with no date, logged so they are not lost. Pulled into a
       dated milestone when the operator schedules them.
   - id: MT
@@ -3431,81 +3432,6 @@ epics:
 
   # ──────────────────── M5 — Customer-ready ────────────────────
 
-  - id: E24
-    name: Phase-1 screens and follow-ups (from the M4 release review)
-    milestone: M5
-    stories:
-      - id: E24-S01
-        t: "Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4)"
-        k: ui
-        s: M
-        tags:
-          - ui
-        reqs:
-          - XFN-005
-          - XFN-006
-        dep:
-          - E17-S02
-          - E17-S04
-        st: todo
-      - id: E24-S02
-        t: "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)"
-        k: ui
-        s: M
-        tags:
-          - ui
-        reqs:
-          - AUTH-001
-          - UX-007
-          - XFN-005
-        dep:
-          - E17-S06
-          - E17-S02
-        st: todo
-      - id: E24-S03
-        t: "Tag swatches on production screens: reporting filter facet, breakdown rows, project detail"
-        k: ui
-        s: S
-        tags:
-          - ui
-        reqs:
-          - TAG-012
-        dep:
-          - E16-S09
-          - E16-S13
-        st: todo
-      - id: E24-S04
-        t: "Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors)"
-        k: chore
-        s: S
-        tags:
-          - money
-        reqs:
-          - FIN-001
-        dep:
-          - E14-S07
-        st: todo
-      - id: E24-S05
-        t: "Batch the export's per-row tag read (one query for all project rows)"
-        k: chore
-        s: S
-        tags: []
-        reqs:
-          - PERF-004
-        dep:
-          - E16-S10
-        st: todo
-      - id: E24-S06
-        t: "CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light)"
-        k: chore
-        s: S
-        tags:
-          - security
-        reqs:
-          - SEC-007
-        dep:
-          - E04-S02
-        st: todo
   - id: E18
     name: Tenancy & commercial
     milestone: M5
@@ -3522,7 +3448,7 @@ epics:
           - TEN-002
         dep:
           - E05-S03
-        st: todo
+        st: done
       - id: E18-S02
         t: Self-serve signup with email verification and anti-abuse controls
         k: security
@@ -3537,7 +3463,7 @@ epics:
         dep:
           - E18-S01
           - E02-S03
-        st: todo
+        st: done
       - id: E18-S03
         t: 'MAU metering: distinct authenticated users per rolling 30 days, per tenant
           and total'
@@ -3549,29 +3475,34 @@ epics:
           - OPS-002
         dep:
           - E18-S01
-        st: todo
+        st: done
       - id: E18-S04
         t: Plan limits, server-side quota enforcement, actionable limit errors
         k: engine
         s: L
-        tags: []
+        tags:
+          - migration
+          - concurrency
+          - security
         reqs:
           - TEN-004
           - TEN-005
           - OPS-004
         dep:
           - E18-S03
-        st: todo
+          - E18-S09
+        st: done
       - id: E18-S05
         t: Billing hookpoint on the tenant record; no processor integrated
         k: crud
         s: S
-        tags: []
+        tags:
+          - migration
         reqs:
           - TEN-006
         dep:
           - E18-S04
-        st: todo
+        st: done
       - id: E18-S06
         t: 'Tenant suspension: block sign-in and writes, preserve read and export in
           grace period'
@@ -3580,17 +3511,19 @@ epics:
         tags:
           - auth
           - security
+          - migration
         reqs:
           - TEN-007
         dep:
           - E18-S05
-        st: todo
+        st: done
       - id: E18-S07
         t: Unattended full tenant data and attachment export
         k: engine
         s: L
         tags:
           - security
+          - migration
         reqs:
           - TEN-008
           - COMP-005
@@ -3598,7 +3531,8 @@ epics:
         dep:
           - E18-S06
           - E15-S09
-        st: todo
+          - E19-S03
+        st: done
       - id: E18-S08
         t: Tenant deletion honouring retention and legal hold, de-identification,
           deletion certificate
@@ -3606,6 +3540,8 @@ epics:
         s: L
         tags:
           - security
+          - migration
+          - money
         reqs:
           - TEN-009
           - PRIV-002
@@ -3614,19 +3550,210 @@ epics:
           - AUD-008
         dep:
           - E18-S07
-        st: todo
+        st: done
       - id: E18-S09
         t: Demo tenant with representative seed data, visibly marked non-production
         k: chore
         s: M
-        tags: []
+        tags:
+          - migration
+          - concurrency
         reqs:
           - TEN-011
           - PRIV-004
         dep:
           - E18-S01
-        st: todo
+          - E18-S02
+          - E18-S03
+        st: done
+      - id: E18-S10
+        t: Signup hardening, password set at verify, repeat signup cannot kill a pending link
+        k: security
+        s: M
+        tags:
+          - auth
+          - security
+          - migration
+          - concurrency
+        reqs:
+          - AUTH-007
+          - AUTH-008
+          - AUTH-004
+          - TEN-012
+          - SEC-010
+        dep:
+          - E18-S02
+        st: done
+      - id: E18-S11
+        t: Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold
+        k: security
+        s: M
+        tags:
+          - security
+        reqs:
+          - TEN-009
+          - PRIV-002
+          - PRIV-003
+          - PRIV-006
+          - REL-004
+          - REL-006
+          - OPS-001
+          - OPS-002
+        dep:
+          - E18-S08
+          - E19-S05
+          - E20-S06
+        st: done
+      - id: E18-S12
+        t: Terms and Privacy say customers are archived, not deleted, unless they ask
+        k: ui
+        s: S
+        tags: []
+        reqs:
+          - PRIV-002
+          - PRIV-003
+        dep:
+          - E18-S02
+        st: done
+      - id: E18-S13
+        t: Release-review fixes, second round, shared users, exports, tag permissions, silent failures
+        k: security
+        s: L
+        tags:
+          - security
+          - concurrency
+        reqs:
+          - SEC-008
+          - TEN-001
+          - PRIV-002
+          - PRIV-006
+          - TAG-004
+          - OBS-003
+          - OBS-006
+        dep:
+          - E19-S12
+        st: done
+      - id: E18-S14
+        t: 'Release-review fixes, last round: sign-in race, export factor, backup keys, deploy settings'
+        k: security
+        s: M
+        tags:
+          - security
+          - concurrency
+        reqs:
+          - SEC-002
+          - SEC-008
+          - TEN-008
+          - REL-006
+          - PRIV-003
+        dep:
+          - E18-S13
+        st: done
 
+  - id: E24
+    name: Phase-1 screens and follow-ups (from the M4 release review)
+    milestone: M5
+    stories:
+      - id: E24-S01
+        t: "Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - XFN-005
+          - XFN-006
+        dep:
+          - E17-S02
+          - E17-S04
+        st: done
+      - id: E24-S02
+        t: "Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review)"
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - AUTH-001
+          - UX-007
+          - XFN-005
+        dep:
+          - E17-S06
+          - E17-S02
+        st: done
+      - id: E24-S03
+        t: "Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08)"
+        k: ui
+        s: S
+        tags:
+          - ui
+        reqs:
+          - TAG-012
+        dep:
+          - E16-S09
+          - E16-S13
+        st: done
+      - id: E24-S04
+        t: "Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors)"
+        k: chore
+        s: S
+        tags:
+          - money
+        reqs:
+          - FIN-001
+        dep:
+          - E14-S07
+        st: done
+      - id: E24-S05
+        t: "Batch the export's per-row tag read (one query for all project rows)"
+        k: chore
+        s: S
+        tags: []
+        reqs:
+          - PERF-004
+        dep:
+          - E16-S10
+        st: done
+      - id: E24-S06
+        t: "CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light)"
+        k: chore
+        s: S
+        tags:
+          - security
+        reqs:
+          - SEC-007
+        dep:
+          - E04-S02
+        st: done
+      - id: E24-S07
+        t: "Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4)"
+        k: api
+        s: M
+        tags:
+          - auth
+        reqs:
+          - TAG-004
+          - TAG-006
+          - TAG-013
+          - TAG-014
+        dep:
+          - E16-S07
+        st: done
+      - id: E24-S08
+        t: "Tags on documents, UI: tag editor and swatches on the five detail screens"
+        k: ui
+        s: M
+        tags:
+          - ui
+          - security
+        reqs:
+          - TAG-004
+          - TAG-012
+          - TAG-015
+        dep:
+          - E24-S07
+          - E16-S09
+        st: done
   - id: E19
     name: Hardening
     milestone: M5
@@ -3645,7 +3772,7 @@ epics:
           - SEC-008
         dep:
           - E18-S02
-        st: todo
+        st: done
       - id: E19-S02
         t: ASVS 5.0 L2 self-assessment with evidence and threat models
         k: security
@@ -3657,7 +3784,7 @@ epics:
           - SEC-002
         dep:
           - E19-S01
-        st: todo
+        st: done
       - id: E19-S03
         t: 'Browser protections: CSP, secure cookies, CSRF, clickjacking, HSTS; abuse
           throttling'
@@ -3671,7 +3798,7 @@ epics:
           - SEC-003
         dep:
           - E19-S02
-        st: todo
+        st: done
       - id: E19-S04
         t: 'Attachment scanning gate: hash reputation lookup, quarantine, upgrade path
           to full AV'
@@ -3686,7 +3813,7 @@ epics:
           - D-14
         dep:
           - E19-S03
-        st: todo
+        st: done
       - id: E19-S05
         t: Nightly pg_dump to R2, retention policy, monthly restore drill with committed
           evidence
@@ -3702,13 +3829,15 @@ epics:
           - ACC-010
         dep:
           - E03-S06
-        st: todo
+        st: done
       - id: E19-S06
         t: Free-tier headroom monitors with 60/80/90 percent alerts and degradation
           behaviour
         k: engine
         s: M
-        tags: []
+        tags:
+          - migration
+          - concurrency
         reqs:
           - OPS-001
           - OPS-004
@@ -3716,20 +3845,21 @@ epics:
           - OBS-002
         dep:
           - E19-S05
-        st: todo
+        st: done
       - id: E19-S07
         t: 'Business monitors: stuck approvals, balance drift, expiring documents,
           failed transmissions'
         k: engine
         s: M
-        tags: []
+        tags:
+          - security
         reqs:
           - OBS-003
           - OBS-004
           - OBS-005
         dep:
           - E19-S06
-        st: todo
+        st: done
       - id: E19-S08
         t: Performance baseline at reference load; cold start measured separately
         k: test
@@ -3743,7 +3873,7 @@ epics:
           - OPS-006
         dep:
           - E19-S07
-        st: todo
+        st: done
       - id: E19-S09
         t: WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review,
           remediation
@@ -3759,7 +3889,43 @@ epics:
           - ACC-008
         dep:
           - E17-S08
-        st: todo
+        st: done
+      - id: E19-S10
+        t: Headroom metrics for the remaining free-tier limits in plan section 2.2
+        k: engine
+        s: S
+        tags: []
+        reqs:
+          - OPS-001
+        dep:
+          - E19-S06
+        st: done
+      - id: E19-S11
+        t: Accessibility fixes, page titles, no single-key shortcut, quieter announcements
+        k: ui
+        s: S
+        tags:
+          - ui
+        reqs:
+          - A11Y-001
+          - XFN-010
+        dep:
+          - E19-S09
+          - E18-S10
+        st: done
+      - id: E19-S12
+        t: Tenant isolation holds in the database, tests run as a restricted login, migrations get their own
+        k: security
+        s: M
+        tags:
+          - security
+        reqs:
+          - TEN-001
+          - TEN-010
+          - SEC-001
+        dep:
+          - E18-S11
+        st: done
 
   - id: E20
     name: Launch
@@ -3776,7 +3942,7 @@ epics:
           - LEG-003
         dep:
           - E19-S02
-        st: todo
+        st: done
       - id: E20-S02
         t: Public status page and incident notification commitment
         k: chore
@@ -3787,30 +3953,32 @@ epics:
           - LEG-004
         dep:
           - E19-S07
-        st: todo
+        st: done
       - id: E20-S03
         t: Correlation id surfaced in user errors; in-app feedback capture
         k: ui
         s: M
         tags:
           - ui
+          - migration
         reqs:
           - SUP-001
           - SUP-002
           - OBS-006
         dep:
           - E03-S03
-        st: todo
+        st: done
       - id: E20-S04
         t: Per-tenant feature flags so incomplete modules are hidden, never half-exposed
         k: engine
         s: M
-        tags: []
+        tags:
+          - migration
         reqs:
           - SUP-004
         dep:
           - E18-S04
-        st: todo
+        st: done
       - id: E20-S05
         t: Administrator and operator documentation, runbooks linked from every alert
         k: docs
@@ -3822,7 +3990,7 @@ epics:
           - OBS-003
         dep:
           - E19-S07
-        st: todo
+        st: done
       - id: E20-S06
         t: 'Graduation dashboard: MAU, customers, storage, email, requests against §7
           triggers'
@@ -3830,13 +3998,15 @@ epics:
         s: M
         tags:
           - ui
+          - auth
+          - security
         reqs:
           - OPS-002
           - TEN-003
         dep:
           - E19-S06
           - E18-S03
-        st: todo
+        st: done
 
   # ─────────────────────── MT — Delivery tooling (standalone) ───────────────────────
 
@@ -4058,6 +4228,8 @@ epics:
         s: L
         tags:
           - money
+          - migration
+          - concurrency
         reqs:
           - BUD-007
         dep: []
@@ -4080,8 +4252,212 @@ epics:
         s: M
         tags:
           - ui
+          - migration
         reqs:
           - DATA-002
         dep:
           - E22-S02
+        st: todo
+      - id: E30-S04
+        t: Withdrawn tenants can be de-identified and their stored exports are purged
+        k: security
+        s: M
+        tags:
+          - security
+          - migration
+        reqs:
+          - TEN-009
+          - PRIV-003
+        dep:
+          - E18-S11
+        st: todo
+      - id: E30-S05
+        t: Import source files count toward the storage quota, or are deleted once the batch is finished
+        k: engine
+        s: S
+        tags: []
+        reqs:
+          - TEN-004
+          - OPS-004
+        dep:
+          - E18-S11
+        st: todo
+      - id: E30-S06
+        t: flo.kernel.session imports in a fresh interpreter (session, identity import cycle)
+        k: engine
+        s: S
+        tags:
+          - auth
+        reqs:
+          - OPS-007
+        dep:
+          - E19-S11
+        st: todo
+      - id: E30-S07
+        t: 'UI/UX review: every screen meets the impeccable and taste standards'
+        k: ui
+        s: L
+        tags:
+          - ui
+        reqs:
+          - UX-001
+          - UX-004
+          - UX-005
+          - UX-006
+          - UX-008
+          - A11Y-001
+        dep:
+          - E19-S11
+        st: todo
+      - id: E30-S08
+        t: 'Sign in with Google: an external identity beside the password'
+        k: security
+        s: L
+        tags:
+          - auth
+          - security
+          - migration
+        reqs:
+          - AUTH-012
+          - AUTH-006
+          - AUTH-007
+          - SEC-010
+        dep:
+          - E18-S10
+          - E30-S06
+        st: todo
+      - id: E30-S09
+        t: '30-day trial: a private tenant with one business unit, created on sign-up'
+        k: security
+        s: L
+        tags:
+          - auth
+          - security
+          - migration
+        reqs:
+          - TEN-001
+          - TEN-004
+          - TEN-007
+          - TEN-010
+          - TEN-012
+        dep:
+          - E30-S08
+          - E18-S06
+        st: todo
+      - id: E30-S10
+        t: 'Trial screens: sign-up, email verification, Continue with Google, days left'
+        k: ui
+        s: L
+        tags:
+          - ui
+        reqs:
+          - UX-005
+          - AUTH-007
+          - A11Y-001
+        dep:
+          - E30-S09
+        st: todo
+      - id: E30-S11
+        t: 'Budget locks and balances: defects from the M5 money review'
+        k: money
+        s: M
+        tags:
+          - money
+          - concurrency
+        reqs:
+          - FIN-005
+          - FIN-006
+        dep:
+          - E18-S13
+        st: todo
+      - id: E30-S12
+        t: 'Approvers see current vendor evidence; reassignment follows the step''s rules'
+        k: workflow
+        s: M
+        tags:
+          - security
+          - concurrency
+          - migration
+        reqs:
+          - APR-009
+          - APR-014
+          - APR-016
+          - APR-017
+        dep:
+          - E18-S13
+        st: todo
+      - id: E30-S13
+        t: 'Small operations, sign-in and screen leftovers from the M5 reviews'
+        k: chore
+        s: M
+        tags:
+          - security
+        reqs:
+          - PRIV-003
+          - PRIV-006
+          - SEC-010
+          - OBS-003
+        dep:
+          - E18-S13
+        st: todo
+      - id: E30-S14
+        t: 'Connect an AI assistant: sign-in, consent, off switch'
+        k: security
+        s: L
+        tags:
+          - auth
+          - security
+          - migration
+          - ui
+        reqs:
+          - SEC-002
+          - SEC-008
+          - SEC-009
+          - SEC-010
+          - AUTH-010
+          - AUD-001
+          - AUD-006
+          - ARCH-009
+        dep:
+          - E18-S13
+        st: todo
+      - id: E30-S15
+        t: 'Read-only MCP server for customers'' AI assistants'
+        k: security
+        s: L
+        tags:
+          - security
+        reqs:
+          - SEC-008
+          - SEC-010
+          - SEC-011
+          - ARCH-008
+          - ARCH-009
+          - AUD-002
+        dep:
+          - E30-S14
+        st: todo
+      - id: E30-S16
+        t: Password reset screens
+        k: ui
+        s: S
+        reqs:
+          - AUTH-002
+          - AUTH-008
+        dep:
+          - E18-S14
+        st: todo
+      - id: E30-S17
+        t: Nobody approves changes they made themselves
+        k: workflow
+        s: M
+        tags:
+          - security
+          - concurrency
+        reqs:
+          - APR-014
+          - APR-019
+          - USR-007
+        dep:
+          - E18-S14
         st: todo

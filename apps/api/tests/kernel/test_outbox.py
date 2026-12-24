@@ -5,7 +5,7 @@ import json
 import os
 import smtplib
 from collections.abc import Iterator, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 from types import ModuleType
@@ -23,7 +23,12 @@ from flo.kernel.email import create_email_sender
 from flo.kernel.logging import correlation_context
 from flo.kernel.outbox import OutboxDispatcher, OutboxStore, email_handler
 from flo.kernel.outbox.dispatcher import DispatcherConnection, PermanentOutboxError
-from flo.kernel.outbox.store import OutboxConnection, OutboxRecord, OutboxState
+from flo.kernel.outbox.store import (
+    OutboxConnection,
+    OutboxRecord,
+    OutboxState,
+    WorkerOutboxStore,
+)
 from flo.kernel.ports.email import (
     EmailAttachment,
     PermanentEmailError,
@@ -39,6 +44,8 @@ AUDIT_MIGRATION = ROOT / "migrations" / "20260825_0005_audit_log.py"
 JOBS_MIGRATION = ROOT / "migrations" / "20260825_0007_jobs_outbox.py"
 RESET_MIGRATION = ROOT / "migrations" / "20260825_0010_password_reset.py"
 DIGEST_MIGRATION = ROOT / "migrations" / "20261203_0100_email_digest.py"
+SIGNUP_MIGRATION = ROOT / "migrations" / "20261212_0140_self_serve_signup.py"
+PLAN_MIGRATION = ROOT / "migrations" / "20261212_0142_plan_limits.py"
 
 
 def _load_migration(path: Path, name: str) -> ModuleType:
@@ -50,8 +57,14 @@ def _load_migration(path: Path, name: str) -> ModuleType:
 
 
 def _drop_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None:
+    connection.execute("DROP TABLE IF EXISTS email_message_route")
+    connection.execute("DROP TABLE IF EXISTS organization_code")
+    connection.execute("DROP TABLE IF EXISTS plan")
     connection.execute("DROP TABLE IF EXISTS outbox")
     connection.execute("DROP TABLE IF EXISTS job")
+    connection.execute("DROP TABLE IF EXISTS signup_rate_limit")
+    connection.execute("DROP TABLE IF EXISTS signup_token")
+    connection.execute("DROP TABLE IF EXISTS signup_request")
     connection.execute("DROP TABLE IF EXISTS password_reset_rate_limit")
     connection.execute("DROP TABLE IF EXISTS password_reset")
     connection.execute("DROP TABLE IF EXISTS session_security_event")
@@ -88,15 +101,28 @@ def outbox_database() -> Iterator[psycopg.Connection[tuple[object, ...]]]:
     _load_migration(AUDIT_MIGRATION, "outbox_audit_migration").upgrade(connection)
     _load_migration(JOBS_MIGRATION, "outbox_migration").upgrade(connection)
     _load_migration(RESET_MIGRATION, "outbox_reset_migration").upgrade(connection)
+    _load_migration(SIGNUP_MIGRATION, "outbox_signup_migration").upgrade(connection)
     # the outbox half only: this database has no notification table
     connection.execute(
         _load_migration(DIGEST_MIGRATION, "outbox_digest_migration").OUTBOX_UPGRADE_SQL
     )
+    # the claim reads the demo marker of an org-scoped row; this database has no registry
+    connection.execute("CREATE TABLE organization_code (org_id uuid, is_demo boolean)")
+    _load_migration(PLAN_MIGRATION, "outbox_plan_migration").upgrade(connection)
     try:
         yield connection
     finally:
         _drop_objects(connection)
         connection.close()
+
+
+def _register(connection, org_id) -> None:
+    """The kernel writes work only for a tenant that still has its code row (E18-S08 P9, P17)."""
+    connection.execute(
+        "INSERT INTO organization_code (org_id) SELECT %s "
+        "WHERE NOT EXISTS (SELECT 1 FROM organization_code WHERE org_id = %s)",
+        (org_id, org_id),
+    )
 
 
 def _add_email(
@@ -105,6 +131,7 @@ def _add_email(
     *,
     key: str = "send-purchase-order-42",
 ) -> UUID:
+    _register(connection, org_id)
     with (
         correlation_context("po-issue-request"),
         tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),
@@ -128,6 +155,7 @@ def test_business_change_and_outbox_row_commit_or_roll_back_together(
     org_id = uuid4()
     business_table = f"outbox_business_{uuid4().hex[:12]}"
     committed, rolled_back = uuid4(), uuid4()
+    _register(connection, org_id)
     connection.execute(
         sql.SQL("CREATE TABLE {} (id uuid PRIMARY KEY)").format(sql.Identifier(business_table))
     )
@@ -227,7 +255,13 @@ def test_ambiguous_timeout_retry_delivers_once_and_records_provider_id(
         "SELECT state, attempts, provider_message_id, sent_at IS NOT NULL, payload "
         "FROM outbox WHERE id = %s",
         (outbox_id,),
-    ).fetchone() == ("sent", 2, "provider-message-42", True, {})
+    ).fetchone() == (
+        "sent",
+        2,
+        "provider-message-42",
+        True,
+        {"template": "purchase-order-issued-v1"},
+    )
     assert connection.execute(
         "SELECT action, correlation_id FROM audit_log "
         "WHERE org_id = %s AND target_id = %s ORDER BY occurred_at",
@@ -244,6 +278,10 @@ def test_permanent_provider_rejection_goes_dead_without_retry(
     connection = outbox_database
     org_id = uuid4()
     outbox_id = _add_email(connection, org_id, key="permanent-rejection")
+    connection.execute(  # held back by a cap for ten days before this attempt
+        "UPDATE outbox SET created_at = now() - interval '10 days', "
+        "run_after = now() - interval '10 days'"
+    )
 
     class RejectingSender:
         def send(self, *_: object) -> str:
@@ -261,7 +299,10 @@ def test_permanent_provider_rejection_goes_dead_without_retry(
         "SELECT state, attempts, last_error FROM outbox WHERE id = %s", (outbox_id,)
     ).fetchone() == ("dead", 1, "recipient is invalid")
     with tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)):
-        dead = OutboxStore(cast(OutboxConnection, connection), Scope(org_id)).list_dead()
+        store = OutboxStore(cast(OutboxConnection, connection), Scope(org_id))
+        dead = store.list_dead()
+        # the monitor's window starts when it gave up, not when it was written (E18-S13 P13)
+        assert store.count_dead(datetime.now(UTC) - timedelta(days=7)) == 1
     assert [row.id for row in dead] == [outbox_id]
 
 
@@ -497,6 +538,7 @@ def test_adapters_carry_the_attachment_only_when_given() -> None:
 def test_outbox_payload_has_an_attachments_key_only_when_given(outbox_database) -> None:
     connection = outbox_database
     org_id = uuid4()
+    _register(connection, org_id)
     with (
         correlation_context("attach"),
         tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),
@@ -518,13 +560,14 @@ def test_outbox_payload_has_an_attachments_key_only_when_given(outbox_database) 
     ]
 
 
-@pytest.mark.parametrize(("count", "alerted"), [(80, True), (79, False)])
+@pytest.mark.parametrize(("count", "step"), [(80, 100), (79, 90)])
 def test_email_sends_quota_counts_sent_rows_of_the_last_24_hours(
-    outbox_database, count: int, alerted: bool
+    outbox_database, count: int, step: int
 ) -> None:
     import asyncio
 
-    from flo.api.internal import _email_sends_24h, build_quota_report
+    from flo.api.internal import _email_sends_24h, collect_quota_readings
+    from flo.modules.ops.quota import step_for
 
     connection = outbox_database
     org_id = uuid4()
@@ -543,8 +586,9 @@ def test_email_sends_quota_counts_sent_rows_of_the_last_24_hours(
 
     from tests.test_internal import _collectors
 
-    report = asyncio.run(build_quota_report(_collectors({"email_sends": count})))
-    assert [a.metric for a in report.alerts] == (["email_sends"] if alerted else [])
+    readings = asyncio.run(collect_quota_readings(_collectors({"email_sends": count})))
+    [email] = [r for r in readings if r.metric == "email_sends"]
+    assert step_for(email.current, email.trigger) == step  # against the 80/day trigger
 
 
 def test_dispatcher_forwards_a_subject_only_when_the_payload_has_one() -> None:
@@ -598,6 +642,7 @@ def test_adapters_set_the_subject_only_when_given_and_refuse_header_injection() 
 def test_outbox_payload_has_a_subject_key_only_when_given(outbox_database) -> None:
     connection = outbox_database
     org_id = uuid4()
+    _register(connection, org_id)
     with (
         correlation_context("subject"),
         tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),
@@ -612,3 +657,137 @@ def test_outbox_payload_has_a_subject_key_only_when_given(outbox_database) -> No
         )
     assert set(plain.payload) == {"to", "template", "context"}
     assert titled.payload["subject"] == "S"
+
+
+def _plan_tenant(connection, org_id, *, sent: int, template: str = "rfq-v1") -> None:
+    _register(connection, org_id)
+    with tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)):
+        connection.execute(
+            "INSERT INTO outbox (id, org_id, topic, payload, idempotency_key, state, "
+            "provider_message_id, sent_at, correlation_id) "
+            "SELECT gen_random_uuid(), %s, 'email', jsonb_build_object('template', %s::text), "
+            "'sent-' || n, 'sent', 'm' || n, now(), 'c' FROM generate_series(1, %s) n",
+            (org_id, template, sent),
+        )
+
+
+def _queue(connection, org_id, template: str) -> UUID:
+    _register(connection, org_id)
+    with (
+        correlation_context("plan"),
+        tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)),
+    ):
+        return (
+            OutboxStore(cast(OutboxConnection, connection), Scope(org_id))
+            .add_email(
+                to="a@example.invalid",
+                template=template,
+                context={},
+                idempotency_key=f"{template}-{uuid4()}",
+            )
+            .id
+        )
+
+
+def _claim_all(connection, clock=None) -> tuple[set[UUID], object]:
+    store = WorkerOutboxStore(cast(OutboxConnection, connection), clock)
+    claimed: set[UUID] = set()
+    hold = None
+    while True:
+        with connection.transaction():
+            row = store.claim(cap=1000, reserve=0)
+        hold = store.plan_hold or hold
+        if row is None:
+            return claimed, hold
+        claimed.add(row.id)
+
+
+def test_monthly_email_limit_queues_and_never_counts_security_or_purchase_orders(
+    outbox_database,
+) -> None:
+    connection = outbox_database
+    full, other = uuid4(), uuid4()
+    _plan_tenant(connection, full, sent=300)
+    _plan_tenant(connection, other, sent=0)
+    metered = _queue(connection, full, "invitation-v1")
+    exempt = {_queue(connection, full, t) for t in ("po-issued-v1", "po-cancelled-v1")}
+    exempt.add(_queue(connection, other, "invitation-v1"))
+    identity = uuid4()
+    connection.execute(
+        "INSERT INTO identity (id, email, password_hash) "
+        "VALUES (%s, 'i@example.invalid', '$argon2id$v=19$x')",
+        (identity,),
+    )
+    signup = uuid4()
+    connection.execute(
+        "INSERT INTO signup_request (id, email, full_name, company, password_hash, token_hash, "
+        "terms_version, accepted_at, created_at, last_sent_at, expires_at) VALUES (%s, "
+        "'s@example.invalid', 'S', 'Co', '$argon2id$v=19$x', %s, '1', now(), now(), now(), "
+        "now() + interval '1 hour')",
+        (signup, "a" * 64),
+    )
+    for column, owner in (("identity_id", identity), ("signup_id", signup)):
+        row_id = uuid4()
+        connection.execute(
+            f"INSERT INTO outbox (id, {column}, topic, payload, idempotency_key, "
+            "correlation_id, expires_at) VALUES (%s, %s, 'email', '{}', %s, 'c', "
+            "now() + interval '1 hour')",
+            (row_id, owner, str(row_id)),
+        )
+
+    claimed, hold = _claim_all(connection)
+    assert metered not in claimed
+    assert exempt <= claimed
+    assert len(claimed) == len(exempt) + 2  # plus the identity and signup rows
+    assert (hold.orgs, hold.held) == (1, 1)
+    assert connection.execute(
+        "SELECT state, attempts, locked_at FROM outbox WHERE id = %s", (metered,)
+    ).fetchone() == ("pending", 0, None)
+
+    # the first of next month the count starts again
+    def next_month() -> datetime:
+        now = datetime.now(UTC)
+        return (now.replace(day=1) + timedelta(days=32)).replace(day=1, hour=0, minute=1)
+
+    claimed, hold = _claim_all(connection, next_month)
+    assert claimed == {metered} and hold is None
+
+
+def test_sent_purchase_order_rows_are_not_counted(outbox_database) -> None:
+    connection = outbox_database
+    org_id = uuid4()
+    _plan_tenant(connection, org_id, sent=299)
+    store = WorkerOutboxStore(cast(OutboxConnection, connection))
+    with connection.transaction():
+        connection.execute("UPDATE organization_code SET max_monthly_emails = 300")
+    connection.execute(  # sent PO mail is routed for provider events (E13-S10)
+        "CREATE TABLE email_message_route (provider_message_id text PRIMARY KEY, "
+        "org_id uuid, outbox_id uuid)"
+    )
+    po = _queue(connection, org_id, "po-cancelled-v1")
+    with connection.transaction():
+        row = store.claim(cap=1000, reserve=0)  # the platform cap is not under test
+    assert row is not None and row.id == po
+    with tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)):
+        store.sent(row, "provider-po")
+    assert connection.execute("SELECT payload FROM outbox WHERE id = %s", (po,)).fetchone() == (
+        {"template": "po-cancelled-v1"},
+    )
+    next_mail = _queue(connection, org_id, "invitation-v1")
+    assert _claim_all(connection)[0] == {next_mail}
+
+
+def test_dispatcher_logs_the_plan_hold_once_per_tick(outbox_database, caplog) -> None:
+    connection = outbox_database
+    org_id = uuid4()
+    _plan_tenant(connection, org_id, sent=300)
+    _queue(connection, org_id, "invitation-v1")
+    _queue(connection, org_id, "rfq-v1")
+    dispatcher = OutboxDispatcher(
+        connection, {"email": lambda row: "m"}, random_fraction=lambda: 0.0
+    )
+    with caplog.at_level("WARNING"):
+        dispatcher.run()
+    assert [r.message for r in caplog.records if r.message.startswith("quota.plan")] == [
+        "quota.plan_email_hold orgs=1 held=2 runbook=docs/ops/plans.md"
+    ]

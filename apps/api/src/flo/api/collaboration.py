@@ -1,5 +1,6 @@
 """Thin document collaboration routes with record concealment before dynamic permissions."""
 
+import asyncio
 import io
 from typing import Annotated
 from urllib.parse import quote
@@ -10,12 +11,15 @@ from fastapi.responses import StreamingResponse
 
 from flo.api.auth import get_auth_settings
 from flo.api.org import Connection
+from flo.kernel.adapters.malwarebazaar import create_hash_lookup
 from flo.kernel.authz import AuthorizationContext, AuthorizationTarget, require, require_member
 from flo.kernel.config import Settings
 from flo.kernel.multipart import read_multipart
+from flo.kernel.ports.scan import HashReputation
 from flo.kernel.ports.storage import Storage
 from flo.kernel.storage import create_storage
 from flo.kernel.tenancy.context import current_scope
+from flo.kernel.throttle import UPLOADS, per_identity
 from flo.modules.collaboration.scan_rules import MAX_FILE_BYTES
 from flo.modules.collaboration.schemas import (
     AttachmentRead,
@@ -26,6 +30,11 @@ from flo.modules.collaboration.schemas import (
     SubscriptionRead,
 )
 from flo.modules.collaboration.service import CollaborationService
+from flo.modules.customfields.service import (
+    DocumentTagOptions,
+    DocumentTagRead,
+    DocumentTagsWrite,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["collaboration"])
 
@@ -35,6 +44,15 @@ def get_collaboration_storage(settings: Annotated[Settings, Depends(get_auth_set
 
 
 StoragePort = Annotated[Storage, Depends(get_collaboration_storage)]
+
+
+def get_hash_lookup(
+    settings: Annotated[Settings, Depends(get_auth_settings)],
+) -> HashReputation | None:
+    return create_hash_lookup(settings)
+
+
+HashLookup = Annotated[HashReputation | None, Depends(get_hash_lookup)]
 
 
 def document_target(
@@ -63,10 +81,17 @@ AttachmentContext = Annotated[
 
 
 def service(
-    connection: Connection, request: Request, storage: Storage | None = None
+    connection: Connection,
+    request: Request,
+    storage: Storage | None = None,
+    reputation: HashReputation | None = None,
 ) -> CollaborationService:
     return CollaborationService(
-        connection, current_scope(), request.state.session.identity_id, storage
+        connection,
+        current_scope(),
+        request.state.session.identity_id,
+        storage,
+        reputation=reputation,
     )
 
 
@@ -192,6 +217,7 @@ UPLOAD_SCHEMA = {
 @router.post(
     "/documents/{document_type}/{document_id}/attachments",
     status_code=201,
+    dependencies=[Depends(per_identity(UPLOADS))],
     response_model=AttachmentRead,
     openapi_extra=UPLOAD_SCHEMA,
 )
@@ -202,18 +228,21 @@ async def upload(
     connection: Connection,
     request: Request,
     storage: StoragePort,
+    reputation: HashLookup,
 ) -> AttachmentRead:
-    svc = service(connection, request, storage)
+    svc = service(connection, request, storage, reputation)
     svc.authorize(request, document_type, document_id, write=True)
     file = await read_multipart(
         request, text_fields={}, required=frozenset(), max_file_bytes=MAX_FILE_BYTES
     )
-    return svc.upload(request, document_type, document_id, file)
+    # Off the loop: the plan lock may wait for a request whose commit needs the loop.
+    return await asyncio.to_thread(svc.upload, request, document_type, document_id, file)
 
 
 @router.post(
     "/attachments/{id}/versions",
     status_code=201,
+    dependencies=[Depends(per_identity(UPLOADS))],
     response_model=AttachmentRead,
     openapi_extra=UPLOAD_SCHEMA,
 )
@@ -223,13 +252,14 @@ async def upload_version(
     connection: Connection,
     request: Request,
     storage: StoragePort,
+    reputation: HashLookup,
 ) -> AttachmentRead:
-    svc = service(connection, request, storage)
+    svc = service(connection, request, storage, reputation)
     svc.authorize(request, *svc.linked_document("attachment", id), write=True)
     file = await read_multipart(
         request, text_fields={}, required=frozenset(), max_file_bytes=MAX_FILE_BYTES
     )
-    return svc.upload_version(request, id, file)
+    return await asyncio.to_thread(svc.upload_version, request, id, file)
 
 
 @router.get("/attachments/{id}/content")
@@ -261,3 +291,39 @@ def delete(
 ) -> Response:
     service(connection, request).delete(request, id)
     return Response(status_code=204)
+
+
+@router.get("/documents/{document_type}/{document_id}/tags", response_model=list[DocumentTagRead])
+def document_tags(
+    document_type: str,
+    document_id: UUID,
+    context: DocumentContext,
+    connection: Connection,
+    request: Request,
+) -> list[DocumentTagRead]:
+    return service(connection, request).tags(request, document_type, document_id)
+
+
+@router.put("/documents/{document_type}/{document_id}/tags", response_model=list[DocumentTagRead])
+def set_document_tags(
+    document_type: str,
+    document_id: UUID,
+    body: DocumentTagsWrite,
+    context: DocumentContext,
+    connection: Connection,
+    request: Request,
+) -> list[DocumentTagRead]:
+    return service(connection, request).set_tags(request, document_type, document_id, body)
+
+
+@router.get(
+    "/documents/{document_type}/{document_id}/tags/options", response_model=DocumentTagOptions
+)
+def document_tag_options(
+    document_type: str,
+    document_id: UUID,
+    context: DocumentContext,
+    connection: Connection,
+    request: Request,
+) -> DocumentTagOptions:
+    return service(connection, request).tag_options(request, document_type, document_id)

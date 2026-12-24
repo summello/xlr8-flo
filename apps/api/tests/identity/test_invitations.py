@@ -16,6 +16,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.identity.invitation import InvitationService, token_hash
 from flo.modules.identity.schemas import InvitationAccept, InvitationCreate
+from flo.modules.org import suspension
 from tests.isolation.test_real_sessions import client, headers, login
 from tests.kernel.test_migrate import empty_database as empty_database
 from tests.org.test_bootstrap import admin_id, connection_url, create, settings
@@ -659,7 +660,10 @@ def test_accept_lock_serializes_before_creating_identity(invites):
         first = asyncio.create_task(run())
         await asyncio.wait_for(entered.wait(), 5)
         second = asyncio.create_task(run())
-        await asyncio.sleep(0.1)
+        for _ in range(20):  # up to 2 s: on a loaded machine an unlocked second accept is slow
+            await asyncio.sleep(0.1)
+            if len(calls) > 1:
+                break
         release.set()
         results = await asyncio.wait_for(asyncio.gather(first, second), 5)
         assert len(calls) == 1, "FOR UPDATE must serialize before identity creation"
@@ -896,3 +900,38 @@ def test_invitation_ttl_setting_rejects_out_of_range_values():
             Settings(invitation_ttl_days=days)
     assert Settings(invitation_ttl_days=1).invitation_ttl_days == 1
     assert Settings(invitation_ttl_days=30).invitation_ttl_days == 30
+
+
+def test_a_suspended_organization_refuses_accept_and_keeps_the_invitation(invites):
+    conn, org, _ = invites
+    row, token = issue(invites)
+
+    def untouched():
+        assert conn.execute("SELECT count(*) FROM invitation_token").fetchone() == (1,)
+        assert (
+            conn.execute("SELECT 1 FROM identity WHERE email=%s", (row.email,)).fetchone() is None
+        )
+        with tenant_transaction(conn, Scope(org)):
+            used = conn.execute("SELECT used_at FROM invitation WHERE id=%s", (row.id,)).fetchone()
+            audit = conn.execute(
+                "SELECT action FROM audit_log WHERE target_id=%s", (row.id,)
+            ).fetchall()
+        assert used == (None,) and audit == [("invitation.issued",)]
+
+    async def scenario():
+        async with client(app) as browser:
+            for days, problem in (
+                ("30", "organization_suspended"),
+                ("0", "organization_access_ended"),
+            ):
+                args = ["suspend", "--org-code", "FIRST", "--grace-days", days]
+                assert suspension.main(args) == 0
+                refused = await accept(browser, token)
+                assert refused.status_code == 403, refused.text
+                assert refused.json()["checks"]["problem"] == problem
+                untouched()
+            assert suspension.main(["resume", "--org-code", "FIRST"]) == 0
+            done = await accept(browser, token)
+            assert done.status_code == 200, done.text
+
+    asyncio.run(scenario())

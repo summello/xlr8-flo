@@ -1,0 +1,64 @@
+{
+  "story": "M5-ui",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/web/src/components/tags/TagCard.tsx",
+      "line": 26,
+      "requirement": "E24-S08",
+      "problem": "After a successful vendor tag load, a 403 on refresh leaves the previous groups and Edit Tags control visible. useLoad retains data on rejection, so the !data guard prevents hideForbidden from hiding the card. A tag_forbidden save can trigger exactly this reload while the editor is open.",
+      "fix": "Clear tag data and close the editor on access denial. Hide the vendor requester card on 403 even after a prior success, and retain cached choices only for transient failures."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/components/sourcing/bids/BidSheet.tsx",
+      "line": 271,
+      "requirement": "E19-S04",
+      "problem": "FullBid offers Open for every evidence ID. The upload keeps only the ID, and the link opens the raw content endpoint without checking scan state or handling refusal. Unlike AttachmentItem, the sheet cannot explain a pending or quarantined file.",
+      "fix": "Resolve the evidence scan state using generated attachment metadata. Reuse SCAN to show the reason and expose Open only for passing states, with retry on lookup failure."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/components/sourcing/bids/BidSheet.tsx",
+      "line": 118,
+      "requirement": "Generated API types only",
+      "problem": "The bid PATCH bypasses the generated API contract. gather builds Record<string, unknown>[] at line 81 and passes lines as never, so missing or mistyped price, tax or RFQ line fields pass type checking.",
+      "fix": "Derive lines from the generated bid update request and construct validated line objects without the never cast."
+    },
+    {
+      "severity": "major",
+      "file": "apps/web/src/routes/sourcing/rfqs/$id.award.tsx",
+      "line": 40,
+      "requirement": "Error states and retry",
+      "problem": "When creating an award fails before a draft exists, Try again reloads the queries but creating.current still holds the failed POST promise. With another 404 from GET, the route reuses that failure and never sends a second create request. The buyer must leave or reload the page to recover.",
+      "fix": "Cache only the in-flight creation. Clear the promise when it settles and keep the same idempotency key for retries of an uncertain outcome. Preserve the read-only check before each attempt."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/routes/sourcing/rfqs/comparison.tsx",
+      "line": 63,
+      "requirement": "SUP-001",
+      "problem": "If loading the comparison fails twice, Try again leaves the alert mounted because useLoad retains the first error while loading. ErrorReference snapshots the global lastCorrelationId only on mount, so Copy still sends the first request's ID for the second failure. The budget and project dashboard retry panels also keep a single snapshot for multiple requests.",
+      "fix": "Store the correlation ID with each request error, pass it explicitly to ErrorReference and key the control by that ID. Pass null for a failure without an ID so a previous response cannot be attributed to it."
+    },
+    {
+      "severity": "major",
+      "file": "apps/web/src/components/sourcing/bids/BidSheet.tsx",
+      "line": 221,
+      "requirement": "Money formatting",
+      "problem": "On a saved draft with line totals, backspacing USD to US passes US to formatMoney during render. Intl.NumberFormat throws a RangeError before the save-time validation can run. A complete replacement code also relabels the saved amounts in the new currency without recalculating them.",
+      "fix": "Format saved lines and totals with full.currency and label them as saved, or hide them while the currency differs. Validate the edited code before using it in a formatter."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/styles/projects.css",
+      "line": 15,
+      "requirement": "Tabular figures for money",
+      "problem": "Money renders project-money numeric, but the shared rule does not set tabular figures. Budget totals in routes/budget/index.tsx render outside the scoped requisition and grid numeric rules. The dashboard applies tabular figures to KPI values but only sets alignment on table amounts.",
+      "fix": "Set font-variant-numeric to tabular-nums on the shared .project-money rule so budget table amounts use the same figures as the KPIs."
+    }
+  ]
+}

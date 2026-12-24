@@ -292,3 +292,27 @@ test('E13-S33 keyboard only: signing in lands focus on main, and signing out lan
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
 });
+
+/** 2.4.2: each sign-in page is titled by its own heading. */
+async function titled(page: Page, title: string) {
+  await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
+  await expect(page).toHaveTitle(title);
+}
+for (const [path, state, title] of [['/sign-in', 'signin', 'Sign In'], ['/sign-in/mfa', 'verify', 'Two-Step Verification'], ['/sign-in/organization', 'verified', 'Choose an Organization']] as const) test(`title of ${path}`, async ({ page }) => {
+  await stub(page, state); await page.goto(path); await titled(page, title);
+});
+test('the enrollment title follows its heading', async ({ page }) => {
+  await stub(page, 'enroll'); await page.goto('/sign-in/mfa/enroll'); await titled(page, 'Secure Your Account');
+  await enroll(page);
+  await page.getByLabel('Verification code').fill('123456');
+  await page.getByRole('button', { name: 'Turn on and continue' }).click();
+  await titled(page, 'Save Your Recovery Codes');
+});
+test('a signed-out visit ends on the sign-in title, and signing in takes the destination title', async ({ page }) => {
+  await stub(page); await page.goto('/projects');
+  await expect(page).toHaveURL(/sign-in\?return=%2Fprojects/);
+  await titled(page, 'Sign In');
+  await login(page);
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveTitle('Projects');
+});

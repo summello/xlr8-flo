@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 export const rfqId = "11111111-1111-4111-8111-111111111111";
 const unitId = "55555555-5555-4555-8555-555555555555";
@@ -56,5 +57,6 @@ export async function stubComparison(page: Page, { body = comparison(), bidsRece
     if (one) return bidRefused ? send({ detail: "Forbidden" }, 403) : send({ id: one[1], rfq_id: rfqId, vendor_id: B, rfq_version: 1, currency: "EUR", sent_at: NOW, evidence_attachment_id: null, keyed_by: unitId, keyed_at: NOW, freight: "3000", lead_time_days: 21, valid_until: "2027-01-31", delivery_terms: "DAP Kuwait", warranty: "2 years", exceptions: "Excludes crating", status: "submitted", submitted_at: NOW, replaces_bid_id: null, row_version: 1, lines: [], requirements: [{ requirement_id: "q1", met: true, note: null }, { requirement_id: "q2", met: false, note: "Certificate pending" }], replaced_by_bid_id: null, current: true, late: null });
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return state;
 }

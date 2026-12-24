@@ -167,7 +167,8 @@ jobs:
     if: needs.detect.outputs.api == 'true'
     services:
       postgres:
-        image: postgres:17
+        # Google mirror of the Docker official image: Docker Hub and the AWS mirror both refuse shared runners
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: flo_test
@@ -247,7 +248,7 @@ jobs:
     if: needs.detect.outputs.api == 'true'
     services:
       postgres:
-        image: postgres:17
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: flo_test
@@ -278,7 +279,9 @@ jobs:
           chmod +x .tools/gitleaks
           echo "$PWD/.tools" >> "$GITHUB_PATH"
       # File shards use migrated template clones; the combined backend job owns the 80% floor.
-      - run: pytest -q $(python apps/api/scripts/test_shard.py ${{ matrix.shard }} 4) --cov=flo --cov-report= --durations=40
+      # A hung test prints every thread's stack after 10 minutes and fails the shard at 45. Without this it
+      # runs to GitHub's six-hour limit and ends as "cancelled", which ci-watch does not read as red (E19-S01).
+      - run: timeout 45m pytest -q $(python apps/api/scripts/test_shard.py ${{ matrix.shard }} 4) -o faulthandler_timeout=600 --cov=flo --cov-report= --durations=40
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: coverage-${{ matrix.shard }}
@@ -542,6 +545,10 @@ jobs:
       IMAGE_TAG: us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/flo/flo-api:${{ github.sha }}
       CLOUD_RUN_ORIGIN: ${{ vars.CLOUD_RUN_ORIGIN }}
       R2_ENDPOINT_URL: ${{ vars.R2_ENDPOINT_URL }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      OPERATOR_EMAILS: ${{ vars.OPERATOR_EMAILS }}
+      FLO_SIGNUP_ENABLED: ${{ vars.FLO_SIGNUP_ENABLED || 'false' }}
+      FLO_SIGNUP_TERMS_VERSION: ${{ vars.FLO_SIGNUP_TERMS_VERSION || '2026-12-draft' }}
     steps:
       - uses: actions/checkout@v5
       - uses: google-github-actions/auth@v2
@@ -632,7 +639,7 @@ jobs:
               --args=-m,flo.kernel.migrate \
               --max-retries 0 \
               --task-timeout 10m \
-              --set-secrets DATABASE_URL=flo-database-url:latest
+              --set-secrets DATABASE_URL=flo-migrate-database-url:latest
           else
             gcloud run jobs create flo-migrate --region us-central1 \
               --image "${{ steps.push.outputs.digest }}" \
@@ -641,7 +648,7 @@ jobs:
               --args=-m,flo.kernel.migrate \
               --max-retries 0 \
               --task-timeout 10m \
-              --set-secrets DATABASE_URL=flo-database-url:latest
+              --set-secrets DATABASE_URL=flo-migrate-database-url:latest
           fi
           gcloud run jobs execute flo-migrate --region us-central1 --wait
 
@@ -651,6 +658,8 @@ jobs:
             https://*.r2.cloudflarestorage.com) ;;
             *) echo "::error::R2_ENDPOINT_URL must be the account-scoped HTTPS R2 endpoint"; exit 1 ;;
           esac
+          # --set-env-vars replaces every variable on the service, so a setting made there by hand is
+          # lost at the next deploy: every setting that differs from its default is listed here.
           # --service-account is not optional. Without it the revision runs as the
           # default compute service account, which holds no secretmanager.secretAccessor,
           # so the DATABASE_URL mount below fails at startup.
@@ -659,8 +668,8 @@ jobs:
             --min-instances 0 --concurrency 80 --memory 1Gi --cpu 2 \
             --ingress all \
             --service-account "flo-runtime@${GCP_PROJECT}.iam.gserviceaccount.com" \
-            --set-secrets DATABASE_URL=flo-database-url:latest,ORIGIN_SHARED_SECRET=flo-origin-shared-secret:latest,S3_ACCESS_KEY_ID=flo-r2-access-key-id:latest,S3_SECRET_ACCESS_KEY=flo-r2-secret-access-key:latest,RESEND_API_KEY=flo-resend-api-key:latest,MFA_ENCRYPTION_KEY=flo-mfa-encryption-key:latest,RESEND_WEBHOOK_SECRET=flo-resend-webhook-secret:latest,RESEND_DOMAIN_API_KEY=flo-resend-domain-api-key:latest \
-            --set-env-vars "STORAGE_PROVIDER=r2,S3_ENDPOINT_URL=${R2_ENDPOINT_URL},S3_BUCKET=flo-attachments,S3_REGION=auto,GCP_PROJECT=${GCP_PROJECT},CLOUD_RUN_SERVICE=flo-api,ARTIFACT_REGISTRY_LOCATION=us-central1,ARTIFACT_REGISTRY_REPOSITORY=flo,EMAIL_PROVIDER=resend,EMAIL_FROM=notifications@mail.summello.com,RESEND_DOMAIN_ID=f71820d9-2fda-486d-8bcd-48c1390a009e,READINESS_TIMEOUT_SECONDS=4"
+            --set-secrets DATABASE_URL=flo-database-url:latest,ORIGIN_SHARED_SECRET=flo-origin-shared-secret:latest,S3_ACCESS_KEY_ID=flo-r2-access-key-id:latest,S3_SECRET_ACCESS_KEY=flo-r2-secret-access-key:latest,RESEND_API_KEY=flo-resend-api-key:latest,MFA_ENCRYPTION_KEY=flo-mfa-encryption-key:latest,RESEND_WEBHOOK_SECRET=flo-resend-webhook-secret:latest,RESEND_DOMAIN_API_KEY=flo-resend-domain-api-key:latest,NEON_API_KEY=flo-neon-api-key:latest \
+            --set-env-vars "STORAGE_PROVIDER=r2,S3_ENDPOINT_URL=${R2_ENDPOINT_URL},S3_BUCKET=flo-attachments,S3_REGION=auto,GCP_PROJECT=${GCP_PROJECT},CLOUD_RUN_SERVICE=flo-api,ARTIFACT_REGISTRY_LOCATION=us-central1,ARTIFACT_REGISTRY_REPOSITORY=flo,EMAIL_PROVIDER=resend,EMAIL_FROM=notifications@mail.summello.com,RESEND_DOMAIN_ID=f71820d9-2fda-486d-8bcd-48c1390a009e,READINESS_TIMEOUT_SECONDS=4,NEON_PROJECT_ID=${NEON_PROJECT_ID},OPERATOR_EMAILS=${OPERATOR_EMAILS},FLO_SIGNUP_ENABLED=${FLO_SIGNUP_ENABLED},FLO_SIGNUP_TERMS_VERSION=${FLO_SIGNUP_TERMS_VERSION}"
 
       - name: Prune registry to 3 images (Artifact Registry free tier is 0.5 GB)
         run: >-

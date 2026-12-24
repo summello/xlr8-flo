@@ -235,8 +235,11 @@ def no_request(monkeypatch):
     monkeypatch.setattr(CollaborationService, "authorize", lambda *a, **k: None)
 
 
-def test_two_concurrent_actuals_cannot_overspend(actuals, no_request):
+def test_two_concurrent_actuals_cannot_overspend(actuals, no_request, monkeypatch):
     db, project, _ = actuals
+    # The per-organization plan lock would serialize the two uploads and hide the balance lock
+    # under test (and the barrier inside the upload would never fill).
+    monkeypatch.setattr("flo.modules.collaboration.service.assert_within", lambda *a, **k: None)
     fund(db, project, "100")
     gate = Barrier(2)
 

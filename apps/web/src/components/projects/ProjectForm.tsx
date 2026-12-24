@@ -155,8 +155,9 @@ export default function ProjectForm({ onCreated }: { onCreated: (id: string) => 
       if (result.data) { onCreated(result.data.id); return; }
       setErrors(result.error?.errors?.length ? result.error.errors.map(error => {
         const key = error.field.startsWith("custom_fields.") ? error.field.slice("custom_fields.".length) : null;
-        if (key !== null) return { fieldId: customFieldId(key), label: custom?.fields.find(f => f.key === key)?.label ?? key, message: error.message };
-        return { fieldId: `project-${error.field === "budget" ? "budget_amount" : error.field}`, label: fields.find(([name]) => name === error.field)?.[1] ?? fieldLabels[error.field] ?? error.field, message: error.message };
+        const reference = result.error?.correlation_id;
+        if (key !== null) return { fieldId: customFieldId(key), label: custom?.fields.find(f => f.key === key)?.label ?? key, message: error.message, reference };
+        return { fieldId: `project-${error.field === "budget" ? "budget_amount" : error.field}`, label: fields.find(([name]) => name === error.field)?.[1] ?? fieldLabels[error.field] ?? error.field, message: error.message, reference };
       }) : [{ fieldId: "project-name", label: "Project", message: failure(result.error, "Creating the project") }]);
     } catch { setErrors([{ fieldId: "project-name", label: "Project", message: failure(undefined, "Creating the project") }]); }
     finally { setBusy(false); }

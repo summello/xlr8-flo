@@ -1,3 +1,4 @@
+import { planLimit, refuse } from "./plan-limit";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { existingId, stubRequest } from "./vendor-request-fixture";
@@ -189,3 +190,14 @@ for (const theme of ["light", "dark"] as const) {
     expect(results.violations).toEqual([]);
   });
 }
+
+test("E18-S04: a vendor document over the storage limit shows the server's words", async ({ page }) => {
+  await stubRequest(page);
+  await page.route("**/attachments", route => route.request().method() === "POST" ? refuse(route, "storage") : route.fallback());
+  await page.goto("/vendors/new"); await fill(page);
+  await page.getByRole("button", { name: "Save Draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.getByLabel("Upload INS").setInputFiles({ name: "ins.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7") });
+  await expect(page.getByText(planLimit("storage"))).toBeVisible();
+  await expect(page.getByLabel("Trading name")).toHaveValue("Acme Tooling");
+});

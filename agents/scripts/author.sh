@@ -49,6 +49,15 @@ case "$A" in
     # model and effort come from agents.yaml and are recorded in task.json by the same calls (E23-S12)
     M="$("$W/apps/api/.venv/bin/python" "$R/agents/scripts/flo" launch-model "$S")"
     E="$("$W/apps/api/.venv/bin/python" "$R/agents/scripts/flo" launch-model "$S" --effort)"
+    # handover: the story moved to another account, so a fresh session gets the whole brief, the fact
+    # that the tree already holds work, and the open review round when the caller passed no input.
+    if [ "$MODE" = handover ]; then
+      { printf '\nHANDOVER: an earlier session of this story stopped at a usage limit. Its work is in this tree, committed and uncommitted: read git log, git status and git diff first, keep it, and finish what is left.\n'
+        LAST="$(ls "$D/$S".round[0-9]*.md 2>/dev/null | tail -1)"
+        [ -n "$EXTRA" ] || [ -z "$LAST" ] || { printf '\nThe latest review round follows; some findings may already be fixed in the tree.\n\n'; cat "$LAST"; }
+      } >> "$P"
+      MODE=new
+    fi
     # A resumed session already holds the packet and its own work: send only the new input
     # (review findings, a CI log, a continuation note), never the whole brief again.
     { printf 'ROLE xlr8flo-worker %s account %s. Use the xlr8flo-worker and ponytail skills.\n\n' "$S" "$ACCT"

@@ -257,6 +257,8 @@ it.each([
   [4, 30, "/internal/jobs/vendor-document-expiry"],
   [5, 30, "/internal/jobs/email-domain-check"],
   [5, 0, null],
+  [6, 30, "/internal/jobs/business-monitors"],
+  [6, 15, null],
   [7, 30, "/internal/jobs/approval-reminders"],
   [4, 0, null],
   [3, 0, null],

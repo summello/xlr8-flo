@@ -1,3 +1,4 @@
+import { referenceOf } from "../../lib/support";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import ErrorSummary, { type SummaryError } from "../../components/form/ErrorSummary";
@@ -8,6 +9,11 @@ import { NotesAndFiles } from "../../components/purchasing/PoCards";
 import type { Po } from "../../components/purchasing/api";
 import { failure, type Problem } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
+import { useDocumentTags } from "../../components/tags/DocumentTags";
+import TagCard from "../../components/tags/TagCard";
+import { TAG_TYPE } from "../../components/tags/types";
+import RequiredSummary from "../../components/tags/RequiredSummary";
+import { requiredTagErrors } from "../../components/tags/required";
 import { writeHeaders } from "../../features/auth/api";
 import { registerGuard } from "../../lib/navigation-guard";
 import "../../styles/projects.css";
@@ -15,6 +21,7 @@ import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
 import "../../styles/sourcing.css";
 import "../../styles/purchase-orders.css";
+import { setPageTitle } from "../../lib/page-title";
 
 type Nav = (href: string) => void;
 type Detailed = Problem & { errors?: { field: string; message: string }[] | null; checks?: Record<string, unknown> | null };
@@ -27,7 +34,7 @@ const LINE_LABEL = { quantity: "Quantity", tax: "Tax", freight: "Freight" } as c
 /** 422 `errors[].field` to a control id; whatever has no control lands on the Save button so the summary link still works. */
 function mapErrors(error: Detailed | undefined): { errors: Errors; summary: SummaryError[] } {
   const errors: Errors = {}, summary: SummaryError[] = [];
-  const add = (fieldId: string, label: string, message: string) => { if (!errors[fieldId]) { errors[fieldId] = message; summary.push({ fieldId, label, message }); } };
+  const add = (fieldId: string, label: string, message: string) => { if (!errors[fieldId]) { errors[fieldId] = message; summary.push({ fieldId, label, message, reference: error?.errors?.length ? referenceOf(error) : null }); } };
   for (const e of error?.errors ?? []) {
     const message = e.message.replace(/^Value error, /, "");
     const line = /^lines\/(\d+)\/(quantity|tax|freight)$/.exec(e.field);
@@ -50,7 +57,9 @@ function Editor({ po, navigate }: { po: Po; navigate: Nav }) {
   const [stale, setStale] = useState(false);
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tagProblem, setTagProblem] = useState<Problem | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const tags = useDocumentTags(TAG_TYPE.purchase_order, po.id, saved.version);
   const [projects, setProjects] = useState(new Map<string, string>());
   const dirty = Object.keys(patchBody(saved, edited)).length > 0;
   const live = useRef({ dirty, leaving: false });
@@ -77,14 +86,15 @@ function Editor({ po, navigate }: { po: Po; navigate: Nav }) {
   };
 
   const submit = async () => {
-    setBusy(true);
+    setBusy(true); setTagProblem(null);
     try {
       if (dirty && !(await save())) return; // what is approved is what was saved
       const { error, response } = await apiClient.POST("/api/v1/purchase-orders/{id}/submit", { params: { path: { id: saved.id } }, headers: writeHeaders() });
       if (response.ok) { live.current.leaving = true; navigate(`/purchase-orders/${saved.id}`); return; }
       const problem = error as Detailed | undefined;
       const why = problem?.checks?.problem;
-      if (response.status === 409 && why === "workflow_not_set_up") setMessage("No purchase order workflow is published. Ask an administrator to set one up. Your draft is kept.");
+      if (requiredTagErrors(problem, "purchase_order")) { setMessage(null); setTagProblem(error as Problem); tags.reload(); }
+      else if (response.status === 409 && why === "workflow_not_set_up") setMessage("No purchase order workflow is published. Ask an administrator to set one up. Your draft is kept.");
       else if (response.status === 409 && why === "vendor_not_eligible") setMessage(`This vendor is no longer eligible: ${Array.isArray(problem?.checks?.reasons) ? (problem.checks.reasons as unknown[]).join("; ") : "see the vendor"}. Your draft is kept.`);
       else if (response.status === 403) setMessage(problem?.detail ?? failure(problem, "Submitting the order"));
       else setMessage(`${problem?.detail ?? "Submitting failed."} Your draft is kept.`);
@@ -96,6 +106,7 @@ function Editor({ po, navigate }: { po: Po; navigate: Nav }) {
   return <section className="req-page vendor-profile po-page" aria-label="Edit purchase order">
     <header className="vendor-head"><div><h2 className="vendor-name po-number">{saved.number}</h2><p className="req-sub">Draft · version {saved.version}</p></div></header>
     <ErrorSummary errors={summary} />
+    {tagProblem && <RequiredSummary problem={tagProblem} documentType="purchase_order" />}
     {message && <p role={stale || message !== "Saved." ? "alert" : "status"}>{message}{stale && <> <button type="button" onClick={() => window.location.reload()}>Reload</button></>}</p>}
     <div className="po-body">
       <div className="po-col">
@@ -106,6 +117,7 @@ function Editor({ po, navigate }: { po: Po; navigate: Nav }) {
       </div>
       <div className="po-col">
         <VendorCard po={saved} />
+        <TagCard tags={tags} />
         <BudgetPreview po={saved} refreshKey={refresh} onProjects={setProjects} />
         <section className="req-card po-actions" aria-label="Actions">
           <button type="button" id="po-save-button" aria-busy={busy || undefined} onClick={() => void save()}>Save</button>
@@ -125,7 +137,7 @@ export default function EditPurchaseOrder({ id, navigate }: { id: string; naviga
     if (!data) throw new Error(response?.status === 404 ? "This purchase order does not exist or you cannot see it." : failure(error as Problem | undefined, "Loading the purchase order"));
     return { po: data, generation: ++generation.current };
   }, [id]);
-  useEffect(() => { if (po.data) document.title = `Edit PO ${po.data.po.number}`; }, [po.data]);
+  useEffect(() => { if (po.data) setPageTitle(`Edit PO ${po.data.po.number}`); }, [po.data]);
   const back = <a href={`/purchase-orders/${id}`} onClick={e => { e.preventDefault(); navigate(`/purchase-orders/${id}`); }}>Back to the purchase order</a>;
   if (po.error) return <section className="req-page" aria-label="Edit purchase order"><div role="alert"><p>{po.error}</p><button type="button" onClick={po.reload}>Try again</button></div>{back}</section>;
   if (!po.data) return <section className="req-page" aria-label="Edit purchase order"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading purchase order" /></div></section>;

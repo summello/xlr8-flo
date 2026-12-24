@@ -1,0 +1,80 @@
+{
+  "story": "E18",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/org/deletion.py",
+      "line": 134,
+      "requirement": "TEN-009",
+      "problem": "Setting a hold copies the operator's private note into audit_log.reason and after. The tenant export drops organization_code.legal_hold_reason but exports both audit fields for org.legal_hold_set, disclosing the note even after release.",
+      "fix": "Keep the note in operator-only storage and audit the hold state without the text. Redact existing hold notes in tenant audit reads and exports, including detached partitions."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/ops/tenant_export.py",
+      "line": 702,
+      "requirement": "TEN-008",
+      "problem": "A fresh tenant can finish an export before its first business transaction. Withdrawal then removes all memberships and dead-letters queued jobs. The purge scheduler enumerates only memberships, so it never finds this tenant's ZIPs again and the full snapshot can remain in storage indefinitely.",
+      "fix": "Persist the tenant and report export keys for cleanup during withdrawal and process them independently of membership and organization_code, which JobQueue.enqueue also requires. Cover completed and partial exports."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/org/deletion.py",
+      "line": 224,
+      "requirement": "TEN-009",
+      "problem": "Deleting signup_request cascades to signup-scoped outbox rows without checking for a worker claim. Signup permits multiple links, so a resend can still be queued after another link was verified. If a worker claims it during deletion, the certificate can complete while mail is in flight and the worker loses the row needed to record delivery. The identity and tenant mail paths both refuse this case.",
+      "fix": "Lock the matching signup requests, delete their outbox rows under each signup scope with RETURNING state, locked_at, and apply _refuse_claimed before deleting the requests."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/outbox/store.py",
+      "line": 304,
+      "requirement": "OPS-001",
+      "problem": "The worker deletes sent signup and reset mail at link expiry before counting sends for the rolling daily cap. A resend near the end of a signup request can expire in an hour, and a reset expires in 30 minutes. Those sends disappear from the daily cap and the monthly usage report. Tenant deletion also removes sent rows during both windows.",
+      "fix": "Record successful sends in an anonymous usage counter independent of outbox cleanup. Use it for the platform cap and usage reports, retaining in-flight reservations in the claim check."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/org/provisioning.py",
+      "line": 120,
+      "requirement": "TEN-002",
+      "problem": "Withdrawal removes memberships but leaves user_role grants and identity.privileged_role_grants intact. An administrator or auditor whose only privileged role was in the withdrawn tenant still has mandatory MFA in other tenants. Reprovisioning the same administrator increments the stale count again.",
+      "fix": "Share the scoped role-revocation step from deletion and revoke each withdrawn grant through the identity service before removing memberships. Preserve other tenants' grants."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/imports/service.py",
+      "line": 380,
+      "requirement": "TEN-004",
+      "problem": "Import uploads persist the original CSV or workbook in the same storage used for attachments. This path skips both the upload pause and the plan check, and plans._USED counts only attachment_version. A tenant at its storage limit can keep storing new files as import batches. The backup and deletion paths already treat these as persistent tenant objects.",
+      "fix": "Include import_batch.file_size in scoped usage and apply the same pause and locked storage check before storing a new import. Keep replayed imports exempt."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/org/provisioning.py",
+      "line": 81,
+      "requirement": "TEN-002",
+      "problem": "The table locks only delay a first business insert until withdrawal commits. An already authorized import can be writing its file when withdrawal finds no import_batch, removes the code and commits. The upload then inserts against the surviving organization row. RLS checks only org_id, so the withdrawn tenant now has business data and a stored file with no live code for deletion.",
+      "fix": "Have first-use writers lock and require the live organization_code row with FOR KEY SHARE inside their transaction before storing files or inserting business rows, as job enqueue already does. Refuse the write if withdrawal won."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/ops/tenant_export.py",
+      "line": 547,
+      "requirement": "TEN-009",
+      "problem": "The worker writes the ZIP under a fresh random key before committing its tenant_export_part row. A worker crash in that interval, or a failed cleanup delete after a database rollback, loses the only reference to the ZIP. Retrying generates a new key. Neither purge nor deletion._pending_objects can find the original full tenant snapshot, so deletion can certify completion while it remains stored.",
+      "fix": "Commit a tenant-scoped pending key before uploading, reuse it on retry, and include pending keys in purge and deletion. Clear the pending state only when the part is committed or its object has been removed."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/org/deletion.py",
+      "line": 441,
+      "requirement": "TEN-009",
+      "problem": "The certificate counts audit_log through the parent table only. detach_monthly_partition preserves the rows in a separate table, which the tenant export explicitly discovers. Deletion omits those retained rows from the certificate both during the initial sweep and when resume refreshes the count.",
+      "fix": "Use shared discovery of detached audit tables and count their rows under the same tenant scope at both certificate stages. Classify those tables as retained in the retention map."
+    }
+  ]
+}

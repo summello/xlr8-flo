@@ -1,5 +1,6 @@
 import { CheckCircle, Info, WarningOctagon } from "@phosphor-icons/react";
 import Money from "../../ui/Money";
+import Writable from "../../shell/Writable";
 import { BASES, lineNumbers, vendorsOf, type BasisName, type Comparison } from "./api";
 
 /** Pages/rfq-comparison.md 3: a pair of radio cards, each with its own server result, then the notices for the chosen one. */
@@ -32,6 +33,6 @@ export function AwardBar({ c, basis, onStart }: { c: Comparison; basis: BasisNam
   return <div className="cmp-award" role="region" aria-label="Award draft">
     <span>Award draft: {text} · {n} {n === 1 ? "vendor" : "vendors"} · {chosen.total === null ? "no total" : <Money value={chosen.total} currency={c.currency} zero="value" />}</span>
     {chosen.partial && <span className="req-sub">Some lines have no quote in this selection.</span>}
-    <button type="button" onClick={onStart}>Start Award</button>
+    <Writable><button type="button" onClick={onStart}>Start Award</button></Writable>
   </div>;
 }

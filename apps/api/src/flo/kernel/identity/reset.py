@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from uuid import UUID, uuid4
 
 from flo.kernel.config import Settings
+from flo.kernel.email import APP_ORIGIN
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity.port import IdentityId, IdentityProvider, PasswordPolicyError
 from flo.kernel.outbox import IdentityOutboxStore
@@ -19,7 +20,6 @@ from flo.kernel.outbox.store import OutboxConnection
 from flo.kernel.session.store import RequestDevice, SessionStore, hash_session_token
 
 PASSWORD_RESET_TEMPLATE = "password-reset-v1"
-PASSWORD_RESET_ORIGIN = "https://xlr8flo.summello.com"
 
 type Clock = Callable[[], datetime]
 type QueryParameters = tuple[object, ...] | Mapping[str, object]
@@ -91,7 +91,8 @@ class PasswordResetService:
         with self._connection.transaction():
             limited = self._record_and_check_rate_limit(email_key, ip_key, now)
             identity_row = self._connection.execute(
-                "SELECT id, email FROM identity WHERE email = %s",
+                # Tenant deletion holds this row FOR UPDATE: no token is issued meanwhile (E18-S08).
+                "SELECT id, email FROM identity WHERE email = %s AND status = 'active' FOR SHARE",
                 (normalized_email,),
             ).fetchone()
             if limited or identity_row is None:
@@ -128,7 +129,7 @@ class PasswordResetService:
                 template=PASSWORD_RESET_TEMPLATE,
                 subject="XLR8 FLO: Password Reset",  # kernel cannot import the catalogue
                 context={
-                    "reset_url": f"{PASSWORD_RESET_ORIGIN}/reset?{query}",
+                    "reset_url": f"{APP_ORIGIN}/reset?{query}",
                     "expires_minutes": int(self._ttl.total_seconds() / 60),
                 },
                 idempotency_key=f"password-reset:{reset_id}",

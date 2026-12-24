@@ -39,7 +39,7 @@ export type Options = { denyCode?: string; denyDefinitions?: boolean; status?: "
 export const notReportableDetail = "Filter on a reporting dimension you can see.";
 const labelId = (n: number) => `bbbbbbbb-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
 export const fundingId = labelId(1), riskId = labelId(2), grantId = labelId(11), loanId = labelId(12), oldId = labelId(13), highId = labelId(21), lowId = labelId(22), unknownId = labelId(99);
-const dimensionTag = (id: string, name: string, retired = false) => ({ id, name, retired });
+const dimensionTag = (id: string, name: string, retired = false) => ({ id, name, retired, swatch: "teal" as const });
 export const dimensions: Schemas["ReportDimensionRead"][] = [
   { id: fundingId, name: "Funding Source", selection: "multi", tags: [dimensionTag(grantId, "Grant"), dimensionTag(loanId, "Loan"), dimensionTag(oldId, "Old", true)] },
   { id: riskId, name: "Risk Tier", selection: "single", tags: [dimensionTag(highId, "High"), dimensionTag(lowId, "Low")] },
@@ -116,7 +116,7 @@ export async function stubReporting(page: Page, options: Options = {}) {
     }
     if (path === "/api/v1/reporting/breakdown" || path === "/api/v1/reporting/breakdown/mine") {
       const group = (state.dimensions ?? []).find(item => item.id === query.get("group_id"))!;
-      const rows = [...group.tags.map(({ id, name, retired }) => ({ tag_id: id, name, retired, trees: 1, totals: [total] })), { tag_id: null, name: "(No value)", retired: false, trees: 2, totals: [] }];
+      const rows = [...group.tags.map(({ id, name, retired, swatch }) => ({ tag_id: id, name, retired, swatch, trees: 1, totals: [total] })), { tag_id: null, name: "(No value)", retired: false, swatch: null, trees: 2, totals: [] }];
       return send({ group, scope: { kind: scope(), id: query.get("unit_id") }, overlapping: group.selection === "multi", rows, refreshed_at: at, refresh: "live" });
     }
     if (state.unitError && unitScope) return problem(state.unitError, "Unit report refused.");

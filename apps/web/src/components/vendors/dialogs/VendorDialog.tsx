@@ -5,6 +5,7 @@ import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders } from "../../requisitions/api";
 import type { Unit } from "../api";
 import KeyValue from "../../help/KeyValue";
+import ErrorReference from "../../ui/ErrorReference";
 
 export type DialogKind = "suspend" | "reactivate" | "availability" | "disable" | "enable";
 
@@ -89,7 +90,7 @@ export default function VendorDialog({ kind, vendorId, unit, onClose, onDone }: 
               <label><input type="radio" name={`${uid}-a`} checked={availability === "restricted"} onChange={() => setAvailability("restricted")} /> Selected Units</label>
               {availability === "restricted" && unitsLoading && <p role="status">Loading units…</p>}
               {availability === "restricted" && !unitsLoading && !unitsError && units.length === 0 && <p role="status">There are no active units to choose from.</p>}
-              {availability === "restricted" && unitsError && <div role="alert" className="vendor-dialog-error"><p>{unitsError}</p><button type="button" onClick={() => { setUnitsError(null); setUnitsLoading(true); setRetry(n => n + 1); }}>Try again</button></div>}
+              {availability === "restricted" && unitsError && <div role="alert" className="vendor-dialog-error"><p>{unitsError}</p><button type="button" onClick={() => { setUnitsError(null); setUnitsLoading(true); setRetry(n => n + 1); }}>Try again</button><ErrorReference /></div>}
               {availability === "restricted" && units.map(u => <label key={u.id}><input type="checkbox" checked={picked.includes(u.id)} onChange={e => setPicked(p => e.target.checked ? [...p, u.id] : p.filter(x => x !== u.id))} /> {u.name}</label>)}
             </fieldset>}
             {needsReason && <div className="req-field" data-invalid={fieldError ? "true" : undefined}>
@@ -97,7 +98,7 @@ export default function VendorDialog({ kind, vendorId, unit, onClose, onDone }: 
               <textarea id={`${uid}-reason`} ref={reasonField} required rows={3} maxLength={500} value={reason} aria-invalid={fieldError ? true : undefined} aria-describedby={fieldError ? `${uid}-err` : undefined} onChange={e => setReason(e.target.value)} />
               {fieldError && <p id={`${uid}-err`} className="vendor-dialog-error">{fieldError}</p>}
             </div>}
-            {error && <p role="alert" className="vendor-dialog-error">{error}</p>}
+            {error && <p role="alert" className="vendor-dialog-error">{error}<ErrorReference /></p>}
             <div className="vq-actions">
               <button type="button" ref={cancel} onClick={onClose} disabled={busy}>Cancel</button>
               <button type="submit" aria-busy={busy} disabled={busy || (availability === "restricted" && kind === "availability" && (unitsLoading || !!unitsError))} className={kind === "suspend" ? "vendor-danger-confirm" : kind === "reactivate" ? "vendor-primary-confirm" : undefined}>

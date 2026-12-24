@@ -6,7 +6,9 @@ version: 1
 policy:
   max_stories_in_flight: 4      # 3 Dec 2026, operator: 6 -> 4, overlapping local Playwright runs (load ~10-13) failed submits/finishes on page.goto timeouts while hosted CI passed; 21 Oct 2026: 4 -> 6, review-bound lanes left both Claude accounts idle (see project-memory); 10 Oct: parallel trains, one test DB per worktree
   min_reviewers: 1              # one review per story, scaled to risk (below)
-  release_reviewers: [qwen, deepseek]   # second and third pass on the whole milestone
+  release_reviewers: [codex-a, opus]    # 23 Dec 2026, operator: no OpenRouter top-up, so Codex
+                                        # (release_model) then Opus 5.6 on B replace qwen, deepseek:
+                                        # second and third pass on the whole milestone
                                         # diff, before the PR to main — not per story
   max_review_rounds: 3          # then flo escalate → opus arbitration
   # 10 Oct 2026, operator-approved: a story carrying one of these tags is reviewed by Opus
@@ -117,7 +119,7 @@ agents:
     accounts:
       A: default                 # claude / claude-personal
       B: ~/.claude-summello      # claude-summello
-    max_workers_per_account: 2   # 13 Oct 2026: raised from the pilot's 1 when the operator handed B four stories (B at 8% used).
+    max_workers_per_account: 3   # 10 Dec 2026, operator: B has headroom, A sparing (2 -> 3). 13 Oct 2026: raised from the pilot's 1 when the operator handed B four stories (B at 8% used).
                                  # Drop an account back to 1 if it caps more than once a day.
     roles: [author]
     allowed_kinds: [ledger, concurrency, migration, security, engine, api, chore, ui, crud, docs, test]
@@ -135,6 +137,8 @@ agents:
     reasoning: high               # the CLI flag, not a hint
     review_reasoning: medium      # 13 Oct 2026: reviews pin model and effort on the command
                                   # line; config.toml silently ran `low` on 12 Oct
+    release_model: gpt-6.3-astra  # 23 Dec 2026, operator: release reviews only
+    release_reasoning: high
     cli: "codex exec"
     plan: chatgpt-plus
     metered: rate

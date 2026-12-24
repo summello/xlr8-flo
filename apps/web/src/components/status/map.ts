@@ -9,6 +9,7 @@ export const DOC_TYPES = [
   "vendor",
   "budget",
   "user",
+  "incident",
 ] as const;
 
 export type DocType = (typeof DOC_TYPES)[number];
@@ -78,6 +79,12 @@ export const STATUS = {
   user: {
     active: "success",
     deactivated: "neutral",
+  },
+  incident: {
+    investigating: "warning",
+    identified: "warning",
+    monitoring: "info",
+    resolved: "success",
   },
 } as const satisfies Record<DocType, Readonly<Record<string, StatusTone>>>;
 

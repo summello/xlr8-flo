@@ -53,7 +53,7 @@ from flo.kernel.session import (
     install_session_authentication,
     requires_recent_auth,
 )
-from flo.kernel.session.store import SessionConnection
+from flo.kernel.session.store import RotationReason, SessionConnection
 
 ROOT = Path(__file__).resolve().parents[4]
 IDENTITY_MIGRATION = ROOT / "migrations" / "20260824_0002_identity.py"
@@ -90,6 +90,7 @@ def drop_mfa_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None
     connection.execute("DROP TABLE IF EXISTS session_security_event")
     connection.execute("DROP TABLE IF EXISTS auth_session")
     connection.execute("DROP FUNCTION IF EXISTS reject_session_security_event_mutation()")
+    connection.execute("DROP TABLE IF EXISTS organization_code")
     connection.execute("DROP TABLE IF EXISTS identity_membership")
     connection.execute("DROP TABLE IF EXISTS identity")
 
@@ -133,6 +134,8 @@ def mfa_database() -> Iterator[MfaDatabase]:
         "CREATE TABLE identity_membership (identity_id uuid PRIMARY KEY REFERENCES identity(id), "
         "org_id uuid NOT NULL)"
     )
+    # authenticate() needs the tenant's code row (E18-S01 P5).
+    connection.execute("CREATE TABLE organization_code (code text PRIMARY KEY, org_id uuid)")
     session_migration.upgrade(connection)
     connection.execute("ALTER TABLE auth_session ADD COLUMN org_id uuid")
     mfa_migration.upgrade(connection)
@@ -724,3 +727,59 @@ def test_migration_chain_constraints_append_only_guard_and_down_preserve_seeded_
         sessions_before
     )
     assert connection.execute("SELECT to_regclass('public.mfa_factor')").fetchone() == (None,)
+
+
+def test_a_sign_in_decided_before_the_first_factor_is_confirmed_is_not_verified(
+    mfa_database: MfaDatabase,
+) -> None:
+    """E18-S14 P1: the caller looked while there was no factor, and writes its session after."""
+    clock = MutableClock(datetime(2026, 12, 24, 10, tzinfo=UTC))
+    mfa = service(mfa_database, clock)
+    store, session = _session(mfa_database, clock)
+    before = store.issue(mfa_database.identity_id, DEVICE, mfa_verified=True).session
+    assert before.mfa_verified_at == clock.now  # no factor: nothing to prove
+    asyncio.run(_enroll_and_confirm(mfa, mfa_database.identity_id, session, clock))
+
+    late = store.issue(mfa_database.identity_id, DEVICE, mfa_verified=True).session
+    assert late.mfa_verified_at is None
+    again = store.rotate(
+        late, mfa_database.identity_id, DEVICE, RotationReason.LOGIN, mfa_verified=True
+    ).session
+    assert again.mfa_verified_at is None
+    proven = store.rotate(
+        again, mfa_database.identity_id, DEVICE, RotationReason.MFA_COMPLETION, mfa_verified=True
+    ).session
+    assert proven.mfa_verified_at == clock.now
+
+
+def test_confirming_a_factor_waits_for_a_sign_in_that_is_writing_its_session(
+    mfa_database: MfaDatabase,
+) -> None:
+    clock = MutableClock(datetime(2026, 12, 24, 10, tzinfo=UTC))
+    mfa = service(mfa_database, clock)
+    _, session = _session(mfa_database, clock)
+    enrollment = asyncio.run(mfa.enroll(mfa_database.identity_id))
+    code = pyotp.TOTP(enrollment.secret).at(clock.now)
+    with (
+        psycopg.connect(mfa_database.connection_url, autocommit=True) as signing_in,
+        ThreadPoolExecutor(1) as pool,
+    ):
+        store = SessionStore(
+            cast(SessionConnection, signing_in),
+            idle_timeout=timedelta(hours=8),
+            absolute_timeout=timedelta(hours=12),
+            clock=clock,
+        )
+        with signing_in.transaction():
+            racing = store.issue(mfa_database.identity_id, DEVICE, mfa_verified=True).session
+            confirming = pool.submit(
+                asyncio.run,
+                mfa.confirm(mfa_database.identity_id, code, session_id=session.id, device=DEVICE),
+            )
+            with pytest.raises(TimeoutError):
+                confirming.result(timeout=0.5)
+        confirming.result(timeout=10)
+        [(stamp,)] = signing_in.execute(
+            "SELECT mfa_verified_at FROM auth_session WHERE id = %s", (racing.id,)
+        ).fetchall()
+    assert stamp is None

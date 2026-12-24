@@ -1,3 +1,5 @@
+import Writable from "../../shell/Writable";
+import { useReadOnly } from "../../../lib/read-only";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
@@ -20,6 +22,7 @@ export default function Award({ id, award, c, onAward, navigate }: { id: string;
   const [problem, setProblem] = useState<Failure | null>(null), [busy, setBusy] = useState(false), [saved, setSaved] = useState(false);
   const pending = useRef<{ fingerprint: string; key: string } | null>(null), locked = award.status !== "draft", path = { params: { path: { id } } };
   // E13-S33: Submit locks the form, so the pressed button goes disabled; focus the status that reports it once it renders.
+  const frozen = useReadOnly() || locked; // TEN-007
   const lockedLine = useRef<HTMLParagraphElement>(null), focusLocked = useRef(false);
   useEffect(() => { if (locked && focusLocked.current) { focusLocked.current = false; lockedLine.current?.focus(); } }, [locked]);
   const setRow = (k: string, patch: Partial<Row>) => setRows(r => ({ ...r, [k]: { quantity: "", reason: "", ...r[k], ...patch } }));
@@ -62,19 +65,19 @@ export default function Award({ id, award, c, onAward, navigate }: { id: string;
   return <form className="aw" noValidate onSubmit={e => { e.preventDefault(); void run(true); }} aria-busy={busy || undefined}>
     {problem && <SubmitSummary title={problem.title} lead={problem.lead} problems={problem.problems} />}
     {locked && <p className="req-pill" role="status" data-tone="info" ref={lockedLine} tabIndex={-1}>{award.status === "approval_pending" ? "Approval Pending" : award.status.replaceAll("_", " ")}: this award can no longer be edited here.</p>}
-    {award.status === "approved" && <a className="req-link-button" href={`/purchase-orders/new?award=${award.id}`} onClick={e => { e.preventDefault(); navigate(`/purchase-orders/new?award=${award.id}`); }}>Create PO</a>}
+    {award.status === "approved" && <Writable><a className="req-link-button" href={`/purchase-orders/new?award=${award.id}`} onClick={e => { e.preventDefault(); navigate(`/purchase-orders/new?award=${award.id}`); }}>Create PO</a></Writable>}
     <div className="aw-top"><h3>Award {award.number}</h3><Standing award={award} />
-      <button type="button" disabled={locked} onClick={lowest}>Set All to Lowest</button></div>
-    <Lines c={c} rows={rows} setRow={setRow} required={award.justification_required === true} locked={locked} />
+      <Writable><button type="button" disabled={locked} onClick={lowest}>Set All to Lowest</button></Writable></div>
+    <Lines c={c} rows={rows} setRow={setRow} required={award.justification_required === true} locked={frozen} />
     <div className="req-field"><label className="t-label" htmlFor="aw-rationale">Award Rationale<span className="req-tag"><span className="rq-need">Required</span></span></label>
-      <textarea id="aw-rationale" rows={4} maxLength={2000} disabled={locked} value={rationale} onChange={e => setRationale(e.target.value)} aria-describedby="aw-rationale-help" />
+      <textarea id="aw-rationale" rows={4} maxLength={2000} disabled={frozen} value={rationale} onChange={e => setRationale(e.target.value)} aria-describedby="aw-rationale-help" />
       <p className="field-help" id="aw-rationale-help">Why this selection. Kept with the award for the approvers.</p></div>
     <Checks award={award} />
     <div className="cmp-award aw-bar" role="region" aria-label="Award actions">
       <Standing award={award} />
       <span role="status" className="req-sub">{saved ? "Draft saved." : v.kind === "ok" ? "" : "Figures are as of the last save."}</span>
-      <button type="button" disabled={locked || busy} onClick={() => void run(false)}>Save Draft</button>
-      <button type="submit" disabled={locked || busy}>Submit for Approval</button>
+      <Writable><><button type="button" disabled={locked || busy} onClick={() => void run(false)}>Save Draft</button>
+      <button type="submit" disabled={locked || busy}>Submit for Approval</button></></Writable>
       <a className="req-link-button" href={`/sourcing/rfqs/${id}/comparison`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}/comparison`); }}>Back to the Comparison</a>
     </div>
   </form>;

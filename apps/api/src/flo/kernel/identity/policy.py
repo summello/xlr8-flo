@@ -62,6 +62,22 @@ def bundled_blocklist() -> BreachBlocklist:
     return BreachBlocklist.bundled()
 
 
+@lru_cache(maxsize=1)
+def disposable_domains() -> frozenset[str]:
+    """The vendored disposable-email domains (E18-S02 P6, source in the file header)."""
+
+    resource = files("flo.kernel.identity.data").joinpath("disposable_domains.txt")
+    lines = resource.read_text(encoding="ascii").splitlines()
+    return frozenset(line.strip() for line in lines if line.strip() and not line.startswith("#"))
+
+
+def is_disposable_domain(domain: str) -> bool:
+    """Match the domain or any parent suffix, on label boundaries only."""
+
+    labels = domain.split(".")
+    return any(".".join(labels[i:]) in disposable_domains() for i in range(len(labels)))
+
+
 class PasswordPolicy:
     """Apply length and compromise checks without composition or rotation rules."""
 

@@ -1,3 +1,5 @@
+import { useReadOnly } from "../../lib/read-only";
+import Writable from "../../components/shell/Writable";
 import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -16,6 +18,7 @@ import type { StatusTone } from "../../components/approvals/inbox-model";
 import Person, { personLabel } from "../../components/ui/Person";
 import "../../styles/approvals.css";
 import { formatDate as formatDay } from "../../lib/format";
+import ErrorReference from "../../components/ui/ErrorReference";
 
 type Delegation = components["schemas"]["DelegationRead"];
 type Picked = components["schemas"]["PickerRow"];
@@ -24,6 +27,7 @@ const STATE_TONES: Record<Delegation["state"], StatusTone> = { active: "success"
 const blank: AvailabilityForm = { starts: "", ends: "", delegate: "", reason: "Out of office", covers: "all" };
 
 export default function Availability({ navigate }: { navigate: (href: string) => void }) {
+  const readOnly = useReadOnly();
   const [tab, setTab] = useState<"mine" | "organization">(() => new URLSearchParams(window.location.search).get("view") === "organization" ? "organization" : "mine");
   const tabRefs = useRef<Record<"mine" | "organization", HTMLButtonElement | null>>({ mine: null, organization: null });
   const [organizationFailed, setOrganizationFailed] = useState(false);
@@ -157,7 +161,7 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
       </header>
       <div className="appr-grid">
         <div>
-          <form className="appr-card" noValidate onSubmit={(event) => void save(event)} aria-labelledby="avail-form-title">
+          <Writable><form className="appr-card" noValidate onSubmit={(event) => void save(event)} aria-labelledby="avail-form-title">
             <h2 id="avail-form-title" className="appr-card-title">Out-of-Office</h2>
             {problems.length > 0 && (
               <div ref={summary} role="alert" tabIndex={-1} className="appr-refusal">
@@ -198,7 +202,7 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
               {fieldError("reason") && <p id="avail-reason-error" className="field-error"><WarningCircle aria-hidden="true" weight="regular" /><span>{fieldError("reason")}</span></p>}
             </div>
             <footer className="appr-actions"><button type="submit" className="appr-primary" aria-busy={saving}>Save Out-of-Office</button></footer>
-          </form>
+          </form></Writable>
 
           <div className="appr-card">
             <div role="tablist" aria-label="Delegations" className="appr-tabs">
@@ -207,9 +211,9 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
             </div>
             <div role="tabpanel" aria-labelledby={`avail-tab-${tab}`}>
               {tab === "organization" && organizationFailed ? (
-                <div role="alert" className="appr-state"><h3>Could not load organization delegations</h3><p>You may not have access to this view. No organization data is shown.</p><button type="button" onClick={() => setTab("mine")}>Back to My Delegations</button></div>
+                <div role="alert" className="appr-state"><h3>Could not load organization delegations</h3><p>You may not have access to this view. No organization data is shown.</p><button type="button" onClick={() => setTab("mine")}>Back to My Delegations</button><ErrorReference /></div>
               ) : loadFailed ? (
-                <div role="alert" className="appr-state"><h3>Could not load your delegations</h3><p>Anything you typed above is kept.</p><button type="button" onClick={() => setReload((n) => n + 1)}>Try again</button></div>
+                <div role="alert" className="appr-state"><h3>Could not load your delegations</h3><p>Anything you typed above is kept.</p><button type="button" onClick={() => setReload((n) => n + 1)}>Try again</button><ErrorReference /></div>
               ) : rows === undefined ? (
                 <p role="status">Loading delegations</p>
               ) : rows.length === 0 ? (
@@ -225,7 +229,7 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
                         <td data-label="Period"><time dateTime={d.starts_at}>{formatDay(d.starts_at)}</time> to <time dateTime={d.ends_at}>{formatDay(d.ends_at)}</time></td>
                         <td data-label="Covers">{d.document_types ? (d.document_types.join() === "po,po_change" ? "Purchase orders only" : d.document_types.join(", ")) : "All my approvals"}</td>
                         <td data-label="Status"><InboxStatus word={STATE_WORDS[d.state]} tone={STATE_TONES[d.state]} /></td>
-                        <td data-label="Action">{d.state === "active" || d.state === "scheduled" ? <button type="button" onClick={(event) => { opener.current = event.currentTarget; setRevokeError(""); setRevoking(d); }}>Revoke<span className="visually-hidden"> delegation to {personLabel(d.delegate_name, d.delegate_email)}</span></button> : <span className="appr-meta">Kept in the record</span>}</td>
+                        <td data-label="Action">{!readOnly && (d.state === "active" || d.state === "scheduled") ? <button type="button" onClick={(event) => { opener.current = event.currentTarget; setRevokeError(""); setRevoking(d); }}>Revoke<span className="visually-hidden"> delegation to {personLabel(d.delegate_name, d.delegate_email)}</span></button> : <span className="appr-meta">Kept in the record</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -236,7 +240,7 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
           <section className="appr-card" aria-labelledby="avail-behalf">
             <h2 id="avail-behalf" className="appr-card-title">Decided on Your Behalf</h2>
             {behalfFailed ? (
-              <div role="alert" className="appr-state"><h3>Could not load these decisions</h3><p>Nothing was changed.</p><button type="button" onClick={() => setReload((n) => n + 1)}>Try again</button></div>
+              <div role="alert" className="appr-state"><h3>Could not load these decisions</h3><p>Nothing was changed.</p><button type="button" onClick={() => setReload((n) => n + 1)}>Try again</button><ErrorReference /></div>
             ) : behalf === undefined ? (
               <p role="status">Loading decisions</p>
             ) : behalf.length === 0 ? (
@@ -275,7 +279,7 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
             <Dialog.Description>
               New approvals stop going to {revoking && <Person name={revoking.delegate_name} email={revoking.delegate_email} />}. Tasks still undecided come back to you. Decisions already made stay recorded as made by {revoking && <Person name={revoking.delegate_name} email={revoking.delegate_email} />}, acting for you.
             </Dialog.Description>
-            {revokeError && <p role="alert" className="field-error"><WarningCircle aria-hidden="true" weight="regular" /><span>{revokeError}</span></p>}
+            {revokeError && <p role="alert" className="field-error"><WarningCircle aria-hidden="true" weight="regular" /><span>{revokeError}</span><ErrorReference /></p>}
             <footer className="appr-actions">
               <Dialog.Close id="avail-keep">Keep Delegation</Dialog.Close>
               <button type="button" className="appr-danger" onClick={() => revoking && void revoke(revoking)}>Revoke Delegation</button>

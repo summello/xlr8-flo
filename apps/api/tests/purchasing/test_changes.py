@@ -24,6 +24,8 @@ from flo.modules.approvals.schemas import (
 )
 from flo.modules.approvals.service import decide, get_instance, material_digest
 from flo.modules.budget import reconcile
+from flo.modules.customfields.schemas import LabelGroupCreate, LabelTagCreate
+from flo.modules.customfields.service import LabelService
 from flo.modules.purchasing.approval import PoChangeAdapter
 from flo.modules.purchasing.changes import ChangeService
 from flo.modules.purchasing.schemas import (
@@ -181,6 +183,41 @@ def test_status_and_version_cannot_be_rewritten_by_raw_sql(lifecycle_db):
 
 
 # -- diff, materiality, revisions ----------------------------------------------------------
+
+
+def test_a_new_revision_keeps_the_tags_and_audits_them(lifecycle_db):
+    """E18-S13 P12: tags belong to a document id, and a revision is a new one."""
+    db, _ = lifecycle_db
+    po, _ = issued(db)
+    svc_ = LabelService(db[0], Scope(db[1]), db[3])
+    with correlation_context("tags"):
+        group = svc_.create_group(
+            LabelGroupCreate.model_validate(
+                {"name": "Region", "selection": "multi", "document_types": ["purchase_order"]}
+            )
+        ).id
+        tags = [svc_.create_tag(group, LabelTagCreate(name=n)).id for n in ("East", "West")]
+    for tag in tags:
+        sql(
+            db,
+            "INSERT INTO document_tag(org_id,document_type,document_id,group_id,tag_id) "
+            "VALUES(%s,'purchase_order',%s,%s,%s) RETURNING 1",
+            (db[1], po.id, group, tag),
+        )
+    sql(
+        db,
+        "UPDATE label_tag SET retired_at=now(), retired_by=%s WHERE id=%s RETURNING 1",
+        (db[3], tags[1]),
+    )
+    change = open_change(db, po, terms="Net 45")
+    new = changes(db).apply(po.id, 1, f'"{change.version}"').result_po_id
+    held = "SELECT tag_id FROM document_tag WHERE document_id=%s"
+    assert {r[0] for r in db[0].execute(held, (new,))} == set(tags)  # a retired one too
+    assert {r[0] for r in db[0].execute(held, (po.id,))} == set(tags)
+    audited = db[0].execute(
+        "SELECT target_id, after->>'from' FROM audit_log WHERE action='document_tags.copied'"
+    )
+    assert audited.fetchall() == [(new, str(po.id))]
 
 
 def test_a_date_change_is_not_material_applies_at_once_and_keeps_the_prior_revision(lifecycle_db):

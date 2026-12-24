@@ -1,0 +1,44 @@
+{
+  "story": "E24",
+  "reviewer": "opus",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "category": "correctness",
+      "file": "apps/api/src/flo/modules/vendors/changes.py",
+      "line": 315,
+      "requirement": "TAG-004",
+      "problem": "The vendor submit guard and the vendor tag write use different permissions, so some requesters are refused and cannot comply. submit() skips require_tags only for a creator without vendor.view. Writing vendor tags needs vendor.edit (vendors/documents.py register_access sets no tag_authorize, so CollaborationService.set_tags falls back to write_permission). Three baseline roles hold vendor.request and vendor.view but not vendor.edit: sourcing-specialist, purchasing-user and budget-finance-user (identity/models.py). Once an org makes a label group required on vendors, a person with only one of these roles gets 422 required_tags_missing on their own draft, sees the Tags card with 'You can view these tags but not change them', and gets 403 from PUT /documents/vendor/{id}/tags. They cannot submit until a vendor.edit holder tags the draft. can_write_draft already lets the same person edit everything else on that draft.",
+      "fix": "Give the guard and the write path one rule. Either register a tag_authorize for vendor that also admits the requester on their own draft (vendor.edit in every other case), or hold the creator to required groups only when they hold vendor.edit. The operator's 12 Dec 2026 ruling covers only requesters without vendor.view, so confirm which one is wanted. Add a test with vendor.request + vendor.view and no vendor.edit."
+    },
+    {
+      "severity": "major",
+      "category": "ui",
+      "file": "apps/web/src/components/requisitions/changes/ReviewScreen.tsx",
+      "line": 79,
+      "requirement": "UX-005",
+      "problem": "The resubmit and amendment screens are the only submit surfaces that do not handle required_tags_missing. The API guards both (requisitions/lifecycle.py transition, amendments.py submit), and RequisitionForm, VendorRequestForm, the RFQ Editor, the PO edit page and project Transitions all use requiredTagErrors + RequiredSummary. Here the 422 falls through classify() to submission_invalid, and targetFor('tags.<uuid>') returns 'requisition-details', so the link opens the editor at an unrelated card. For an amendment the link goes to /requisitions/{id}/amend, which has no Tags card at all, so the person is told to 'Fix 1 thing first' and sent to a page where it cannot be fixed. This happens when a group becomes required after the first submission.",
+      "fix": "In ReviewScreen, check requiredTagErrors(problem, 'requisition') before classify() and show RequiredSummary with a TagCard on this screen (useDocumentTags + TagCard, as RequisitionForm does), or link to the requisition detail page where the card is. Cover both the resubmit and amend kinds in a test."
+    },
+    {
+      "severity": "minor",
+      "category": "correctness",
+      "file": "apps/web/src/features/notifications/unread.ts",
+      "line": 9,
+      "requirement": "",
+      "problem": "The unread count and its 60 s throttle are module state that sign-out never clears. AccountMenu.logout and the sign-in flow navigate with pushState, without a page load, and resetUnread() is called only by tests. If another person signs in on the same tab within 60 s, refreshUnread returns early and the bell shows the previous person's count until the panel or inbox is opened, or a later route change or tab focus after the throttle ends. Switching organization is not affected: it does a full page load.",
+      "fix": "Call resetUnread() when the shell unmounts or on sign-out, beside the existing setDemoTitle(false) cleanup in AppShell."
+    },
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "apps/api/src/flo/modules/collaboration/service.py",
+      "line": 273,
+      "requirement": "",
+      "problem": "DocumentTagOptions.can_manage_groups is computed with an extra master.manage permission check on every tags/options request, but no web code reads it. Only the generated client, a test fixture and the API tests mention it.",
+      "fix": "Remove the field, its argument and the permission check, or use it for the link it was meant for in TagCard's empty state."
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { components } from "../../src/api/generated/schema";
+import { stubTags } from "./tags-fixture";
 export const projectId = "11111111-1111-4111-8111-111111111111";
 export const unitId = "22222222-2222-4222-8222-222222222222";
 export const firstActor = "33333333-3333-4333-8333-333333333333";
@@ -97,5 +98,6 @@ export async function stubProjects(page: Page, settings: { total?: number; rows?
     }
     return route.fallback();
   });
+  await stubTags(page);
   return state;
 }

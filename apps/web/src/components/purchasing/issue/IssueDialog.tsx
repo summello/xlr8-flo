@@ -9,6 +9,7 @@ import Signal from "../../ui/Signal";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import { useLoad } from "../../requisitions/useLoad";
 import type { Po } from "../api";
+import ErrorReference from "../../ui/ErrorReference";
 import "../../../styles/vendors.css";
 import "../../../styles/projects.css";
 
@@ -75,7 +76,7 @@ export default function IssueDialog({ po, navigate, onReload }: { po: Po; naviga
           <KeyValue label="Template" help="po_template">Email {EMAIL_TEMPLATE}, document {copy.data?.template_version ?? "…"}</KeyValue>
         </dl>
         <h3>What will be sent</h3>
-        {copy.error ? <p role="alert">The vendor copy could not be loaded. <button type="button" onClick={copy.reload}>Try again</button></p>
+        {copy.error ? <p role="alert">The vendor copy could not be loaded. <button type="button" onClick={copy.reload}>Try again</button><ErrorReference /></p>
           : !vc ? <p className="req-skeleton" role="status" aria-label="Loading the vendor copy" />
           : <>
             <table className="po-lines"><caption className="visually-hidden">Lines on the vendor copy</caption><thead><tr><th scope="col">Line</th><th scope="col">Description</th><th scope="col" data-numeric>Quantity</th><th scope="col" data-numeric>Unit Price</th><th scope="col" data-numeric>Line Total</th></tr></thead>
@@ -87,11 +88,11 @@ export default function IssueDialog({ po, navigate, onReload }: { po: Po; naviga
         <h3>What stays here</h3>
         <ul className="vendor-list-plain">{STAYS_HERE.map(s => <li key={s}>{s}</li>)}</ul>
         <h3>The commitment</h3>
-        {budget.error ? <p role="alert">{budget.error} <button type="button" onClick={budget.reload}>Try again</button></p>
+        {budget.error ? <p role="alert">{budget.error} <button type="button" onClick={budget.reload}>Try again</button><ErrorReference /></p>
           : !budget.data ? <p className="req-skeleton" role="status" aria-label="Loading the commitment" />
           : budget.data.kind === "forbidden" ? <p>Budget figures are not visible to you.</p>
           : <ul className="vendor-list-plain">{budget.data.projects.map(p => <li key={p.project_code}>Issuing commits <Money value={p.this_po} currency={p.currency} zero="value" /> against {p.project_code} {p.project_name}.</li>)}</ul>}
-        {refusal && <p role="alert" className="field-error">{refusal.message}{refusal.stale && <> <button type="button" onClick={() => { setOpen(false); onReload(); }}>Reload</button></>}</p>}
+        {refusal && <p role="alert" className="field-error">{refusal.message}{refusal.stale && <> <button type="button" onClick={() => { setOpen(false); onReload(); }}>Reload</button></>}<ErrorReference /></p>}
         <div className="req-actions">
           <button type="button" ref={safe} onClick={() => setOpen(false)} disabled={busy}>Not Yet</button>
           <button type="button" onClick={() => void issue()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Issuing…" : held ? "Issue Without Email" : "Issue"}</button>

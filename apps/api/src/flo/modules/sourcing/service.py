@@ -5,6 +5,7 @@ import json
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from decimal import Decimal
+from functools import partial
 from typing import Any, cast
 from uuid import UUID, uuid4
 
@@ -1213,6 +1214,20 @@ def rfq_access(connection: Conn, scope: Scope, id: UUID) -> TargetProtocol:
     return cast(TargetProtocol, AuthorizationTarget(ScopeType.BU, cast(UUID, row[0]), "rfq", id))
 
 
+def rfq_unit(connection: Conn, scope: Scope, id: UUID) -> UUID:
+    return rfq_access(connection, scope, id).scope_id
+
+
+def rfq_status(connection: Conn, scope: Scope, id: UUID) -> str:
+    row = connection.execute(
+        "SELECT status FROM rfq WHERE org_id = %(org_id)s AND id = %(id)s",
+        {"org_id": scope.org_id, "id": id},
+    ).fetchone()
+    if row is None:
+        raise ProblemError(ErrorCode.NOT_FOUND)
+    return cast(str, row[0])
+
+
 def rfq_number(connection: Conn, scope: Scope, id: UUID) -> str:
     row = connection.execute(
         "SELECT number FROM rfq WHERE org_id = %(org_id)s AND id = %(id)s",
@@ -1223,10 +1238,11 @@ def rfq_number(connection: Conn, scope: Scope, id: UUID) -> str:
     return cast(str, row[0])
 
 
-def rfq_attachments_open(connection: Conn, scope: Scope, id: UUID) -> None:
+def rfq_attachments_open(connection: Conn, scope: Scope, id: UUID, *, lock: bool = False) -> None:
     """Attachments change only while the RFQ is a draft; reading stays open."""
     row = connection.execute(
-        "SELECT status FROM rfq WHERE org_id = %(org_id)s AND id = %(id)s",
+        "SELECT status FROM rfq WHERE org_id = %(org_id)s AND id = %(id)s"
+        + (" FOR SHARE" if lock else ""),
         {"org_id": scope.org_id, "id": id},
     ).fetchone()
     if row is not None and row[0] != "draft":
@@ -1248,10 +1264,11 @@ def bid_access(connection: Conn, scope: Scope, id: UUID) -> TargetProtocol:
     )
 
 
-def bid_attachments_open(connection: Conn, scope: Scope, id: UUID) -> None:
+def bid_attachments_open(connection: Conn, scope: Scope, id: UUID, *, lock: bool = False) -> None:
     """Evidence changes only while the bid is a draft; reading stays open."""
     row = connection.execute(
-        "SELECT status FROM bid WHERE org_id = %(org_id)s AND id = %(id)s",
+        "SELECT status FROM bid WHERE org_id = %(org_id)s AND id = %(id)s"
+        + (" FOR SHARE" if lock else ""),
         {"org_id": scope.org_id, "id": id},
     ).fetchone()
     if row is not None and row[0] != "draft":
@@ -1497,8 +1514,11 @@ def register_access() -> None:
             "rfq.edit",
             rfq_access,
             rfq_attachments_open,
+            write_recheck=partial(rfq_attachments_open, lock=True),
             page="/sourcing/rfqs/{id}",
             reference=rfq_number,
+            unit=rfq_unit,
+            final=lambda c, s, i: rfq_status(c, s, i) != "draft",
         )
     )
     # Evidence content holds the vendor's figures, so reading it needs rfq.approve (narrower).
@@ -1509,6 +1529,7 @@ def register_access() -> None:
             "rfq.edit",
             bid_access,
             bid_attachments_open,
+            write_recheck=partial(bid_attachments_open, lock=True),
             read_guard=bid_attachments_sealed,
         )
     )

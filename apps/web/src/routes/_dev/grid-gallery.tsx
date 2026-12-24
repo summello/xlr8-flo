@@ -54,7 +54,7 @@ export default function GridGallery() {
       <DataGrid
         ariaLabel="Projects data grid"
         columns={columns}
-        emptyActionLabel="Add your first project — press C"
+        emptyActionLabel="Add your first project"
         emptyMessage="No projects exist in this view."
         endpoint={endpoint}
         filterLabel="Filter records"

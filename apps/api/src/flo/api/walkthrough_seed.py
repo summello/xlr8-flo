@@ -160,7 +160,6 @@ def seed(
         master_rows: tuple[tuple[str, str, str, dict[str, JsonValue]], ...] = (
             ("department", "OPS", "Operations", {}),
             ("ledger_account", "6100", "Maintenance spares", {"account_type": "expense"}),
-            ("uom", "EA", "Each", {"dimension": "count"}),
         )
         for kind, code, name, attributes in master_rows:
             org.create_master(

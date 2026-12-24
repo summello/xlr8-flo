@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import random
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Annotated, Literal, cast
@@ -18,9 +19,11 @@ from uuid import UUID
 import psycopg
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.responses import JSONResponse
 
 from flo.api.authz_factory import production_authorization_resolver
 from flo.api.origin_auth import require_origin_secret
+from flo.kernel.adapters.malwarebazaar import create_hash_lookup
 from flo.kernel.authz import PermissionResolverFactory, public_route
 from flo.kernel.config import Settings
 from flo.kernel.email import (
@@ -45,13 +48,25 @@ from flo.modules.approvals.reminders import job_handler as reminders_job_handler
 from flo.modules.approvals.reminders import run_all as run_approval_reminders
 from flo.modules.approvals.schemas import ReminderReport
 from flo.modules.budget.reconcile import job_handler, reconcile_all
+from flo.modules.collaboration import jobs as collaboration_jobs
 from flo.modules.imports.jobs import handlers as import_handlers
 from flo.modules.notifications import digest as notification_digest
+from flo.modules.ops import monitors, quota, tenant_export
+from flo.modules.ops.graduation import (
+    CUSTOMER_TARGET,
+    MAU_TARGET,
+    NEON_COMPUTE_LIMIT_SECONDS,
+    NEON_COMPUTE_TRIGGER_SECONDS,
+    paying_customers,
+)
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
-from flo.modules.org.schemas import FxIngestReport
+from flo.modules.org.mau import mau_report
+from flo.modules.org.schemas import FxIngestReport, MauReport
 from flo.modules.reporting import service as reporting
 from flo.modules.requisitions.service import expire_org
 from flo.modules.sourcing import lifecycle as rfq_lifecycle
+from flo.modules.support import service as support_service
+from flo.modules.support.schemas import FeedbackReport
 from flo.modules.vendors import expiry as vendor_expiry
 
 _logger = logging.getLogger(__name__)
@@ -68,10 +83,15 @@ TokenProvider = Callable[[float], str]
 TickProcessor = Callable[[], Awaitable["TickReport"]]
 
 
+QuotaUnit = Literal["bytes", "requests", "emails", "seconds", "gib_seconds", "customers", "users"]
+
+
 @dataclass(frozen=True, slots=True)
 class QuotaPolicy:
-    limit: int
-    unit: Literal["bytes", "requests", "emails"]
+    label: str
+    limit: int  # the free plan's cap
+    trigger: int  # the graduation-plan figure the steps are measured against
+    unit: QuotaUnit
     thresholds: tuple[int, ...]
     action: str
     cost: str
@@ -79,41 +99,120 @@ class QuotaPolicy:
 
 QUOTA_POLICIES: dict[str, QuotaPolicy] = {
     "neon_storage": QuotaPolicy(
+        label="Neon storage",
         limit=512 * _DECIMAL_MB,
+        trigger=400 * _DECIMAL_MB,
         unit="bytes",
         thresholds=(60, 80, 90),
         action="Archive audit partitions to R2 first; then Neon Launch",
         cost="$19/mo",
     ),
+    "neon_compute": QuotaPolicy(
+        label="Neon compute",
+        limit=NEON_COMPUTE_LIMIT_SECONDS,
+        trigger=NEON_COMPUTE_TRIGGER_SECONDS,
+        unit="seconds",
+        thresholds=(60, 80, 90),
+        action="Neon Launch",
+        cost="included",
+    ),
     "cloud_run_requests": QuotaPolicy(
+        label="Cloud Run requests",
         limit=2_000_000,
+        trigger=1_600_000,
         unit="requests",
         thresholds=(60, 80, 90),
         action="Still free; set min-instances=1 for latency",
         cost="~$8–15/mo",
     ),
     "r2_storage": QuotaPolicy(
+        label="R2 storage",
         limit=10 * _DECIMAL_GB,
+        trigger=8 * _DECIMAL_GB,
         unit="bytes",
         thresholds=(60, 80, 90),
         action="Pay-as-you-go",
         cost="~$0.15/mo per 10 GB",
     ),
     "email_sends": QuotaPolicy(
+        label="Email",
         limit=EMAIL_DAILY_CAP,  # the report uses settings.email_daily_cap
+        trigger=80,
         unit="emails",
-        thresholds=(80,),
+        thresholds=(60, 80, 90),
         action="Transactional sends continue and digests wait; move to Resend's paid tier",
         cost="$20/mo",
     ),
     "artifact_registry": QuotaPolicy(
+        label="Artifact Registry",
         limit=_DECIMAL_GB // 2,
+        trigger=4 * _DECIMAL_GB // 10,
         unit="bytes",
-        thresholds=(80,),
+        thresholds=(60, 80, 90),
         action="Prune to 3 images (automate first)",
         cost="~$0",
     ),
+    # E19-S10: not graduation triggers, so the steps are shares of the free-tier limit itself
+    "cloud_run_vcpu_seconds": QuotaPolicy(
+        label="Cloud Run vCPU",
+        limit=180_000,
+        trigger=180_000,
+        unit="seconds",
+        thresholds=(60, 80, 90),
+        action="Still free; set min-instances=1 for latency",
+        cost="~$8–15/mo",
+    ),
+    "cloud_run_memory_gib_seconds": QuotaPolicy(
+        label="Cloud Run memory",
+        limit=360_000,
+        trigger=360_000,
+        unit="gib_seconds",
+        thresholds=(60, 80, 90),
+        action="Still free; set min-instances=1 for latency",
+        cost="~$8–15/mo",
+    ),
+    "email_sends_month": QuotaPolicy(
+        label="Email (month)",
+        limit=3_000,
+        trigger=3_000,
+        unit="emails",
+        thresholds=(60, 80, 90),
+        action="Move to Resend's paid tier",
+        cost="$20/mo",
+    ),
+    "log_ingest_bytes": QuotaPolicy(
+        label="Log ingest",
+        limit=50 * 1024**3,
+        trigger=50 * 1024**3,
+        unit="bytes",
+        thresholds=(60, 80, 90),
+        action="Lower the log level or add an exclusion",
+        cost="$0.50/GiB",
+    ),
+    # E18-S11: the plan's two headline graduation triggers, not free-tier headroom
+    "paying_customers": QuotaPolicy(
+        label="Paying customers",
+        limit=CUSTOMER_TARGET,
+        trigger=CUSTOMER_TARGET,
+        unit="customers",
+        thresholds=(60, 80, 90),
+        action="Graduation trigger: review section 7 of docs/claude-plan.md",
+        cost="see section 7",
+    ),
+    "monthly_active_users": QuotaPolicy(
+        label="Monthly active users",
+        limit=MAU_TARGET,
+        trigger=MAU_TARGET,
+        unit="users",
+        thresholds=(60, 80, 90),
+        action="Graduation trigger: review section 7 of docs/claude-plan.md",
+        cost="see section 7",
+    ),
 }
+
+
+class QuotaNotConfigured(Exception):
+    """The collector has no credentials here: not measured, which is not a failure."""
 
 
 class QuotaAlert(BaseModel):
@@ -128,10 +227,16 @@ class QuotaAlert(BaseModel):
 class QuotaMetric(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    current: int = Field(ge=0)
+    current: int | None = Field(ge=0)
     limit: int = Field(gt=0)
-    unit: Literal["bytes", "requests", "emails"]
-    percentage: float = Field(ge=0)
+    trigger: int = Field(gt=0)
+    unit: QuotaUnit
+    percentage: float | None = Field(ge=0)  # of the limit
+    share_percent: float | None = Field(ge=0)  # of the trigger
+    step: Literal[0, 60, 80, 90, 100]
+    measured_at: datetime | None
+    stale: bool
+    error: str | None
     alert: QuotaAlert | None = None
 
 
@@ -201,8 +306,25 @@ def _mapping(value: object, field: str) -> Mapping[str, object]:
     return cast(Mapping[str, object], value)
 
 
+def _month_start(now: datetime | None) -> tuple[datetime, datetime]:
+    """00:00 UTC on the 1st, and now: the window of every monthly free-tier limit."""
+
+    end = now or datetime.now(UTC)
+    if end.tzinfo is None:
+        raise ValueError("quota clock must be timezone-aware")
+    end = end.astimezone(UTC)
+    return end.replace(day=1, hour=0, minute=0, second=0, microsecond=0), end
+
+
+def _int64(value: Mapping[str, object]) -> int:
+    raw = value.get("int64Value")
+    if not isinstance(raw, str) or not raw.isdecimal():
+        raise RuntimeError("Cloud Monitoring returned an invalid count")
+    return int(raw)
+
+
 class GoogleCloudUsage:
-    """Read Cloud Run and Artifact Registry usage with the runtime identity."""
+    """Read Cloud Run, Cloud Logging and Artifact Registry usage with the runtime identity."""
 
     def __init__(
         self,
@@ -238,36 +360,64 @@ class GoogleCloudUsage:
                 raise RuntimeError("provider returned an invalid next-page token")
             page_token = raw_token
 
-    def cloud_run_requests_this_month(self, now: datetime | None = None) -> int:
-        end = now or datetime.now(UTC)
-        if end.tzinfo is None:
-            raise ValueError("quota clock must be timezone-aware")
-        start = end.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    def _month_points(
+        self, metric_type: str, now: datetime | None, *, service: bool = True
+    ) -> Iterator[Mapping[str, object]]:
+        start, end = _month_start(now)
         base_url = (
             "https://monitoring.googleapis.com/v3/projects/"
             f"{urllib.parse.quote(self._project, safe='')}/timeSeries"
         )
-        query = {
-            "filter": (
-                'metric.type="run.googleapis.com/request_count" '
-                'AND resource.type="cloud_run_revision" '
+        series_filter = f'metric.type="{metric_type}"'
+        if service:
+            series_filter += (
+                ' AND resource.type="cloud_run_revision" '
                 f'AND resource.labels.service_name="{self._service}"'
-            ),
+            )
+        query = {
+            "filter": series_filter,
             "interval.startTime": start.isoformat().replace("+00:00", "Z"),
-            "interval.endTime": end.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+            "interval.endTime": end.isoformat().replace("+00:00", "Z"),
             "view": "FULL",
             "pageSize": "100000",
         }
-        total = 0
         for page in self._pages(base_url, query):
             for series in _objects(page.get("timeSeries"), "timeSeries"):
                 for point in _objects(series.get("points"), "points"):
-                    value = _mapping(point.get("value"), "point value")
-                    raw_count = value.get("int64Value")
-                    if not isinstance(raw_count, str) or not raw_count.isdecimal():
-                        raise RuntimeError("Cloud Monitoring returned an invalid request count")
-                    total += int(raw_count)
-        return total
+                    yield _mapping(point.get("value"), "point value")
+
+    def cloud_run_requests_this_month(self, now: datetime | None = None) -> int:
+        points = self._month_points("run.googleapis.com/request_count", now)
+        return sum(_int64(value) for value in points)
+
+    def _allocation_time(self, metric: str, now: datetime | None) -> int:
+        points: list[float] = []
+        for value in self._month_points(f"run.googleapis.com/container/{metric}", now):
+            seconds = value.get("doubleValue")
+            if seconds is None:
+                points.append(_int64(value))
+            elif isinstance(seconds, int | float) and math.isfinite(seconds) and seconds >= 0:
+                points.append(seconds)
+            else:
+                raise RuntimeError("Cloud Monitoring returned an invalid allocation time")
+        # fsum, not +=: ten 0.1 points must floor to 1, not to 0.999...
+        return math.floor(math.fsum(points))
+
+    def cloud_run_vcpu_seconds_this_month(self, now: datetime | None = None) -> int:
+        return self._allocation_time("cpu/allocation_time", now)
+
+    def cloud_run_memory_gib_seconds_this_month(self, now: datetime | None = None) -> int:
+        return self._allocation_time("memory/allocation_time", now)
+
+    def log_ingest_bytes_this_month(self, now: datetime | None = None) -> int:
+        points = self._month_points(
+            "logging.googleapis.com/billing/bytes_ingested", now, service=False
+        )
+        counts = [_int64(value) for value in points]
+        if not counts:
+            # a project always logs something: no series is a wrong name or filter, not zero
+            raise RuntimeError("Cloud Monitoring returned no log ingest series")
+        return sum(counts)
 
     def artifact_registry_bytes(self) -> int:
         base_url = (
@@ -299,7 +449,7 @@ async def _neon_storage_bytes(settings: Settings) -> int:
     return row[0]
 
 
-async def _email_sends_24h(settings: Settings) -> int:
+async def _count_emails(settings: Settings, query: str, params: tuple[object, ...]) -> int:
     if settings.database_url is None:
         raise RuntimeError("DATABASE_URL is not configured")
     connection = await psycopg.AsyncConnection.connect(settings.database_url.get_secret_value())
@@ -309,13 +459,61 @@ async def _email_sends_24h(settings: Settings) -> int:
         # account's, so tenant and identity rows both count.
         await connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
         await connection.execute("SET LOCAL app.worker = 'jobs'")
-        cursor = await connection.execute(EMAIL_SENDS_24H_SQL)
+        cursor = await connection.execute(query, params)
         row = await cursor.fetchone()
     finally:
         await connection.close()
     if row is None or not isinstance(row[0], int) or row[0] < 0:
         raise RuntimeError("PostgreSQL returned an invalid email count")
     return row[0]
+
+
+async def _email_sends_24h(settings: Settings) -> int:
+    return await _count_emails(settings, EMAIL_SENDS_24H_SQL, ())
+
+
+async def _email_sends_month(settings: Settings, now: datetime | None = None) -> int:
+    start, _ = _month_start(now)
+    return await _count_emails(
+        settings,
+        "SELECT count(*) FROM outbox WHERE topic = 'email' AND sent_at >= %s",
+        (start,),
+    )
+
+
+async def _business_count(
+    settings: Settings, read: Callable[[psycopg.Connection[tuple[object, ...]]], int]
+) -> int:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    url = settings.database_url.get_secret_value()
+
+    def run() -> int:
+        with psycopg.connect(url) as connection:
+            return read(connection)
+
+    return await asyncio.to_thread(run)
+
+
+def _neon_compute_seconds(
+    settings: Settings, *, request_json: JsonRequester = _authorized_json
+) -> int:
+    """Compute time used in the current Neon billing period, from the project document."""
+
+    if not settings.neon_project_id or not (
+        settings.neon_api_key and settings.neon_api_key.get_secret_value()
+    ):
+        raise QuotaNotConfigured
+    document = request_json(
+        "https://console.neon.tech/api/v2/projects/"
+        f"{urllib.parse.quote(settings.neon_project_id, safe='')}",
+        settings.neon_api_key.get_secret_value(),
+        settings.quota_timeout_seconds,
+    )
+    seconds = _mapping(document.get("project"), "project").get("compute_time_seconds")
+    if type(seconds) is not int or seconds < 0:
+        raise RuntimeError("Neon returned an invalid compute time")
+    return seconds
 
 
 def get_internal_settings() -> Settings:
@@ -325,24 +523,52 @@ def get_internal_settings() -> Settings:
 def get_quota_collectors(
     settings: Annotated[Settings, Depends(get_internal_settings)],
 ) -> Mapping[str, QuotaCollector]:
-    google = GoogleCloudUsage(settings)
-
     async def r2_storage_bytes() -> int:
         storage = create_storage(settings)
         return await asyncio.to_thread(storage.usage_bytes)
 
+    # built inside each collector: a missing project or a failed token fetch hides only that one
     async def cloud_run_requests() -> int:
-        return await asyncio.to_thread(google.cloud_run_requests_this_month)
+        return await asyncio.to_thread(
+            lambda: GoogleCloudUsage(settings).cloud_run_requests_this_month()
+        )
 
     async def artifact_registry_bytes() -> int:
-        return await asyncio.to_thread(google.artifact_registry_bytes)
+        return await asyncio.to_thread(lambda: GoogleCloudUsage(settings).artifact_registry_bytes())
+
+    async def vcpu_seconds() -> int:
+        return await asyncio.to_thread(
+            lambda: GoogleCloudUsage(settings).cloud_run_vcpu_seconds_this_month()
+        )
+
+    async def memory_gib_seconds() -> int:
+        return await asyncio.to_thread(
+            lambda: GoogleCloudUsage(settings).cloud_run_memory_gib_seconds_this_month()
+        )
+
+    async def log_ingest_bytes() -> int:
+        return await asyncio.to_thread(
+            lambda: GoogleCloudUsage(settings).log_ingest_bytes_this_month()
+        )
+
+    async def neon_compute_seconds() -> int:
+        return await asyncio.to_thread(_neon_compute_seconds, settings)
 
     return {
         "neon_storage": lambda: _neon_storage_bytes(settings),
+        "neon_compute": neon_compute_seconds,
         "cloud_run_requests": cloud_run_requests,
         "email_sends": lambda: _email_sends_24h(settings),
         "r2_storage": r2_storage_bytes,
         "artifact_registry": artifact_registry_bytes,
+        "cloud_run_vcpu_seconds": vcpu_seconds,
+        "cloud_run_memory_gib_seconds": memory_gib_seconds,
+        "email_sends_month": lambda: _email_sends_month(settings),
+        "log_ingest_bytes": log_ingest_bytes,
+        "paying_customers": lambda: _business_count(settings, paying_customers),
+        "monthly_active_users": lambda: _business_count(
+            settings, lambda conn: mau_report(conn, now=datetime.now(UTC)).total
+        ),
     }
 
 
@@ -359,6 +585,8 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
             rfq_lifecycle.enqueue_due(due)  # each tick: RFQs past their deadline close this minute
             reporting.enqueue_due(due)  # only organizations whose summary is behind the ledger
             reporting.enqueue_purge_due(due)  # export files past their seven days
+            tenant_export.enqueue_purge_due(due)  # full-tenant exports past their seven days
+            tenant_export.fail_stuck(due, lambda: create_storage(settings))  # workers that died
         jobs = JobRunner(
             cast(RunnerConnection, connection),
             {
@@ -372,6 +600,12 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
                 reporting.PURGE_JOB_KIND: reporting.purge_job_handler(
                     lambda: psycopg.connect(database_url), lambda: create_storage(settings)
                 ),
+                tenant_export.EXPORT_JOB_KIND: tenant_export.export_job_handler(
+                    lambda: psycopg.connect(database_url), lambda: create_storage(settings)
+                ),
+                tenant_export.PURGE_JOB_KIND: tenant_export.purge_job_handler(
+                    lambda: psycopg.connect(database_url), lambda: create_storage(settings)
+                ),
                 "approval.reminders": reminders_job_handler(lambda: psycopg.connect(database_url)),
                 DOMAIN_CHECK_JOB: _domain_check_job(settings),
                 rfq_lifecycle.JOB_KIND: rfq_lifecycle.job_handler(
@@ -382,6 +616,9 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
                 ),
                 notification_digest.JOB_KIND: notification_digest.job_handler(
                     lambda: psycopg.connect(database_url)
+                ),
+                collaboration_jobs.JOB_KIND: collaboration_jobs.job_handler(
+                    lambda: psycopg.connect(database_url), lambda: create_hash_lookup(settings)
                 ),
                 **import_handlers(
                     lambda: psycopg.connect(database_url),
@@ -435,24 +672,10 @@ def get_tick_processor(
     return process
 
 
-def _alert(metric: str, current: int, policy: QuotaPolicy) -> QuotaAlert | None:
-    crossed = tuple(
-        threshold for threshold in policy.thresholds if current * 100 >= policy.limit * threshold
-    )
-    if not crossed:
-        return None
-    return QuotaAlert(
-        metric=metric,
-        threshold_percent=max(crossed),
-        action=policy.action,
-        cost=policy.cost,
-    )
-
-
-async def build_quota_report(
+async def collect_quota_readings(
     collectors: Mapping[str, QuotaCollector], *, email_daily_cap: int = EMAIL_DAILY_CAP
-) -> QuotaReport:
-    """Collect every required metric and fail loudly if a mapping disappears."""
+) -> list[quota.Reading]:
+    """Run every required collector; one failing never hides the others."""
 
     expected = set(QUOTA_POLICIES)
     actual = set(collectors)
@@ -461,42 +684,79 @@ async def build_quota_report(
     if unexpected := actual - expected:
         raise RuntimeError(f"unexpected quota collectors: {', '.join(sorted(unexpected))}")
 
-    async def collect(metric: str) -> int:
+    async def collect(metric: str) -> quota.Reading:
+        policy = QUOTA_POLICIES[metric]
+        if metric == "email_sends":
+            policy = replace(policy, limit=email_daily_cap)
+        value: int | None = None
+        error: str | None = None
         try:
             value = await collectors[metric]()
+            if value < 0:
+                raise RuntimeError("negative value")
+        except QuotaNotConfigured:
+            error = "not_configured"
         except Exception:
-            _logger.error("quota collection failed metric=%s", metric)
-            raise ProblemError(
-                ErrorCode.SERVICE_UNAVAILABLE,
-                checks={metric: "error"},
-            ) from None
-        if value < 0:
-            raise RuntimeError(f"quota collector returned a negative value for {metric}")
-        return value
-
-    names = tuple(QUOTA_POLICIES)
-    values = await asyncio.gather(*(collect(name) for name in names))
-    metrics: dict[str, QuotaMetric] = {}
-    alerts: list[QuotaAlert] = []
-    for name, current in zip(names, values, strict=True):
-        policy = QUOTA_POLICIES[name]
-        if name == "email_sends":
-            policy = replace(policy, limit=email_daily_cap)
-        alert = _alert(name, current, policy)
-        if alert is not None:
-            alerts.append(alert)
-            _logger.warning(
-                "quota threshold crossed metric=%s threshold_percent=%d action=%s cost=%s",
-                alert.metric,
-                alert.threshold_percent,
-                alert.action,
-                alert.cost,
+            # the metric id only: provider text can carry hosts and credentials (SEC-011)
+            _logger.error(
+                "quota collection failed metric=%s runbook=docs/ops/free-tier-headroom.md", metric
             )
-        metrics[name] = QuotaMetric(
-            current=current,
+            value, error = None, "collector_failed"
+        return quota.Reading(
+            metric=metric,
+            current=value,
+            trigger=policy.trigger,
             limit=policy.limit,
             unit=policy.unit,
-            percentage=round(current * 100 / policy.limit, 2),
+            action=policy.action,
+            cost=policy.cost,
+            error=error,
+        )
+
+    return list(await asyncio.gather(*(collect(metric) for metric in QUOTA_POLICIES)))
+
+
+def _record_quota(settings: Settings, readings: list[quota.Reading]) -> dict[str, quota.State]:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    try:
+        with psycopg.connect(
+            settings.database_url.get_secret_value(), autocommit=True
+        ) as connection:
+            return {reading.metric: quota.record(connection, reading) for reading in readings}
+    except psycopg.Error:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE) from None
+
+
+def build_quota_report(
+    readings: list[quota.Reading], states: Mapping[str, quota.State]
+) -> QuotaReport:
+    metrics: dict[str, QuotaMetric] = {}
+    alerts: list[QuotaAlert] = []
+    for reading in readings:
+        state = states[reading.metric]
+        alert = None
+        if state.step and state.error is None:
+            alert = QuotaAlert(
+                metric=reading.metric,
+                threshold_percent=state.step,
+                action=reading.action,
+                cost=reading.cost,
+            )
+            alerts.append(alert)
+        metrics[reading.metric] = QuotaMetric(
+            current=state.current,
+            limit=reading.limit,
+            trigger=reading.trigger,
+            unit=QUOTA_POLICIES[reading.metric].unit,
+            percentage=None
+            if state.current is None
+            else round(state.current * 100 / reading.limit, 2),
+            share_percent=None if state.share_percent is None else float(state.share_percent),
+            step=cast(Literal[0, 60, 80, 90, 100], state.step),
+            measured_at=state.measured_at,
+            stale=state.stale,
+            error=state.error,
             alert=alert,
         )
     return QuotaReport(metrics=metrics, alerts=tuple(alerts))
@@ -514,10 +774,39 @@ router = APIRouter(dependencies=[Depends(require_origin_secret)])
 async def quota_health(
     collectors: Annotated[Mapping[str, QuotaCollector], Depends(get_quota_collectors)],
     settings: Annotated[Settings, Depends(get_internal_settings)],
-) -> QuotaReport:
-    """Report current free-tier usage and any pre-agreed graduation action."""
+) -> QuotaReport | JSONResponse:
+    """Measure, persist and report free-tier usage; 503 when any collector failed."""
 
-    return await build_quota_report(collectors, email_daily_cap=settings.email_daily_cap)
+    readings = await collect_quota_readings(collectors, email_daily_cap=settings.email_daily_cap)
+    states = await asyncio.to_thread(_record_quota, settings, readings)
+    report = build_quota_report(readings, states)
+    if any(reading.error == "collector_failed" for reading in readings):
+        # the cron run must still fail loudly; the body carries what did measure
+        return JSONResponse(report.model_dump(mode="json"), status_code=503)
+    return report
+
+
+def _read_mau(settings: Settings) -> MauReport:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    try:
+        with psycopg.connect(settings.database_url.get_secret_value()) as connection:
+            return mau_report(connection, now=datetime.now(UTC))
+    except psycopg.Error:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE) from None
+
+
+@router.get(
+    "/internal/metrics/mau",
+    response_model=MauReport,
+    include_in_schema=False,
+)
+@public_route
+async def mau_metrics(
+    settings: Annotated[Settings, Depends(get_internal_settings)],
+) -> MauReport:
+    """Distinct authenticated users in the last 30 days, per tenant and in total (TEN-003)."""
+    return await asyncio.to_thread(_read_mau, settings)
 
 
 @router.post(
@@ -600,6 +889,38 @@ async def requisition_expiry(
     return await asyncio.to_thread(_run_requisition_expiry, settings)
 
 
+class BusinessMonitorReport(BaseModel):
+    organizations: int
+    alerts: int
+
+
+def _run_business_monitors(settings: Settings) -> BusinessMonitorReport:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    # autocommit: each figure is read in its own tenant transaction.
+    with (
+        psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as connection,
+        correlation_context("business-monitors"),
+    ):
+        report = monitors.run(connection, now=datetime.now(UTC))
+    if report.failures:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE)
+    return BusinessMonitorReport(organizations=report.organizations, alerts=report.alerts)
+
+
+@router.post(
+    "/internal/jobs/business-monitors",
+    response_model=BusinessMonitorReport,
+    include_in_schema=False,
+)
+@public_route
+async def business_monitors(
+    settings: Annotated[Settings, Depends(get_internal_settings)],
+) -> BusinessMonitorReport:
+    """Require origin secret and Idempotency-Key; never replayed: it only reads and logs."""
+    return await asyncio.to_thread(_run_business_monitors, settings)
+
+
 def _run_approval_reminders(settings: Settings) -> ReminderReport:
     from flo.api.document_types import register_document_types
 
@@ -678,6 +999,27 @@ async def notification_digests(
     A repeat queues another job per organization; a person gets one digest per UTC day.
     """
     return await asyncio.to_thread(_run_notification_digest, settings)
+
+
+def _read_feedback(settings: Settings, since: datetime | None) -> list[FeedbackReport]:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    with psycopg.connect(settings.database_url.get_secret_value()) as connection:
+        return support_service.list_for_operator(connection, since)
+
+
+@router.get(
+    "/internal/feedback",
+    response_model=list[FeedbackReport],
+    include_in_schema=False,
+)
+@public_route
+async def feedback_reports(
+    settings: Annotated[Settings, Depends(get_internal_settings)],
+    since: datetime | None = None,
+) -> list[FeedbackReport]:
+    """Operator read of every tenant's feedback, newest first, no person identifier."""
+    return await asyncio.to_thread(_read_feedback, settings, since)
 
 
 def fetch_fx(url: str) -> bytes:

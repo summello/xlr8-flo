@@ -133,6 +133,7 @@ Rules, all enforced by `tests/auth.spec.mjs` in the canvas (copy the tests):
 | E-2 | The 300ms transition cap (AGENTS 3.4) does not apply to the **backdrop's** ambient loops (7 to 22s). They are not transitions and are bound by §8 instead. | A long, slow, loop-only scene is the point of the surface. |
 | E-3 | Inputs and buttons on these routes are 44px, not the dense control height. | Phone use; the screens are entered cold. |
 | E-4 | No app shell on these routes. | Pre-authentication. |
+| E-5 | Google's fixed colours on the `Continue with Google` button and its logo only. Values in `trial.md` section 1. | Google's branding rules. |
 
 ## 10. Tests the story must leave behind (E05-S10 plus this page)
 

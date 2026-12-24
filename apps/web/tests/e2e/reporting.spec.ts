@@ -442,6 +442,21 @@ test("export error keeps the server detail and the button retries", async ({ pag
   expect(downloads).toBe(0);
 });
 
+test("E19-S03: a throttled export says how long to wait, sync and background", async ({ page }) => {
+  await stubReporting(page, { tooLarge: true });
+  const refused = { status: 429, contentType: "application/problem+json", headers: { "Retry-After": "42" }, body: JSON.stringify({ status: 429, code: "TOO_MANY_REQUESTS" }) };
+  const message = "Too many requests. Wait 42 seconds and try again.";
+  await page.goto("/reporting?grain=quarter&period=ytd");
+  await page.route("**/api/v1/reporting/exports", route => route.request().method() === "POST" ? route.fulfill(refused) : route.fallback());
+  await exportGroup(page).getByRole("button", { name: "Excel" }).click();
+  await exportGroup(page).getByRole("button", { name: "Run in background" }).click();
+  await expect(exportGroup(page).getByText(message)).toBeVisible();
+  await page.route("**/api/v1/reporting/export?**", route => route.fulfill(refused));
+  await exportGroup(page).getByRole("button", { name: "PDF" }).click();
+  await expect(exportGroup(page).getByRole("alert")).toContainText(message);
+  await expect(page).toHaveURL(/grain=quarter&period=ytd/);
+});
+
 test("export busy: marked, never disabled, one request", async ({ page }) => {
   const fixture = await stubReporting(page, { exportDelayMs: 600 }); await page.goto("/reporting");
   const pdf = exportGroup(page).getByRole("button", { name: "PDF" });

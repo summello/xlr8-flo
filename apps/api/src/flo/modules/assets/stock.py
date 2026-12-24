@@ -4,7 +4,7 @@ import base64
 import json
 from contextlib import AbstractContextManager
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal, localcontext
+from decimal import Decimal, localcontext
 from typing import cast
 from uuid import UUID, uuid4
 
@@ -13,8 +13,8 @@ from psycopg import errors
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome
 from flo.kernel.audit.writer import AuditConnection, AuditWriter
-from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
-from flo.kernel.money import currency_exponent, quantize
+from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, conflict
+from flo.kernel.money import currency_exponent, quantize, quantize_unit_price
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.assets.models import WarehouseRepository
@@ -52,7 +52,6 @@ from flo.modules.identity.service import (
 from flo.modules.org.service import OrgService
 from flo.modules.projects.service import ProjectService
 from flo.modules.requisitions.service import CatalogueService
-from flo.modules.vendors.schemas import conflict
 
 __all__ = ["StockService"]
 
@@ -132,7 +131,7 @@ def _average(value: Decimal, quantity: Decimal) -> Decimal | None:
     if not quantity:
         return None
     with localcontext(prec=50):
-        return (value / quantity).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        return quantize_unit_price(value / quantity)
 
 
 def _cursor(data: dict[str, str]) -> str:

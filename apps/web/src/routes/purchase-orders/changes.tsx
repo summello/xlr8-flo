@@ -1,3 +1,4 @@
+import { referenceOf } from "../../lib/support";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { writeHeaders } from "../../features/auth/api";
@@ -20,6 +21,8 @@ import "../../styles/vendors.css";
 import "../../styles/sourcing.css";
 import "../../styles/purchase-orders.css";
 import KeyValue from "../../components/help/KeyValue";
+import { setPageTitle } from "../../lib/page-title";
+import { useReadOnly } from "../../lib/read-only";
 
 const MISSING = "This change order does not exist or you cannot see it.";
 const NEEDS = "This change now needs approval. Review it and press Submit for Approval.";
@@ -45,7 +48,7 @@ export default function PurchaseOrderChange({ id, number, navigate }: { id: stri
     return { change: c.data, po: p.data, projects: b?.data?.projects ?? [], gen };
   }, [id, number, gen]);
   const reload = useCallback((message?: string) => { setNotice(message ?? null); setGen(g => g + 1); }, []);
-  useEffect(() => { document.title = `Change order ${number}`; }, [number]);
+  useEffect(() => { setPageTitle(`Change order ${number}`); }, [number]);
   const back = (e: React.MouseEvent) => { e.preventDefault(); navigate(`/purchase-orders/${id}`); };
 
   if (load.error && !load.data) return <section className="req-page" aria-label="Change order"><div role="alert"><p>{load.error}</p><button type="button" onClick={() => reload()}>Try again</button></div><a href={`/purchase-orders/${id}`} onClick={back}>Back to the purchase order</a></section>;
@@ -60,7 +63,8 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
 }) {
   const [change, setChange] = useState(first);
   const [edited, setEdited] = useState(() => initialEdited(po, first));
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({}); // set only from a refused write
+  const [reference, setReference] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(notice);
   const [stale, setStale] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -71,7 +75,8 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
   const sent = useRef(JSON.stringify(changeBody(po, edited)));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const running = useRef<Promise<boolean> | null>(null);
-  const editable = change.status === "draft" && (po.actions ?? []).includes("change_order");
+  const suspended = useReadOnly();
+  const editable = !suspended && change.status === "draft" && (po.actions ?? []).includes("change_order");
   const path = { id, number };
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -86,6 +91,7 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
   /** Map a failed write onto the screen. Typed values are never touched. */
   const explain = (status: number | undefined, p: Problem | undefined, action: string, body?: ReturnType<typeof changeBody>) => {
     const problem = p?.checks?.problem;
+    setReference(referenceOf(p));
     if (status === 422 && problem !== "no_changes") {
       const next: Record<string, string> = {};
       for (const e of p?.errors ?? []) {
@@ -155,7 +161,7 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
   };
 
   const summary: SummaryError[] = Object.entries(errors).map(([fieldId, message]) => ({ fieldId, message, label: fieldId.startsWith("chg-l") ? `Line ${fieldId.slice(5).replace("-", " ")}`.replace("unit_price", "unit price") : ({ "chg-terms": "Terms", "chg-needed": "Needed by", "chg-reason": "Reason", "chg-docfreight": "Document freight" } as Record<string, string>)[fieldId] ?? "Change order" }));
-  const readOnly = change.status === "draft" ? "You can view this change order. Changing it needs purchase order amend access."
+  const readOnly = change.status === "draft" ? suspended ? "Read-only: this change order cannot be changed while the organization is suspended." : "You can view this change order. Changing it needs purchase order amend access."
     : change.status === "approval_pending" ? "Sent for approval. The issued PO is unchanged until the change is approved."
     : change.status === "approved" ? null : `This change order was ${change.status}. The issued PO is unchanged.`;
   const v = po.revision + 1;
@@ -171,7 +177,7 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
     {!editable && <p role="status">{readOnly ?? <>Applied as v{v + 1}. {change.result_po_id && <a href={`/purchase-orders/${change.result_po_id}`} onClick={go(`/purchase-orders/${change.result_po_id}`)}>Open v{v + 1}</a>}</>}</p>}
     {banner && <p role="alert">{banner}</p>}
     {stale && <div role="alert"><p>Someone changed this change order after you opened it. Your edits are still here; reload to see theirs (reloading discards yours).</p><button type="button" onClick={() => reload()}>Reload</button></div>}
-    <ErrorSummary errors={summary} />
+    <ErrorSummary errors={summary} reference={reference} />
     <div className="po-body">
       <div className="po-col">
         <section className="req-card" aria-labelledby="chg-form-h">

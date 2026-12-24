@@ -1,3 +1,4 @@
+import { planLimit, refuse } from './plan-limit';
 import { test, expect, type Page } from '@playwright/test';
 import { bearer, invitation, stubInvitation, openInvitation, fillInvitation } from '../a11y/invitation-fixture';
 
@@ -22,6 +23,7 @@ async function noOrganization(page: Page) { expect(await page.locator('html').in
 for (const next of ['home', 'enroll'] as const) test(`new account accepted ${next}, fixed email, server details`, async ({ page }) => {
     const logs: string[] = []; page.on('console', message => logs.push(message.text()));
     const stub = await stubInvitation(page, { next }); await openInvitation(page);
+    await expect(page).toHaveTitle('Accept Your Invitation');
     await readonly(page); await secretAbsent(page); expect(logs.join('')).not.toContain(bearer);
     expect(await page.evaluate(() => history.length)).toBe(2);
     await expect(page.locator('.invite-details')).toContainText('Amara Okafor');
@@ -31,6 +33,7 @@ for (const next of ['home', 'enroll'] as const) test(`new account accepted ${nex
     await expect(page.locator('.invite-details')).not.toContainText('null');
     await fillInvitation(page); await page.getByRole('button', { name: 'Accept and create account' }).click();
     await expect(page.getByRole('heading', { name: 'Welcome to Fixture Capital, EMEA' })).toBeVisible();
+    await expect(page).toHaveTitle('Welcome to Fixture Capital, EMEA');
     expect(logs.join('')).not.toContain('a disposable long passphrase');
     expect(stub.submissions).toHaveLength(1); expect(stub.submissions[0]?.body).toEqual({ full_name: 'Invited Person', password: 'a disposable long passphrase', accepted_terms: true }); expect(stub.submissions[0]?.key).toBeTruthy();
     await page.getByRole('button', { name: next === 'enroll' ? 'Set up two-step verification' : 'Continue to XLR8 FLO' }).click();
@@ -213,4 +216,14 @@ test('one invalid field uses singular validation summary', async ({ page }) => {
     await page.getByRole('button', { name: 'Accept and create account' }).click();
     await expect(page.getByRole('alert')).toContainText('Fix 1 thing to continue');
     await expect(page.getByRole('alert')).not.toContainText('Fix 1 things');
+});
+
+test('E18-S04: a full plan shows the limit and keeps what was typed', async ({ page }) => {
+    await stubInvitation(page);
+    await page.route('**/api/v1/invitations/accept', route => refuse(route, 'users'));
+    await openInvitation(page); await fillInvitation(page);
+    await page.getByRole('button', { name: 'Accept and create account' }).click();
+    await expect(page.getByRole('alert')).toContainText(planLimit('users'));
+    await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Invited Person');
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue('a disposable long passphrase');
 });

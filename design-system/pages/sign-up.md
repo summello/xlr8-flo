@@ -1,6 +1,6 @@
 # Page spec: Sign up and verify your email
 
-**Stories:** E18-S02 is back end only (self-serve signup with email verification and anti-abuse controls). **There is no UI story yet.** See `design-system/canvas/STORY-NOTES.md`, item 2. **Read first:** `design-system/MASTER.md`, then `design-system/pages/sign-in.md`, which this page inherits entirely (card, panels, backdrop, field and summary patterns, 44px controls, motion, overrides E-2 to E-4). Only the differences are written here.
+**Stories:** E18-S02 is back end only (self-serve signup with email verification and anti-abuse controls). The screens are E30-S10; the trial and Google parts are in `trial.md`. **Read first:** `design-system/MASTER.md`, then `design-system/pages/sign-in.md`, which this page inherits entirely (card, panels, backdrop, field and summary patterns, 44px controls, motion, overrides E-2 to E-4). Only the differences are written here.
 
 **Source of truth:** canvas boards `SignInSignup`, `SignInSignupErrors`, `SignInVerify` in `design-system/canvas-2/project/` (second canvas, moved 14 Oct 2026). Requirements: AUTH-002, 003, 004, 005, 007, 008, SEC-006, SEC-007, A11Y-006, UX-005.
 
@@ -12,7 +12,8 @@
 |---|---|
 | `/sign-up` | Create your account |
 | `/sign-up/verify` | Check your email (shown after submit) |
-| `/verify?token=…` | Landing page for the emailed link: success or expired. **Planned, not designed yet** (DECISIONS 6c item 2). |
+| `/sign-up/company` | Company and terms, for a person arriving from Google. See `trial.md` section 2. |
+| `/verify?token=…` | Landing page for the emailed link. See `trial.md` section 3. |
 
 Outside the app shell. Shown only when self-serve sign-up is enabled for the deployment; when it is off, `/sign-up` returns 404 and the `Create an account` link on sign in is hidden.
 
@@ -53,9 +54,17 @@ Heading `Check Your Email`. Body: `If <address> can create an account, a verific
 - Buttons: `Resend link` and `Use a different email`. Resend is limited to once a minute; the toast says `A new link is on its way. You can resend again in a minute.` Caption: `You can resend once a minute. Check your spam folder if it does not arrive.`
 - The verification token is single use, short lived, generated securely and invalidated after use (AUTH-008).
 
-## 4. Anti-abuse (open)
+## 4. Anti-abuse (DECISIONS 315)
 
-E18-S02 lists "anti-abuse controls" without naming one. **No challenge widget is drawn.** If the story adds one, it goes between the terms checkbox and the button, must have a non-visual alternative, must keep all typed input on failure, and needs its own state on this page. Do not guess; raise it in `notes.blocked`.
+TEN-012 asks for email verification, rate limiting per IP and per domain, and disposable-domain blocking. **No challenge widget.** Three states, drawn in `SignInSignupDomain`, `SignInSignupLimited` and `SignInVerifyLimited`:
+
+| State | Where | What the person sees |
+|---|---|---|
+| Provider refused | Work Email field, summary `Fix 1 thing to continue` | `Use your work email. We cannot create accounts for this email provider.` Input kept. |
+| Rate limited (429) | Warning summary above the form | `Too many sign-up attempts`, `Nothing was created. Everything you entered is kept. Try again in 15 minutes.` Time from `Retry-After`. Submit stays enabled. |
+| Resend paused | Warning summary on the verify screen | `Resend paused`, `You can ask for another link in 52 seconds. Links already sent still work until they expire.` `Resend link` disabled until the minute is up. Client-side cooldown only: the server answers every resend with the same silent 202. |
+
+Never say which limit fired, never name the blocked-domain list, never reveal whether an address has an account (AUTH-007). The warning summary takes focus (`role=alert`). The numbers in the copy are samples; the server supplies the real wait.
 
 ## 5. Tests
 

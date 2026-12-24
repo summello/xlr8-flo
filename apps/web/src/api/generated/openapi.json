@@ -3514,6 +3514,16 @@
             "title": "Retired",
             "type": "boolean"
           },
+          "swatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TagSwatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tag_id": {
             "anyOf": [
               {
@@ -3542,6 +3552,7 @@
           "tag_id",
           "name",
           "retired",
+          "swatch",
           "trees",
           "totals"
         ],
@@ -3704,6 +3715,44 @@
           "totals"
         ],
         "title": "BudgetSummary",
+        "type": "object"
+      },
+      "BusinessFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "target",
+          "reason"
+        ],
+        "title": "BusinessFigure",
         "type": "object"
       },
       "CalendarPut": {
@@ -5425,6 +5474,16 @@
             "title": "Onboarding Tour",
             "type": "string"
           },
+          "organization": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "theme": {
             "enum": [
               "light",
@@ -5453,7 +5512,8 @@
           "locale",
           "time_zone",
           "theme",
-          "onboarding_tour"
+          "onboarding_tour",
+          "organization"
         ],
         "title": "CurrentIdentityResponse",
         "type": "object"
@@ -6045,11 +6105,15 @@
           "retired": {
             "title": "Retired",
             "type": "boolean"
+          },
+          "swatch": {
+            "$ref": "#/components/schemas/TagSwatch"
           }
         },
         "required": [
           "id",
           "name",
+          "swatch",
           "retired"
         ],
         "title": "DimensionTag",
@@ -6632,6 +6696,38 @@
         "title": "DocumentReplace",
         "type": "object"
       },
+      "DocumentTagOptions": {
+        "description": "What the Tags card and Edit Tags sheet show for one document (E24-S08).",
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "can_manage_groups": {
+            "title": "Can Manage Groups",
+            "type": "boolean"
+          },
+          "final": {
+            "title": "Final",
+            "type": "boolean"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TagOptionGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "can_edit",
+          "final",
+          "can_manage_groups"
+        ],
+        "title": "DocumentTagOptions",
+        "type": "object"
+      },
       "DocumentTagRead": {
         "description": "What a document shows: \"Risk Tier: High\".",
         "properties": {
@@ -6675,6 +6771,33 @@
           "group_retired"
         ],
         "title": "DocumentTagRead",
+        "type": "object"
+      },
+      "DocumentTagsWrite": {
+        "additionalProperties": false,
+        "description": "Replace the tags in each named group; groups not named are untouched.",
+        "properties": {
+          "groups": {
+            "additionalProperties": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": "array"
+            },
+            "maxProperties": 50,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Groups",
+            "type": "object"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "title": "DocumentTagsWrite",
         "type": "object"
       },
       "DocumentType": {
@@ -8072,6 +8195,61 @@
         "title": "ExtendDeadline",
         "type": "object"
       },
+      "FeedbackRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at"
+        ],
+        "title": "FeedbackRead",
+        "type": "object"
+      },
+      "FeedbackWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "correlation_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "route": {
+            "maxLength": 512,
+            "pattern": "^/[^?#]*$",
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "route"
+        ],
+        "title": "FeedbackWrite",
+        "type": "object"
+      },
       "FieldDefinitionCreate": {
         "additionalProperties": false,
         "properties": {
@@ -8868,6 +9046,77 @@
           "newest_rate_date"
         ],
         "title": "FxStatus",
+        "type": "object"
+      },
+      "GraduationRead": {
+        "additionalProperties": false,
+        "properties": {
+          "customers": {
+            "$ref": "#/components/schemas/BusinessFigure"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "mau": {
+            "$ref": "#/components/schemas/MauFigure"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/GraduationSummary"
+          },
+          "triggers": {
+            "items": {
+              "$ref": "#/components/schemas/TriggerRow"
+            },
+            "title": "Triggers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "customers",
+          "mau",
+          "summary",
+          "triggers"
+        ],
+        "title": "GraduationRead",
+        "type": "object"
+      },
+      "GraduationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "measured": {
+            "title": "Measured",
+            "type": "integer"
+          },
+          "needing_action": {
+            "title": "Needing Action",
+            "type": "integer"
+          },
+          "not_measured": {
+            "title": "Not Measured",
+            "type": "integer"
+          },
+          "worst_step": {
+            "enum": [
+              0,
+              60,
+              80,
+              90,
+              100
+            ],
+            "title": "Worst Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "worst_step",
+          "needing_action",
+          "measured",
+          "not_measured"
+        ],
+        "title": "GraduationSummary",
         "type": "object"
       },
       "GridPreferences": {
@@ -12612,6 +12861,49 @@
         "title": "MasterRef",
         "type": "object"
       },
+      "MauFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "target",
+          "reason",
+          "window_days"
+        ],
+        "title": "MauFigure",
+        "type": "object"
+      },
       "MeRead": {
         "properties": {
           "declaration": {
@@ -14074,6 +14366,10 @@
       },
       "OrganizationMembership": {
         "properties": {
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
           "last_used_at": {
             "anyOf": [
               {
@@ -14095,6 +14391,15 @@
             "title": "Org Id",
             "type": "string"
           },
+          "status": {
+            "enum": [
+              "active",
+              "suspended",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "tenant_label": {
             "anyOf": [
               {
@@ -14111,7 +14416,9 @@
           "org_id",
           "name",
           "tenant_label",
-          "last_used_at"
+          "last_used_at",
+          "demo",
+          "status"
         ],
         "title": "OrganizationMembership",
         "type": "object"
@@ -14129,6 +14436,54 @@
           "org_id"
         ],
         "title": "OrganizationSelectionRequest",
+        "type": "object"
+      },
+      "OrganizationStatus": {
+        "properties": {
+          "access_ended": {
+            "title": "Access Ended",
+            "type": "boolean"
+          },
+          "administrator": {
+            "title": "Administrator",
+            "type": "boolean"
+          },
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "disabled_features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disabled Features",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "suspended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuspensionNotice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "demo",
+          "disabled_features",
+          "suspended",
+          "access_ended",
+          "administrator"
+        ],
+        "title": "OrganizationStatus",
         "type": "object"
       },
       "OriginQuantity": {
@@ -23020,6 +23375,88 @@
         "title": "SharedViewWrite",
         "type": "object"
       },
+      "SignupConfig": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "SignupConfig",
+        "type": "object"
+      },
+      "SignupRequest": {
+        "additionalProperties": false,
+        "description": "Self-serve signup (E18-S02). Fields default to empty so the service owns every message.",
+        "properties": {
+          "company": {
+            "default": "",
+            "title": "Company",
+            "type": "string"
+          },
+          "email": {
+            "default": "",
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "default": "",
+            "title": "Full Name",
+            "type": "string"
+          }
+        },
+        "title": "SignupRequest",
+        "type": "object"
+      },
+      "SignupResendRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "default": "",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "title": "SignupResendRequest",
+        "type": "object"
+      },
+      "SignupVerified": {
+        "properties": {
+          "status": {
+            "const": "verified",
+            "default": "verified",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "SignupVerified",
+        "type": "object"
+      },
+      "SignupVerifyRequest": {
+        "additionalProperties": false,
+        "description": "The link holder sets the password and accepts the terms (E18-S10).",
+        "properties": {
+          "accept_terms": {
+            "title": "Accept Terms",
+            "type": "boolean"
+          },
+          "password": {
+            "default": "",
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "default": "",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "title": "SignupVerifyRequest",
+        "type": "object"
+      },
       "SourceableLine": {
         "properties": {
           "awarded_qty": {
@@ -23658,6 +24095,20 @@
         "title": "SuppressionRead",
         "type": "object"
       },
+      "SuspensionNotice": {
+        "properties": {
+          "read_only_until": {
+            "format": "date-time",
+            "title": "Read Only Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "read_only_until"
+        ],
+        "title": "SuspensionNotice",
+        "type": "object"
+      },
       "TagDocumentType": {
         "enum": [
           "project",
@@ -23674,6 +24125,94 @@
         },
         "minItems": 1,
         "type": "array"
+      },
+      "TagOptionGroup": {
+        "properties": {
+          "chosen": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Chosen",
+            "type": "array"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "selection": {
+            "enum": [
+              "single",
+              "multi"
+            ],
+            "title": "Selection",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagOptionTag"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "retired",
+          "editable",
+          "selection",
+          "required",
+          "tags",
+          "chosen"
+        ],
+        "title": "TagOptionGroup",
+        "type": "object"
+      },
+      "TagOptionTag": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "swatch": {
+            "$ref": "#/components/schemas/TagSwatch"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "swatch",
+          "retired"
+        ],
+        "title": "TagOptionTag",
+        "type": "object"
       },
       "TagSwatch": {
         "enum": [
@@ -23883,6 +24422,105 @@
           "columns"
         ],
         "title": "TemplateRead",
+        "type": "object"
+      },
+      "TenantExportPartRead": {
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n",
+          "file_name",
+          "size_bytes",
+          "sha256"
+        ],
+        "title": "TenantExportPartRead",
+        "type": "object"
+      },
+      "TenantExportRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/TenantExportPartRead"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "error",
+          "created_at",
+          "finished_at",
+          "expires_at",
+          "parts"
+        ],
+        "title": "TenantExportRead",
         "type": "object"
       },
       "TenantLabelPut": {
@@ -24306,6 +24944,145 @@
           "truncated"
         ],
         "title": "TreeRead",
+        "type": "object"
+      },
+      "TriggerRow": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "measured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured At"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "share_percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Percent"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "within_limit",
+              "watch",
+              "warning",
+              "act_now",
+              "trigger_met",
+              "not_measured"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "enum": [
+                  0,
+                  60,
+                  80,
+                  90,
+                  100
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "trigger_text": {
+            "title": "Trigger Text",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "current",
+          "trigger_text",
+          "unit",
+          "share_percent",
+          "step",
+          "status",
+          "reason",
+          "owner",
+          "action",
+          "cost",
+          "measured_at",
+          "stale"
+        ],
+        "title": "TriggerRow",
         "type": "object"
       },
       "UnpricedCancellation": {
@@ -33041,6 +33818,325 @@
         ]
       }
     },
+    "/api/v1/documents/{document_type}/{document_id}/tags": {
+      "get": {
+        "operationId": "document_tags_api_v1_documents__document_type___document_id__tags_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_type",
+            "required": true,
+            "schema": {
+              "title": "Document Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentTagRead"
+                  },
+                  "title": "Response Document Tags Api V1 Documents  Document Type   Document Id  Tags Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Document Tags",
+        "tags": [
+          "collaboration"
+        ]
+      },
+      "put": {
+        "operationId": "set_document_tags_api_v1_documents__document_type___document_id__tags_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_type",
+            "required": true,
+            "schema": {
+              "title": "Document Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTagsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentTagRead"
+                  },
+                  "title": "Response Set Document Tags Api V1 Documents  Document Type   Document Id  Tags Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Set Document Tags",
+        "tags": [
+          "collaboration"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_type}/{document_id}/tags/options": {
+      "get": {
+        "operationId": "document_tag_options_api_v1_documents__document_type___document_id__tags_options_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_type",
+            "required": true,
+            "schema": {
+              "title": "Document Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTagOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Document Tag Options",
+        "tags": [
+          "collaboration"
+        ]
+      }
+    },
+    "/api/v1/feedback": {
+      "post": {
+        "operationId": "create_route_api_v1_feedback_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Create Route",
+        "tags": [
+          "support"
+        ]
+      }
+    },
     "/api/v1/fiscal/calendar": {
       "put": {
         "description": "Configure the fiscal first month before any periods have been generated.",
@@ -36793,6 +37889,66 @@
         ]
       }
     },
+    "/api/v1/operator/graduation": {
+      "get": {
+        "description": "MAU, paying customers and the section 7 triggers, across all tenants.",
+        "operationId": "read_graduation_api_v1_operator_graduation_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraduationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Read Graduation",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
     "/api/v1/org/base-currency": {
       "get": {
         "operationId": "get_base_currency_api_v1_org_base_currency_get",
@@ -37830,6 +38986,200 @@
           }
         },
         "summary": "Close Address",
+        "tags": [
+          "organization"
+        ]
+      }
+    },
+    "/api/v1/organization/export": {
+      "get": {
+        "operationId": "list_exports_api_v1_organization_export_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TenantExportRead"
+                  },
+                  "title": "Response List Exports Api V1 Organization Export Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "List Exports",
+        "tags": [
+          "organization"
+        ]
+      },
+      "post": {
+        "operationId": "request_export_api_v1_organization_export_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantExportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Request Export",
+        "tags": [
+          "organization"
+        ]
+      }
+    },
+    "/api/v1/organization/export/{id}/parts/{n}": {
+      "get": {
+        "operationId": "download_part_api_v1_organization_export__id__parts__n__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "title": "N",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Download Part",
         "tags": [
           "organization"
         ]
@@ -48698,6 +50048,269 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/v1/signup": {
+      "post": {
+        "description": "Answer identically whether or not the address is already registered.",
+        "operationId": "request_signup_api_v1_signup_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Request Signup",
+        "tags": [
+          "signup"
+        ]
+      }
+    },
+    "/api/v1/signup/config": {
+      "get": {
+        "operationId": "signup_config_api_v1_signup_config_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Signup Config",
+        "tags": [
+          "signup"
+        ]
+      }
+    },
+    "/api/v1/signup/resend": {
+      "post": {
+        "operationId": "resend_signup_api_v1_signup_resend_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupResendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Resend Signup",
+        "tags": [
+          "signup"
+        ]
+      }
+    },
+    "/api/v1/signup/verify": {
+      "post": {
+        "operationId": "verify_signup_api_v1_signup_verify_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupVerified"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Verify Signup",
+        "tags": [
+          "signup"
         ]
       }
     },

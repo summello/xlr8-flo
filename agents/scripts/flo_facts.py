@@ -132,6 +132,15 @@ def carries(review: dict, reviewed_sha: str) -> bool:
     return verdict_state(review, reviewed_sha, reviewed_sha) == "approve"
 
 
+def ci_decides(verdicts: dict[str, str]) -> bool:
+    """Whether a gated story waits only on its own CI: Opus approved and nobody asked for changes.
+    An assigned reviewer may stay "missing": when the code_reviewer role moves to Opus, its one review
+    fills both slots (the supervisor's remap_reviewers). Requiring every slot left E18-S06 and E19-S01
+    with no CI answer, approved and never merged (16 Dec 2026). The supervisor still asks for a
+    missing review first when the role is held by someone else."""
+    return verdicts.get("opus") == "approve" and set(verdicts.values()) <= {"approve", "missing"}
+
+
 def red_jobs(marker: str | None) -> list[str]:
     """Failing job names in a .ci-red marker: the tab-separated prefix `gh run view --log-failed`
     puts on each line (job, step, text). The first line is the header, and step text is ignored."""

@@ -281,7 +281,7 @@ test("loading, partial, empty, and error states reserve and preserve the right i
   await expect(emptySurface).toHaveClass(/\bmaterial-shadow\b/);
   await expect(emptySurface).toHaveAttribute("data-shadow", "md");
   await expect(page.getByText("No projects exist in this view.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add your first project — press C" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add your first project" })).toBeVisible();
   await expect(page.locator(".grid-empty-state svg")).toHaveCount(1);
 
   await page.goto(`${gridPath}?fixture=error`);

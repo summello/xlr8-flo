@@ -270,6 +270,13 @@ class MfaService:
         now = self._clock()
         encrypted = self._cipher.encrypt(identity_id, secret)
         with self._connection.transaction():
+            # Re-read after the hashing: a tenant deletion may have de-identified it (E18-S08).
+            active = self._connection.execute(
+                "SELECT 1 FROM identity WHERE id = %s AND status = 'active' FOR SHARE",
+                (identity_id,),
+            ).fetchone()
+            if active is None:
+                raise ProblemError(ErrorCode.UNAUTHORIZED)
             self._connection.execute(
                 """
                 INSERT INTO mfa_factor (
@@ -327,6 +334,10 @@ class MfaService:
         now = self._clock()
         failure: ProblemError | None = None
         with self._connection.transaction():
+            # Conflicts with the share lock of a sign-in writing its session (E18-S14 P1).
+            self._connection.execute(
+                "SELECT 1 FROM identity WHERE id = %s FOR NO KEY UPDATE", (identity_id,)
+            )
             row = self._locked_factor(identity_id)
             if row is None or _value(row, 4, "pending_secret_ciphertext") is None:
                 failure = ProblemError(ErrorCode.BAD_REQUEST)
@@ -366,6 +377,16 @@ class MfaService:
                              WHERE identity_id = %s AND recovery_set_id <> %s
                             """,
                             (identity_id, enrollment_id),
+                        )
+                        # Login stamps a session verified when no factor exists yet, so every other
+                        # session must now prove the new factor (E18-S13 P2).
+                        self._connection.execute(
+                            """
+                            UPDATE auth_session
+                               SET mfa_verified_at = NULL
+                             WHERE identity_id = %s AND id <> %s AND revoked_at IS NULL
+                            """,
+                            (identity_id, session_id),
                         )
         if failure is not None:
             raise failure

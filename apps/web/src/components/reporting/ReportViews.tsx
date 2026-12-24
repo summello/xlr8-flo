@@ -4,6 +4,7 @@ import type { HelpTermId } from "../../help/terms";
 import SavedViews from "../grid/SavedViews";
 import { readView, type Target } from "./model";
 import { isReportView, loadReportViews, reportViewHref, saveReportViews, type ReportView } from "./views";
+import ErrorReference from "../ui/ErrorReference";
 
 const REPORT_VIEW_TERMS: { view: HelpTermId; name: HelpTermId } = { view: "report_view", name: "report_view_name" };
 const LOAD_FAILED = "Saved views could not be loaded. Your report is unaffected.";
@@ -58,7 +59,7 @@ export default function ReportViews({ target, navigate }: { target: Target; navi
         terms={REPORT_VIEW_TERMS}
         views={views ?? []}
       />
-      {error === null ? undefined : <p className="grid-field-error" role="alert">{error}</p>}
+      {error === null ? undefined : <p className="grid-field-error" role="alert">{error}<ErrorReference /></p>}
       {error !== null && views === null ? <button onClick={() => void loadReportViews().then((loaded) => settle(loaded, true))} type="button">Retry</button> : undefined}
     </div>
   );

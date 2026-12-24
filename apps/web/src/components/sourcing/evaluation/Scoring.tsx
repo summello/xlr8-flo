@@ -1,7 +1,10 @@
+import Writable from "../../shell/Writable";
+import { useReadOnly } from "../../../lib/read-only";
 import { useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import { cellKey, parseScore, type Evaluation } from "./api";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Cell = { score: string; comment: string };
 type Me = NonNullable<Evaluation["me"]>;
@@ -14,6 +17,7 @@ export default function Scoring({ id, evaluation, me, onChanged }: { id: string;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const readOnly = useReadOnly(); // TEN-007: saved values as text, nothing to type into
   const version = useRef(me.version), pending = useRef<{ fingerprint: string; key: string } | null>(null);
   const summary = useRef<HTMLDivElement>(null);
   const all = evaluation.vendors.flatMap(v => evaluation.criteria.map(c => ({ vendor: v, criterion: c, key: cellKey(v.vendor_id, c.id ?? "") })));
@@ -79,7 +83,7 @@ export default function Scoring({ id, evaluation, me, onChanged }: { id: string;
   const others = [...new Set(evaluation.scores.map(s => s.identity_id).filter(i => i !== me.identity_id))];
   const weight = (vendorId: string) => evaluation.weighted?.find(w => w.vendor_id === vendorId)?.score;
   return <div className="eval-scoring">
-    <p className="req-sub">Score every criterion from 0 to 10. Weights are fixed by the RFQ. Nothing is final until you choose Submit Scores.</p>
+    {!readOnly && <p className="req-sub">Score every criterion from 0 to 10. Weights are fixed by the RFQ. Nothing is final until you choose Submit Scores.</p>}
     {shown.length > 0 && <div ref={summary} role="alert" tabIndex={-1} className="eval-summary"><h2>Check {shown.length} {shown.length === 1 ? "score" : "scores"}</h2>
       <ul>{shown.map(c => <li key={c.key}><a href={`#${fieldId(c.key)}`} onClick={e => { e.preventDefault(); document.getElementById(fieldId(c.key))?.focus(); }}>{c.vendor.vendor_name}, {c.criterion.name}: {errors[c.key]}</a></li>)}</ul></div>}
     {evaluation.vendors.map(v => <details key={v.vendor_id} className="eval-fold" open>
@@ -92,7 +96,7 @@ export default function Scoring({ id, evaluation, me, onChanged }: { id: string;
           return <tr key={key}>
             <th scope="row" data-label="Criterion">{c.name}</th>
             <td data-label="Weight">{c.weight}%</td>
-            {held?.status === "submitted" ? <><td data-label="Score (0 to 10)">{held.score} <span className="req-sub">Submitted</span></td><td data-label="Comment">{held.comment ?? "No comment"}</td></> : <>
+            {held?.status === "submitted" || readOnly ? <><td data-label="Score (0 to 10)">{held?.score ?? "None"} {held?.status === "submitted" && <span className="req-sub">Submitted</span>}</td><td data-label="Comment">{held?.comment ?? "No comment"}</td></> : <>
               <td data-label="Score (0 to 10)" data-invalid={errors[key] ? "true" : undefined}>
                 <input id={fieldId(key)} type="text" inputMode="numeric" aria-label={`Score for ${c.name}, ${v.vendor_name}, 0 to 10`} value={cell?.score ?? ""} onChange={e => set(key, { score: e.target.value })} aria-invalid={errors[key] ? true : undefined} aria-describedby={errors[key] ? `${fieldId(key)}-error` : undefined} />
                 {errors[key] && <p role="alert" id={`${fieldId(key)}-error`} className="field-error">{errors[key]}</p>}
@@ -102,10 +106,10 @@ export default function Scoring({ id, evaluation, me, onChanged }: { id: string;
         })}</tbody>
       </table>
     </details>)}
-    {message && <p role="alert" className="field-error">{message} Your entries are kept.</p>}
+    {message && <p role="alert" className="field-error">{message} Your entries are kept.<ErrorReference /></p>}
     {editable.length > 0 && <div className="req-actions">
-      <button type="button" disabled={busy} onClick={() => void run(false)}>Save for Later</button>
-      <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void run(true)}>{busy ? "Working…" : "Submit Scores"}</button>
+      <Writable><><button type="button" disabled={busy} onClick={() => void run(false)}>Save for Later</button>
+      <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void run(true)}>{busy ? "Working…" : "Submit Scores"}</button></></Writable>
     </div>}
     {others.length > 0 && <section aria-labelledby="eval-all" className="eval-all">
       <h2 id="eval-all">Everyone's Scores</h2>

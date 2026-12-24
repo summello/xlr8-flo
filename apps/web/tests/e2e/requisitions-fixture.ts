@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { components } from "../../src/api/generated/schema";
 import { projectId, stubProjects, unitId } from "./projects-fixture";
+import { stubTags } from "./tags-fixture";
 
 type Req = components["schemas"]["RequisitionRead"];
 type Line = components["schemas"]["LineRead"];
@@ -147,5 +148,6 @@ export async function stubRequisitions(page: Page, initial: { row?: Req; lines?:
       tasks: [{ id: instanceId, node_id: "n1", label: "Manager review", mode: "any", quorum: null, status: "open", outcome: null, approver_emails: ["amara@example.test"], approver_names: ["Amara Okafor"], due_at: null, completed_at: null }], started_at: "2026-10-02T00:00:00Z", finished_at: null });
     return problem("Not found.", 404);
   });
+  await stubTags(page);
   return state;
 }

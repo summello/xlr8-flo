@@ -15,6 +15,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import Outcome
 from flo.modules.approvals.service import require_workflow_for, start, withdraw
+from flo.modules.customfields.service import require_tags
 from flo.modules.identity.service import (
     AuthorizationConnection,
     AuthorizationResolver,
@@ -95,7 +96,7 @@ class ChangesMixin:
         def _shape(self, availability: str, unit_ids: list[UUID]) -> None: ...
         def _set_units(self, id: UUID, unit_ids: list[UUID]) -> None: ...
 
-    def _holds(self, permission: str) -> bool:
+    def holds(self, permission: str) -> bool:
         assert self.actor_id is not None
         return (
             AuthorizationResolver(cast(AuthorizationConnection, self.connection), self.scope)
@@ -125,7 +126,7 @@ class ChangesMixin:
         slip between check and write. Someone else's draft is 404, never 403; the owner after
         submit is 409 `not_draft`."""
         status, _, creator = self._lock(id)
-        if self._holds("vendor.edit"):
+        if self.holds("vendor.edit"):
             if status == "pending_approval":  # the approver decides on the record as submitted
                 raise conflict(
                     "pending_approval",
@@ -133,7 +134,7 @@ class ChangesMixin:
                     "decision before changing it.",
                 )
             return "edit"
-        if not self._holds("vendor.request"):
+        if not self.holds("vendor.request"):
             raise ProblemError(ErrorCode.FORBIDDEN)
         if creator != self.actor_id:
             raise ProblemError(ErrorCode.NOT_FOUND)
@@ -154,9 +155,9 @@ class ChangesMixin:
             ).fetchone()
             if row is None:
                 raise ProblemError(ErrorCode.NOT_FOUND)
-            if self._holds("vendor.view"):
+            if self.holds("vendor.view"):
                 return
-            if not self._holds("vendor.request"):
+            if not self.holds("vendor.request"):
                 raise ProblemError(ErrorCode.FORBIDDEN)
             if row[0] != self.actor_id:
                 raise ProblemError(ErrorCode.NOT_FOUND)
@@ -248,7 +249,7 @@ class ChangesMixin:
     def submit(self, id: UUID, body: SubmitCreate) -> ChangeRead:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             status, _, creator = self._lock(id)
-            if creator != self.actor_id and not self._holds("vendor.edit"):
+            if creator != self.actor_id and not self.holds("vendor.edit"):
                 raise ProblemError(ErrorCode.FORBIDDEN)
             if status != "draft":
                 raise invalid_transition("Only a draft vendor can be submitted.")
@@ -296,7 +297,7 @@ class ChangesMixin:
             matches = duplicates.find(self.repo, vendor_id=id)
             fields = sorted({field for field, _ in matches})
             if fields:
-                if not (body.override_reason and self._holds("vendor.approve")):
+                if not (body.override_reason and self.holds("vendor.approve")):
                     raise ProblemError(
                         ErrorCode.CONFLICT,
                         detail="Another vendor already uses this identifier. "
@@ -309,6 +310,10 @@ class ChangesMixin:
                     )
                 payload |= {"duplicates": cast(JsonValue, fields)}
                 payload["override_reason"] = body.override_reason
+            # A requester without vendor.view sees no tags, so their own submit is not held to
+            # required groups (operator, 12 Dec 2026, E24-S08 B5); staff tag the vendor later.
+            if creator != self.actor_id or self.holds("vendor.view"):
+                require_tags(self.connection, self.scope, "vendor", id, None, self.holds)
             change_id = self._open_request(id, "create", payload, None)
             if fields:
                 self._audit(
@@ -570,7 +575,7 @@ class ChangesMixin:
                 country=country,
                 identifiers=self._identifiers(identifiers),
             )
-            may_view = self._holds("vendor.view")
+            may_view = self.holds("vendor.view")
             matches = []
             for field, vendor_id in found:
                 if not may_view:
@@ -590,4 +595,4 @@ class ChangesMixin:
                         trading_name=str(row[1]),
                     )
                 )
-            return DuplicateResult(matches=matches, can_override=self._holds("vendor.approve"))
+            return DuplicateResult(matches=matches, can_override=self.holds("vendor.approve"))

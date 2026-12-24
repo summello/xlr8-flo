@@ -357,6 +357,7 @@ def test_the_review_prompt_names_the_commit_to_cite_and_the_record_flo_holds(rev
     out = review_packet()
     assert f'"evidence": {{"commit": "{SHA}", "profile": "light"}}' in out
     assert f"flo already holds a passing, clean light check for {SHA[:10]}" in out
+    assert "` D reviews/...` lines in git status still count as clean" in out
 
 
 def test_the_review_prompt_says_so_when_flo_holds_no_record(review_packet):

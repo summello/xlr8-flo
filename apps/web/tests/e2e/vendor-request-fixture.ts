@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 export const existingId = "77777777-7777-4777-8777-777777777777";
 const vendorId = "88888888-8888-4888-8888-888888888888";
@@ -62,5 +63,6 @@ export async function stubRequest(page: Page, opts: { approver?: boolean; submit
     }
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return state;
 }

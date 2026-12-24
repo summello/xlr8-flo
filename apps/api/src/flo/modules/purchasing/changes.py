@@ -20,7 +20,7 @@ from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
-from flo.kernel.money import quantize
+from flo.kernel.money import quantize, quantize_unit_price
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
@@ -32,7 +32,7 @@ from flo.modules.budget.service import (
     release_commitment,
     reservation_remaining,
 )
-from flo.modules.customfields.service import DocumentKey, copy_values
+from flo.modules.customfields.service import DocumentKey, copy_tags, copy_values
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import today
 from flo.modules.purchasing.fx import record_base_conversion
@@ -98,7 +98,7 @@ class Proposal:
 
 
 def _q4(value: Decimal) -> str:
-    return _fmt(value.quantize(Decimal("0.0001")))
+    return _fmt(quantize_unit_price(value))
 
 
 def _entry(
@@ -862,6 +862,14 @@ class ChangeService:
                 DocumentKey(old_id, line_no),
                 DocumentKey(new_id, line_no),
             )
+        copy_tags(
+            self.connection,
+            self.scope,
+            AuditActor(ActorKind.USER, actor),
+            "purchase_order",
+            old_id,
+            new_id,
+        )
         transition(self.connection, self.scope, old_id, "supersede", actor, cast(int, h["version"]))
         record_base_conversion(self.connection, self.scope, new_id, "issue", actor)  # E15-S11
         transition(self.connection, self.scope, new_id, "issue", actor, 1)

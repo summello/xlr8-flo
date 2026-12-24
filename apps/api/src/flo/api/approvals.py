@@ -20,7 +20,8 @@ from flo.kernel.authz import (
 )
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity import IdentityId
-from flo.kernel.tenancy.context import current_scope
+from flo.kernel.tenancy.context import Scope, current_scope
+from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import (
     DecisionRead,
     DecisionResult,
@@ -28,6 +29,7 @@ from flo.modules.approvals.schemas import (
     DelegationCreate,
     DelegationPage,
     DelegationRead,
+    DocumentAdapter,
     DocumentType,
     InstanceRead,
     ReassignWrite,
@@ -100,11 +102,20 @@ def eligible_picker(
         )
 
 
+def document_target(
+    connection: Connection, scope: Scope, adapter: DocumentAdapter, document_id: UUID
+) -> TargetProtocol:
+    with tenant_transaction(cast(RlsSession, connection), scope):
+        return adapter.snapshot(connection, scope, document_id).target
+
+
 def instance_permission(id: UUID, connection: Connection) -> tuple[str, TargetProtocol]:
     scope = current_scope()
     instance = get_instance(connection, scope, id)
     adapter = adapter_for(instance.document_type)
-    return adapter.read_permission, adapter.snapshot(connection, scope, instance.document_id).target
+    return adapter.read_permission, document_target(
+        connection, scope, adapter, instance.document_id
+    )
 
 
 InstanceContext = Annotated[AuthorizationContext, Depends(require_resolved(instance_permission))]
@@ -119,7 +130,7 @@ def explanation_permission(
     if permits(request, "approval.admin", organization):
         return "approval.admin", organization
     adapter = adapter_for(document_type)
-    return adapter.read_permission, adapter.snapshot(connection, scope, document_id).target
+    return adapter.read_permission, document_target(connection, scope, adapter, document_id)
 
 
 ExplanationContext = Annotated[
@@ -141,9 +152,9 @@ def task_permission(task_id: UUID, connection: Connection) -> tuple[str, TargetP
     scope = current_scope()
     instance = get_instance(connection, scope, task_instance(connection, scope, task_id))
     adapter = adapter_for(instance.document_type)
-    return adapter.approve_permission, adapter.snapshot(
-        connection, scope, instance.document_id
-    ).target
+    return adapter.approve_permission, document_target(
+        connection, scope, adapter, instance.document_id
+    )
 
 
 DecisionContext = Annotated[AuthorizationContext, Depends(require_resolved(task_permission))]

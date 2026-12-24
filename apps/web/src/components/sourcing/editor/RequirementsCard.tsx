@@ -5,6 +5,7 @@ import { failure } from "../../requisitions/api";
 import { useLoad } from "../../requisitions/useLoad";
 import type { CardProps } from "./cards";
 import { write } from "./api";
+import ErrorReference from "../../ui/ErrorReference";
 
 /** Draft: choose a template, edit the list, waive with a reason (the lead only). Amend: read-only. */
 export default function RequirementsCard({ rfq, mode, onRfq, report }: CardProps) {
@@ -42,7 +43,7 @@ export default function RequirementsCard({ rfq, mode, onRfq, report }: CardProps
         <select id="rfq-template" value={template} onChange={e => setTemplate(e.target.value)}><option value="">Choose a template</option>{templates.data.rows.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
       <button type="button" onClick={() => { if (template) void run(h => apiClient.POST("/api/v1/sourcing/rfqs/{id}/requirements/from-template", { params: { path: { id: rfq.id } }, headers: h, body: { template_id: template } }), "Adding the template"); else report("Choose a template to add."); }}>Add From Template</button>
     </div>}
-    {templates.error && <div role="alert"><p>{templates.error}</p><button type="button" onClick={templates.reload}>Try again</button></div>}
+    {templates.error && <div role="alert"><p>{templates.error}</p><button type="button" onClick={templates.reload}>Try again</button><ErrorReference /></div>}
     {texts.length === 0 ? <p>No requirements yet. Add one below or start from a template.</p> : <ul className="vendor-list-plain">{texts.map((text, n) => {
       const saved = (rfq.requirements ?? []).find(r => r.text === text && edited === null);
       return <li key={n} className="rfq-invitee">

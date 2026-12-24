@@ -519,7 +519,7 @@ def po_email_allowed(conn: Conn, settings: Settings) -> bool:
 def vendor_copy(conn: Conn, scope: Scope, po_id: UUID, settings: Settings) -> VendorCopyRead:
     with tenant_transaction(cast(RlsSession, conn), scope):
         allowed = po_email_allowed(conn, settings)
-    return vendor_copy_read(conn, scope, po_id, po_email_allowed=allowed)
+        return vendor_copy_read(conn, scope, po_id, po_email_allowed=allowed)
 
 
 def sending_domain(conn: Conn, scope: Scope, settings: Settings) -> SendingDomainRead:

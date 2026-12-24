@@ -77,6 +77,20 @@ CATALOGUE: tuple[Event, ...] = (
         IN_APP,
         context_keys=frozenset({"export_id", "format"}),
     ),
+    Event(
+        "tenant.export.ready",
+        "import_export",
+        "Data Export Ready",
+        IN_APP,
+        context_keys=frozenset({"export_id"}),
+    ),
+    Event(
+        "tenant.export.failed",
+        "import_export",
+        "Data Export Failed",
+        IN_APP,
+        context_keys=frozenset({"export_id"}),
+    ),
     Event("project.risk_high", "project_risk", "High Project Risk", IN_APP),
     Event("purchase_order.issued", "approval", "Purchase Order Issued", IN_APP),
     Event(
@@ -87,6 +101,7 @@ CATALOGUE: tuple[Event, ...] = (
     ),
     Event("requisition.lines_cancelled", "approval", "Lines Cancelled: No Priced Quote", IN_APP),
     Event("note.mentioned", "collaboration", "Mentioned in a Note", BOTH),
+    Event("attachment.quarantined", "collaboration", "Attachment Quarantined", IN_APP),
     Event("note.added", "collaboration", "New Note on a Followed Document", BOTH),
     Event(
         "security.password_reset",
@@ -96,6 +111,24 @@ CATALOGUE: tuple[Event, ...] = (
         locked=True,
         template="password-reset-v1",
         context_keys=frozenset({"reset_url", "expires_minutes"}),
+    ),
+    Event(
+        "security.signup_verify",
+        "security",
+        "Sign-Up Verification",
+        EMAIL,
+        locked=True,
+        template="signup-verify-v1",
+        context_keys=frozenset({"verify_url", "expires_hours"}),
+    ),
+    Event(
+        "security.signup_existing",
+        "security",
+        "Sign-Up Attempt on Your Account",
+        EMAIL,
+        locked=True,
+        template="signup-existing-v1",
+        context_keys=frozenset({"sign_in_url"}),
     ),
 )
 BY_NAME: dict[str, Event] = {e.name: e for e in CATALOGUE}
@@ -115,6 +148,7 @@ LINK_TARGETS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         ("/projects", "/api/v1/projects"),
         ("/approvals", "/api/v1/approvals/tasks"),
         ("/reporting/exports", "/api/v1/reporting/exports"),
+        ("/settings/data-export", "/api/v1/organization/export"),
         ("/", ""),
     )
 )

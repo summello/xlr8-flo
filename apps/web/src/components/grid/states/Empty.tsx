@@ -5,7 +5,8 @@ import Surface from "../../ui/Surface";
 type GridEmptyProps = {
   actionLabel: string;
   message: string;
-  onAction: () => void;
+  /** Absent: the grid is read-only (suspended organization), so no create action is offered. */
+  onAction?: () => void;
 };
 
 export default function GridEmpty({ actionLabel, message, onAction }: GridEmptyProps) {
@@ -13,9 +14,11 @@ export default function GridEmpty({ actionLabel, message, onAction }: GridEmptyP
     <Surface className="grid-state grid-empty-state">
       <FolderOpen aria-hidden="true" weight="regular" />
       <p>{message}</p>
-      <button onClick={onAction} type="button">
-        {actionLabel}
-      </button>
+      {onAction ? (
+        <button onClick={onAction} type="button">
+          {actionLabel}
+        </button>
+      ) : null}
     </Surface>
   );
 }

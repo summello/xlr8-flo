@@ -1,0 +1,48 @@
+{
+  "story": "M5-approvals",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/vendors/approval.py",
+      "line": 84,
+      "requirement": "APR-016",
+      "problem": "VendorChangeAdapter always returns version 1, even though create evidence reads live document verification from vendors/changes.py:501. A reviewer can reject an unverified document while the vendor is pending (vendors/documents.py:371). An approver who opened it before rejection can still approve with version 1. decisions.py:234 accepts that version and engine.py:494 records the new evidence as approved.",
+      "fix": "Version the evidence shown to approvers and serialize changes with decisions. Reject a stale version before inserting the decision and require fresh approval for changed material."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/approvals/delegation.py",
+      "line": 469,
+      "requirement": "APR-017",
+      "problem": "reassign_task checks individual permissions but skips the task's no-repeat and quorum rules. An admin can replace a two-vote task's approvers with one user, or assign only someone who approved an earlier step with repeats disabled. With no escalation, engine.current_members and step_complete make approval impossible until another reassignment. Workflow publication already rejects unreachable named quorums (validation.py:172).",
+      "fix": "Evaluate the proposed rule against the pinned step and prior decisions before saving. Reject an empty eligible set or too few distinct eligible principals to meet quorum."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/vendors/changes.py",
+      "line": 532,
+      "requirement": "Vendor change approval evidence",
+      "problem": "Non-create vendor changes always report zero open RFQs and zero issued purchase orders. VendorChangeAdapter includes these constants in the material digest and get_instance returns them as evidence (approvals/engine.py:910). A suspension can therefore be approved on a false report of no outstanding business, even for a vendor with issued orders.",
+      "fix": "Use tenant-scoped counts from sourcing and purchasing for the affected vendor. Represent unavailable counts explicitly and retain the evidence used for the decision."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/approvals/engine.py",
+      "line": 720,
+      "requirement": "Approval separation of duty",
+      "problem": "The engine records only the snapshot requester for separation of duty. Award and PO change snapshots use the original creator (sourcing/approval.py:43 and purchasing/approval.py:114). A second user with edit and approval rights can replace award lines or change PO prices, submit that draft, and approve their own changes. The write paths allow a different editor (sourcing/awards.py:734 and purchasing/changes.py:489), and eligibility.py:119 excludes only the original creator.",
+      "fix": "Track who made material changes to the submitted revision and exclude those authors as well as the requester from direct and delegated decisions when separation of duty is enabled."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/approvals/engine.py",
+      "line": 735,
+      "requirement": "Decision audit attribution",
+      "problem": "When a published route reaches the end without a task, start records a system decision but passes snapshot.requester_id as the acting user to on_outcome. If B submits a material PO change drafted by A, the adapter passes A to ChangeService.settle. The resulting revision names A as issued_by and the change_apply audit names A as the user (purchasing/changes.py:877 and :170), although A neither submitted nor issued it.",
+      "fix": "Keep the requester separate from the initiating actor. Pass the authenticated submitter to downstream user-attributed writes and permission checks, and identify automatic decisions as system actions."
+    }
+  ]
+}

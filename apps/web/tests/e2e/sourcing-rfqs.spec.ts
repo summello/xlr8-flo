@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 const rfqId = "11111111-1111-4111-8111-111111111111";
 const draftId = "22222222-2222-4222-8222-222222222222";
@@ -75,6 +76,7 @@ async function stubRfqs(page: Page, { recused = false, evaluator = true, canEdit
     }
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return state;
 }
 

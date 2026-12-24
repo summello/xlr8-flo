@@ -75,7 +75,7 @@ Empty state: `No Lines Yet` / `Add an item or a service line, or pick one from t
 
 **Catalogue Suggestions (REQ-007, REQ-008).** A search field `Find in the catalogue`; under it the caption `Previously requested, sourced or bought within your scope.` and up to four rows: name (520 weight), `Item · bought 12 Mar 2026 from Voltek Drives`, `18,500.00 USD per ea`, and an `Add` button labelled `Add <name>`. Add appends a line with quantity 1 and the last price, tagged from the catalogue's kind. Suggestions respect the user's BU/OU scope; an unauthorised item never appears. No match: `Nothing in the catalogue matches. Add the line by hand.`
 
-**Attachments.** `Upload file`, then a list: icon tile, name, `PDF · 310 KB · Dev Patel`, and a scan pill (`Clean`, `Scanning`, `Quarantined`, each with its icon). Quarantined or scanning files cannot be opened. Same states and copy as the project detail attachments tab. Empty: `No files yet. Quotes and drawings help the approver. Each file is scanned before anyone can open it.`
+**Attachments.** `Upload file`, then a list: icon tile, name, `PDF · 310 KB · Dev Patel`, and a scan pill (`Basic Checks Passed` with a check icon and success tone, `Scanning`, `Quarantined`, each with its icon; `Clean` is for a full antivirus pass, which does not exist yet). Quarantined or scanning files cannot be opened; a `Basic Checks Passed` file can. Same states and copy as the project detail attachments tab. Empty: `No files yet. Quotes and drawings help the approver. Each file is scanned before anyone can open it.`
 
 ## 6. Submit, validation and the funds block
 

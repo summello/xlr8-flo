@@ -1,0 +1,40 @@
+{
+  "story": "M5-auth",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/session/store.py",
+      "line": 262,
+      "requirement": "E18-S06",
+      "problem": "E18-S06 requires blocking new sign-ins to suspended tenants. Session issuance binds a sole membership without checking suspension. Login rotation does the same at line 405, and select_identity_organization checks only membership. Fresh sessions retain permitted reads and exports during grace. After grace the middleware blocks business access, but test_suspension.py explicitly expects a new login to succeed with 204.",
+      "fix": "Reject new bindings to suspended organizations on login, rotation and selection while preserving grace reads and export for existing sessions and access to other active memberships. Align the login tests with the release rule."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/ops/tenant_export.py",
+      "line": 313,
+      "requirement": "VEN-014",
+      "problem": "The export includes unmasked tax IDs and bank details in data/vendor_sensitive.csv. The table has org_id, export_tables includes its columns, and _select applies no vendor masking. Request and download require organization.admin, which can be granted independently of vendor.sensitive.reveal. An administrator without reveal access can read these values from new or existing archives. The download audit identifies the part, without recording the sensitive fields disclosed.",
+      "fix": "Require vendor.sensitive.reveal for requesting and downloading an archive containing clear vendor fields, and audit the disclosure. Otherwise mask the fields before writing the CSV."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/api/tenant_export.py",
+      "line": 31,
+      "requirement": "E18-S07",
+      "problem": "The shared export dependency checks organization.admin. IdentityAuthorizationService.grant_permission allows that permission on custom roles, but only organization-administrator and auditor grants increment privileged_role_grants. For a user with only that custom role and no factor, access_requirement returns NONE, so a password-only session can request and download a full export. The MFA test in test_tenant_export.py covers an enrolled administrator.",
+      "fix": "Require an enrolled factor and a verified session in the shared export dependency, including download. Cover an organization.admin grant on a custom role without MFA."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/idempotency/middleware.py",
+      "line": 315,
+      "requirement": "SUP-004",
+      "problem": "A completed POST returns the cached body before FastAPI evaluates require_feature or the route permission. For example, replaying a successful POST /api/v1/assets after assets is switched off returns the saved AssetRead instead of 404. The store matches organization, key, path and body without binding the caller, so another member of the same tenant with the same request and key can also receive that response. The write is not repeated.",
+      "fix": "Bind stored results to the authenticated identity and enforce current feature and permission checks before returning cached data. Verify replay after feature disablement, grant revocation and a change of caller."
+    }
+  ]
+}

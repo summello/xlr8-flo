@@ -3,6 +3,7 @@ import { apiClient } from "../../api/client";
 import KeyValue from "../help/KeyValue";
 import Money from "../ui/Money";
 import { options, type FormField } from "./wire";
+import ErrorReference from "../ui/ErrorReference";
 
 function shown(field: FormField) {
   const value = field.value;
@@ -34,7 +35,7 @@ export default function CustomFieldFacts({ id }: { id: string }) {
   // load updates state only after the network responds; this effect starts the request.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
-  if (failed) return <div role="alert"><p>Custom fields could not load. The rest of the project is shown; retry.</p><button type="button" onClick={() => void load()}>Retry custom fields</button></div>;
+  if (failed) return <div role="alert"><p>Custom fields could not load. The rest of the project is shown; retry.</p><button type="button" onClick={() => void load()}>Retry custom fields</button><ErrorReference /></div>;
   if (fields === null) return <p role="status">Loading custom fields…</p>;
   if (!fields.length) return null;
   return <>

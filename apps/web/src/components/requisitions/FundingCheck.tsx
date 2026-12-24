@@ -6,6 +6,7 @@ import { scaled } from "../../lib/decimal";
 import { fundingFor } from "./model";
 import type { SubmissionCheck } from "./api";
 import KeyValue from "../help/KeyValue";
+import ErrorReference from "../ui/ErrorReference";
 
 /** Advisory only (D-M2-15): "This Requisition" and "Available After" are computed here from the unsaved lines. */
 export default function FundingCheck({ check, estimate, currency, standalone, saved, error, retry }: {
@@ -15,7 +16,7 @@ export default function FundingCheck({ check, estimate, currency, standalone, sa
   let body;
   if (standalone) body = <p>Funding is assigned when a Project Request is approved. Nothing is reserved until then.</p>;
   else if (!saved) body = <p>Funds are checked when you save the draft.</p>;
-  else if (error) body = <div role="alert"><p>{error}</p><button type="button" onClick={retry}>Try again</button></div>;
+  else if (error) body = <div role="alert"><p>{error}</p><button type="button" onClick={retry}>Try again</button><ErrorReference /></div>;
   else if (!check?.funding) body = <p role="status">Checking funds…</p>;
   else {
     const f = fundingFor(check.funding, estimate);

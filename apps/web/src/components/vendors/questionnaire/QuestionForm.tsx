@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import PointsEditor from "./PointsEditor";
 import { TYPES, TYPE_LABELS, emptyPoints, optionsFor, pointsFrom, uniqueKey, type Question, type QuestionType } from "./api";
+import ErrorReference from "../../ui/ErrorReference";
 
 export type QuestionDraft = { key: string; prompt: string; type: QuestionType; required: boolean; weight: number; options: unknown };
 
@@ -43,7 +44,7 @@ export default function QuestionForm({ question, takenKeys, submitLabel, onSubmi
 
   return (
     <form className="vq-form" noValidate onSubmit={e => { e.preventDefault(); void submit(); }}>
-      {error ? <p className="vq-error" role="alert" tabIndex={-1} ref={alertRef}>{error}</p> : null}
+      {error ? <p className="vq-error" role="alert" tabIndex={-1} ref={alertRef}>{error}<ErrorReference /></p> : null}
       <div className="vq-grid">
         <label htmlFor={`${id}-prompt`}>Prompt</label>
         <input id={`${id}-prompt`} ref={promptRef} value={prompt} maxLength={500} required aria-required="true" onChange={e => setPrompt(e.target.value)} />

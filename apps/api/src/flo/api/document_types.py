@@ -68,9 +68,10 @@ def po_write(
     connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID, actor: UUID | None
 ) -> None:
     """`purchase_order.create` while draft, `purchase_order.amend` in every other status."""
-    # ponytail: the status is read without a PO lock; a transition committing between this read and
-    # the write is judged by the earlier status. Every seeded role holding one of create/amend holds
-    # both.
+    # ponytail: the status is read without a PO lock; for notes and attachments a transition
+    # committing between this read and the write is judged by the earlier status. A tag write holds
+    # the tag lock a submission takes, so it is not. Every seeded role holding one of create/amend
+    # holds both.
     with tenant_transaction(cast(RlsSession, connection), scope):
         status = PurchaseOrderService(connection, scope).get(id).status
         permission = "purchase_order.create" if status == "draft" else "purchase_order.amend"
@@ -100,6 +101,8 @@ def register_document_types() -> None:
             "requisition.edit",
             requisition_access,
             page="/requisitions/{id}",
+            unit=lambda c, s, i: RequisitionService(c, s).get(i).bu_id,
+            final=lambda c, s, i: RequisitionService(c, s).get(i).status != "draft",
             reference=lambda c, s, i: RequisitionService(c, s).get(i).number,
         )
     )
@@ -110,6 +113,8 @@ def register_document_types() -> None:
             "project.update",
             project_access,
             page="/projects/{id}",
+            unit=lambda c, s, i: ProjectService(c, s).get(i).bu_id,
+            final=lambda c, s, i: ProjectService(c, s).get(i).status != "draft",
             reference=lambda c, s, i: ProjectService(c, s).get(i).number,
         )
     )
@@ -121,6 +126,9 @@ def register_document_types() -> None:
             po_access,
             write_authorize=po_write,
             share_authorize=po_write,
+            tag_authorize=po_write,
+            unit=lambda c, s, i: PurchaseOrderService(c, s).unit_of(i),
+            final=lambda c, s, i: PurchaseOrderService(c, s).get(i).status != "draft",
             page="/purchase-orders/{id}",
             reference=lambda c, s, i: PurchaseOrderService(c, s).get(i).number,
         )

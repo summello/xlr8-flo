@@ -4,6 +4,7 @@ import { restoreFocus } from "../../../lib/focus";
 import "../../../styles/approvals.css";
 import VendorCopyView from "./VendorCopyView";
 import { useVendorCopy } from "./useVendorCopy";
+import ErrorReference from "../../ui/ErrorReference";
 
 type Props = { id: string; opener: HTMLElement | null; navigate: (href: string) => void; onClose: () => void };
 
@@ -21,7 +22,7 @@ export default function VendorCopySheet({ id, opener, navigate, onClose }: Props
           <Dialog.Close className="appr-close" aria-label="Close"><X aria-hidden="true" />Close</Dialog.Close>
         </header>
         <div><a href={full} onClick={e => { e.preventDefault(); onClose(); navigate(full); }}>Open full page</a></div>
-        {copy.error ? <div role="alert"><p>{copy.error}</p><button type="button" onClick={copy.reload}>Try again</button></div>
+        {copy.error ? <div role="alert"><p>{copy.error}</p><button type="button" onClick={copy.reload}>Try again</button><ErrorReference /></div>
           : copy.data ? <VendorCopyView copy={copy.data} poId={id} />
           : <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading vendor copy" /></div>}
       </Dialog.Content>

@@ -23,6 +23,8 @@ export type Permission =
 export type CommandGroup = "Records" | "Actions" | "Navigation";
 
 export type NavigationItem = {
+  /** Per-tenant flag (SUP-004): hidden when /me lists it as disabled. */
+  feature?: string;
   href: string;
   icon: Icon;
   id: string;
@@ -38,6 +40,7 @@ export type NavigationPhase = {
 
 export type Command = {
   destructive?: boolean;
+  feature?: string;
   group: CommandGroup;
   href: string;
   icon: Icon;
@@ -47,7 +50,6 @@ export type Command = {
   phase?: Phase;
   recent?: boolean;
   requiredPermissions?: readonly Permission[];
-  shortcut?: string;
 };
 
 export type FuzzyResult = {
@@ -118,13 +120,14 @@ export const NAVIGATION_PHASES: readonly NavigationPhase[] = [
         label: "Purchase orders",
         phase: "commit",
       },
-      { href: "/assets", icon: Package, id: "assets", label: "Assets", phase: "commit" },
+      { feature: "assets", href: "/assets", icon: Package, id: "assets", label: "Assets", phase: "commit" },
     ],
   },
 ] as const;
 
 const NAVIGATION_COMMANDS: readonly Command[] = NAVIGATION_PHASES.flatMap((phase) =>
   phase.items.map((item) => ({
+    feature: item.feature,
     group: "Navigation" as const,
     href: item.href,
     icon: item.icon,
@@ -146,7 +149,6 @@ export const COMMANDS: readonly Command[] = [
     phase: "plan",
     recent: true,
     requiredPermissions: ["project.create"],
-    shortcut: "C",
   },
   {
     group: "Actions",
@@ -187,9 +189,11 @@ export const DEFAULT_PERMISSIONS: ReadonlySet<Permission> = new Set([
 export function permittedCommands(
   permissions: ReadonlySet<Permission>,
   includeDestructive = false,
+  disabledFeatures: readonly string[] = [],
 ): Command[] {
   return COMMANDS.filter(
     (command) =>
+      !disabledFeatures.includes(command.feature ?? "") &&
       (!command.destructive || includeDestructive) &&
       (command.requiredPermissions?.every((permission) => permissions.has(permission)) ?? true),
   );

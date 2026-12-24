@@ -1,4 +1,5 @@
 import { Plus } from "@phosphor-icons/react";
+import { useReadOnly } from "../../lib/read-only";
 import { useEffect, useState } from "react";
 import { apiClient } from "../../api/client";
 import StatusPill from "../../components/status/StatusPill";
@@ -8,6 +9,7 @@ import { AVAILABILITY, docWords, type DocSummary, type VendorRow } from "../../c
 import { failure } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
 import { ROUTE_PATHS } from "../route-paths";
+import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
@@ -43,6 +45,7 @@ function Documents({ summary }: { summary: DocSummary[] | null | undefined }) {
 }
 
 export default function VendorList({ navigate }: { navigate: (href: string) => void }) {
+  const readOnly = useReadOnly();
   const [filters, setFilters] = useState(read);
   const [pages, setPages] = useState<(string | null)[]>([null]);
   const [index, setIndex] = useState(0);
@@ -91,7 +94,7 @@ export default function VendorList({ navigate }: { navigate: (href: string) => v
   return <section className="req-page vendor-list" aria-label="Vendor list">
     <header className="req-heading">
       <p>{counts.data ? `${counts.data.all} ${counts.data.all === 1 ? "vendor" : "vendors"}` : ""}</p>
-      {canRequest && <a className="form-submit" href="/vendors/new" onClick={e => { e.preventDefault(); navigate("/vendors/new"); }}><Plus aria-hidden="true" weight="regular" />Request Vendor</a>}
+      {!readOnly && canRequest && <a className="form-submit" href="/vendors/new" onClick={e => { e.preventDefault(); navigate("/vendors/new"); }}><Plus aria-hidden="true" weight="regular" />Request Vendor</a>}
     </header>
     <div role="tablist" aria-label="Vendor views" className="req-tabs">{TABS.map(([name, text], i) => <button key={name} type="button" role="tab" id={`vendor-tab-${name}`} aria-selected={tab === name} aria-controls="vendor-panel" tabIndex={tab === name ? 0 : -1} onClick={() => change({ tab: name })} onKeyDown={e => {
       const next = e.key === "ArrowRight" ? TABS[(i + 1) % TABS.length] : e.key === "ArrowLeft" ? TABS[(i + TABS.length - 1) % TABS.length] : e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[TABS.length - 1] : undefined;
@@ -106,8 +109,8 @@ export default function VendorList({ navigate }: { navigate: (href: string) => v
     </form>
     {unit.data && !hasUnit && <p className="req-sub">Eligibility by unit shows when you belong to exactly one unit.</p>}
     <div role="tabpanel" id="vendor-panel" aria-labelledby={`vendor-tab-${tab}`}>
-      {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button></div>}
-      {list.error && <div role="alert"><p>{list.error}</p><button type="button" onClick={list.reload}>Try again</button></div>}
+      {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button><ErrorReference /></div>}
+      {list.error && <div role="alert"><p>{list.error}</p><button type="button" onClick={list.reload}>Try again</button><ErrorReference /></div>}
       {!list.data && !list.error && !unit.error && <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading vendors" /></div>}
       {list.data && (rows.length === 0 ? <div className="req-empty"><h3>{filtered ? "No Vendors Match" : "No Vendors Here"}</h3><p>{filtered ? "Clear filters to see everything in this view." : "Vendors in this view appear here."}</p></div> :
         <table className="vendor-table" aria-busy={list.loading || undefined}>

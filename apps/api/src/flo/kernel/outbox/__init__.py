@@ -7,10 +7,17 @@ from flo.kernel.outbox.dispatcher import (
     TransientOutboxError,
     email_handler,
 )
-from flo.kernel.outbox.store import IdentityOutboxStore, OutboxRecord, OutboxState, OutboxStore
+from flo.kernel.outbox.store import (
+    IdentityOutboxStore,
+    OutboxRecord,
+    OutboxState,
+    OutboxStore,
+    SignupOutboxStore,
+)
 
 __all__ = [
     "IdentityOutboxStore",
+    "SignupOutboxStore",
     "OutboxDispatcher",
     "OutboxRecord",
     "OutboxState",

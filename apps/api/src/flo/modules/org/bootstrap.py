@@ -22,6 +22,7 @@ from flo.kernel.config import Settings
 from flo.kernel.identity import (
     IdentityAlreadyExistsError,
     IdentityConnection,
+    IdentityId,
     PasswordPolicyError,
     build_local_identity_provider,
 )
@@ -34,14 +35,17 @@ from flo.modules.identity.service import (
     IdentityAuthorizationService,
     ScopeType,
     add_identity_membership,
-    identity_organization,
     role_code,
 )
-from flo.modules.org.service import create_organization, validate_tenant_label
+from flo.modules.org.service import create_organization, seed_master_data, validate_tenant_label
 
 
 class BootstrapConflict(Exception):
     """The code or administrator identity is already assigned elsewhere."""
+
+
+class OrgCodeTaken(BootstrapConflict):
+    """The code belongs to another organization; a generated code may be retried (E18-S02)."""
 
 
 @dataclass(frozen=True)
@@ -49,6 +53,7 @@ class BootstrapResult:
     org_id: UUID
     admin_email: str
     created: bool
+    reused_identity: bool = False
 
 
 def _existing(
@@ -58,8 +63,13 @@ def _existing(
     if row is None:
         return None
     org_id = cast(UUID, row[0])
-    if identity_organization(cast(IdentityAuthorizationConnection, conn), email) != org_id:
-        raise BootstrapConflict
+    member = conn.execute(
+        """SELECT 1 FROM identity_membership m JOIN identity i ON i.id = m.identity_id
+        WHERE lower(i.email) = %s AND m.org_id = %s""",
+        (email, org_id),
+    ).fetchone()
+    if member is None:
+        raise OrgCodeTaken
     return BootstrapResult(org_id, email, False)
 
 
@@ -69,12 +79,16 @@ async def bootstrap(
     org_name: str,
     org_code: str,
     admin_email: str,
-    password: str,
+    password: str | None = None,
+    password_hash: str | None = None,
     settings: Settings,
     base_currency: str | None = None,
     tenant_label: str | None = None,
+    is_demo: bool = False,
 ) -> BootstrapResult:
     """Commit all bootstrap state together; the code primary key arbitrates races."""
+    if (password is None) == (password_hash is None):
+        raise ValueError("Supply exactly one of password or password_hash.")
     tenant_label = validate_tenant_label(tenant_label)
     code = org_code.upper()
     email = admin_email.casefold()
@@ -92,13 +106,36 @@ async def bootstrap(
             # Insert before hashing/grants: a concurrent loser waits on this key,
             # then rolls its organization back and resolves the winner.
             # Any future organization rename must update this display name in the same transaction.
+            # is_demo is named only when set (the column defaults to false), so a migration test
+            # can still bootstrap a database that predates it.
+            column, value = (", is_demo", ", true") if is_demo else ("", "")
             conn.execute(
-                "INSERT INTO organization_code (code, org_id, display_name, tenant_label) "
-                "VALUES (%s, %s, %s, %s)",
+                f"INSERT INTO organization_code (code, org_id, display_name, tenant_label{column}) "
+                f"VALUES (%s, %s, %s, %s{value})",
                 (code, org_id, org_name.strip(), tenant_label),
             )
-            provider = await build_local_identity_provider(cast(IdentityConnection, conn), settings)
-            admin_id = await provider.create_identity(email, password)
+            # P4: a withdrawn tenant's administrator (active, no membership) is re-attached.
+            # The row lock serializes concurrent bootstraps for the same email.
+            known = conn.execute(
+                "SELECT id, status FROM identity WHERE lower(email) = %s FOR UPDATE", (email,)
+            ).fetchone()
+            reused = known is not None
+            if known is not None:
+                # A separate statement: after the lock wait it sees the winner's membership.
+                taken = conn.execute(
+                    "SELECT 1 FROM identity_membership WHERE identity_id = %s", (known[0],)
+                ).fetchone()
+                if known[1] != "active" or taken is not None:
+                    raise BootstrapConflict
+                admin_id = IdentityId(cast(UUID, known[0]))
+            else:
+                provider = await build_local_identity_provider(
+                    cast(IdentityConnection, conn), settings
+                )
+                if password is not None:
+                    admin_id = await provider.create_identity(email, password)
+                else:
+                    admin_id = provider.create_identity_with_hash(email, cast(str, password_hash))
             service_conn = cast(IdentityAuthorizationConnection, conn)
             add_identity_membership(service_conn, admin_id, org_id)
             scope = Scope(org_id)
@@ -122,12 +159,15 @@ async def bootstrap(
                     after_source={"admin_email": email, "code": code},
                     after_fields=("admin_email", "code"),
                 )
-            return BootstrapResult(org_id, email, True)
-    except UniqueViolation:
+            seed_master_data(conn, scope)
+            return BootstrapResult(org_id, email, True, reused)
+    except UniqueViolation as exc:
         with conn.transaction():
             existing = _existing(conn, code, email)
             if existing is not None:
                 return existing
+        if exc.diag.table_name == "organization_code":
+            raise OrgCodeTaken from None
         raise BootstrapConflict from None
     except IdentityAlreadyExistsError:
         raise BootstrapConflict from None
@@ -163,6 +203,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         if not result.created:
             print("already bootstrapped")
+        if result.reused_identity:
+            print(
+                "Administrator already exists; existing password kept. "
+                "There is no password-reset screen yet (E30-S16)."
+            )
         print(
             f"Organization: {result.org_id}\nAdministrator: {result.admin_email}\n"
             "Next: sign in and enroll MFA."

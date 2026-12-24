@@ -124,3 +124,16 @@ test("budget keeps currencies separate and drills through the selected unit to p
   await page.getByRole("link", { name: "Drill down to projects" }).click();
   await expect(page).toHaveURL(new RegExp(`/projects\\?bu_id=${unitId}`));
 });
+
+test("focusing a bar changes no live region; the bar names itself and the text under the chart follows", async ({ page }) => {
+  await stubDashboard(page); await page.goto(`/projects/${projectId}/dashboard`);
+  await expect(page.getByRole("img", { name: "Child Project Budgets" })).toBeVisible();
+  const bar = page.getByRole("img", { name: "Child Project Budgets" }).locator("g[tabindex]").first();
+  const name = await bar.getAttribute("aria-label");
+  expect(name).toMatch(/^.+: allocated .*\d.* [A-Z]{3}$/);
+  const liveRegions = () => page.locator('[aria-live], [role="status"], [role="alert"]').allTextContents();
+  const before = await liveRegions();
+  await bar.focus();
+  await expect(page.locator(".dashboard-plot .dashboard-tooltip")).toHaveText(name!);
+  expect(await liveRegions()).toEqual(before);
+});

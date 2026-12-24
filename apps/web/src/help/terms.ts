@@ -127,10 +127,19 @@ export const TERMS = {
   routing_code: { term: "Routing code", text: "The code that routes payments to the vendor's bank. It is masked, and revealing it is logged." },
   created_by: { term: "Created by", text: "Who added this vendor." },
   created: { term: "Created", text: "When this vendor was added." },
+  demo_organization: { term: "Demo Organization", text: "A practice organization with made-up data, not for real purchasing. It sends at most 10 emails a day." },
   invite_tenant: { term: "Tenant", text: "The organization, and the part of it, you are joining." },
   invite_role: { term: "Your Role", text: "The role you will hold. It decides what you can see and do." },
   invite_access: { term: "Access", text: "Which business units or projects your role applies to." },
   invite_expires: { term: "Expires", text: "After this date the invitation can no longer be accepted." },
+  pref_theme: { term: "Theme", text: "Light, dark, or follow your device. It follows you to any browser you sign in on." },
+  pref_locale: { term: "Language and Region", text: "How dates and numbers are written for you. Stored amounts and dates never change; only how they look." },
+  pref_time_zone: { term: "Time Zone", text: "The zone times are shown in. Browser Default uses your device's zone." },
+  pref_notifications: { term: "Notification Settings", text: "Choose, for each event, whether it reaches you in the app, by email, or both. Security notices are always on and cannot be turned off." },
+  notifications: { term: "Notifications", text: "Approvals, due dates and other updates addressed to you. Opening one marks it read and takes you to the record." },
+  document_tags: { term: "Tags", text: "Labels your organisation defines. They group and filter records and never change a status or an amount." },
+  edit_tags: { term: "Edit Tags", text: "Choose the tags for this record. A required group needs a tag before the record can be submitted." },
+  graduation: { term: "Graduation triggers", text: "The limits at which the platform moves off a free tier. Each shows its latest reading, who acts, what they do and what it costs." },
 } as const satisfies Record<string, { term: string; text: string }>;
 
 export type HelpTermId = keyof typeof TERMS;

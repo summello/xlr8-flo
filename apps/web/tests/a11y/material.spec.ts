@@ -390,6 +390,10 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 for (const theme of ["light", "dark"] as const) {
+  // The injected stylesheet simulates a user override, not app code; the preview serves the production
+  // CSP (style-src 'self'), which would refuse addStyleTag.
+  test.describe(`override in ${theme}`, () => {
+    test.use({ bypassCSP: true });
   test(`disabling every decorative material effect preserves keyboard use and axe in ${theme}`, async ({
     page,
   }) => {
@@ -424,6 +428,7 @@ for (const theme of ["light", "dark"] as const) {
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
+  });
   });
 }
 

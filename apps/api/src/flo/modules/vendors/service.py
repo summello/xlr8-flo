@@ -3,6 +3,7 @@
 import base64
 import json
 from collections.abc import Callable
+from datetime import date
 from typing import Literal, cast
 from uuid import UUID, uuid4
 
@@ -25,7 +26,7 @@ from flo.modules.org.service import MasterCodeUnusable, NumberingService, OrgSer
 from flo.modules.vendors import duplicates
 from flo.modules.vendors import repo as sensitive
 from flo.modules.vendors.changes import ChangesMixin
-from flo.modules.vendors.documents import DocumentsMixin
+from flo.modules.vendors.documents import KIND, DocumentsMixin
 from flo.modules.vendors.eligibility import EligibilityMixin
 from flo.modules.vendors.models import (
     ANCESTORS_CTE,
@@ -93,6 +94,27 @@ _SUPPRESSED = (
 
 # the order the list shows them: look ahead before looking back (VEN-011)
 ATTENTION: tuple[AttentionState, ...] = ("expiring", "expired", "missing", "rejected")
+
+
+def expired_required_count(
+    conn: psycopg.Connection[tuple[object, ...]], scope: Scope, on: date
+) -> int:
+    """Expired documents of required types: the business-monitor figure (OBS-004)."""
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        row = (
+            VendorRepository(conn, scope)
+            .execute(
+                "SELECT count(*) FROM vendor_document d WHERE d.org_id = %(org_id)s "
+                "AND d.expiry_date < %(on)s AND EXISTS (SELECT 1 FROM master_record m "
+                "WHERE m.org_id = d.org_id AND m.kind = %(kind)s AND m.code = d.type_code "
+                "AND m.active AND m.effective_from <= %(on)s "
+                "AND (m.effective_to IS NULL OR m.effective_to >= %(on)s) "
+                "AND m.attributes @> '{\"required\": true}'::jsonb)",
+                {"on": on, "kind": KIND},
+            )
+            .fetchone()
+        )
+    return cast(int, row[0]) if row else 0
 
 
 def _cursor(name: str, id: UUID) -> str:
@@ -383,7 +405,7 @@ class VendorService(
         expected = expected_version(version, "sensitive record")
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             # The owner of a draft writes without reveal; anyone else needs it (decision 124).
-            if self.can_write_draft(id) == "edit" and not self._holds("vendor.sensitive.reveal"):
+            if self.can_write_draft(id) == "edit" and not self.holds("vendor.sensitive.reveal"):
                 raise ProblemError(ErrorCode.FORBIDDEN)
             written = sensitive.put(self.repo, id, body.model_dump(), self.actor_id, expected)
             if written is None:

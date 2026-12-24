@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 export const poId = "11111111-1111-4111-8111-111111111111";
 export const priorId = "99999999-9999-4999-8999-999999999999";
@@ -101,5 +102,6 @@ export async function stubChange(page: Page, o: Options = {}) {
     }
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return { calls, change, patches: () => calls.filter(c => c.method === "PATCH") };
 }

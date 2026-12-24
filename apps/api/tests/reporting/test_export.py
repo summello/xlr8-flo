@@ -11,11 +11,12 @@ import pytest
 from flo.api.health import app
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
+from flo.kernel.throttle import EXPORTS
 from flo.modules.identity.models import AuthorizationTarget
 from flo.modules.org.schemas import OrgUnitCreate
 from flo.modules.reporting import export, render, service
 from flo.modules.reporting.schemas import KpiScope
-from tests.isolation.test_real_sessions import client, login
+from tests.isolation.test_real_sessions import client, headers, login
 from tests.reporting.test_drill import as_role, route_reads
 from tests.reporting.test_drill import tree as tree
 from tests.reporting.test_row_authorization import bu, on_project, organization_grant
@@ -27,6 +28,7 @@ from tests.requisitions.test_header import empty_database as empty_database
 from tests.requisitions.test_header import header_db as header_db
 from tests.requisitions.test_header import org_svc, unit
 from tests.requisitions.test_lifecycle import sql
+from tests.security.throttle_support import assert_refused, controlled
 
 EXPORT = "/api/v1/reporting/export"
 API = "/api/v1/reporting"
@@ -435,3 +437,28 @@ def test_headers(tree, fmt, media):
     assert match
     assert re.fullmatch(rf"xlr8flo-organization-report-\d{{4}}-\d\d-\d\d\.{fmt}", match[1])
     assert date.fromisoformat(match[1].split("report-")[1][:10])
+
+
+def test_sync_and_background_exports_share_one_window(tree, monkeypatch):
+    w = tree
+    now = controlled(monkeypatch, EXPORTS, 2)
+    w.identity.grant_role(w.db[3], w.roles["organization-administrator"].id, org_admin(w)[1])
+    params = {"format": "html"}
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser)
+            queue = f"{API}/exports"
+            assert (await browser.get(EXPORT, params=params)).status_code == 200
+            queued = await browser.post(queue, json=params, headers=headers(browser, "first"))
+            assert queued.status_code == 202, queued.text
+            assert_refused(await browser.get(EXPORT, params=params))
+            assert_refused(
+                await browser.post(queue, json=params, headers=headers(browser, "again"))
+            )
+            assert list(EXPORTS.windows) == [str(w.db[3])]
+            now[0] += 60
+            retry = await browser.post(queue, json=params, headers=headers(browser, "again"))
+            assert retry.status_code == 202, retry.text  # the refusal claimed no key
+
+    asyncio.run(scenario())

@@ -6,6 +6,7 @@ import Money from "../ui/Money";
 import { failure, formatDate, label, type Problem } from "../requisitions/api";
 import { useLoad } from "../requisitions/useLoad";
 import type { Po } from "./api";
+import ErrorReference from "../ui/ErrorReference";
 
 /** A disclosure beside the title: the current version shown, versions then change orders listed on open. Escape closes it and returns focus to the trigger. */
 export default function VersionControl({ po, navigate }: { po: Po; navigate: (href: string) => void }) {
@@ -33,14 +34,14 @@ export default function VersionControl({ po, navigate }: { po: Po; navigate: (hr
     <button ref={trigger} type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(o => !o)}>Version v{po.revision + 1}<CaretDown aria-hidden="true" weight="regular" /></button>
     {open && <div id={panel} className="po-version-panel" role="group" aria-label="Versions and change orders">
       <h3>Versions</h3>
-      {versions.error ? <div role="alert"><p>{versions.error}</p><button type="button" onClick={versions.reload}>Try again</button></div> :
+      {versions.error ? <div role="alert"><p>{versions.error}</p><button type="button" onClick={versions.reload}>Try again</button><ErrorReference /></div> :
         <ul className="vendor-list-plain">{[...(versions.data ?? [])].reverse().map(v => <li key={v.po_id}>
           {v.po_id === po.id ? <strong aria-current="true">v{v.revision + 1}</strong> : <a href={`/purchase-orders/${v.po_id}`} onClick={go(v.po_id)}>v{v.revision + 1}</a>}
           {v.is_current && <span className="req-sub">Current</span>}
           <StatusPill docType="purchase_order" status={v.status as "draft"} />
           <span className="req-sub">{v.issued_at ? `Issued ${formatDate(v.issued_at)}` : "Not issued"} · <Money zero="value" value={v.total} currency={v.currency} /></span></li>)}</ul>}
       <h3>Change orders</h3>
-      {changes.error ? <div role="alert"><p>{changes.error}</p><button type="button" onClick={changes.reload}>Try again</button></div> :
+      {changes.error ? <div role="alert"><p>{changes.error}</p><button type="button" onClick={changes.reload}>Try again</button><ErrorReference /></div> :
         (changes.data ?? []).length === 0 ? <p className="req-sub">No change orders.</p> :
         <ul className="vendor-list-plain">{(changes.data ?? []).map(c => <li key={c.id}><a href={`/purchase-orders/${po.id}/changes/${c.number}`} onClick={go(`${po.id}/changes/${c.number}`)}>Change order {c.number}</a><span className="req-sub">{label(c.status)}{c.reason ? `: ${c.reason}` : ""}</span></li>)}</ul>}
     </div>}

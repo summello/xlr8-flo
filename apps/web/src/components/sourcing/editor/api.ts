@@ -79,7 +79,7 @@ const FIELD_IDS: Record<string, [string, string]> = {
 export function summaryOf(problem: Problem | undefined, fallback: string): SummaryError[] {
   const rows = (problem?.errors ?? []).map(e => {
     const [fieldId, label] = FIELD_IDS[e.field] ?? (e.field.startsWith("invitees/") ? FIELD_IDS.invitees! : ["rfq-form", "RFQ"]);
-    return { fieldId, label, message: e.message };
+    return { fieldId, label, message: e.message, reference: problem?.correlation_id };
   });
   return rows.length > 0 ? rows : [{ fieldId: "rfq-form", label: "RFQ", message: failure(problem, fallback) }];
 }

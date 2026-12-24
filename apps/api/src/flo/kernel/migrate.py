@@ -173,6 +173,19 @@ def _ensure_known(applied: set[str], known: set[str]) -> None:
         raise AppliedRevisionError(f"database contains unknown revision {unknown[0]}")
 
 
+def _hand_over(connection: psycopg.Connection[tuple[object, ...]]) -> None:
+    """E19-S12: what a revision created belongs to the owner of the schema, the API login."""
+
+    row = connection.execute(
+        "SELECT pg_get_userbyid(relowner), current_user FROM pg_class "
+        "WHERE oid = 'schema_migration'::regclass"
+    ).fetchone()
+    if row is not None and row[0] != row[1]:
+        connection.execute(
+            sql.SQL("REASSIGN OWNED BY CURRENT_USER TO {}").format(sql.Identifier(str(row[0])))
+        )
+
+
 def apply_migrations(
     migrations: Sequence[Revision],
     database_url: str,
@@ -200,6 +213,7 @@ def apply_migrations(
                     if item.revision in applied:
                         continue
                     item.upgrade(cast(MigrationConnection, connection))
+                    _hand_over(connection)
                     connection.execute(
                         sql.SQL("INSERT INTO schema_migration (revision) VALUES ({})").format(
                             sql.Placeholder()

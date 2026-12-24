@@ -1,3 +1,4 @@
+import Writable from "../../components/shell/Writable";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { writeHeaders } from "../../features/auth/api";
@@ -8,6 +9,7 @@ import { dnsSignal, REASONS, type SendingDomain, type Suppression, type Suppress
 import RemoveSuppressionDialog from "../../components/admin/email/RemoveSuppressionDialog";
 import "../../components/admin/email/sending-domain.css";
 import { formatDateTime } from "../../lib/format";
+import ErrorReference from "../../components/ui/ErrorReference";
 
 const DENIED = "You need the organization settings permission to see this page.";
 const POLL_MS = 5000, POLL_MAX = 24;
@@ -63,7 +65,7 @@ function DomainCard({ denied }: { denied: (d: boolean) => void }) {
   return <section className="sd-card" aria-labelledby="sd-domain">
     <h2 id="sd-domain">Sending Domain</h2>
     {load.loading && !d ? <span className="sd-skeleton" role="status" aria-label="Loading the sending domain" />
-      : load.error && !d ? (load.error === DENIED ? <p>{DENIED}</p> : <p role="alert">We could not load the sending domain. Nothing was changed. <button type="button" onClick={load.reload}>Try Again</button></p>)
+      : load.error && !d ? (load.error === DENIED ? <p>{DENIED}</p> : <p role="alert">We could not load the sending domain. Nothing was changed. <button type="button" onClick={load.reload}>Try Again</button><ErrorReference /></p>)
       : d ? <>
         {d.po_email_allowed
           ? <Signal tone="success" label="Purchase Orders Can Be Emailed" />
@@ -74,7 +76,7 @@ function DomainCard({ denied }: { denied: (d: boolean) => void }) {
         <p className="sd-muted">DMARC is published and verified by hand by the platform operator; it is not checked automatically.</p>
         <div className="sd-row">
           <span>Last checked: <time dateTime={d.checked_at ?? undefined}>{formatStamp(d.checked_at)}</time></span>
-          <button type="button" onClick={() => void check()} aria-busy={busy || undefined}>Check Now</button>
+          <Writable><button type="button" onClick={() => void check()} aria-busy={busy || undefined}>Check Now</button></Writable>
         </div>
         <p role="status">{status}</p>
       </> : null}
@@ -127,13 +129,13 @@ function SuppressionCard({ denied }: { denied: (d: boolean) => void }) {
     </form>
     <p role="status">{status}</p>
     {load.loading && !load.data ? <span className="sd-skeleton" role="status" aria-label="Loading suppressed addresses" />
-      : load.error && !load.data ? (load.error === DENIED ? <p>{DENIED}</p> : <p role="alert">We could not load suppressed addresses. Nothing was changed. <button type="button" onClick={load.reload}>Try Again</button></p>)
+      : load.error && !load.data ? (load.error === DENIED ? <p>{DENIED}</p> : <p role="alert">We could not load suppressed addresses. Nothing was changed. <button type="button" onClick={load.reload}>Try Again</button><ErrorReference /></p>)
       : rows.length === 0 ? <p>{q ? `No suppressed address starts with "${q}".` : "No suppressed addresses. Addresses are added when an email hard-bounces or is marked as spam."}</p>
       : <>
         <table className="sd-table"><caption>Addresses that purchase order emails are not sent to</caption>
           <thead><tr><th scope="col">Email</th><th scope="col">Reason</th><th scope="col">Suppressed On</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{rows.map(r => <tr key={r.id}><td>{r.email}</td><td>{REASONS[r.reason]}</td><td>{formatDate(r.created_at)}</td>
-            <td><button type="button" id={`sd-remove-${r.id}`} aria-label={`Remove ${r.email} from the suppression list`} onClick={e => setTarget({ row: r, opener: e.currentTarget })}>Remove</button></td></tr>)}</tbody></table>
+            <td><Writable><button type="button" id={`sd-remove-${r.id}`} aria-label={`Remove ${r.email} from the suppression list`} onClick={e => setTarget({ row: r, opener: e.currentTarget })}>Remove</button></Writable></td></tr>)}</tbody></table>
         {/* ponytail: a plain table with keyset Load More; switch to DataGrid if an organization's list passes a few hundred rows */}
         {next && <div><button type="button" onClick={() => void loadMore()} aria-busy={more || undefined}>Load More</button></div>}
       </>}

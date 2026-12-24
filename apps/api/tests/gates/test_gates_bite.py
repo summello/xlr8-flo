@@ -97,6 +97,21 @@ def assert_release_workflow_policy(source: str) -> None:
     assert 'grep -RIlF -- "$GCP_PROJECT" apps/web/dist' in source
 
 
+def test_the_deploy_carries_the_signup_settings_with_the_api_defaults() -> None:
+    """E18-S14 P5: --set-env-vars replaces every variable, so one set by hand would be lost."""
+    source = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    deploy = source[source.index("gcloud run deploy flo-api") :]
+    config = (ROOT / "apps/api/src/flo/kernel/config.py").read_text(encoding="utf-8")
+    assert "signup_enabled: bool = False\n" in config
+    assert 'signup_terms_version: str = "2026-12-draft"\n' in config
+    for name, default in (
+        ("FLO_SIGNUP_ENABLED", "false"),
+        ("FLO_SIGNUP_TERMS_VERSION", "2026-12-draft"),
+    ):
+        assert f"{name}: ${{{{ vars.{name} || '{default}' }}}}" in source
+        assert f"{name}=${{{name}}}" in deploy
+
+
 SPA_SECRET_MARKER = r"(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|-----BEGIN"
 
 
@@ -140,7 +155,12 @@ def assert_migration_workflow_policy(source: str) -> None:
     assert configure.count("--args=-m,flo.kernel.migrate") == 2
     assert configure.count("--max-retries 0") == 2
     assert configure.count("--task-timeout 10m") == 2
-    assert configure.count("--set-secrets DATABASE_URL=flo-database-url:latest") == 2
+    # E19-S12: migrations have their own login, the API never gets it, and neither falls back.
+    assert configure.count("--set-secrets DATABASE_URL=flo-migrate-database-url:latest") == 2
+    assert "flo-database-url" not in configure
+    deploy = workflow_step(source, "Deploy API by immutable digest")
+    assert "DATABASE_URL=flo-database-url:latest," in deploy
+    assert "flo-migrate-database-url" not in deploy
 
 
 def _deploy_condition(source: str) -> str:
@@ -222,7 +242,16 @@ def copy_import_linter_project(tmp_path: Path) -> Path:
         project / "flo" / "modules" / "b",
         *(
             project / "flo" / "modules" / name
-            for name in ("budget", "requisitions", "purchasing", "sourcing", "approvals")
+            for name in (
+                "budget",
+                "requisitions",
+                "purchasing",
+                "sourcing",
+                "approvals",
+                "assets",
+                "customfields",
+                "vendors",
+            )
         ),
         project / "flo" / "modules" / "reporting",
         project / "flo" / "kernel",
@@ -231,6 +260,9 @@ def copy_import_linter_project(tmp_path: Path) -> Path:
     ):
         make_package(package)
     (project / "flo" / "modules" / "b" / "values.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (project / "flo" / "modules" / "vendors" / "schemas.py").write_text(
+        "VALUE = 1\n", encoding="utf-8"
+    )
     (project / "flo" / "modules" / "b" / "__init__.py").write_text(
         "from .values import VALUE\n", encoding="utf-8"
     )
@@ -339,6 +371,37 @@ def test_module_boundary_rejects_cross_module_import_and_then_passes(tmp_path: P
     )
     violation.unlink()
     assert_accepts(run_import_linter(project))
+
+
+@pytest.mark.parametrize("module", ("assets", "customfields", "reporting"))
+def test_vendors_schemas_import_is_rejected_outside_vendors_and_then_passes(
+    tmp_path: Path, module: str
+) -> None:
+    project = copy_import_linter_project(tmp_path)
+    violation = project / "flo" / "modules" / module / "violation.py"
+    violation.write_text("from flo.modules.vendors.schemas import VALUE\n", encoding="utf-8")
+
+    assert_rejects(
+        run_import_linter(project),
+        "never import vendors.schemas",
+        f"flo.modules.{module}",
+    )
+    violation.unlink()
+    assert_accepts(run_import_linter(project))
+
+
+def test_unit_price_rounding_outside_kernel_money_is_rejected(tmp_path: Path) -> None:
+    """AGENTS 3.1: a raw 4-place quantize in modules/ bypasses kernel/money.quantize_unit_price."""
+    pattern = re.compile(r"\.quantize\(\s*Decimal\(\"0\.0001\"")
+    modules = ROOT / "apps" / "api" / "src" / "flo" / "modules"
+
+    def offenders(root: Path) -> list[str]:
+        return [str(p) for p in root.rglob("*.py") if pattern.search(p.read_text("utf-8"))]
+
+    assert offenders(modules) == []
+    planted = tmp_path / "planted.py"
+    planted.write_text('x = y.quantize(Decimal("0.0001"))\n', encoding="utf-8")
+    assert offenders(tmp_path) == [str(planted)]
 
 
 @pytest.mark.parametrize(
@@ -1268,6 +1331,22 @@ def test_account_picker_balances_load_and_resumes_a_recorded_session(
         "B",
     ]
 
+    # the supervisor hands a story over when its account is capped: a fresh session on the other one
+    monkeypatch.setenv("FLO_ACCOUNT", "A")
+    flo.cmd_account(["E99-S01"])  # a pin alone never moves a recorded session
+    assert capsys.readouterr().out.split()[0] == "resume"
+    monkeypatch.setenv("FLO_HANDOVER", "1")
+    flo.cmd_account(["E99-S01"])
+    kind, config_dir, moved, account = capsys.readouterr().out.split()
+    assert (kind, config_dir, account) == ("handover", "-", "A")
+    rec = json.loads(task.read_text())["sessions"]["sonnet"]
+    assert (rec["id"], rec["account"]) == (moved, "A")
+    assert rec["handover_from"] == {"id": session, "account": "B"}
+    flo.cmd_account(["E99-S01"])  # already there: the next launch resumes the new session
+    assert capsys.readouterr().out.split()[::2] == ["resume", moved]
+    monkeypatch.delenv("FLO_ACCOUNT")
+    monkeypatch.delenv("FLO_HANDOVER")
+
     task.write_text(json.dumps({"author": "sonnet"}))
     load.update({"B": 2})
     flo.cmd_account(["E99-S01"])  # A is the default login: CLAUDE_CONFIG_DIR must be unset, not set
@@ -1912,3 +1991,30 @@ def test_full_profile_e2e_axe_is_single_attempt(
     monkeypatch.setattr(flo.subprocess, "run", fake)
     assert flo.run_check(repo, "full") is False
     assert calls == [["e2e"]]
+
+
+@pytest.mark.parametrize(
+    ("step", "secret", "swapped"),
+    [
+        (
+            "Configure and run migrations before serving the new revision",
+            "flo-migrate-database-url:latest",
+            "flo-database-url:latest",
+        ),
+        (
+            "Deploy API by immutable digest",
+            "flo-database-url:latest",
+            "flo-migrate-database-url:latest",
+        ),
+    ],
+)
+def test_migration_policy_rejects_each_database_secret_swap(
+    step: str, secret: str, swapped: str
+) -> None:
+    source = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    original = workflow_step(source, step)
+    planted = original.replace(secret, swapped, 1)
+    assert planted != original
+
+    with pytest.raises(AssertionError):
+        assert_migration_workflow_policy(source.replace(original, planted))

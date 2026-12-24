@@ -1,3 +1,4 @@
+import { referenceOf } from "../../../lib/support";
 import { FloppyDisk, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { focusSoon } from "../../../lib/focus";
@@ -8,6 +9,11 @@ import Person from "../../ui/Person";
 import Field from "../../form/Field";
 import { failure, mutationHeaders, type Problem } from "../../requisitions/api";
 import { useLoad } from "../../requisitions/useLoad";
+import { useDocumentTags } from "../../tags/DocumentTags";
+import TagCard from "../../tags/TagCard";
+import { TAG_TYPE } from "../../tags/types";
+import RequiredSummary from "../../tags/RequiredSummary";
+import { requiredTagErrors } from "../../tags/required";
 import type { Rfq } from "../api";
 import { CARDS } from "./cards";
 import PublishDialog from "./PublishDialog";
@@ -39,6 +45,8 @@ function Body({ rfq, mode, onRfq, navigate }: { rfq: Rfq; mode: Mode; onRfq: (ne
   const [saved, setSaved] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
+  const [tagProblem, setTagProblem] = useState<Problem | null>(null);
+  const tags = useDocumentTags(TAG_TYPE.rfq, mode === "edit" ? rfq.id : null, rfq.edit_revision);
   const submission = useRef<Submission | null>(null);
   // One publish key until a response arrives: a retry after a lost response replays the stored outcome.
   const publishKey = useRef<string | null>(null);
@@ -57,12 +65,12 @@ function Body({ rfq, mode, onRfq, navigate }: { rfq: Rfq; mode: Mode; onRfq: (ne
   const report = (message: string | null) => { setSaved(null); setProblems(message ? [{ fieldId: "rfq-form", label: "RFQ", message }] : []); };
   const refuse = (problem: Problem | undefined, action: string) => {
     if (problem?.checks?.problem === "requisition_sourced") setLinesNote(problem.detail ?? "That requisition is fully sourced, so a quantity cannot be reduced.");
-    setProblems(problem?.checks?.problem === "requisition_sourced" ? [{ fieldId: "rfq-lines", label: "Lines", message: problem.detail ?? "That requisition is fully sourced." }] : summaryOf(problem, action));
+    setProblems(problem?.checks?.problem === "requisition_sourced" ? [{ fieldId: "rfq-lines", label: "Lines", message: problem.detail ?? "That requisition is fully sourced.", reference: referenceOf(problem) }] : summaryOf(problem, action));
   };
 
   /** Draft: send what is on screen; false means nothing was saved and the summary says why. */
   const save = async (): Promise<boolean> => {
-    setSaved(null); setLinesNote(null);
+    setSaved(null); setLinesNote(null); setTagProblem(null);
     const built = build(rfq, form, "edit");
     if (built.errors.length) { setProblems(built.errors); return false; }
     if (shown.length === 0) { setProblems([]); return true; }
@@ -76,14 +84,15 @@ function Body({ rfq, mode, onRfq, navigate }: { rfq: Rfq; mode: Mode; onRfq: (ne
   };
 
   const publish = async () => {
-    setBusy(true); setPublishMessage(null);
+    setBusy(true); setPublishMessage(null); setTagProblem(null);
     try {
       publishKey.current ??= crypto.randomUUID();
       const { data, error } = await apiClient.POST("/api/v1/sourcing/rfqs/{id}/publish", { params: { path: { id: rfq.id } }, headers: mutationHeaders(publishKey.current) });
       publishKey.current = null; // a response arrived, so the outcome is known
       if (data) { navigate(`/sourcing/rfqs/${rfq.id}`); return; }
       const problem = error as Problem | undefined;
-      if (problem?.errors?.length) { setConfirm(false); setProblems(summaryOf(problem, "Publishing the RFQ")); } else setPublishMessage(failure(problem, "Publishing the RFQ"));
+      if (requiredTagErrors(problem, "rfq")) { setConfirm(false); setProblems([]); setTagProblem(problem ?? null); tags.reload(); }
+      else if (problem?.errors?.length) { setConfirm(false); setProblems(summaryOf(problem, "Publishing the RFQ")); } else setPublishMessage(failure(problem, "Publishing the RFQ"));
     } catch { setPublishMessage(failure(undefined, "Publishing the RFQ")); } finally { setBusy(false); }
   };
 
@@ -112,9 +121,11 @@ function Body({ rfq, mode, onRfq, navigate }: { rfq: Rfq; mode: Mode; onRfq: (ne
   return <section className="req-page" aria-label={mode === "edit" ? "Edit RFQ" : "Amend RFQ"}>
     <header className="req-heading"><p>{mode === "edit" ? `${rfq.number} · ${rfq.title}. Draft: nothing reaches a vendor until you publish.` : `${rfq.number} · ${rfq.title}. Version ${rfq.version}: an amendment makes version ${rfq.version + 1} and tells every invitee.`}</p></header>
     <div ref={summary}><ErrorSummary errors={problems} /></div>
+    {tagProblem && <RequiredSummary problem={tagProblem} documentType="rfq" />}
     {saved && <p role="status" ref={savedLine} tabIndex={-1}>{saved}</p>}
     <div id="rfq-form" tabIndex={-1} className="req-grid-detail">
       {CARDS.map(card => <div key={card.id} className="req-wide">{card.render({ rfq, mode, form, setForm: change => setForm(change), errors, linesNote, onRfq, report })}</div>)}
+      {mode === "edit" && <div className="req-wide"><TagCard tags={tags} /></div>}
       {mode === "amend" && <>
         <section className="req-card req-wide" aria-labelledby="rfq-card-changed">
           <header className="req-card-head"><h2 id="rfq-card-changed">What Changed</h2></header>

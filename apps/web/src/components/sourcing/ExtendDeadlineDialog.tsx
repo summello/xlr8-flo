@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { failure, formatDateTime, mutationHeaders, type Problem } from "../requisitions/api";
 import { instantIn, wallClock, type Rfq } from "./api";
+import ErrorReference from "../ui/ErrorReference";
 
 /** pages/sourcing.md 4.9: date and 24-hour time in the RFQ's zone; later than the current deadline, never equal. */
 export default function ExtendDeadlineDialog({ rfq, onDone }: { rfq: Rfq; onDone: (next: Rfq) => void }) {
@@ -63,7 +64,7 @@ export default function ExtendDeadlineDialog({ rfq, onDone }: { rfq: Rfq; onDone
         <div className="req-field" data-invalid={invalid("reason")}><label className="t-label" htmlFor="extend-reason">Reason (optional)</label>
           <textarea id="extend-reason" ref={reasonRef} rows={3} value={reason} onChange={e => setReason(e.target.value)} aria-invalid={invalid("reason")} aria-describedby={error?.field === "reason" ? "extend-error-reason" : undefined} />
           {error?.field === "reason" && <p role="alert" id="extend-error-reason" className="field-error">{error.text}</p>}</div>
-        {message && <p role="alert" className="field-error">{message} Your entries are kept.</p>}
+        {message && <p role="alert" className="field-error">{message} Your entries are kept.<ErrorReference /></p>}
         <div className="req-actions">
           <button type="button" ref={keep} onClick={() => setOpen(false)} disabled={busy}>Keep Current Deadline</button>
           <button type="button" onClick={() => void submit()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Extending…" : "Extend Deadline"}</button>

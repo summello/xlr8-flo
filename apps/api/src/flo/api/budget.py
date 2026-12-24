@@ -1,5 +1,6 @@
 """Parse and authorize project budget commands and ledger reads."""
 
+import asyncio
 from datetime import date
 from typing import Annotated, Literal, cast
 from uuid import UUID
@@ -9,12 +10,13 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import AfterValidator, ValidationError
 
 from flo.api.admin_users import deleted_visible, organization_target
-from flo.api.collaboration import StoragePort
+from flo.api.collaboration import HashLookup, StoragePort
 from flo.api.org import Connection
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
 from flo.kernel.authz import GrantedScopes, permits, require, require_granted
 from flo.kernel.multipart import read_multipart
 from flo.kernel.tenancy.context import current_scope
+from flo.kernel.throttle import UPLOADS, per_identity
 from flo.modules.budget.models import LedgerBucket, LedgerType
 from flo.modules.budget.reconcile import (
     DriftPage,
@@ -367,6 +369,7 @@ ActualPostContext = Annotated[
 @router.post(
     "/api/v1/projects/{project_id}/budget/actuals",
     status_code=201,
+    dependencies=[Depends(per_identity(UPLOADS))],
     response_model=ManualActualRead,
     openapi_extra=MANUAL_ACTUAL_SCHEMA,
 )
@@ -376,6 +379,7 @@ async def post_manual_actual(
     context: ActualPostContext,
     connection: Connection,
     storage: StoragePort,
+    reputation: HashLookup,
     idempotency_key: Key,
 ) -> ManualActualRead:
     file = await read_multipart(
@@ -388,8 +392,14 @@ async def post_manual_actual(
         body = ManualActualCreate.model_validate_json(file.text["payload"])
     except ValidationError as exc:
         raise RequestValidationError(exc.errors()) from None
-    collaboration = CollaborationService(connection, current_scope(), context.user_id, storage)
-    return create_manual_actual(
+    collaboration = CollaborationService(
+        connection, current_scope(), context.user_id, storage, reputation=reputation
+    )
+    # The lookup runs here, before create_manual_actual opens its transaction (no row held).
+    answer = await asyncio.to_thread(collaboration.reputation_answer, file)
+    # Off the loop: the plan lock may wait for a request whose commit needs the loop.
+    return await asyncio.to_thread(
+        create_manual_actual,
         connection,
         current_scope(),
         project_id,
@@ -397,7 +407,7 @@ async def post_manual_actual(
         context.user_id,
         idempotency_key,
         file.checksum,
-        lambda id: collaboration.upload(request, "manual_actual", id, file),
+        lambda id: collaboration.upload(request, "manual_actual", id, file, answer=answer),
     )
 
 

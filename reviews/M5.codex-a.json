@@ -1,0 +1,48 @@
+{
+  "story": "M5",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/identity/mfa.py",
+      "line": 381,
+      "requirement": "E18-S13 P2 / E20-S06",
+      "problem": "At api/auth.py:413 login reads the MFA requirement before issuing or rotating a session. If a nonprivileged user confirms their first MFA enrollment in between, confirmation clears only existing sessions. The new password-only session still gets mfa_verified_at from the earlier decision. For an allow-listed email, require_operator then accepts that timestamp and the newly active factor without proof from this session.",
+      "fix": "Serialize enrollment and login on the same identity row. Recompute the MFA requirement inside session issuance and login rotation under that lock, or track actual factor proof separately and require it for operator access."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/ops/tenant_export.py",
+      "line": 556,
+      "requirement": "E18-S07 / E18-S08",
+      "problem": "_run uploads a tenant ZIP before recording its opaque key in tenant_export_part. A worker exit between upload and commit loses the only reference. Retries use fresh keys. Attachment uploads in modules/collaboration/service.py also write storage before committing attachment_version, so a rollback can strand those files too. The deletion inventory reads only committed keys and can certify completion with copies left in storage.",
+      "fix": "Persist pending keys before uploading either kind of object. Reuse or clean them on retry, distinguish pending uploads from completed ones, and include pending keys in purge and tenant deletion."
+    },
+    {
+      "severity": "major",
+      "file": ".github/workflows/backup.yml",
+      "line": 82,
+      "requirement": "REL-004 / OPS-003",
+      "problem": "Every run on a UTC date writes the same dump key. A same-day rerun overwrites the backup referenced by latest.json before the mirror succeeds. A mirror failure leaves the previous checksum pointing to new bytes, and the pipeline failure handler at line 92 can even remove the previous good object. The drill then fails at download or checksum verification.",
+      "fix": "Use an immutable key per run and attempt, publish latest.json only after successful mirroring and verification, and limit failure cleanup to that attempt’s key."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/org/signup.py",
+      "line": 481,
+      "requirement": "E19-S10 / E18-S13 P13",
+      "problem": "The monthly email collector counts sent outbox rows. The signup sweep removes unverified requests seven days after expiry, and migration 0140 cascades that deletion to sent mail despite the worker’s 31-day retention. A verification email sent early in the month can disappear from the same month’s usage and suppress a headroom alert. Tenant deletion also removes sent rows used by the rolling daily cap.",
+      "fix": "Record successful sends in a separate time-based counter without recipient data, updated transactionally when marking mail sent. Use it for platform limits and alerts so signup cleanup and tenant deletion preserve usage."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/api/auth.py",
+      "line": 425,
+      "requirement": "E18-S06",
+      "problem": "The release packet requires suspension to block sign-in. Login still issues a session for an identity whose sole tenant is suspended, even after grace ends. SuspensionMiddleware permits login, and test_after_grace_reads_are_refused_but_sign_in_and_the_probe_work explicitly expects a 204 on re-login. Business routes are gated separately.",
+      "fix": "Align login and the suspension tests with the release criterion. Deny new sign-ins for suspended-only users, preserve existing grace-period reads and exports, and allow shared users to access their active tenants. If continued sign-in is intentional, reconcile the release criterion with that decision."
+    }
+  ]
+}

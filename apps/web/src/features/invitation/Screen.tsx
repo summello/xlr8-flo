@@ -5,6 +5,7 @@ import { destination, probe } from '../auth/api';
 import { accept, lookup, type Invitation, type Expired } from './api';
 import { captureToken, clearToken, onDetour, startDetour } from './token';
 import { formatDate } from '../../lib/format';
+import { setPageTitle } from '../../lib/page-title';
 import KeyValue from '../../components/help/KeyValue';
 
 type Failure = { title: string; body?: string; fields?: Record<string, string> };
@@ -87,11 +88,14 @@ export default function InviteScreen({ navigate }: { navigate: (href: string) =>
         if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, key: crypto.randomUUID() };
         setBusy(true); setFailure(null);
         try {
-            const { response, data } = await accept(token, body, submission.current!.key);
+            const { response, data, error } = await accept(token, body, submission.current!.key);
             if (response.status === 200 && data) { setNext(data.next); setPassword(''); submission.current = null; clearToken(); setState('accepted'); }
             else if (response.status === 422) {
                 setPassword(''); submission.current = null;
                 setFailure({ title: 'Fix 1 thing to continue', fields: { password: 'This password is too common or has appeared in a breach. Choose another.' } });
+            } else if (response.status === 409 && error?.checks?.problem === 'plan_limit_reached') {
+                // TEN-004: the invitation is still valid; say which limit and keep what was typed.
+                setFailure({ title: state === 'existing' ? 'You were not added to this organization' : 'Your account was not created', body: error.detail ?? undefined });
             } else if (response.status === 403 && onDetour()) {
                 const access = await probe();
                 if (access === 'verify' || access === 'enroll') navigate(`${destination(access, '/invite')}?return=%2Finvite`);
@@ -102,6 +106,7 @@ export default function InviteScreen({ navigate }: { navigate: (href: string) =>
     }
     const detailed = invitation && ['form', 'existing', 'network', 'accepted'].includes(state);
     const heading = state === 'checking' ? 'Checking Your Invitation' : state === 'expired' ? 'Invitation Expired' : state === 'unavailable' ? 'Invitation Unavailable' : state === 'accepted' && invitation ? `Welcome to ${tenant(invitation)}` : state === 'existing' && invitation ? `Join ${invitation.org_name}` : 'Accept Your Invitation';
+    useEffect(() => setPageTitle(heading), [heading]);
     return <AuthLayout aside={detailed ? <Aside invitation={invitation} /> : state === 'checking' ? <PlaceholderAside /> : undefined}><main className="auth-main"><h1>{heading}</h1>
         {state === 'checking' ? <div role="status"><p>This takes a moment.</p><div className="invite-skeleton" aria-hidden="true">{Array.from({ length: 4 }, (_, index) => <div key={index} />)}</div></div> : state === 'unavailable' ? <div className="auth-form"><p>This link has already been used, was withdrawn, or is not valid. Ask the person who invited you for a new one.</p><button onClick={() => navigate('/sign-in')}>Go to sign in</button></div> : state === 'expired' && expired ? <div className="auth-form"><p>Invitations last {expired.lifetime_days} {expired.lifetime_days === 1 ? 'day' : 'days'}. Ask the person who invited you to send a new one.</p><Box title="Nothing was changed">No account was created from this link.</Box><button onClick={() => navigate('/sign-in')}>Go to sign in</button></div> : state === 'accepted' && invitation ? <div className="auth-form"><p>{next === 'enroll' ? 'Your account is ready. One more step: your role needs two-step verification.' : 'Your account is ready.'}</p><Box title="Account created" done>{`You can sign in with ${invitation.email}.`}</Box><button className="auth-primary" onClick={() => navigate(next === 'enroll' ? '/sign-in/mfa/enroll' : '/')}>{next === 'enroll' ? 'Set up two-step verification' : 'Continue to XLR8 FLO'}</button></div> : <><p className="auth-subline">{state === 'existing' && invitation ? `You are signed in as ${invitation.email}.` : 'Choose a password to finish creating your account.'}</p><Summary failure={failure} />{invitation ? <form className="auth-form" noValidate onSubmit={event => void submit(event)}>{state === 'existing' ? <><Box title="Your other organizations are not affected">{`Accepting adds ${tenant(invitation)} to your account as a separate tenant. Its data stays separate from the others.`}</Box><button className="auth-primary" disabled={busy} aria-busy={busy}>Accept and join</button><button type="button" onClick={() => { clearToken(); navigate('/'); }}>Not now</button></> : <><div><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" readOnly aria-readonly="true" value={invitation.email} /></div><div><label htmlFor="full_name">Full name</label><input id="full_name" required autoComplete="name" value={name} onChange={e => setName(e.target.value)} aria-invalid={Boolean(failure?.fields?.full_name)} aria-describedby={failure?.fields?.full_name ? 'full_name-error' : undefined} /><FieldError id="full_name" message={failure?.fields?.full_name} /></div><Password value={password} setValue={setPassword} label="Password" autoComplete="new-password" hint="At least 15 characters. A passphrase works well; pasting from a password manager is fine." error={failure?.fields?.password} /><div><label className="auth-check"><input id="accepted_terms" required type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} aria-invalid={Boolean(failure?.fields?.accepted_terms)} aria-describedby={failure?.fields?.accepted_terms ? 'accepted_terms-error' : undefined} />I agree to the terms of service and privacy notice.</label><FieldError id="accepted_terms" message={failure?.fields?.accepted_terms} /></div><button className="auth-primary" disabled={busy} aria-busy={busy}>{busy ? 'Accepting' : 'Accept and create account'}</button><p>Already have an account? <button type="button" className="auth-link" onClick={() => { startDetour(); navigate('/sign-in?return=%2Finvite'); }}>Sign in to accept</button></p></>}</form> : <button onClick={() => { setFailure(null); setState('checking'); void load(() => true); }}>Try again</button>}</>}
     </main></AuthLayout>;

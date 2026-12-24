@@ -695,3 +695,21 @@ def test_vendor_change_routes_end_to_end_and_per_role(vdb):
                 assert response.status_code == expected, (permissions, route, response.text)
 
     asyncio.run(scenario())
+
+
+def test_required_vendor_tags_are_not_held_against_a_requester_without_vendor_view(vdb):
+    """E24-S08 B5: they cannot see tags; a submitter who can is still held to them."""
+    from tests.requisitions.test_required_tags import required
+
+    db, _ = vdb
+    requester = make_actor(db, ["vendor.request"])
+    theirs = ready(db, actor=requester)
+    staff = make_actor(db, ["vendor.request", "vendor.view"])
+    held = ready(db, name="Beta", actor=staff)
+    group, _ = required(db, kind="vendor")
+    with pytest.raises(ProblemError) as error:
+        service(db, staff).submit(held.id, SubmitCreate())
+    assert problem(error) == (ErrorCode.VALIDATION_FAILED, "required_tags_missing")
+    assert [e.field for e in error.value.errors] == [f"tags.{group}"]
+    service(db, requester).submit(theirs.id, SubmitCreate())
+    assert status_of(db, theirs.id) == "pending_approval"

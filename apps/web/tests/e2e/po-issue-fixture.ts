@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { poId, stubPo } from "./po-screens-fixture";
+import { stubTags } from "./tags-fixture";
 
 const NOW = "2026-10-12T10:00:00Z";
 const projectId = "66666666-6666-4666-8666-666666666666";
@@ -93,5 +94,6 @@ export async function stubIssue(page: Page, { vendorStatus = "active", budget = 
     }
     return route.fallback();
   });
+  await stubTags(page);
   return state;
 }

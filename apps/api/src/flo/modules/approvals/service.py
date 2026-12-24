@@ -3,7 +3,7 @@
 import base64
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import cast
 from uuid import UUID, uuid4
@@ -211,7 +211,26 @@ __all__ = [
     "register_document_type",
     "registered_document_types",
     "approve_permission",
+    "stuck_approval_count",
 ]
+
+
+def stuck_approval_count(
+    conn: psycopg.Connection[tuple[object, ...]], scope: Scope, now: datetime
+) -> int:
+    """Open tasks of running instances, older than 7 days or past due (OBS-004)."""
+    row = (
+        WorkflowRepository(conn, scope)
+        .execute(
+            "SELECT count(*) FROM approval_task t JOIN approval_instance i "
+            "ON i.org_id = t.org_id AND i.id = t.instance_id "
+            "WHERE t.org_id = %(org_id)s AND t.status = 'open' AND i.status = 'running' "
+            "AND (t.created_at < %(cutoff)s OR t.due_at < %(now)s)",
+            {"cutoff": now - timedelta(days=7), "now": now},
+        )
+        .fetchone()
+    )
+    return cast(int, row[0]) if row else 0
 
 
 def conflict(problem: str) -> ProblemError:

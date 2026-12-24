@@ -81,9 +81,10 @@ cd "$W"
 if [ "$A" = opus ]; then
   # A fresh session on the given account (never the planner's), with the reviewer skill.
   if [ "${3:-B}" = A ]; then ENV="env -u CLAUDE_CONFIG_DIR"; else ENV="env CLAUDE_CONFIG_DIR=$HOME/.claude-summello"; fi
+  OM=opus; [ -n "$RELEASE" ] && OM=claude-opus-5-6   # operator, 23 Dec 2026: release reviews pin the version
   printf 'ROLE xlr8flo-reviewer %s account %s. Use the xlr8flo-reviewer skill.\n\n' "$S" "${3:-B}" | cat - "$P" > "$P.role"
   nohup sh -c "mkdir -p '$AS' && mv reviews/*.json '$AS/' 2>/dev/null; \
-    $ENV claude -p --model opus -n 'xlr8flo-reviewer $S' --permission-mode auto \"\$(cat '$P.role')\" > '$D/$S.$A.log' 2>&1; echo \"exit \$?\" >> '$D/$S.$A.log'; \
+    $ENV claude -p --model $OM -n 'xlr8flo-reviewer $S' --permission-mode auto \"\$(cat '$P.role')\" > '$D/$S.$A.log' 2>&1; echo \"exit \$?\" >> '$D/$S.$A.log'; \
     mv -n '$AS/'*.json reviews/ 2>/dev/null; rmdir '$AS'; rm -rf '$LOCK'" > /dev/null 2>&1 &
   held
   echo "review launched: $S by opus (account ${3:-B})"
@@ -91,9 +92,10 @@ if [ "$A" = opus ]; then
 fi
 case "$A" in codex|codex-a)
   P_="$(codex_agent "$A")"; CH="$(codex_home "$P_")"
+  VPY="$W/apps/api/.venv/bin/python"; [ -n "$RELEASE" ] && VPY="$R/apps/api/.venv/bin/python"   # the release checkout has no venv
   # Model and effort come from agents.yaml and are pinned on the command line: an inherited
   # ~/.codex/config.toml silently ran reviews at `low` on 12 Oct.
-  set -- $("$W/apps/api/.venv/bin/python" -c 'import sys,yaml; c=yaml.safe_load(open(sys.argv[1]))["agents"][sys.argv[2]]; print(c["model"], c["review_reasoning"])' "$R/agents/agents.yaml" "$P_")
+  set -- $("$VPY" -c 'import sys,yaml; c=yaml.safe_load(open(sys.argv[1]))["agents"][sys.argv[2]]; r=sys.argv[3]; print(c["release_model"] if r else c["model"], c["release_reasoning"] if r else c["review_reasoning"])' "$R/agents/agents.yaml" "$P_" "$RELEASE")
   T0="$(date +%Y-%m-%dT%H:%M:%S%z)"
   # Hard stop: the packet's budget is advisory to the model, this is not. Gated 30 min, else 20
   # (27 Oct 2026: doubled; Codex 0.164.0's code-mode host negotiation adds ~30-100 s to every shell
@@ -101,7 +103,7 @@ case "$A" in codex|codex-a)
   # the reviewer keeps a draft verdict current, so a stopped run still leaves one.
   # 4 Dec 2026: doubled again (re-review 8 -> 25 min). At load ~13 the light check alone overran 8 min,
   # so every E17-S03/S06 re-review stopped before a verdict and the fleet relaunched it each tick (T40).
-  CAP=$(python3 -c 'import json,sys; print(3000 if json.load(open(sys.argv[1]))["opus_final"] else 2400)' "$W/task.json")
+  if [ -n "$RELEASE" ]; then CAP=3000; else CAP=$(python3 -c 'import json,sys; print(3000 if json.load(open(sys.argv[1]))["opus_final"] else 2400)' "$W/task.json"); fi
   [ -n "$ARGS" ] && CAP=1500
   # calls: the packet's budget plus 10-15 (re-review 20, gated 45, ungated 40; 22 Oct: 35 stopped
   # three ungated Codex reviews before they reached the tests)
@@ -114,10 +116,10 @@ case "$A" in codex|codex-a)
     mkdir -p '$AS' && mv reviews/*.json '$AS/' 2>/dev/null; \
     CODEX_HOME='$CH' codex exec -m $1 -c model_reasoning_effort=$2 -c project_doc_max_bytes=0 -s workspace-write --skip-git-repo-check \"\$(cat '$P')\" > '$D/$S.$A.log' 2>&1 & CP=\$!; \
     ( sleep $CAP; kill \$CP 2>/dev/null && echo 'stopped at the time cap' >> '$D/$S.$A.log' ) & KP=\$!; \
-    CODEX_HOME='$CH' '$W/apps/api/.venv/bin/python' '$R/agents/scripts/flo' codex-guard '$W' $CALLS \$CP $CAP >> '$D/$S.$A.log' 2>&1 & \
+    CODEX_HOME='$CH' '$VPY' '$R/agents/scripts/flo' codex-guard '$W' $CALLS \$CP $CAP >> '$D/$S.$A.log' 2>&1 & \
     wait \$CP; RC=\$?; echo \"exit \$RC\" >> '$D/$S.$A.log'; kill \$KP 2>/dev/null; { [ \$RC = 0 ] || grep -q '\"ran_tests\": *true' 'reviews/$S.$A.json' 2>/dev/null; } && mv '$SHA.new' '$SHA'; \
     mv -n '$AS/'*.json reviews/ 2>/dev/null; rmdir '$AS'; rm -rf '$LOCK'; \
-    CODEX_HOME='$CH' '$W/apps/api/.venv/bin/python' '$R/agents/scripts/flo' codex-usage '$S' '$T0' '$P_' '$A' > /dev/null" > /dev/null 2>&1 &
+    CODEX_HOME='$CH' '$VPY' '$R/agents/scripts/flo' codex-usage '$S' '$T0' '$P_' '$A' > /dev/null" > /dev/null 2>&1 &
   held
   echo "review launched: $S by $A ($1, $2)${ARGS:+, re-review}"
   exit 0

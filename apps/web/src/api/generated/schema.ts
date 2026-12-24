@@ -1167,6 +1167,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{document_type}/{document_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Document Tags */
+        get: operations["document_tags_api_v1_documents__document_type___document_id__tags_get"];
+        /** Set Document Tags */
+        put: operations["set_document_tags_api_v1_documents__document_type___document_id__tags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_type}/{document_id}/tags/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Document Tag Options */
+        get: operations["document_tag_options_api_v1_documents__document_type___document_id__tags_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Route */
+        post: operations["create_route_api_v1_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fiscal/calendar": {
         parameters: {
             query?: never;
@@ -1891,6 +1943,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operator/graduation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Graduation
+         * @description MAU, paying customers and the section 7 triggers, across all tenants.
+         */
+        get: operations["read_graduation_api_v1_operator_graduation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org/base-currency": {
         parameters: {
             query?: never;
@@ -2038,6 +2110,41 @@ export interface paths {
         head?: never;
         /** Close Address */
         patch: operations["close_address_api_v1_org_units__unit_id__addresses__id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organization/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exports */
+        get: operations["list_exports_api_v1_organization_export_get"];
+        put?: never;
+        /** Request Export */
+        post: operations["request_export_api_v1_organization_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/export/{id}/parts/{n}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Part */
+        get: operations["download_part_api_v1_organization_export__id__parts__n__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/projects": {
@@ -3634,6 +3741,77 @@ export interface paths {
         get: operations["search_api_v1_search_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Signup
+         * @description Answer identically whether or not the address is already registered.
+         */
+        post: operations["request_signup_api_v1_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signup Config */
+        get: operations["signup_config_api_v1_signup_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Signup */
+        post: operations["resend_signup_api_v1_signup_resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Signup */
+        post: operations["verify_signup_api_v1_signup_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6439,6 +6617,7 @@ export interface components {
             name: string;
             /** Retired */
             retired: boolean;
+            swatch: components["schemas"]["TagSwatch"] | null;
             /** Tag Id */
             tag_id: string | null;
             /** Totals */
@@ -6511,6 +6690,15 @@ export interface components {
             abandoned?: components["schemas"]["AbandonedCurrency"][];
             /** Totals */
             totals: components["schemas"]["SummaryCurrency"][];
+        };
+        /** BusinessFigure */
+        BusinessFigure: {
+            /** Current */
+            current: number | null;
+            /** Reason */
+            reason: string | null;
+            /** Target */
+            target: number;
         };
         /** CalendarPut */
         CalendarPut: {
@@ -7093,6 +7281,7 @@ export interface components {
              * @enum {string}
              */
             onboarding_tour: "pending" | "dismissed" | "completed";
+            organization: components["schemas"]["OrganizationStatus"] | null;
             /**
              * Theme
              * @enum {string}
@@ -7301,6 +7490,7 @@ export interface components {
             name: string;
             /** Retired */
             retired: boolean;
+            swatch: components["schemas"]["TagSwatch"];
         };
         /** DisableCreate */
         DisableCreate: {
@@ -7462,6 +7652,20 @@ export interface components {
             issue_date?: string | null;
         };
         /**
+         * DocumentTagOptions
+         * @description What the Tags card and Edit Tags sheet show for one document (E24-S08).
+         */
+        DocumentTagOptions: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Manage Groups */
+            can_manage_groups: boolean;
+            /** Final */
+            final: boolean;
+            /** Groups */
+            groups: components["schemas"]["TagOptionGroup"][];
+        };
+        /**
          * DocumentTagRead
          * @description What a document shows: "Risk Tier: High".
          */
@@ -7485,6 +7689,16 @@ export interface components {
             /** Tag Retired */
             tag_retired: boolean;
             tag_swatch: components["schemas"]["TagSwatch"];
+        };
+        /**
+         * DocumentTagsWrite
+         * @description Replace the tags in each named group; groups not named are untouched.
+         */
+        DocumentTagsWrite: {
+            /** Groups */
+            groups: {
+                [key: string]: string[];
+            };
         };
         /** @enum {string} */
         DocumentType: "project" | "requisition" | "requisition_line" | "vendor" | "rfq" | "purchase_order" | "purchase_order_line";
@@ -8003,6 +8217,28 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** FeedbackRead */
+        FeedbackRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** FeedbackWrite */
+        FeedbackWrite: {
+            /** Correlation Id */
+            correlation_id?: string | null;
+            /** Message */
+            message: string;
+            /** Route */
+            route: string;
+        };
         /** FieldDefinitionCreate */
         FieldDefinitionCreate: {
             default_value?: components["schemas"]["JsonValue"];
@@ -8289,6 +8525,33 @@ export interface components {
             last_run: components["schemas"]["FxLastRun"] | null;
             /** Newest Rate Date */
             newest_rate_date: string | null;
+        };
+        /** GraduationRead */
+        GraduationRead: {
+            customers: components["schemas"]["BusinessFigure"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            mau: components["schemas"]["MauFigure"];
+            summary: components["schemas"]["GraduationSummary"];
+            /** Triggers */
+            triggers: components["schemas"]["TriggerRow"][];
+        };
+        /** GraduationSummary */
+        GraduationSummary: {
+            /** Measured */
+            measured: number;
+            /** Needing Action */
+            needing_action: number;
+            /** Not Measured */
+            not_measured: number;
+            /**
+             * Worst Step
+             * @enum {integer}
+             */
+            worst_step: 0 | 60 | 80 | 90 | 100;
         };
         /**
          * GridPreferences
@@ -9614,6 +9877,17 @@ export interface components {
              */
             updated_at: string;
         };
+        /** MauFigure */
+        MauFigure: {
+            /** Current */
+            current: number | null;
+            /** Reason */
+            reason: string | null;
+            /** Target */
+            target: number;
+            /** Window Days */
+            window_days: number;
+        };
         /** MeRead */
         MeRead: {
             /**
@@ -10109,6 +10383,8 @@ export interface components {
         };
         /** OrganizationMembership */
         OrganizationMembership: {
+            /** Demo */
+            demo: boolean;
             /** Last Used At */
             last_used_at: string | null;
             /** Name */
@@ -10118,6 +10394,11 @@ export interface components {
              * Format: uuid
              */
             org_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended" | "ended";
             /** Tenant Label */
             tenant_label: string | null;
         };
@@ -10128,6 +10409,23 @@ export interface components {
              * Format: uuid
              */
             org_id: string;
+        };
+        /** OrganizationStatus */
+        OrganizationStatus: {
+            /** Access Ended */
+            access_ended: boolean;
+            /** Administrator */
+            administrator: boolean;
+            /** Demo */
+            demo: boolean;
+            /** Disabled Features */
+            disabled_features: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            suspended: components["schemas"]["SuspensionNotice"] | null;
         };
         /** OriginQuantity */
         OriginQuantity: {
@@ -13163,6 +13461,67 @@ export interface components {
             /** Unit Id */
             unit_id?: string | null;
         };
+        /** SignupConfig */
+        SignupConfig: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * SignupRequest
+         * @description Self-serve signup (E18-S02). Fields default to empty so the service owns every message.
+         */
+        SignupRequest: {
+            /**
+             * Company
+             * @default
+             */
+            company?: string;
+            /**
+             * Email
+             * @default
+             */
+            email?: string;
+            /**
+             * Full Name
+             * @default
+             */
+            full_name?: string;
+        };
+        /** SignupResendRequest */
+        SignupResendRequest: {
+            /**
+             * Email
+             * @default
+             */
+            email?: string;
+        };
+        /** SignupVerified */
+        SignupVerified: {
+            /**
+             * Status
+             * @default verified
+             * @constant
+             */
+            status?: "verified";
+        };
+        /**
+         * SignupVerifyRequest
+         * @description The link holder sets the password and accepts the terms (E18-S10).
+         */
+        SignupVerifyRequest: {
+            /** Accept Terms */
+            accept_terms?: boolean;
+            /**
+             * Password
+             * @default
+             */
+            password?: string;
+            /**
+             * Token
+             * @default
+             */
+            token?: string;
+        };
         /** SourceableLine */
         SourceableLine: {
             /** Awarded Qty */
@@ -13377,9 +13736,55 @@ export interface components {
              */
             reason: "bounced" | "complained";
         };
+        /** SuspensionNotice */
+        SuspensionNotice: {
+            /**
+             * Read Only Until
+             * Format: date-time
+             */
+            read_only_until: string;
+        };
         /** @enum {string} */
         TagDocumentType: "project" | "requisition" | "vendor" | "rfq" | "purchase_order";
         TagDocumentTypes: components["schemas"]["TagDocumentType"][];
+        /** TagOptionGroup */
+        TagOptionGroup: {
+            /** Chosen */
+            chosen: string[];
+            /** Editable */
+            editable: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /** Retired */
+            retired: boolean;
+            /**
+             * Selection
+             * @enum {string}
+             */
+            selection: "single" | "multi";
+            /** Tags */
+            tags: components["schemas"]["TagOptionTag"][];
+        };
+        /** TagOptionTag */
+        TagOptionTag: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Retired */
+            retired: boolean;
+            swatch: components["schemas"]["TagSwatch"];
+        };
         /** @enum {string} */
         TagSwatch: "slate" | "blue" | "azure" | "cyan" | "teal" | "green" | "lime" | "gold" | "amber" | "orange" | "rose" | "magenta" | "violet" | "indigo";
         /** TaskRead */
@@ -13440,6 +13845,40 @@ export interface components {
             name: string;
             /** Version */
             version: number;
+        };
+        /** TenantExportPartRead */
+        TenantExportPartRead: {
+            /** File Name */
+            file_name: string;
+            /** N */
+            n: number;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /** TenantExportRead */
+        TenantExportRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parts */
+            parts: components["schemas"]["TenantExportPartRead"][];
+            /** Status */
+            status: string;
         };
         /** TenantLabelPut */
         TenantLabelPut: {
@@ -13581,6 +14020,40 @@ export interface components {
             tree: components["schemas"]["TreeNode"];
             /** Truncated */
             truncated: boolean;
+        };
+        /** TriggerRow */
+        TriggerRow: {
+            /** Action */
+            action: string;
+            /** Cost */
+            cost: string;
+            /** Current */
+            current: string | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Measured At */
+            measured_at: string | null;
+            /** Owner */
+            owner: string;
+            /** Reason */
+            reason: string | null;
+            /** Share Percent */
+            share_percent: string | null;
+            /** Stale */
+            stale: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "within_limit" | "watch" | "warning" | "act_now" | "trigger_met" | "not_measured";
+            /** Step */
+            step: (0 | 60 | 80 | 90 | 100) | null;
+            /** Trigger Text */
+            trigger_text: string;
+            /** Unit */
+            unit: string | null;
         };
         /**
          * UnpricedCancellation
@@ -17904,6 +18377,183 @@ export interface operations {
             };
         };
     };
+    document_tags_api_v1_documents__document_type___document_id__tags_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                document_type: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTagRead"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    set_document_tags_api_v1_documents__document_type___document_id__tags_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                document_type: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentTagsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTagRead"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    document_tag_options_api_v1_documents__document_type___document_id__tags_options_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                document_type: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTagOptions"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_route_api_v1_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     set_calendar_api_v1_fiscal_calendar_put: {
         parameters: {
             query?: never;
@@ -19979,6 +20629,46 @@ export interface operations {
             };
         };
     };
+    read_graduation_api_v1_operator_graduation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraduationRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     get_base_currency_api_v1_org_base_currency_get: {
         parameters: {
             query?: never;
@@ -20531,6 +21221,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgAddressRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_exports_api_v1_organization_export_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantExportRead"][];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    request_export_api_v1_organization_export_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantExportRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    download_part_api_v1_organization_export__id__parts__n__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path: {
+                id: string;
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */
@@ -25602,6 +26415,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResult"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    request_signup_api_v1_signup_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    signup_config_api_v1_signup_config_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupConfig"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    resend_signup_api_v1_signup_resend_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupResendRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    verify_signup_api_v1_signup_verify_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupVerified"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

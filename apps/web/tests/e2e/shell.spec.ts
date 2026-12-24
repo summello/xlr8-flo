@@ -72,19 +72,30 @@ test("palette filters permissions, fuzzy-highlights, navigates with arrows, and 
   await expect(page.getByRole("main")).toBeFocused();
 });
 
-test("the shortcut displayed by the registry performs that same action", async ({ page }) => {
+test("pressing c does nothing; Create project is run from the command menu by keyboard", async ({ page }) => {
   await page.goto("/");
   await page.locator(".app-shell").waitFor();
-  const dialog = await openCommandMenu(page);
-  const createProject = dialog.getByRole("option", { name: /Create project/ });
-  await expect(createProject.getByText("C", { exact: true })).toBeVisible();
-
-  await page.keyboard.press("Escape");
+  await expect(page).toHaveTitle("Home");
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("c");
+  const dialog = await openCommandMenu(page); // a later key has been handled, so "c" has too
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(dialog.locator("kbd")).toHaveCount(0);
 
+  await page.keyboard.type("Create project");
+  await expect(dialog.getByRole("option", { name: "Create project", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Create project" })).toBeVisible();
   await expect(page.getByTestId("route-announcer")).toHaveText("Create project");
   await expect(page.getByRole("main")).toBeFocused();
+});
+
+test("an unknown address is titled Page Not Found", async ({ page }) => {
+  await page.route("**/api/v1/auth/sessions", route => route.fulfill({ json: [] }));
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
+  await expect(page).toHaveTitle("Page Not Found");
 });
 
 test("route navigation focuses main, announces the title, and keeps every breadcrumb a link", async ({ page }) => {

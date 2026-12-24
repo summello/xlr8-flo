@@ -1,0 +1,72 @@
+{
+  "story": "E24",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/collaboration/service.py",
+      "line": 228,
+      "requirement": "TAG-013",
+      "problem": "GET tags and GET options check document read access, but PUT checks only write access and returns read_tags for the whole document. A custom role with record.read and project.update but no project.read can send {\"groups\":{}} and retrieve existing tags that both GET routes deny.",
+      "fix": "Call self.authorize(request, document_type, document_id, target=target) before the tag write check so the response requires the same document read access as both GET routes."
+    },
+    {
+      "severity": "major",
+      "file": "apps/web/src/features/notifications/unread.ts",
+      "line": 10,
+      "requirement": "XFN-005",
+      "problem": "The unread count and 60-second fetch throttle are shared across sessions. AccountMenu.logout and Screens.finish use in-app navigation, and resetUnread has no production caller. A second user signing in on the same tab within a minute sees the previous user's count, even across organizations. The stale badge can persist until another refresh trigger.",
+      "fix": "Scope the store and throttle to the authenticated user and organization, clear them at session end, and ignore pending responses from the prior session."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/purchasing/changes.py",
+      "line": 865,
+      "requirement": "TAG-006",
+      "problem": "_write_revision issues a new PO ID after copying custom-field values only. Tags are keyed by document ID, so even a PO that passed require_tags at submit loses all its tags on the current revision after a change order. The new revision goes directly from approved to issued without checking its required groups.",
+      "fix": "Carry the original PO's tag associations to the successor through customfields.service in the revision transaction, with tag locking and audit. Check required groups before issuing the new revision."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/collaboration/service.py",
+      "line": 230,
+      "requirement": "TAG-013",
+      "problem": "Tag writes authorize before locking and only recheck final status afterward. A user with purchase_order.create but no amend can pass po_write during a concurrent submit, wait on its tag lock, then replace tags after submission. A requisition draft moved to another project between target lookup and write likewise uses the former project's document and group grants.",
+      "fix": "Lock the PO or requisition row through its service before the tag lock in the same transaction, matching submit order. Resolve the current target, status and permissions from the locked row and use them for both the write and response."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/customfields/labels.py",
+      "line": 417,
+      "requirement": "TAG-013",
+      "problem": "If a label group moves to another business unit after a document acquired a tag, the options route keeps the group for history but returns every active tag in it. A reader of the original document can see even newly created, unassigned tags from the other unit, although the group is closed to this document and GET tags exposes only the held selection.",
+      "fix": "Use is_open when building the tags list. For a closed group return only chosen IDs and their display data, including any retired selections."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/components/requisitions/changes/ReviewScreen.tsx",
+      "line": 79,
+      "requirement": "TAG-004",
+      "problem": "Resubmit and Submit Amendment can now receive required_tags_missing. Unlike the initial submit, both pass tags.<id> through classify and problemFromError, which link to #requisition-details. The amendment editor has no tag controls, so the suggested correction cannot be made there.",
+      "fix": "Handle required_tags_missing before classify. Show the shared tag summary with an editor on the review screen, or link directly to the requisition's Tags card for both actions."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/customfields/labels.py",
+      "line": 439,
+      "requirement": "PERF-004",
+      "problem": "The batch export path duplicates the sensitive-group exclusion and read-permission filter from export_tags. LabelRepository.held_many also repeats the joins and tenant filtering in held. Changes to the single-document rules used alongside the new tag routes now need a second implementation to keep exports consistent.",
+      "fix": "Make export_tags delegate to export_tags_many with one ID and implement held via held_many with an empty-list fallback, keeping one query and one export visibility rule."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/routes/notifications.tsx",
+      "line": 85,
+      "requirement": "XFN-005",
+      "problem": "Mark All as Read changes the shared count but each view updates only its own rows. Using the bell while the inbox is open leaves unread indicators in the inbox with a zero badge. Using the inbox button on the Unread tab also keeps the newly read rows and old cursor in the unread list.",
+      "fix": "Publish successful read changes to both views. Invalidate or refresh the active inbox query and its cursor on mark-all so the Unread tab empties and the All tab clears its indicators."
+    }
+  ]
+}

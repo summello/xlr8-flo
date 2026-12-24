@@ -24,6 +24,7 @@ from flo.kernel.outbox.store import OutboxConnection, OutboxStore
 from flo.kernel.session.store import RequestDevice, SessionRecord
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.kernel.tenancy.suspension import access_state, suspension_refusal
 from flo.modules.identity.models import AuthorizationTarget, ScopeType
 from flo.modules.identity.schemas import (
     InvitationAccept,
@@ -37,6 +38,7 @@ from flo.modules.identity.service import (
     IdentityAuthorizationService,
     add_identity_membership,
 )
+from flo.modules.org.service import assert_within, suspension_of
 
 _COLUMNS = tuple(InvitationRecord.model_fields)
 _SELECT = ", ".join(_COLUMNS)
@@ -317,6 +319,7 @@ class InvitationService:
                             detail="An invitation is already open. Resend or withdraw it first.",
                         )
                     self._withdraw(old, scope, actor, device)
+                assert_within(self.connection, scope.org_id, "users", at=now)
                 row = repo.insert(
                     body, actor, now, now + timedelta(days=self.settings.invitation_ttl_days)
                 )
@@ -360,8 +363,10 @@ class InvitationService:
             row = repo.get(invitation_id, lock=True)
             if row.used_at is not None or row.withdrawn_at is not None:
                 raise _closed()
-            self._discard(row, scope)
             now = self.clock()
+            if row.expires_at <= now:  # an expired invitation takes its seat again
+                assert_within(self.connection, scope.org_id, "users", at=now)
+            self._discard(row, scope)
             row = repo.renew(row.id, now, now + timedelta(days=self.settings.invitation_ttl_days))
             self._send(row, scope)
             self._audit(row, scope, actor, "resent", device)
@@ -400,6 +405,12 @@ class InvitationService:
                 self._check_live(row, digest)
                 if row.expires_at <= self.clock():
                     raise unavailable()
+                # TEN-007: the one request without a session that is refused; raising here rolls
+                # back, so the invitation stays usable after resume.
+                held = suspension_of(self.connection, scope.org_id)
+                state = "active" if held is None else access_state(*held, self.clock())
+                if state != "active":
+                    raise suspension_refusal(state)
                 if session is not None:
                     identity = session.identity_id
                     email = self.connection.execute(
@@ -423,6 +434,12 @@ class InvitationService:
                         )
                     if body.password is None:
                         raise _validation("password")
+                # Off the loop: the holder needs the loop to commit. Before the identity insert:
+                # no await may follow it, or another accept of the same email blocks the loop
+                # on the unique index while this one can never resume.
+                await asyncio.to_thread(assert_within, self.connection, scope.org_id, "members")
+                if session is None:
+                    assert body.password is not None
                     identity = await provider.create_identity(row.email, body.password)
                 add_identity_membership(
                     cast(IdentityAuthorizationConnection, self.connection), identity, scope.org_id

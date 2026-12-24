@@ -1,3 +1,4 @@
+import Writable from "../../components/shell/Writable";
 import { XCircle } from "@phosphor-icons/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { apiClient } from "../../api/client";
@@ -18,13 +19,19 @@ import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 import "../../styles/vendors.css";
 import KeyValue from "../../components/help/KeyValue";
+import ErrorReference from "../../components/ui/ErrorReference";
+import { useDocumentTags } from "../../components/tags/DocumentTags";
+import TagStrip from "../../components/tags/TagStrip";
+import TagCard from "../../components/tags/TagCard";
+import { TAG_TYPE } from "../../components/tags/types";
+import { setPageTitle } from "../../lib/page-title";
 
 /** One card with its own loading and error state, so a failing card never blanks the rest (UX-004). */
 function Card({ title, load, children, wide }: { title: string; load: Pick<Loaded<unknown>, "error" | "loading" | "data" | "reload">; children: ReactNode; wide?: boolean }) {
   const id = `vendor-card-${title.replaceAll(" ", "-").toLowerCase()}`;
   return <section className={`req-card${wide ? " req-wide" : ""}`} aria-labelledby={id} aria-busy={load.loading || undefined}>
     <header className="req-card-head"><h2 id={id}>{title}</h2></header>
-    {load.error ? <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button></div>
+    {load.error ? <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try again</button><ErrorReference /></div>
       : load.loading && load.data === null ? <p className="req-skeleton req-skeleton-short" role="status" aria-label={`Loading ${title}`} /> : children}
   </section>;
 }
@@ -35,6 +42,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
     if (!data) throw new Error(response?.status === 404 ? "This vendor does not exist or you cannot see it." : failure(error, "Loading the vendor"));
     return data;
   }, [id]);
+  const tags = useDocumentTags(TAG_TYPE.vendor, vendor.data ? id : null, vendor.data?.version);
   // The one unit the user belongs to; null when they belong to none or several, so nothing is judged "here".
   const unit = useLoad(async () => {
     const { data, error } = await apiClient.GET("/api/v1/vendors/my-unit");
@@ -70,9 +78,9 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const [open, setOpen] = useState<{ doc: DocState; opener: HTMLElement | null } | null>(null);
   const [scorecard, setScorecard] = useState<{ opener: HTMLElement | null } | null>(null);
-  useEffect(() => { if (vendor.data) document.title = vendor.data.trading_name; }, [vendor.data]);
+  useEffect(() => { if (vendor.data) setPageTitle(vendor.data.trading_name); }, [vendor.data]);
 
-  if (vendor.error) return <section className="req-page" aria-label="Vendor"><div role="alert"><p>{vendor.error}</p><button type="button" onClick={vendor.reload}>Try again</button></div><a href="/vendors" onClick={e => { e.preventDefault(); navigate("/vendors"); }}>Back to Vendors</a></section>;
+  if (vendor.error) return <section className="req-page" aria-label="Vendor"><div role="alert"><p>{vendor.error}</p><button type="button" onClick={vendor.reload}>Try again</button><ErrorReference /></div><a href="/vendors" onClick={e => { e.preventDefault(); navigate("/vendors"); }}>Back to Vendors</a></section>;
   if (!vendor.data) return <section className="req-page" aria-label="Vendor"><div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading vendor" /></div></section>;
   const v = vendor.data;
   // A pending `create` is the vendor's own approval; the pending_approval notice covers it.
@@ -94,10 +102,11 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
     <header className="vendor-head">
       <div><h2 className="vendor-name">{v.trading_name}</h2><p className="req-sub">{v.number} · {v.legal_name}</p></div>
       <StatusPill docType="vendor" status={v.status} />
-      {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button></div>}
+      {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button><ErrorReference /></div>}
       {eligibility.data && <Eligibility eligibility={eligibility.data} variant="header" unitName={unit.data?.name} />}
-      {actions.length > 0 && <div className="vendor-head-actions">{actions.map(a => <button key={a.kind} type="button" className={a.destructive ? "vendor-destructive" : undefined} onClick={() => setDialog(a.kind)}>{a.destructive && <XCircle aria-hidden="true" />}{a.text}</button>)}</div>}
+      <Writable>{actions.length > 0 && <div className="vendor-head-actions">{actions.map(a => <button key={a.kind} type="button" className={a.destructive ? "vendor-destructive" : undefined} onClick={() => setDialog(a.kind)}>{a.destructive && <XCircle aria-hidden="true" />}{a.text}</button>)}</div>}</Writable>
     </header>
+    <TagStrip tags={tags} />
     {pending && <p className="req-notice" role="status">{PENDING_NOUN[pending.kind]} requested by {pending.requested_by_me ? "you" : <Person name={pending.requested_by_name} email={pending.requested_by_email} />}, awaiting approval.</p>}
     {v.status === "pending_approval" && <p className="req-notice" role="status">This vendor is waiting for approval. You can read it here; nothing can be changed until it is decided.</p>}
     <div className="req-grid-detail">
@@ -113,6 +122,7 @@ export default function VendorDetail({ id, navigate }: { id: string; navigate: (
         {(v.units ?? []).length > 0 && <ul>{(v.units ?? []).map(u => <li key={u.unit_id}>{u.unit_code}</li>)}</ul>}
         {(v.disabled_in ?? []).map(d => <p key={d.unit_id} className="req-sub">Disabled in {d.unit_code} by <Person name={d.by_name} email={d.by_email} /> on {formatDate(d.at)}: {d.reason}</p>)}
       </Card>
+      <TagCard tags={tags} />
       <Card title="Contacts" load={contacts}>
         {(contacts.data ?? []).length === 0 ? <p>No contacts yet.</p> : <ul className="vendor-list-plain">{(contacts.data ?? []).map(c => <li key={c.id}><strong>{label(c.type)}</strong> <span><Person name={c.name} email={c.email} /></span>{c.phone && <span className="req-sub">{c.phone}</span>}</li>)}</ul>}
       </Card>

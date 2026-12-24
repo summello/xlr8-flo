@@ -146,3 +146,34 @@ for (const width of [375, 768, 1024, 1440]) {
     }
   });
 }
+
+// 4.1.3: the menu's live regions give a count only when the records were searched and have answered.
+const liveText = (page: Page) => page.getByRole("dialog", { name: "Command menu" }).locator('[aria-live], [role="status"], [role="alert"]').allTextContents().then((all) => all.join("|"));
+const COUNT = /\d+ results?/;
+
+test("no result count while the search is held open; the true count once it settles", async ({ page }) => {
+  await stubSearch(page, everyType);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/v1/search?*", async (route) => { await held; await route.fallback(); });
+  const dialog = await openPalette(page);
+  await expect.poll(() => liveText(page)).toMatch(COUNT); // empty query keeps its count
+  await page.keyboard.type("00");
+  await expect(dialog.getByText("Searching records…")).toBeVisible();
+  expect(await liveText(page)).not.toMatch(COUNT);
+  await expect(dialog.getByText("Hold Alt for destructive commands.")).toBeVisible();
+  release();
+  await expect(dialog.getByRole("option", { name: "PRJ-0001 Plant renewal" })).toBeVisible();
+  const listed = (await dialog.getByRole("option").count()) - 1; // "See all results" is not a result
+  await expect.poll(() => liveText(page)).toContain(`${listed} results.`);
+});
+
+test("one character gives no count, and no match at all counts 0", async ({ page }) => {
+  await stubSearch(page, noHits);
+  const dialog = await openPalette(page);
+  await page.keyboard.type("z");
+  await expect(dialog.getByText("Hold Alt for destructive commands.")).toBeVisible();
+  expect(await liveText(page)).not.toMatch(COUNT);
+  await page.keyboard.type("zqxj");
+  await expect.poll(() => liveText(page)).toContain("0 results.");
+});

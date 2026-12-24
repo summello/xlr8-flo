@@ -14,6 +14,7 @@ from flo.api.auth import router as auth_router
 from flo.api.budget import router as budget_router
 from flo.api.collaboration import router as collaboration_router
 from flo.api.customfields import router as customfields_router
+from flo.api.feedback import router as feedback_router
 from flo.api.fiscal import router as fiscal_router
 from flo.api.fixed_assets import router as fixed_assets_router
 from flo.api.imports import router as imports_router
@@ -48,6 +49,9 @@ TESTS = Path(__file__).resolve().parents[1]
 AMENDMENT_ROUTES = (
     "requisitions/test_amendments.py::"
     "test_routes_conceal_foreign_tenants_and_refuse_view_only_users"
+)
+TENANT_EXPORT_ROUTES = (
+    "ops/test_tenant_export.py::test_a_foreign_export_id_is_404_and_a_second_open_request_is_409"
 )
 CUSTOM_FIELD_ROUTES = (
     "projects/test_custom_fields.py::"
@@ -125,7 +129,14 @@ COUNT_ROUTES = "assets/test_stock_counts.py::test_count_routes_conceal_foreign_t
 SUBSCRIPTION_ROUTES = (
     "collaboration/test_subscriptions.py::test_subscription_routes_foreign_tenant_is_404"
 )
+TAG_ROUTES = "customfields/test_document_tag_routes.py::test_tag_routes_foreign_tenant_is_404"
 COVERED = {
+    ("GET", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
+    ("PUT", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
+    (
+        "GET",
+        "/api/v1/documents/{document_type}/{document_id}/tags/options",
+    ): "customfields/test_document_tag_options.py::test_tag_options_foreign_tenant_is_404",
     ("PUT", "/api/v1/reporting/shared-views/{id}"): SHARED_VIEWS,
     ("POST", "/api/v1/reporting/shared-views/{id}/retire"): SHARED_VIEWS,
     ("GET", "/api/v1/reporting/shared-views"): SHARED_VIEWS,
@@ -139,6 +150,18 @@ COVERED = {
     ),
     ("PUT", "/api/v1/me/notification-preferences/{event}"): (
         "notifications/test_preferences.py::test_preferences_are_per_user_and_never_cross_tenant"
+    ),
+    ("POST", "/api/v1/feedback"): (
+        "support/test_feedback.py::test_feedback_route_is_tenant_scoped_and_rls_hides_it"
+    ),
+    ("GET", "/internal/feedback"): (
+        "support/test_feedback.py::test_internal_feedback_origin_secret_and_no_identity_field"
+    ),
+    ("GET", "/api/v1/operator/graduation"): (
+        "ops/test_graduation_dashboard.py::test_every_tenant_role_gets_404"
+    ),
+    ("GET", "/internal/metrics/mau"): (
+        "org/test_mau.py::test_internal_mau_route_needs_the_origin_secret_and_no_session_will_do"
     ),
     ("POST", "/api/v1/assets/from-po"): FROM_PO_ROUTES,
     ("GET", "/api/v1/assets/from-po/{po_id}/lines/{line_no}"): FROM_PO_ROUTES,
@@ -607,6 +630,9 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("POST", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
+    ("GET", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
+    ("GET", "/api/v1/organization/export/{id}/parts/{n}"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/reporting/export"): "reporting/test_export.py::test_foreign_tenant_is_404",
     ("GET", "/api/v1/reporting/dimensions"): (
         "reporting/test_dimensions.py::test_labels_never_cross_the_tenant"
@@ -793,6 +819,10 @@ COVERED = {
     ): "budget/test_reconcile.py::test_internal_trigger_rejects_tenant_session",
     (
         "POST",
+        "/internal/jobs/business-monitors",
+    ): "ops/test_monitors.py::test_route_needs_the_origin_secret_reads_only_and_fails_loudly",
+    (
+        "POST",
         "/internal/jobs/requisition-expiry",
     ): "requisitions/test_expiry.py::test_internal_expiry_rejects_missing_key_and_origin",
     ("GET", "/api/v1/projects/{project_id}/balance/aggregate"): (
@@ -971,12 +1001,26 @@ COVERED = {
             ("POST", "/api/v1/label-groups/{id}/tags/{tag_id}/retire"),
         )
     },
+    **{
+        route: "isolation/test_signup.py::test_signup_routes_select_no_tenant_and_grant_no_session"
+        for route in (
+            ("GET", "/api/v1/signup/config"),
+            ("POST", "/api/v1/signup"),
+            ("POST", "/api/v1/signup/resend"),
+            ("POST", "/api/v1/signup/verify"),
+        )
+    },
 }
 
 
 # Routes that take ids or return tenant records without a path parameter, which the gate below
 # would not otherwise see.
 NO_PATH_ID_ROUTES = {
+    ("GET", "/api/v1/signup/config"),  # public and pre-tenant, as are the three POSTs
+    ("POST", "/api/v1/signup"),
+    ("POST", "/api/v1/signup/resend"),
+    ("POST", "/api/v1/signup/verify"),
+    ("GET", "/api/v1/operator/graduation"),  # platform totals; every tenant user gets 404
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),
     ("GET", "/api/v1/reporting/export"),  # unit_id/project_id arrive as query parameters
@@ -1037,6 +1081,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 customfields_router,
                 labels_router,
                 notifications_router,
+                feedback_router,
                 assets_router,
                 fixed_assets_router,
                 drill_router,

@@ -43,7 +43,7 @@ const STEPS: Record<TourStep, { title: string; body: ReactNode }> = {
   },
   plan: {
     title: "Start a project",
-    body: "Open Projects under Plan and choose Create project, or press C anywhere outside a text field.",
+    body: "Open Projects under Plan and choose Create project.",
   },
   source: {
     title: "Ask vendors to quote",

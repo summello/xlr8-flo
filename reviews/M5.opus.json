@@ -1,0 +1,53 @@
+{
+  "story": "M5",
+  "reviewer": "opus",
+  "verdict": "approve",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/org/signup.py",
+      "line": 450,
+      "requirement": "TEN-012",
+      "category": "correctness",
+      "problem": "Self-serve signup has no web screens. The verification email links to /verify?token=..., but apps/web has no /verify or /signup route: no hand-written file under apps/web/src calls /api/v1/signup, and __root.tsx AUTH_PATHS lists only /invite and /sign-in*. A signed-out visitor who opens the link is redirected to /sign-in and the signup cannot be completed. It is dormant only because FLO_SIGNUP_ENABLED defaults to false; infra/SETUP.md's turn-on steps mention the Resend templates but not the missing screens.",
+      "fix": "Do not enable signup until the /signup and /verify screens ship. State that precondition in infra/SETUP.md (Self-serve signup) and in the milestone PR body as a known gap in the self-serve goal."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/identity/reset.py",
+      "line": 132,
+      "requirement": "AUTH-008",
+      "category": "correctness",
+      "problem": "Password reset also has no web screens (missing before M5, but M5 now relies on it). The email links to /reset, which is not a route, and no hand-written file under apps/web/src calls /api/v1/auth/reset-request or /api/v1/auth/reset. M5's bootstrap output and infra/SETUP.md tell a re-attached administrator to use \"Forgot password\", which does not exist in the app. A customer who forgets a password cannot recover it through the interface.",
+      "fix": "Ship the forgot-password and reset screens before onboarding a customer, or list the gap in the PR and give the operator a documented recovery step."
+    },
+    {
+      "severity": "major",
+      "file": ".github/workflows/ci.yml",
+      "line": 668,
+      "requirement": "TEN-012",
+      "category": "correctness",
+      "problem": "The deploy uses --set-env-vars, which replaces the service's whole environment with the listed variables. infra/SETUP.md tells the operator to set FLO_SIGNUP_ENABLED=true (and the FLO_SIGNUP_* limits and terms version) on the service, and none of them is in the deploy command. The next deploy therefore drops them: signup returns to 404, and customised limits and the terms version return to their defaults, with no error.",
+      "fix": "Drive the signup settings from repository variables in the deploy command, as OPERATOR_EMAILS is, and change SETUP.md to say so."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/imports/service.py",
+      "line": 380,
+      "requirement": "OPS-001",
+      "category": "correctness",
+      "problem": "The storage controls apply to attachments only. CollaborationService._store checks uploads_paused() and the plan's storage limit, but ImportService._upload calls storage.put with neither check, and plans._USED['storage'] sums attachment_version only. Import source files keep being written to the same bucket when it is at its limit, and they never count toward a tenant's quota.",
+      "fix": "Call uploads_paused() before the import's storage.put, and either count import_batch.file_size in the storage usage or record that imports are deliberately uncounted."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/ops/retention_map.py",
+      "line": 134,
+      "requirement": "PRIV-003",
+      "category": "correctness",
+      "problem": "APPEND_ONLY, which the deletion certificate publishes as append_only_retained, is a hand list that omits retained tables whose triggers refuse updates, for example requisition_revision (migration 0052, 'rows are immutable'), rfq_invitee_version and workflow_version. requisition_revision keeps the submission note, so the certificate understates where unaltered free text can remain.",
+      "fix": "Add the missing immutable tables, and derive or check the list from pg_trigger in the same test that runs unclassified()."
+    }
+  ]
+}

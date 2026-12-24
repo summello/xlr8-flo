@@ -1,0 +1,53 @@
+{
+  "story": "E18",
+  "reviewer": "opus",
+  "verdict": "approve",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "category": "security",
+      "file": "apps/api/src/flo/modules/org/provisioning.py",
+      "line": 120,
+      "requirement": "TEN-008, PRIV-002",
+      "problem": "Withdrawing a tenant strands its export files in object storage for good. BUSINESS_TABLES does not include tenant_export or report_export, so a tenant with a finished (or part-built) full export can still be withdrawn. withdraw() deletes no stored object, marks queued export and purge jobs dead, then deletes identity_membership and organization_code. The seven-day purges (ops/tenant_export.py _orgs and reporting/background.py enqueue_purge_due) and fail_stuck find organizations only through identity_membership, so they never visit this one again; JobQueue.enqueue also refuses an organization with no code row. deletion.py, which does collect these keys, looks the tenant up by organization_code and cannot run either. The zip holds users.csv (names, emails) and the audit log, while the Privacy page says export files are kept for 7 days. Traced statically, not executed.",
+      "fix": "In withdraw(), collect the storage_key values of tenant_export_part and report_export (deletion._pending_objects already does this) and delete those objects, retryably, before the code row goes. The smaller alternative is to refuse withdrawal while any export row still holds a storage_key. Add a test: finished export, withdraw, object gone or withdrawal refused."
+    },
+    {
+      "severity": "minor",
+      "category": "correctness",
+      "file": "apps/api/src/flo/modules/org/provisioning.py",
+      "line": 122,
+      "requirement": "PRIV-003",
+      "problem": "A withdrawn tenant can never be deleted. withdraw() removes the organization_code row, and deletion.delete() resolves its tenant only through that row, so it answers 'no organization has code X'. The administrator's identity (kept active on purpose for re-attachment), invitation names and emails, and user_role grants stay with no command to de-identify them, although Terms and Privacy promise deletion on a verified written request. The two retirement paths were built in S01 and S08 and do not meet.",
+      "fix": "Let deletion accept --org-id for an organization with withdrawn_at set and no tenant_deletion row, or document in the withdraw runbook that a tenant asking for erasure must be suspended and deleted, never withdrawn."
+    },
+    {
+      "severity": "minor",
+      "category": "correctness",
+      "file": "apps/api/src/flo/modules/org/signup.py",
+      "line": 400,
+      "requirement": "PRIV-002",
+      "problem": "The acceptance evidence can name the wrong terms version. S10 moved acceptance to the verify step, but terms_version is still stamped from settings when the request is created. If signup_terms_version changes while a link is pending (24 hours by default, up to 7 days), verify() records the old version beside an accepted_at taken under the new terms, and org.self_serve_signup writes that pair to the append-only audit log.",
+      "fix": "Set terms_version = settings.signup_terms_version in the UPDATE in verify() that sets accepted_at, and test it with the setting changed between request and verify."
+    },
+    {
+      "severity": "minor",
+      "category": "correctness",
+      "file": "apps/api/src/flo/kernel/outbox/store.py",
+      "line": 304,
+      "requirement": "OPS-007",
+      "problem": "The platform daily email count loses sent signup mail early. claim() deletes every row past expires_at, sent ones included, and then counts sent_at over the last 24 hours. A link added late to a live signup request expires with that request, as little as one hour after it is sent, so its row disappears from the count long before 24 hours. Password-reset mail (30 minutes) already had this flaw; S02 added a public source of such mail. The cap and the quota report then read low and the provider can refuse mail the cap believed was allowed.",
+      "fix": "Delete only expired rows that are unsent or were sent over 24 hours ago: expires_at <= now() AND (sent_at IS NULL OR sent_at <= now() - interval '24 hours')."
+    },
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "apps/api/src/flo/modules/org/deletion.py",
+      "line": 134,
+      "requirement": "AUD-008",
+      "problem": "Five operator modules (plans, billing, features, suspension, deletion) each repeat the same sequence: lock the organization_code row by upper-cased code, enter the tenant scope, update, audit. They have drifted. The other four audit before and after; deletion._change_code writes only after, so replacing a legal hold reason or changing retention_years does not record the value it replaced. Correlation ids also differ: a fresh uuid in four, the organization code in deletion.",
+      "fix": "Read the old column in the FOR UPDATE select in _change_code and pass it as before. Share one 'locked registry row' helper when a sixth command is added."
+    }
+  ]
+}

@@ -685,7 +685,12 @@ def table_name_offenders(root):
                 or relative.endswith("_reporting_summaries.py")
             ):
                 continue
-            if any(name in path.read_text(encoding="utf-8") for name in TABLES):
+            text = path.read_text(encoding="utf-8")
+            if relative == "apps/api/src/flo/modules/ops/retention_map.py":
+                # E18-S08: every table is classified there. One mention each, no query.
+                for name in TABLES:
+                    text = text.replace(name, "", 1)
+            if any(name in text for name in TABLES):
                 found.append(relative)
     return found
 
@@ -696,6 +701,13 @@ def test_only_reporting_names_the_summary_tables(tmp_path):
     planted.parent.mkdir(parents=True)
     planted.write_text("SELECT 1 FROM reporting_ledger_day", encoding="utf-8")
     assert table_name_offenders(tmp_path) == ["apps/api/src/flo/modules/budget/service.py"]
+    planted.unlink()
+    retention = tmp_path / "apps/api/src/flo/modules/ops/retention_map.py"
+    retention.parent.mkdir(parents=True)
+    retention.write_text("reporting_ledger_day", encoding="utf-8")
+    assert table_name_offenders(tmp_path) == []
+    retention.write_text("reporting_ledger_day reporting_ledger_day", encoding="utf-8")
+    assert table_name_offenders(tmp_path) == ["apps/api/src/flo/modules/ops/retention_map.py"]
 
 
 @pytest.mark.parametrize(

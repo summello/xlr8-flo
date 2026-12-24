@@ -549,7 +549,7 @@ Filter chips render as `GroupName: TagName` so two groups may share a tag name w
 | Numeric | right-aligned, mono, tabular, slashed zero |
 | Virtualization | mandatory above 50 rows |
 | Bulk actions | bar rises from the bottom on first selection, 180ms |
-| Empty | phase-tinted glyph + one sentence + one action ("Add your first project — press C") |
+| Empty | phase-tinted glyph + one sentence + one action ("Add your first project") |
 | Loading | skeleton rows at **exact** final height. Never a full-pane spinner |
 | Error | message + cause + retry, inside the grid frame |
 | Keyboard | arrows move cell · `Home`/`End` row · `Ctrl+Home`/`End` grid · `Space` select · `Enter` open sheet · `/` filter |
@@ -612,6 +612,7 @@ Every chart: legend near the plot and interactive, tooltips on hover **and** key
 - a rule that depends on context uses `data-req` and its own words (`Needed to reject or return`);
 - the action bar says `Required fields are still empty` or `All required fields complete`, derived with `:has()`.
 Submit and Save **stay enabled**: an incomplete form is refused with a summary (focus moves to it, one `Category: link` item per problem, typed input kept) and the server enforces every required field independently. The tag is `aria-hidden`; assistive technology gets `required`. A lint gate fails any tag whose control is not required and any required control without a tag.
+
 
 ### 7.12 Ancestry trace (signature moment 3, built)
 

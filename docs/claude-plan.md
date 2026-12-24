@@ -90,6 +90,13 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-64 | Breakdown by a multi-select label group | Each tag row shows the full figures of every project carrying that tag; a project with several tags in the group counts under each, so rows may overlap and **no total row is shown or computed** (stated on screen and in exports; the D-52 precedent). No money is split or prorated. Operator decision, 7 Dec 2026 (E16-S10). |
 | D-65 | Projects with no tag in a reported group | They appear as a separate **"(No value)"** row in a breakdown, and "no value in group G" is a filter (TAG-016's absence of a required group value). Operator decision, 7 Dec 2026 (E16-S10). |
 | D-66 | Whose tags place a sub-project's money | A whole project tree follows its **top-level project's** tags when reports are filtered or broken down by a label group; KPIs, trends, drill tables, breakdowns and exports all use that rule so totals reconcile (RPT-007). Sub-project tags are still shown and exported as columns but move no money. Operator decision, 7 Dec 2026 (E16-S10). |
+| D-67 | Approval workflows on a new tenant | Provisioning (E18-S01) seeds **no** approval workflow: D-M2-21 stands, and the first administrator publishes one per document type before first use. Provisioning seeds the administrator and neutral master data only. Operator decision, 9 Dec 2026. |
+| D-68 | The first plan | One plan, **Free**: 25 users, 500 projects, 1 GB of attachments, 300 notification emails a month (PO transmissions and security notices are never counted or blocked, TEN-005). Limits are data on the plan and an operator may raise them per tenant. Operator decision, 9 Dec 2026 (E18-S04). |
+| D-69 | Suspension grace period | A suspended tenant keeps read and export access for **30 days** by default, configurable per tenant; sign-in for writes and every write are blocked from the moment of suspension. Operator decision, 9 Dec 2026 (E18-S06). |
+| D-70 | Retention after tenant deletion | Financial and audit records outlive a tenant's deletion, de-identified, for **8 years** by default (India Companies Act s.128), configurable per tenant for other jurisdictions. A legal hold blocks deletion outright. Operator decision, 9 Dec 2026 (E18-S08). |
+| D-71 | Archive by default | A customer is **archived, never deleted**, for suspension or inactivity. Archiving is the existing suspension: read and export access for the grace period (D-69), then access ends and every record stays. Nothing deletes a customer automatically. The operator's deletion command (D-70) runs only on a verified written request from the customer or a legal order. Operator decision, 23 Dec 2026. |
+| D-72 | 30-day trials | Each trial gets its **own tenant** with one default business unit. Limits: **3 users, 10 projects, 100 MB, 100 emails a month**. A trial that does not convert is **deleted 90 days after it ends**, after a warning email: the one exception to D-71. D-70 still applies, so de-identified financial and audit rows remain. Operator decision, 24 Dec 2026 (E30-S09). |
+| D-73 | AI assistants (MCP) | An MCP server is planned after M5, **read-only** first. It is **off by default**; an organization's administrator switches it on, and every call is audited. It answers only what the connected person can already see. Preparing drafts is a later stage. Approving, awarding, issuing orders and changing users or settings stay out. Operator decision, 24 Dec 2026 (E30-S14, E30-S15). |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -768,44 +775,54 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 0/30 done
+#### M5 — Customer-ready · 40/40 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
 | | Story | Epic | Kind | Size | Requirements | Depends on |
 |---|---|---|---|---|---|---|
-| ⬜ | **E24-S01** Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4) | E24 | ui | M | XFN-005, XFN-006 | ~~E17-S02~~, ~~E17-S04~~ |
-| ⬜ | **E24-S02** Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review) | E24 | ui | M | AUTH-001, UX-007, XFN-005 | ~~E17-S06~~, ~~E17-S02~~ |
-| ⬜ | **E24-S03** Tag swatches on production screens: reporting filter facet, breakdown rows, project detail | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
-| ⬜ | **E24-S04** Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors) | E24 | chore | S | FIN-001 | ~~E14-S07~~ |
-| ⬜ | **E24-S05** Batch the export's per-row tag read (one query for all project rows) | E24 | chore | S | PERF-004 | ~~E16-S10~~ |
-| ⬜ | **E24-S06** CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light) | E24 | chore | S | SEC-007 | ~~E04-S02~~ |
-| ⬜ | **E18-S01** Operator tenant provisioning: idempotent, reversible, seeds admin and master data | E18 | engine | M | TEN-001, TEN-002 | ~~E05-S03~~ |
-| ⬜ | **E18-S02** Self-serve signup with email verification and anti-abuse controls | E18 | security | L | TEN-012, SEC-010, TEN-001 | E18-S01, ~~E02-S03~~ |
-| ⬜ | **E18-S03** MAU metering: distinct authenticated users per rolling 30 days, per tenant and total | E18 | engine | M | TEN-003, OPS-002 | E18-S01 |
-| ⬜ | **E18-S04** Plan limits, server-side quota enforcement, actionable limit errors | E18 | engine | L | TEN-004, TEN-005, OPS-004 | E18-S03 |
-| ⬜ | **E18-S05** Billing hookpoint on the tenant record; no processor integrated | E18 | crud | S | TEN-006 | E18-S04 |
-| ⬜ | **E18-S06** Tenant suspension: block sign-in and writes, preserve read and export in grace period | E18 | security | M | TEN-007 | E18-S05 |
-| ⬜ | **E18-S07** Unattended full tenant data and attachment export | E18 | engine | L | TEN-008, COMP-005, PRIV-005 | E18-S06, ~~E15-S09~~ |
-| ⬜ | **E18-S08** Tenant deletion honouring retention and legal hold, de-identification, deletion certificate | E18 | security | L | TEN-009, PRIV-002, PRIV-003, PRIV-006, AUD-008 | E18-S07 |
-| ⬜ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | E18-S01 |
-| ⬜ | **E19-S01** Cross-tenant isolation suite covering read, write, search, export and enumeration | E19 | test | L | TEN-010, ACC-004, SEC-008 | E18-S02 |
-| ⬜ | **E19-S02** ASVS 5.0 L2 self-assessment with evidence and threat models | E19 | security | L | SEC-001, SEC-002 | E19-S01 |
-| ⬜ | **E19-S03** Browser protections: CSP, secure cookies, CSRF, clickjacking, HSTS; abuse throttling | E19 | security | M | SEC-007, SEC-010, SEC-003 | E19-S02 |
-| ⬜ | **E19-S04** Attachment scanning gate: hash reputation lookup, quarantine, upgrade path to full AV | E19 | security | M | COL-005, COL-007, ACC-009, D-14 | E19-S03 |
-| ⬜ | **E19-S05** Nightly pg_dump to R2, retention policy, monthly restore drill with committed evidence | E19 | engine | L | REL-004, REL-005, REL-006, OPS-003, ACC-010 | ~~E03-S06~~ |
-| ⬜ | **E19-S06** Free-tier headroom monitors with 60/80/90 percent alerts and degradation behaviour | E19 | engine | M | OPS-001, OPS-004, OPS-005, OBS-002 | E19-S05 |
-| ⬜ | **E19-S07** Business monitors: stuck approvals, balance drift, expiring documents, failed transmissions | E19 | engine | M | OBS-003, OBS-004, OBS-005 | E19-S06 |
-| ⬜ | **E19-S08** Performance baseline at reference load; cold start measured separately | E19 | test | L | PERF-001, PERF-002, PERF-003, PERF-006, OPS-006 | E19-S07 |
-| ⬜ | **E19-S09** WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation | E19 | test | L | A11Y-001, A11Y-007, A11Y-011, A11Y-012, ACC-008 | ~~E17-S08~~ |
-| ⬜ | **E20-S01** Terms of Service, Privacy Policy, subprocessor list, DPA template | E20 | docs | M | LEG-001, LEG-002, LEG-003 | E19-S02 |
-| ⬜ | **E20-S02** Public status page and incident notification commitment | E20 | chore | M | SUP-003, LEG-004 | E19-S07 |
-| ⬜ | **E20-S03** Correlation id surfaced in user errors; in-app feedback capture | E20 | ui | M | SUP-001, SUP-002, OBS-006 | ~~E03-S03~~ |
-| ⬜ | **E20-S04** Per-tenant feature flags so incomplete modules are hidden, never half-exposed | E20 | engine | M | SUP-004 | E18-S04 |
-| ⬜ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | E19-S07 |
-| ⬜ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | E19-S06, E18-S03 |
+| ✅ | **E18-S01** Operator tenant provisioning: idempotent, reversible, seeds admin and master data | E18 | engine | M | TEN-001, TEN-002 | ~~E05-S03~~ |
+| ✅ | **E18-S02** Self-serve signup with email verification and anti-abuse controls | E18 | security | L | TEN-012, SEC-010, TEN-001 | ~~E18-S01~~, ~~E02-S03~~ |
+| ✅ | **E18-S03** MAU metering: distinct authenticated users per rolling 30 days, per tenant and total | E18 | engine | M | TEN-003, OPS-002 | ~~E18-S01~~ |
+| ✅ | **E18-S04** Plan limits, server-side quota enforcement, actionable limit errors | E18 | engine | L | TEN-004, TEN-005, OPS-004 | ~~E18-S03~~, ~~E18-S09~~ |
+| ✅ | **E18-S05** Billing hookpoint on the tenant record; no processor integrated | E18 | crud | S | TEN-006 | ~~E18-S04~~ |
+| ✅ | **E18-S06** Tenant suspension: block sign-in and writes, preserve read and export in grace period | E18 | security | M | TEN-007 | ~~E18-S05~~ |
+| ✅ | **E18-S07** Unattended full tenant data and attachment export | E18 | engine | L | TEN-008, COMP-005, PRIV-005 | ~~E18-S06~~, ~~E15-S09~~, ~~E19-S03~~ |
+| ✅ | **E18-S08** Tenant deletion honouring retention and legal hold, de-identification, deletion certificate | E18 | security | L | TEN-009, PRIV-002, PRIV-003, PRIV-006, AUD-008 | ~~E18-S07~~ |
+| ✅ | **E18-S09** Demo tenant with representative seed data, visibly marked non-production | E18 | chore | M | TEN-011, PRIV-004 | ~~E18-S01~~, ~~E18-S02~~, ~~E18-S03~~ |
+| ✅ | **E18-S10** Signup hardening, password set at verify, repeat signup cannot kill a pending link | E18 | security | M | AUTH-007, AUTH-008, AUTH-004, TEN-012, SEC-010 | ~~E18-S02~~ |
+| ✅ | **E18-S11** Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold | E18 | security | M | TEN-009, PRIV-002, PRIV-003, PRIV-006, REL-004, REL-006, OPS-001, OPS-002 | ~~E18-S08~~, ~~E19-S05~~, ~~E20-S06~~ |
+| ✅ | **E18-S12** Terms and Privacy say customers are archived, not deleted, unless they ask | E18 | ui | S | PRIV-002, PRIV-003 | ~~E18-S02~~ |
+| ✅ | **E18-S13** Release-review fixes, second round, shared users, exports, tag permissions, silent failures | E18 | security | L | SEC-008, TEN-001, PRIV-002, PRIV-006, TAG-004, OBS-003, OBS-006 | ~~E19-S12~~ |
+| ✅ | **E18-S14** Release-review fixes, last round: sign-in race, export factor, backup keys, deploy settings | E18 | security | M | SEC-002, SEC-008, TEN-008, REL-006, PRIV-003 | ~~E18-S13~~ |
+| ✅ | **E24-S01** Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4) | E24 | ui | M | XFN-005, XFN-006 | ~~E17-S02~~, ~~E17-S04~~ |
+| ✅ | **E24-S02** Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review) | E24 | ui | M | AUTH-001, UX-007, XFN-005 | ~~E17-S06~~, ~~E17-S02~~ |
+| ✅ | **E24-S03** Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08) | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
+| ✅ | **E24-S04** Kernel problem helpers out of vendors.schemas; 4-place unit-cost rounding in kernel/money (M4 Opus minors) | E24 | chore | S | FIN-001 | ~~E14-S07~~ |
+| ✅ | **E24-S05** Batch the export's per-row tag read (one query for all project rows) | E24 | chore | S | PERF-004 | ~~E16-S10~~ |
+| ✅ | **E24-S06** CSP blocks the inline theme pre-paint script in index.html: move it to a same-origin /theme-init.js so script-src stays 'self' (prod: stored dark theme flashes light) | E24 | chore | S | SEC-007 | ~~E04-S02~~ |
+| ✅ | **E24-S07** Tags on documents, API: read and set tags on projects, requisitions, vendors, RFQs and POs; required groups enforced at submit (E16-S07 follow-up 1, missed in M4) | E24 | api | M | TAG-004, TAG-006, TAG-013, TAG-014 | ~~E16-S07~~ |
+| ✅ | **E24-S08** Tags on documents, UI: tag editor and swatches on the five detail screens | E24 | ui | M | TAG-004, TAG-012, TAG-015 | ~~E24-S07~~, ~~E16-S09~~ |
+| ✅ | **E19-S01** Cross-tenant isolation suite covering read, write, search, export and enumeration | E19 | test | L | TEN-010, ACC-004, SEC-008 | ~~E18-S02~~ |
+| ✅ | **E19-S02** ASVS 5.0 L2 self-assessment with evidence and threat models | E19 | security | L | SEC-001, SEC-002 | ~~E19-S01~~ |
+| ✅ | **E19-S03** Browser protections: CSP, secure cookies, CSRF, clickjacking, HSTS; abuse throttling | E19 | security | M | SEC-007, SEC-010, SEC-003 | ~~E19-S02~~ |
+| ✅ | **E19-S04** Attachment scanning gate: hash reputation lookup, quarantine, upgrade path to full AV | E19 | security | M | COL-005, COL-007, ACC-009, D-14 | ~~E19-S03~~ |
+| ✅ | **E19-S05** Nightly pg_dump to R2, retention policy, monthly restore drill with committed evidence | E19 | engine | L | REL-004, REL-005, REL-006, OPS-003, ACC-010 | ~~E03-S06~~ |
+| ✅ | **E19-S06** Free-tier headroom monitors with 60/80/90 percent alerts and degradation behaviour | E19 | engine | M | OPS-001, OPS-004, OPS-005, OBS-002 | ~~E19-S05~~ |
+| ✅ | **E19-S07** Business monitors: stuck approvals, balance drift, expiring documents, failed transmissions | E19 | engine | M | OBS-003, OBS-004, OBS-005 | ~~E19-S06~~ |
+| ✅ | **E19-S08** Performance baseline at reference load; cold start measured separately | E19 | test | L | PERF-001, PERF-002, PERF-003, PERF-006, OPS-006 | ~~E19-S07~~ |
+| ✅ | **E19-S09** WCAG 2.2 AA audit of critical paths, keyboard and screen-reader review, remediation | E19 | test | L | A11Y-001, A11Y-007, A11Y-011, A11Y-012, ACC-008 | ~~E17-S08~~ |
+| ✅ | **E19-S10** Headroom metrics for the remaining free-tier limits in plan section 2.2 | E19 | engine | S | OPS-001 | ~~E19-S06~~ |
+| ✅ | **E19-S11** Accessibility fixes, page titles, no single-key shortcut, quieter announcements | E19 | ui | S | A11Y-001, XFN-010 | ~~E19-S09~~, ~~E18-S10~~ |
+| ✅ | **E19-S12** Tenant isolation holds in the database, tests run as a restricted login, migrations get their own | E19 | security | M | TEN-001, TEN-010, SEC-001 | ~~E18-S11~~ |
+| ✅ | **E20-S01** Terms of Service, Privacy Policy, subprocessor list, DPA template | E20 | docs | M | LEG-001, LEG-002, LEG-003 | ~~E19-S02~~ |
+| ✅ | **E20-S02** Public status page and incident notification commitment | E20 | chore | M | SUP-003, LEG-004 | ~~E19-S07~~ |
+| ✅ | **E20-S03** Correlation id surfaced in user errors; in-app feedback capture | E20 | ui | M | SUP-001, SUP-002, OBS-006 | ~~E03-S03~~ |
+| ✅ | **E20-S04** Per-tenant feature flags so incomplete modules are hidden, never half-exposed | E20 | engine | M | SUP-004 | ~~E18-S04~~ |
+| ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
+| ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 0/3 done
+#### M7 — Future roadmap · 0/17 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
@@ -814,6 +831,20 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E30-S01** Organisation budget pool: allocations draw from an organisation-level pool instead of creating budget | E30 | ledger | L | BUD-007 | — |
 | ⬜ | **E30-S02** Release and re-reserve when an amendment or substitution changes a code or ledger account | E30 | ledger | M | REQ-012 | ~~E09-S18~~ |
 | ⬜ | **E30-S03** Bin: view and restore soft-deleted drafts | E30 | ui | M | DATA-002 | ~~E22-S02~~ |
+| ⬜ | **E30-S04** Withdrawn tenants can be de-identified and their stored exports are purged | E30 | security | M | TEN-009, PRIV-003 | ~~E18-S11~~ |
+| ⬜ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | ~~E18-S11~~ |
+| ⬜ | **E30-S06** flo.kernel.session imports in a fresh interpreter (session, identity import cycle) | E30 | engine | S | OPS-007 | ~~E19-S11~~ |
+| ⬜ | **E30-S07** UI/UX review: every screen meets the impeccable and taste standards | E30 | ui | L | UX-001, UX-004, UX-005, UX-006, UX-008, A11Y-001 | ~~E19-S11~~ |
+| ⬜ | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, E30-S06 |
+| ⬜ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | E30-S08, ~~E18-S06~~ |
+| ⬜ | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | E30-S09 |
+| ⬜ | **E30-S11** Budget locks and balances: defects from the M5 money review | E30 | money | M | FIN-005, FIN-006 | ~~E18-S13~~ |
+| ⬜ | **E30-S12** Approvers see current vendor evidence; reassignment follows the step's rules | E30 | workflow | M | APR-009, APR-014, APR-016, APR-017 | ~~E18-S13~~ |
+| ⬜ | **E30-S13** Small operations, sign-in and screen leftovers from the M5 reviews | E30 | chore | M | PRIV-003, PRIV-006, SEC-010, OBS-003 | ~~E18-S13~~ |
+| ⬜ | **E30-S14** Connect an AI assistant: sign-in, consent, off switch | E30 | security | L | SEC-002, SEC-008, SEC-009, SEC-010, AUTH-010, AUD-001, AUD-006, ARCH-009 | ~~E18-S13~~ |
+| ⬜ | **E30-S15** Read-only MCP server for customers' AI assistants | E30 | security | L | SEC-008, SEC-010, SEC-011, ARCH-008, ARCH-009, AUD-002 | E30-S14 |
+| ⬜ | **E30-S16** Password reset screens | E30 | ui | S | AUTH-002, AUTH-008 | ~~E18-S14~~ |
+| ⬜ | **E30-S17** Nobody approves changes they made themselves | E30 | workflow | M | APR-014, APR-019, USR-007 | ~~E18-S14~~ |
 
 #### MT — Delivery tooling · 20/20 done
 

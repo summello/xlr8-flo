@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from typing import Annotated, Literal, cast
@@ -46,15 +46,19 @@ from flo.kernel.session.store import (
     request_device,
 )
 from flo.kernel.tenancy.context import Scope
+from flo.kernel.tenancy.suspension import access_state, read_only_until
 from flo.modules.identity.schemas import Profile, ProfileUpdate
 from flo.modules.identity.service import (
     IdentityAuthorizationConnection,
     OrganizationMembership,
+    is_organization_administrator,
     list_identity_memberships,
+    organization_is_demo,
     read_profile,
     select_identity_organization,
     update_profile,
 )
+from flo.modules.org.service import disabled_features, suspension_of
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 _RESET_REQUEST_MIN_SECONDS = 0.05
@@ -293,6 +297,25 @@ def current_session(request: Request) -> SessionRecord:
     if not isinstance(session, SessionRecord):
         raise ProblemError(ErrorCode.UNAUTHORIZED)
     return session
+
+
+def require_feature(key: str) -> Callable[..., None]:
+    """404 every route of a module the session's organization has switched off (SUP-004).
+
+    Without a session or organization this does nothing: normal authorization answers.
+    """
+
+    def enforce(
+        request: Request,
+        connection: Annotated[psycopg.Connection[tuple[object, ...]], Depends(get_auth_connection)],
+    ) -> None:
+        session = getattr(request.state, "session", None)
+        if not isinstance(session, SessionRecord) or session.org_id is None:
+            return
+        if key in disabled_features(connection, session.org_id):
+            raise ProblemError(ErrorCode.NOT_FOUND)
+
+    return enforce
 
 
 def _delete_auth_cookies(response: Response) -> None:
@@ -634,6 +657,19 @@ def select_organization(
     return Response(status_code=204)
 
 
+class SuspensionNotice(BaseModel):
+    read_only_until: datetime
+
+
+class OrganizationStatus(BaseModel):
+    id: UUID
+    demo: bool
+    disabled_features: list[str]
+    suspended: SuspensionNotice | None
+    access_ended: bool
+    administrator: bool
+
+
 class CurrentIdentityResponse(BaseModel):
     identity_id: UUID
     email: str
@@ -642,12 +678,18 @@ class CurrentIdentityResponse(BaseModel):
     time_zone: str | None
     theme: Literal["light", "dark", "system"]
     onboarding_tour: Literal["pending", "dismissed", "completed"]
+    organization: OrganizationStatus | None
 
 
 def _current_identity(
-    session: SessionRecord, profile: Profile, response: Response
+    session: SessionRecord,
+    profile: Profile,
+    response: Response,
+    connection: psycopg.Connection[tuple[object, ...]],
 ) -> CurrentIdentityResponse:
     response.headers["ETag"] = f'"{profile.version}"'  # PATCH /me's If-Match
+    suspension = None if session.org_id is None else suspension_of(connection, session.org_id)
+    state = "active" if suspension is None else access_state(*suspension)
     return CurrentIdentityResponse(
         identity_id=session.identity_id,
         email=profile.email,
@@ -656,6 +698,24 @@ def _current_identity(
         time_zone=profile.time_zone,
         theme=profile.theme,
         onboarding_tour=profile.onboarding_tour,
+        organization=None
+        if session.org_id is None
+        else OrganizationStatus(
+            id=session.org_id,
+            demo=organization_is_demo(
+                cast(IdentityAuthorizationConnection, connection), session.org_id
+            ),
+            disabled_features=disabled_features(connection, session.org_id),
+            suspended=None
+            if suspension is None or suspension[0] is None or state == "active"
+            else SuspensionNotice(read_only_until=read_only_until(suspension[0], suspension[1])),
+            access_ended=state == "ended",
+            administrator=is_organization_administrator(
+                cast(IdentityAuthorizationConnection, connection),
+                session.org_id,
+                session.identity_id,
+            ),
+        ),
     )
 
 
@@ -668,7 +728,7 @@ def me(
 ) -> CurrentIdentityResponse:
     """Return only the caller's own identity; normal MFA and org gates apply."""
     profile = read_profile(cast(IdentityAuthorizationConnection, connection), session.identity_id)
-    return _current_identity(session, profile, response)
+    return _current_identity(session, profile, response, connection)
 
 
 @router.patch("/me", response_model=CurrentIdentityResponse)
@@ -690,4 +750,4 @@ def update_me(
         body.changes(),
         if_match,
     )
-    return _current_identity(session, profile, response)
+    return _current_identity(session, profile, response, connection)

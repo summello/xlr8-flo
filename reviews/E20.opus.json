@@ -1,0 +1,44 @@
+{
+  "story": "E20",
+  "reviewer": "opus",
+  "verdict": "approve",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "category": "correctness",
+      "file": "apps/web/src/components/form/ErrorSummary.tsx",
+      "line": 48,
+      "requirement": "SUP-001",
+      "problem": "ErrorSummary passes an undefined `reference` to ErrorReference, which then snapshots the last failed response once, in useState at mount (ErrorReference.tsx:14). Eight of the nine callers omit `reference`. (1) The summary stays mounted when errors are replaced without an empty render between them, so the reference is stale. ProjectForm.tsx:140-161 never clears errors before its POST: a missed required field followed by a server refusal shows no reference, or an older request's. purchase-orders/changes.tsx:129 batches setErrors({}) with the new errors, so a second failed autosave keeps the first one's id. ProjectForm uses projects/api `failure()`, which carries no id in its text, so the right id is not shown at all. (2) A client-only validation summary (RecordForm, ScoreForms, purchase-orders/new, rfqs/new) shows the id of any earlier unrelated failure. Support would look up the wrong request.",
+      "fix": "Make `reference` required on ErrorSummary (string or null), pass null for client-side validation and the failed response's correlation_id for a server refusal, and render the id from the prop. Add a test that goes from a validation error to a server error without unmounting."
+    },
+    {
+      "severity": "minor",
+      "category": "correctness",
+      "file": "apps/web/src/routes/reporting/exports.tsx",
+      "line": 90,
+      "requirement": "SUP-001",
+      "problem": "A failed download or cancel renders `<div role=\"alert\"><p>{error}</p></div>` with no reference. Its `failure()` comes from projects/api, which drops correlation_id, while the requisitions/api function of the same name appends it. The guard in lib/support-guard.test.ts misses this because it only checks that a reference component is named somewhere in the file, and PanelError on line 91 satisfies it.",
+      "fix": "Add an ErrorReference to this alert, use one shared `failure()` instead of two that differ on the reference, and have the guard check each alert rather than each file."
+    },
+    {
+      "severity": "minor",
+      "category": "correctness",
+      "file": "apps/api/src/flo/modules/ops/graduation.py",
+      "line": 203,
+      "requirement": "OPS-002",
+      "problem": "`needing_action` and `worst_step` are computed from the nine table rows only. E18-S11 later made paying customers and monthly active users alerting triggers in QUOTA_POLICIES (api/internal.py:192). At 10 of 10 customers the quota run logs quota.alert at step 100, while the dashboard shows \"Triggers needing action: 0\" and no summary banner. The cards still show the figures, so the data is visible but the summary is wrong.",
+      "fix": "Include the customer and MAU steps, `step_for(current, target)`, in worst_step and needing_action, with a test at target."
+    },
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "apps/web/src/routes/__root.tsx",
+      "line": 494,
+      "requirement": "SUP-004",
+      "problem": "Route hiding is hardcoded to the `assets` key and `/assets` regex, twice (lines 494 and 584), while the sidebar and command menu use the generic `feature` field in registry.ts. kernel/features.py tells the next author to register an unfinished module there; doing that and tagging its nav item hides the link but leaves its screens open by URL. No effect today, because `assets` is the only flag.",
+      "fix": "Derive the hidden route from the registry: one helper that finds the nav item whose href prefixes the path and checks its `feature`, used in both places."
+    }
+  ]
+}

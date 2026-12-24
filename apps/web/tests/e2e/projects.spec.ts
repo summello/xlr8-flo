@@ -1,3 +1,4 @@
+import { planLimit, refuse } from "./plan-limit";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { firstActor, project, projectId, secondActor, stubProjects, unitId } from "./projects-fixture";
@@ -532,4 +533,13 @@ test("E13-S35 a units failure is named, with Retry and a non-loading placeholder
   await expect(alert).toContainText("Some suggestions could not load");
   await expect(alert.getByRole("button", { name: "Retry suggestions" })).toBeVisible();
   await expect(page.locator("#project-bu_id option").first()).toHaveText("Business units could not be loaded");
+});
+
+test("E18-S04: a full plan shows the project limit and keeps every field", async ({ page }) => {
+  await stubProjects(page);
+  await page.route("**/api/v1/projects", route => route.request().method() === "POST" ? refuse(route, "projects") : route.fallback());
+  await page.goto("/projects/new"); await createFields(page);
+  await page.getByRole("button", { name: "Create project", exact: true }).click();
+  await expect(page.locator(".error-summary")).toContainText(planLimit("projects"));
+  await expect(page.getByLabel(/^Project name\s*\*?$/)).toHaveValue("Plant renewal");
 });

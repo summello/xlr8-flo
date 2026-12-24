@@ -1,3 +1,4 @@
+import { referenceOf } from "../../lib/support";
 import { Plus } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
@@ -120,13 +121,13 @@ function Form({ data, reload, navigate }: { data: Awarded; reload: (d: Awarded) 
               const figure = e?.checks?.[`open.${l.rfq_line_id}`] ?? e?.checks?.[`open.${l.requisition_line_id}`];
               if (figure === undefined) continue;
               shown++; lErr[l.rfq_line_id] = overOpen(figure);
-              failed.push({ fieldId: `qty-${l.rfq_line_id}`, label: `Line ${l.line_no} of ${g.requisition}`, message: lErr[l.rfq_line_id]! });
+              failed.push({ fieldId: `qty-${l.rfq_line_id}`, label: `Line ${l.line_no} of ${g.requisition}`, message: lErr[l.rfq_line_id]!, reference: referenceOf(e) });
             }
             if (!shown) fail(failure(e, "Creating the purchase order"));
           } else if (response.status === 409 && problem === "vendor_not_eligible") {
             const message = e?.checks?.reasons ? `Not eligible: ${e.checks.reasons}` : failure(e, "Creating the purchase order");
             const vendorId = String(g.body.vendor_id);
-            vErr[vendorId] = message; failed.push({ fieldId: `vendor-${vendorId}`, label: g.vendor, message });
+            vErr[vendorId] = message; failed.push({ fieldId: `vendor-${vendorId}`, label: g.vendor, message, reference: e?.checks?.reasons ? referenceOf(e) : null });
           } else fail(failure(e, "Creating the purchase order"));
         } catch { fail(failure(undefined, "Creating the purchase order")); } // the key is kept: a retry replays the same PO
       }

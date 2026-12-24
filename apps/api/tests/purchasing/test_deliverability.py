@@ -29,6 +29,7 @@ from flo.kernel.outbox.store import WorkerOutboxStore, email_route
 from flo.kernel.ports.email import DomainStatus, PermanentEmailError, TransientEmailError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
+from flo.kernel.throttle import EMAIL_WEBHOOK
 from flo.modules.purchasing import transmission
 from flo.modules.purchasing.transmission import (
     BOUNCED_REASON,
@@ -53,6 +54,7 @@ from tests.requisitions.test_header import header_db as header_db  # noqa: F401
 from tests.requisitions.test_lifecycle import lifecycle_db as lifecycle_db  # noqa: F401
 from tests.requisitions.test_lifecycle import sql
 from tests.requisitions.test_lines import lines_db as lines_db  # noqa: F401
+from tests.security.throttle_support import assert_refused, controlled
 from tests.sourcing.test_rfq import sql_org
 from tests.vendors.test_vendors import regrant
 
@@ -110,7 +112,12 @@ def stack(lifecycle_db):
     app.dependency_overrides.pop(get_internal_settings, None)
 
 
-def post_webhook(body: bytes, svix: dict[str, str] | None, extra: dict[str, str] | None = None):
+def post_webhook(
+    body: bytes,
+    svix: dict[str, str] | None,
+    extra: dict[str, str] | None = None,
+    client: str = "127.0.0.1",
+):
     """Exactly the request shape the proxy builds: CSRF pair, svix-id as the idempotency key."""
     pair = "webhook-csrf-pair-0123456789abcdef"
     request_headers = {
@@ -124,7 +131,7 @@ def post_webhook(body: bytes, svix: dict[str, str] | None, extra: dict[str, str]
         request_headers["Idempotency-Key"] = svix["svix-id"]
 
     async def go():
-        transport = httpx.ASGITransport(app=app)
+        transport = httpx.ASGITransport(app=app, client=(client, 123))
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as browser:
             return await browser.post(
                 "/api/v1/webhooks/email", content=body, headers=request_headers | (extra or {})
@@ -786,3 +793,14 @@ def test_a_hard_bounce_tells_the_sender_once_and_a_soft_bounce_tells_nobody(life
     ]
     apply("again", "email.complained", True)  # a later, different bad result is its own notice
     assert len(failure_notices(db)) == 1  # bounced is already final: no row moved
+
+
+def test_the_webhook_is_throttled_per_client_before_the_signature(stack, monkeypatch):
+    now = controlled(monkeypatch, EMAIL_WEBHOOK, 1)
+    body = event("email.delivered", "unknown-message")
+    assert post_webhook(body, sign(body, "evt_1")).status_code == 200
+    assert_refused(post_webhook(body, sign(body, "evt_2")))
+    assert_refused(post_webhook(body, {"svix-id": "evt_3"}))  # unsigned: refused all the same
+    assert post_webhook(body, sign(body, "evt_4"), client="203.0.113.7").status_code == 200
+    now[0] += 60
+    assert post_webhook(body, sign(body, "evt_2")).status_code == 200

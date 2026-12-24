@@ -1,0 +1,39 @@
+/* E20-S06 operator console. Tokens only. */
+.grad-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); background: var(--surface); }
+.grad-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-4); }
+.grad-page h1 { font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--tracking-title); }
+.grad-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.grad-toolbar > button { margin-left: auto; }
+.grad-header button, .grad-toolbar > button, .grad-error button { min-height: var(--touch-target); padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); color: var(--fg); cursor: pointer; }
+.grad-header :focus-visible, .grad-page :focus-visible { outline: 2px solid var(--ring); outline-offset: var(--space-1); }
+.grad-note { display: block; color: var(--fg-secondary); font-size: var(--text-caption); }
+.grad-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.grad-card { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.grad-card-label { color: var(--fg-secondary); font-size: var(--text-label); font-weight: var(--weight-label); text-transform: uppercase; letter-spacing: var(--tracking-label); }
+.grad-card-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-metric); font-weight: var(--weight-metric); }
+.grad-summary { padding: var(--space-4); border-radius: var(--radius-card); }
+.grad-summary.is-warning { background: var(--status-warning-tint); }
+.grad-summary.is-danger { background: var(--status-danger-tint); }
+.grad-table { width: 100%; border-collapse: collapse; border: 1px solid var(--border); background: var(--surface); font-size: var(--text-body-dense); }
+.grad-table th, .grad-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.grad-table thead th { color: var(--fg-secondary); font-size: var(--text-label); font-weight: var(--weight-label); }
+.grad-number { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.grad-bar { display: block; height: var(--space-2); border-radius: var(--radius-pill); background: var(--status-neutral-tint); overflow: hidden; }
+.grad-fill { display: block; height: 100%; background: var(--status-neutral); }
+.grad-fill.is-warning { background: var(--status-warning); }
+.grad-fill.is-danger { background: var(--status-danger); }
+.grad-loading { display: grid; gap: var(--space-2); }
+.grad-skeleton { display: block; height: var(--touch-target); border-radius: var(--radius-control); background: var(--sunken); }
+.grad-skeleton.is-card { height: calc(var(--touch-target) * 3); border-radius: var(--radius-card); }
+/* eight columns between the 768 stack and the 1440 desktop: tighter cells, no page scroll */
+@media (max-width: 1023px) {
+  .grad-table th, .grad-table td { padding-inline: var(--space-1); }
+}
+@media (max-width: 767px) {
+  .grad-cards { grid-template-columns: minmax(0, 1fr); }
+  .grad-table, .grad-table tbody, .grad-table tr, .grad-table th, .grad-table td { display: block; }
+  .grad-table thead { display: none; }
+  .grad-table tr { border-bottom: 1px solid var(--border); padding: var(--space-2) 0; }
+  .grad-table th, .grad-table td { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-2); border: 0; }
+  .grad-table th::before, .grad-table td::before { content: attr(data-label); color: var(--fg-secondary); font-size: var(--text-label); font-weight: var(--weight-label); }
+}

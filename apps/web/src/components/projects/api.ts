@@ -1,3 +1,4 @@
+import { referenceOf } from "../../lib/support";
 import type { components } from "../../api/generated/schema";
 export type Project = components["schemas"]["ProjectRead"];
 export type Transition = components["schemas"]["TransitionAvailable"];
@@ -17,4 +18,5 @@ export class WriteFailure extends Error {
   constructor(public problem: components["schemas"]["ProblemDetails"] | undefined, action: string) {
     super(failure(problem, action));
   }
+  get reference() { return referenceOf(this.problem); }
 }

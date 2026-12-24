@@ -4,10 +4,12 @@ import type { components } from "../../api/generated/schema";
 import { formatDateTime } from "../../lib/format";
 import HelpTip from "../help/HelpTip";
 import { failure } from "../projects/api";
+import Tag from "../tags/Tag";
 import { filterQuery, type Dimension, type FilterQuery } from "./filters";
 import { writeView, type Target, type View } from "./model";
 import { Amounts } from "./NodeTables";
 import PanelError from "./PanelError";
+import { referenceOf } from "../../lib/support";
 
 type Read = components["schemas"]["BreakdownRead"];
 
@@ -17,7 +19,7 @@ export default function Breakdown({ target, view, dimensions, navigate }: {
 }) {
   const id = useId();
   const kind = target.kind, unit = target.kind === "unit" ? target.id : undefined, by = view.by;
-  const [result, setResult] = useState<{ key: string; data?: Read; error?: string; absent?: boolean } | null>(null);
+  const [result, setResult] = useState<{ key: string; data?: Read; error?: string; reference?: string | null; absent?: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const filterKey = JSON.stringify(filterQuery(target, view));
   const key = `${kind}|${unit}|${by}|${filterKey}|${attempt}`;
@@ -30,7 +32,7 @@ export default function Breakdown({ target, view, dimensions, navigate }: {
       : apiClient.GET("/api/v1/reporting/breakdown", { params: { query: { ...query, ...(unit ? { unit_id: unit } : {}) } } });
     void request.then(({ data, error, response }) => {
       if (!live) return;
-      setResult(data ? { key, data } : [403, 404].includes(response.status) ? { key, absent: true } : { key, error: failure(error, "Loading the breakdown") });
+      setResult(data ? { key, data } : [403, 404].includes(response.status) ? { key, absent: true } : { key, error: failure(error, "Loading the breakdown"), reference: referenceOf(error) });
     }).catch(() => { if (live) setResult({ key, error: failure(undefined, "Loading the breakdown") }); });
     return () => { live = false; };
   }, [kind, unit, by, filterKey, key]);
@@ -47,13 +49,14 @@ export default function Breakdown({ target, view, dimensions, navigate }: {
         {dimensions.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
       </select>
     </div></div>
+    <p className="visually-hidden" role="status">{data ? `Breakdown by ${data.group.name} shown, ${data.rows.length} rows.` : ""}</p>
     {by && !shown && <p className="dashboard-loading" role="status">Loading the breakdown…</p>}
-    {by && shown?.error && <PanelError message={shown.error} retry={() => setAttempt(n => n + 1)} />}
+    {by && shown?.error && <PanelError message={shown.error} reference={shown.reference} retry={() => setAttempt(n => n + 1)} />}
     {by && shown?.absent && <p>This breakdown is not available.</p>}
     {by && data && <>
       {/* ponytail: unpaged, one row per tag of one group; add cursor/page_size to /breakdown if a group passes 200 tags. */}
       <Amounts title={`By ${data.group.name}`} head="Tag" before={["Top-level projects"]} rows={data.rows.map(row => ({
-        id: row.tag_id ?? "none", head: row.retired ? `${row.name} (retired)` : row.name, before: [["Top-level projects", row.trees]], totals: row.totals,
+        id: row.tag_id ?? "none", head: row.swatch ? <><Tag name={row.name} swatch={row.swatch} />{row.retired && " (retired)"}</> : row.name, before: [["Top-level projects", row.trees]], totals: row.totals,
       }))} />
       {data.overlapping && <p>A project with several tags is counted under each; rows may overlap.</p>}
       <p>Sub-projects follow their top-level project's tags. Amounts are by currency, not converted.</p>

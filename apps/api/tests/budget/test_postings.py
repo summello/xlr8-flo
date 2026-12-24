@@ -158,7 +158,8 @@ def test_commitment_release_remaining_netting_plant(posting_db, project):
     # A planted view that forgets reversed releases must fail the same assertion.
     with db.connection.transaction(force_rollback=True):
         db.connection.execute(
-            "CREATE OR REPLACE VIEW commitment_remaining AS SELECT r.id AS "
+            "CREATE OR REPLACE VIEW commitment_remaining WITH (security_invoker=true) AS "
+            "SELECT r.id AS "
             "commitment_entry_id, r.org_id, r.amount AS committed_amount, "
             "COALESCE(SUM(l.amount),0) AS released_amount, r.amount + "
             "COALESCE(SUM(l.amount),0) AS remaining FROM ledger_entry r LEFT "
@@ -497,11 +498,11 @@ def test_views_enforce_tenant_scope_and_plant_definer_violation(
             finally:
                 db.connection.execute("RESET ROLE")
             with db.connection.transaction(force_rollback=True):
-                db.connection.execute(
-                    sql.SQL("ALTER VIEW {} SET (security_invoker=false)").format(
-                        sql.Identifier(view)
+                # The owner RLS applies to would still hide the rows (E19-S12): the leak needs both.
+                for change in ("SET (security_invoker=false)", "OWNER TO CURRENT_USER"):
+                    db.connection.execute(
+                        sql.SQL("ALTER VIEW {} " + change).format(sql.Identifier(view))
                     )
-                )
                 db.connection.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(role)))
                 try:
                     with tenant_transaction(db.connection, Scope(db.org_a)):

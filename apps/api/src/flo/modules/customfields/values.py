@@ -17,7 +17,7 @@ from pydantic import JsonValue
 
 from flo.kernel.audit import AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
-from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
+from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.models import DefinitionRepository, RuleRepository, ValueRepository
@@ -39,7 +39,6 @@ from flo.modules.customfields.search import (
 )
 from flo.modules.customfields.validation import bad, validate_value
 from flo.modules.org.service import OrgService
-from flo.modules.vendors.schemas import conflict
 
 
 def _check_target(document_type: str, key: DocumentKey) -> None:

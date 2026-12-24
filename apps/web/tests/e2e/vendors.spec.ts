@@ -282,3 +282,30 @@ test.describe("Tax and Banking card", () => {
     }
   }
 });
+
+test("E18-S13: file details that fail to load say so, and Try Again loads them", async ({ page }) => {
+  await stubVendors(page);
+  let failing = true;
+  await page.route(`**/api/v1/documents/vendor/${vendorId}/attachments`, route => failing
+    ? route.fulfill({ status: 503, contentType: "application/problem+json", body: JSON.stringify({ title: "Unavailable", status: 503, detail: "Storage is unavailable.", correlation_id: "ref-doc" }) }) : route.fallback());
+  await page.goto(`/vendors/${vendorId}`);
+  await page.getByRole("button", { name: "Open INS" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("alert")).toContainText("Storage is unavailable.");
+  await expect(sheet).not.toContainText("Only one version.");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  failing = false;
+  await sheet.getByRole("button", { name: "Try Again" }).click();
+  await expect(sheet).toContainText("insurance.pdf");
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+});
+
+test("E18-S13: the sheet shows the scan of the version in force, not of a newer upload", async ({ page }) => {
+  const state = await stubVendors(page);
+  Object.assign(state.docs.find(d => d.type_code === "INS")!, { attachment_version: 1, scan_status: "quarantined" });
+  await page.goto(`/vendors/${vendorId}`);
+  await page.getByRole("button", { name: "Open INS" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("not in use yet");
+  await expect(sheet).toContainText("Quarantined");
+});

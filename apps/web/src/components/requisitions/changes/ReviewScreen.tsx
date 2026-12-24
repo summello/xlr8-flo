@@ -7,7 +7,12 @@ import ReqField from "../ReqField";
 import { failure, mutationHeaders, type Problem, type Requisition } from "../api";
 import { useLoad } from "../useLoad";
 import { FundingEffect, ResultAlert, Versions, WhatChanged, WhatHappens } from "./ChangeCards";
+import { useDocumentTags } from "../../tags/DocumentTags";
+import { requiredTagErrors } from "../../tags/required";
+import RequiredSummary from "../../tags/RequiredSummary";
+import TagCard from "../../tags/TagCard";
 import { baseRevision, classify, latestRevision, type Outcome } from "./model";
+import ErrorReference from "../../ui/ErrorReference";
 
 async function unwrap<T>(result: Promise<{ data?: T; error?: unknown }>, action: string): Promise<T> {
   const { data, error } = await result;
@@ -44,6 +49,8 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [tagProblem, setTagProblem] = useState<Problem | null>(null);
+  const tags = useDocumentTags("requisition", tagProblem ? id : null);
   const [done, setDone] = useState<Done | null>(null);
   const key = useRef<string | null>(null);
   const doneRef = useRef<HTMLElement>(null);
@@ -53,7 +60,7 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
   const verb = amend ? "Submit Amendment" : "Resubmit";
   const past = amend ? "submitted" : "resubmitted";
 
-  if (row.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{row.error}</p><button type="button" onClick={row.reload}>Try again</button></section>;
+  if (row.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{row.error}</p><button type="button" onClick={row.reload}>Try again</button><ErrorReference /></section>;
   if (!row.data) return <section className="req-page" aria-busy="true" aria-label="Review changes, loading"><div className="req-grid"><div className="req-main"><CardSkeleton name="the changes" /></div><aside className="req-side"><CardSkeleton name="what happens next" /><CardSkeleton name="the versions" /></aside></div></section>;
   const req: Requisition = row.data;
   const link = (href: string, text: string, cls?: string) => <a className={cls} href={href} onClick={e => { e.preventDefault(); navigate(href); }}>{text}</a>;
@@ -66,7 +73,7 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
 
   const submit = async () => {
     if (busy) return;
-    setBusy(true); setOutcome(null);
+    setBusy(true); setOutcome(null); setTagProblem(null);
     key.current ??= crypto.randomUUID(); // one key per attempt, reused when the same send is retried
     const text = note.trim() || undefined;
     try {
@@ -75,6 +82,7 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
         : await apiClient.POST("/api/v1/requisitions/{id}/transitions", { params: { path: { id } }, headers: mutationHeaders(key.current, req.version), body: { to: "approval_pending", note: text } });
       if (!sent.data) {
         const problem = sent.error as Problem | undefined;
+        if (requiredTagErrors(problem, "requisition")) { setTagProblem(problem ?? null); return; }
         const found = classify(problem, past);
         setOutcome(found.kind === "other" ? { kind: "other", message: failure(problem, amend ? "Submitting the amendment" : "Resubmitting") } : found);
         return;
@@ -102,10 +110,12 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
     {done && <section ref={doneRef} className="req-toast req-done" role="status" tabIndex={-1} aria-labelledby="done-title">
       <h2 id="done-title">{done.headline}</h2><p>{done.detail}</p>{link(`/requisitions/${id}`, "Back to Requisition", "form-submit")}</section>}
     {outcome && <ResultAlert outcome={outcome} editHref={editHref} go={navigate} reload={reloadAll} />}
+    {tagProblem && <RequiredSummary problem={tagProblem} documentType="requisition" />}
     <div className="req-grid">
       <div className="req-main">
+        {tagProblem && <TagCard tags={tags} />}
         <section className="req-partial">
-          {changes.error ? <div role="alert" className="req-card"><h2>Could not load the changes</h2><p>{changes.error}</p><button type="button" onClick={changes.reload}>Try again</button></div>
+          {changes.error ? <div role="alert" className="req-card"><h2>Could not load the changes</h2><p>{changes.error}</p><button type="button" onClick={changes.reload}>Try again</button><ErrorReference /></div>
             : !set ? <CardSkeleton name="the changes" />
               : set.rows.length === 0 ? <section className="req-card"><h2>Nothing has changed yet</h2><p>Make a change first, then come back to review it.</p>{link(editHref, "Back to the editor")}</section>
                 : <WhatChanged rows={set.rows} currency={req.currency} was={set.from_revision} now={next} />}

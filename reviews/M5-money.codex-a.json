@@ -1,0 +1,48 @@
+{
+  "story": "M5-money",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/budget/service.py",
+      "line": 339,
+      "requirement": "M5-money",
+      "problem": "An ordinary project can be abandoned with an allocation still on its balance. projects/lifecycle.py checks holdings and open documents, but _ABANDONED requires a source requisition and excludes generated projects. A manually created root with 100 allocated and no holds therefore still adds 100 to budget_summary.totals after abandonment. aggregate.live repeats this restriction, and an abandoned child under an active root also passes the summary's root-only check.",
+      "fix": "Use one abandonment rule for summary, daily movements and subtree totals. Exclude a project's own abandoned status and abandoned ancestors from live totals regardless of how the project was created. Keep the separate Project Request breakdown if needed."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/requisitions/approval.py",
+      "line": 257,
+      "requirement": "D-M2-19",
+      "problem": "An amendment can put previously released award savings back on hold. With two 50 lines, awarding only the first for 40 leaves the requisition in sourcing_in_progress with 90 reserved. Raising the untouched line to 55 makes the snapshot total 105. Approval transfers 15 from the main project and reserves 105, even though the award and remaining line need only 95. The extra 10 can also cause a false insufficient-funds error at submission.",
+      "fix": "Compute the amended funding target from the live hold and the change in outstanding scope. Preserve releases for approved awards and cancellations. Use the same target in submission checks, the revision preview and approval."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/purchasing/cancel.py",
+      "line": 246,
+      "requirement": "E13-S07",
+      "problem": "Cancelling the final PO and its requisition lines returns only the open commitment. A price-only change from 100 to 80 already re-reserved 20 in changes.py. Cancellation re-reserves 80, then releases and transfers back only 80. With the sole line cancelled, mark_completed leaves 20 reserved on a completed requisition that cannot order anything else.",
+      "fix": "After cancelling lines under the existing locks, check for remaining purchasable quantities. When none remain, settle the whole live remainder once and return it to the main project. Preserve funding for other open lines on partial cancellations."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/sourcing/awards.py",
+      "line": 449,
+      "requirement": "SRC-016",
+      "problem": "Each RFQ independently rounds its share of a requisition line half up, then approval releases that rounded scope minus the award. For two units estimated at 0.5050 each (1.01 total), two one-unit RFQs each get 0.51 scope. Awards of 0.50 each pass the funds checks and release 0.01 twice, leaving 0.99 reserved for 1.00 of purchases. With no free sub-project balance the second PO cannot issue.",
+      "fix": "Allocate minor units across the line's slices once, or calculate the cumulative share less previous shares under lock. Include unpriced cancellations, preserve the final residual and reverse the exact assigned shares on supersession."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/requisitions/amendments.py",
+      "line": 404,
+      "requirement": "M5-money",
+      "problem": "An increasing amendment locks the holding sub-project, then the requisition, then the main balance through check_submission(lock=True). When the main ID sorts first, concurrent award_funding(lock=True) can hold the main balance waiting for the sub-project while submission holds the sub-project waiting for the main balance. PostgreSQL must abort one transaction. Submission also uses the remainder it read before waiting for the lock.",
+      "fix": "Call lock_funding on the initial row to acquire both balances in ID order before locking the requisition. Re-read its live reservation under those locks and use the fresh remainder for validation."
+    }
+  ]
+}

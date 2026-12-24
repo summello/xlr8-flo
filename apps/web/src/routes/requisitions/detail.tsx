@@ -1,4 +1,5 @@
 import { ArrowRight, FileText, NotePencil, PencilSimple } from "@phosphor-icons/react";
+import { useReadOnly } from "../../lib/read-only";
 import { useState } from "react";
 import { apiClient } from "../../api/client";
 import Person, { personLabel } from "../../components/ui/Person";
@@ -11,6 +12,11 @@ import DeleteDraftDialog from "../../components/drafts/DeleteDraftDialog";
 import WithdrawDialog from "../../components/requisitions/WithdrawDialog";
 import { failure, formatDateTime, mutationHeaders, type Problem, type Requisition, type RequisitionStatus } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
+import ErrorReference from "../../components/ui/ErrorReference";
+import { useDocumentTags } from "../../components/tags/DocumentTags";
+import TagStrip from "../../components/tags/TagStrip";
+import TagCard from "../../components/tags/TagCard";
+import { TAG_TYPE } from "../../components/tags/types";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 
@@ -21,11 +27,13 @@ async function unwrap<T>(result: Promise<{ data?: T; error?: unknown }>, action:
 }
 
 export default function RequisitionDetail({ id, navigate, onLoaded }: { id: string; navigate: (href: string) => void; onLoaded?: (title: string) => void }) {
+  const readOnly = useReadOnly();
   const main = useLoad(async () => {
     const row = await unwrap(apiClient.GET("/api/v1/requisitions/{id}", { params: { path: { id } } }), "Loading this requisition");
     onLoaded?.(row.title);
     return row;
   }, [id]);
+  const tags = useDocumentTags(TAG_TYPE.requisition, main.data ? id : null, main.data?.version);
   const lines = useLoad(async () => (await unwrap(apiClient.GET("/api/v1/requisitions/{id}/lines", { params: { path: { id } } }), "Loading the lines")).rows, [id]);
   const links = useLoad(() => unwrap(apiClient.GET("/api/v1/requisitions/{id}/links", { params: { path: { id } } }), "Loading linked records"), [id]);
   const events = useLoad(() => unwrap(apiClient.GET("/api/v1/requisitions/{id}/events", { params: { path: { id } } }), "Loading the history"), [id]);
@@ -41,7 +49,7 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
   }, [main.data?.delivery_address_id, main.data?.bu_id]);
   const [toast, setToast] = useState<string | null>(null);
 
-  if (main.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{main.error}</p><button type="button" onClick={main.reload}>Try again</button></section>;
+  if (main.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{main.error}</p><button type="button" onClick={main.reload}>Try again</button><ErrorReference /></section>;
   const row = main.data;
   if (!row) return <section className="req-page req-detail" aria-busy="true" aria-label="Requisition, loading">
     <CardSkeleton name="where it is" wide />
@@ -65,7 +73,7 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
       <p>{row.number} · {row.project_name ?? "Project Request"} · requested by <Person name={row.requester_name} email={row.requester_email} /></p>
       <StatusPill docType="requisition" status={row.status as RequisitionStatus} />
       {row.codes_expired && <ExpiredCodeBadge />}
-      <div className="req-actions">
+      {readOnly ? <p className="field-help">Read-only: no decision or comment can be recorded while the organization is suspended. The request stays where it is.</p> : <div className="req-actions">
         {row.can_substitute_codes && row.codes && <SubstituteCodes target="requisition" id={id} codes={row.codes} onDone={main.reload} />}
         {row.status === "draft" && !returned && <a className="req-link-button" href={`/requisitions/${id}/edit`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}/edit`); }}><PencilSimple aria-hidden="true" weight="regular" />Edit draft</a>}
         {row.status === "draft" && !held && row.can_edit && <DeleteDraftDialog kind={row.standalone ? "Project Request" : "Requisition"} reference={row.number} onDone={() => navigate("/requisitions")}
@@ -76,25 +84,27 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
           const href = `/sourcing/rfqs/new?unit=${encodeURIComponent(row.bu_id)}${row.bu_name ? `&unitName=${encodeURIComponent(row.bu_name)}` : ""}&requisition=${encodeURIComponent(row.number)}`;
           return <a className="req-link-button" href={href} onClick={e => { e.preventDefault(); navigate(href); }}><FileText aria-hidden="true" weight="regular" />Start RFQ</a>;
         })()}
-        {row.amendment?.status === "pending" && <p className="req-pill" data-tone="info">Amendment pending approval</p>}
         {can("cancelled")?.allowed && <WithdrawDialog row={row} mode="cancel" approvers={approvers} onDone={next => changed(next, "Requisition cancelled.")} onStale={main.reload} />}
-      </div>
+      </div>}
+      {row.amendment?.status === "pending" && <p className="req-pill" data-tone="info">Amendment pending approval</p>}
       {withdrawBlocked && <p className="field-help">Withdraw is not available: {withdrawBlocked}</p>}
     </header>
+    <TagStrip tags={tags} />
     {toast && <p className="req-toast" role="status">{toast}</p>}
     {returned && <section className="req-banner" aria-labelledby="returned-title">
       <h2 id="returned-title">Returned for Changes</h2>
       {returnDecision ? <p><Person name={returnDecision.actor_name} email={returnDecision.actor_email} /> returned it on {formatDateTime(returnDecision.decided_at)}{returnDecision.comment ? <>: <q>{returnDecision.comment}</q></> : "."}</p> : <p>An approver returned it for changes.</p>}
       <p>The reservation is held while you amend.</p>
-      <div className="req-actions">
+      {!readOnly && <div className="req-actions">
         <a className="req-link-button" href={`/requisitions/${id}/edit`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}/edit`); }}>Edit and Resubmit</a>
         <a className="form-submit" href={`/requisitions/${id}/resubmit`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}/resubmit`); }}>Review and Resubmit <ArrowRight aria-hidden="true" weight="regular" /></a>
-      </div>
+      </div>}
     </section>}
     <Stepper status={row.status as RequisitionStatus} events={events.data} />
     <div className="req-grid-detail">
       <RequestCard row={row} delivery={delivery.data} />
       <ReservationCard row={row} />
+      <TagCard tags={tags} />
       <section className="req-partial"><CardState name="the history" error={events.error ?? decisions.error} loading={events.loading} hasData={events.data !== null} retry={() => { events.reload(); decisions.reload(); }}><HistoryCard events={events.data ?? []} decisions={decisions.data ?? []} /></CardState></section>
       <section className="req-partial"><CardState name="linked records" error={links.error} loading={links.loading} hasData={links.data !== null} retry={links.reload}><LinkedCard nodes={links.data?.nodes ?? []} partial={links.data?.partial ?? false} /></CardState></section>
       <section className="req-partial req-wide"><CardState name="the lines" error={lines.error} loading={lines.loading} hasData={lines.data !== null} retry={lines.reload}><LinesCard lines={lines.data ?? []} /></CardState></section>

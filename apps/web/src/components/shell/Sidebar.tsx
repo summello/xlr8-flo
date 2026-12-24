@@ -7,6 +7,7 @@ import { restoreFocus } from "../../lib/focus";
 
 type NavigationProps = {
   activeHref: string;
+  disabledFeatures?: readonly string[];
   onNavigate: (href: string) => void;
 };
 
@@ -16,14 +17,14 @@ type SidebarProps = NavigationProps & {
   onMobileOpenChange: (open: boolean) => void;
 };
 
-function Navigation({ activeHref, onNavigate }: NavigationProps) {
+function Navigation({ activeHref, disabledFeatures = [], onNavigate }: NavigationProps) {
   return (
     <nav aria-label="Lifecycle modules" className="module-navigation">
       {NAVIGATION_PHASES.map((phase) => (
         <section className="navigation-phase" data-phase={phase.id} key={phase.id}>
           <h2>{phase.label}</h2>
           <ul>
-            {phase.items.map((item) => {
+            {phase.items.filter((item) => !disabledFeatures.includes(item.feature ?? "")).map((item) => {
               const Icon = item.icon;
               const active = activeHref === item.href;
               return (
@@ -67,12 +68,13 @@ function SidebarBody(props: NavigationProps) {
 
 export default function Sidebar({
   activeHref,
+  disabledFeatures,
   mobileOpen,
   mobileTriggerRef,
   onMobileOpenChange,
   onNavigate,
 }: SidebarProps) {
-  const navigationProps = { activeHref, onNavigate };
+  const navigationProps = { activeHref, disabledFeatures, onNavigate };
   const closeReason = useRef<"dismiss" | "navigation">("dismiss");
 
   return (
@@ -109,6 +111,7 @@ export default function Sidebar({
               </Dialog.Close>
               <SidebarBody
                 activeHref={activeHref}
+                disabledFeatures={disabledFeatures}
                 onNavigate={(href) => {
                   closeReason.current = "navigation";
                   onNavigate(href);

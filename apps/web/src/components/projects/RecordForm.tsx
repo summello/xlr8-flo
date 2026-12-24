@@ -33,7 +33,7 @@ export default function RecordForm({ title, fields, initial = {}, save, cancel }
     try { await save(values); }
     catch (problem) {
       if (problem instanceof WriteFailure && problem.problem?.errors?.length) {
-        setError(problem.problem.errors.map(e => ({ fieldId: `record-${e.field}`, label: fields.find(f => f.key === e.field)?.label ?? e.field, message: e.message })));
+        setError(problem.problem.errors.map(e => ({ fieldId: `record-${e.field}`, label: fields.find(f => f.key === e.field)?.label ?? e.field, message: e.message, reference: problem.reference })));
       } else setError([{ fieldId: `record-${fields[0]!.key}`, label: title, message: problem instanceof Error ? problem.message : failure(undefined, "Saving") }]);
     } finally { setBusy(false); }
   };

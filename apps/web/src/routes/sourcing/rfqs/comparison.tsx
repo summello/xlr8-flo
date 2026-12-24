@@ -1,3 +1,4 @@
+import Writable from "../../../components/shell/Writable";
 import { ArrowsClockwise, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
@@ -12,11 +13,13 @@ import { isSealed, type AnyComparison, type BasisName, type Comparison, type Ven
 import { failure, formatDateTime, mutationHeaders, type Problem } from "../../../components/requisitions/api";
 import { useLoad } from "../../../components/requisitions/useLoad";
 import type { Rfq } from "../../../components/sourcing/api";
+import ErrorReference from "../../../components/ui/ErrorReference";
 import "../../../styles/approvals.css";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
 import "../../../styles/sourcing.css";
 import "../../../styles/comparison.css";
+import { setPageTitle } from "../../../lib/page-title";
 
 const TABS = [["overview", "Overview"], ["by-line", "By Line"], ["cost", "Cost Breakdown"], ["scoring", "Scoring"]] as const;
 const NARROW = 1000; // content width, not viewport (pages/rfq-comparison.md 5); MASTER has no token for a container cutoff
@@ -37,7 +40,7 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
   const [sheet, setSheet] = useState<{ vendor: string; opener: HTMLElement } | null>(null);
   const [width, setWidth] = useState(Infinity), root = useRef<HTMLElement>(null);
   const [refreshing, setRefreshing] = useState<string | null>(null), key = useRef<string | null>(null);
-  useEffect(() => { if (rfq.data) document.title = `Bid Comparison · ${rfq.data.number}`; }, [rfq.data]);
+  useEffect(() => { if (rfq.data) setPageTitle(`Bid Comparison · ${rfq.data.number}`); }, [rfq.data]);
   useEffect(() => {
     const node = root.current;
     if (!node || typeof ResizeObserver === "undefined") return;
@@ -57,7 +60,7 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
 
   const back = <a href={`/sourcing/rfqs/${id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}`); }}>Back to the RFQ</a>;
   const failed = rfq.error ?? comparison.error;
-  if (failed) return <section className="req-page cmp" aria-label="Bid comparison"><div role="alert"><p>{comparison.error ? "Could not load the comparison. Nothing was opened." : failed}</p>{comparison.error && <p className="req-sub">{failed}</p>}<button type="button" onClick={() => { rfq.reload(); comparison.reload(); }}>Try again</button></div>{back}</section>;
+  if (failed) return <section className="req-page cmp" aria-label="Bid comparison"><div role="alert"><p>{comparison.error ? "Could not load the comparison. Nothing was opened." : failed}</p>{comparison.error && <p className="req-sub">{failed}</p>}<button type="button" onClick={() => { rfq.reload(); comparison.reload(); }}>Try again</button><ErrorReference /></div>{back}</section>;
   if (!rfq.data || !comparison.data) return <section className="req-page cmp" aria-label="Bid comparison" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading comparison" /></section>;
   const r = rfq.data, c = comparison.data;
   const head = <header className="cmp-head"><h2>{r.number} · {r.title}</h2>{back}</header>;
@@ -67,7 +70,7 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
       <p>Prices, terms and scores stay hidden for everyone until the bidding stop time, {formatDateTime(r.deadline_at)}. The comparison opens by itself then.</p></div></section>;
   if (c.vendors.length === 0) return <section className="req-page cmp" aria-label="Bid comparison">{head}
     <div className="req-card"><h3>No Bids Received</h3><p>Extend the deadline or invite more vendors.</p>
-      <div className="req-actions">{r.can_edit && <ExtendDeadlineDialog rfq={r} onDone={next => { rfq.set(next); comparison.reload(); }} />}
+      <div className="req-actions"><Writable>{r.can_edit && <ExtendDeadlineDialog rfq={r} onDone={next => { rfq.set(next); comparison.reload(); }} />}</Writable>
         <a className="req-link-button" href={`/sourcing/rfqs/${id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}`); }}>Edit Invitations</a></div></div></section>;
 
   const open = (v: Vendor, opener: HTMLElement) => setSheet({ vendor: v.vendor_id, opener });
@@ -76,8 +79,8 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
   return <section className="req-page cmp" aria-label="Bid comparison" ref={root} data-narrow={narrow || undefined} data-tiny={tiny || undefined}>
     {head}
     {c.stale_rate && <div className="cmp-stale req-pill" data-tone="warning" role="status"><WarningCircle aria-hidden="true" weight="regular" />Exchange rates are older than 7 days (rate date {c.rate_date}).
-      {r.can_edit && <button type="button" onClick={() => void refresh()} disabled={refreshing === "working"}><ArrowsClockwise aria-hidden="true" weight="regular" />Refresh Rate</button>}</div>}
-    {refreshing && refreshing !== "working" && <div role="alert"><p>{refreshing}</p></div>}
+      <Writable>{r.can_edit && <button type="button" onClick={() => void refresh()} disabled={refreshing === "working"}><ArrowsClockwise aria-hidden="true" weight="regular" />Refresh Rate</button>}</Writable></div>}
+    {refreshing && refreshing !== "working" && <div role="alert"><p>{refreshing}</p><ErrorReference /></div>}
     <Tabs label="Comparison views" idPrefix="cmp" tabs={TABS} value={tab} onChange={setTab}>
       {tab === "overview" && <>
         <BasisCards c={c} basis={basis} onChange={setBasis} />

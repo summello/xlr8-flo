@@ -7,9 +7,9 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 
 | | |
 |---|---|
-| Milestone | **M5 — Customer-ready** |
-| Stories | 258 / 291 done |
-| Branch | milestone/M5-customer-ready |
+| Milestone | **M7 — Future roadmap** |
+| Stories | 298 / 315 done |
+| Branch | milestone/M7-future |
 | In flight | — |
 | Blocked | — |
 <!-- STATE:END -->
@@ -46,6 +46,7 @@ Multi-tenant SaaS. Free-tier infrastructure until 10 paying customers or 200 MAU
 - Custom fields: relational definitions + JSONB values, not EAV (D-12)
 - No Terraform yet — deploy scripts in CI (D-13)
 - Modular monolith with `import-linter`-enforced boundaries (D-15)
+- **The outbox may have a third, signup scope** (operator, 12 Dec 2026, E18-S02): a signup is neither tenant- nor identity-scoped. The `outbox` table is not the `jobs` queue; this is not a tenancy violation.
 - First sellable release is **M3**, the full money loop including RFQ (D-16)
 - **One public origin**, `xlr8flo.summello.com`; Cloudflare path-splits `/api/*` to Cloud Run, the rest to Pages. No CORS anywhere — if a story needs it, D-17 has been violated (D-17)
 - **M2 (10 Oct 2026, full text in `docs/m2-decisions.md`):** a project-linked requisition **reserves at submit** (D-M2-15, D-21), with at most one live reservation per requisition, tracked in funding rounds (`docs/m2-conventions.md` L). Approval keeps it and generates the sub-project; a standalone request reserves at approval (D-M2-5). Return-for-changes keeps the reservation; reject (to draft or permanent), withdraw, cancel and expiry release it once. Approval-group membership is **live** (D-M2-2, D-M2-9). The material-change list is fixed: amount, project, ledger account, catalogue item, line count (D-M2-13, canvas 79). Only the requester withdraws, until sourcing starts (canvas 78). Workflow conditions use the estimate only (canvas 83). Approval depth is 1..50, default 10.
@@ -244,6 +245,10 @@ limit is shared across all its free models and ran out after three runs, none re
 Pre-flights stay on Codex; `FLO_PREFLIGHT_DRAFT=1 preflight.sh` runs one early without filing a record.
 
 **7 Nov 2026 — two Codex logins. Operator.** `~/.codex-a` = **codex-a**, reviewer for every story; `~/.codex-b` = **codex-b**, overflow author (Sonnet first; codex-b only when no Sonnet worker slot is free, one at a time, no gated tags). Each launch sets `CODEX_HOME`, so usage caps, rollouts, logs (`.scratch/<S>.codex-a.log`) and verdicts (`reviews/<S>.codex-a.json`) never mix. Office and Mission Control show "Codex A · reviewer" and "Codex B · author" with separate limit meters. A bare `codex` in an older task.json (E13-S10, E13-S15 reviewers) still works: it runs as codex-a under the old file names. Supervisor reads `codex-a`/`codex-b` limits from `fleet.toml` (`codex` is the fallback). Capped Claude accounts do not trigger overflow; only a full slot count does.
+
+**23 Dec 2026 — release reviews move off OpenRouter. Operator.** The balance was $2.23, under `review.sh`'s $3 floor, so no
+qwen or deepseek M5 release review ever started, and it will not be topped up. `release_reviewers` is now `[codex-a, opus]`:
+Codex at `gpt-6.3-astra` (`release_model`, high effort), then Opus 5.6 on account B. Story reviews keep their model.
 
 **Merge authority:** the operator has delegated GitHub merges for M0 to Opus, with the
 instruction to space them out so the repository does not read as bot-driven. Outside M0 the

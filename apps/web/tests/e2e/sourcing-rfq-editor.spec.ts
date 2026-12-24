@@ -1,5 +1,7 @@
+import { planLimit, refuse } from "./plan-limit";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { stubTags } from "./tags-fixture";
 
 const rfqId = "11111111-1111-4111-8111-111111111111";
 const unitId = "55555555-5555-4555-8555-555555555555";
@@ -132,6 +134,7 @@ async function stub(page: Page, { canApprove = true, status = "draft", sourced =
     }
     return send({ detail: "Not found." }, 404);
   });
+  await stubTags(page);
   return state;
 }
 
@@ -437,3 +440,11 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 }
+
+test("E18-S04: an RFQ file over the storage limit shows the server's words", async ({ page }) => {
+  await stub(page);
+  await page.route("**/attachments", route => route.request().method() === "POST" ? refuse(route, "storage") : route.fallback());
+  await page.goto(EDIT);
+  await page.getByLabel("Choose a file to upload").setInputFiles({ name: "drawing.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7") });
+  await expect(page.getByRole("alert").filter({ hasText: planLimit("storage") })).toBeVisible();
+});

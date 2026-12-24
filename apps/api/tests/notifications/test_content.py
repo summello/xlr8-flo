@@ -23,6 +23,7 @@ SAMPLES = [
     "/projects",
     "/approvals",
     "/reporting/exports",
+    "/settings/data-export",
     "/",
 ]
 BAD = [
