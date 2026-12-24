@@ -775,7 +775,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E17-S09** Contextual help on purchasing, sourcing, vendor and approval-evidence detail screens (split from E17-S07, 2 Dec 2026) | E17 | ui | M | XFN-008 | ~~E17-S07~~ |
 | ✅ | **E17-S10** Global search screen over the E17-S01 search API (D-46) | E17 | ui | M | XFN-001 | ~~E17-S01~~ |
 
-#### M5 — Customer-ready · 39/39 done
+#### M5 — Customer-ready · 39/40 done
 
 > Self-serve tenancy, verification, backup evidence, legal surface, graduation instrumentation.
 
@@ -794,6 +794,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E18-S11** Release-review fixes, deletion removes import files, backups skip exports, business triggers alert, withdrawal respects a legal hold | E18 | security | M | TEN-009, PRIV-002, PRIV-003, PRIV-006, REL-004, REL-006, OPS-001, OPS-002 | ~~E18-S08~~, ~~E19-S05~~, ~~E20-S06~~ |
 | ✅ | **E18-S12** Terms and Privacy say customers are archived, not deleted, unless they ask | E18 | ui | S | PRIV-002, PRIV-003 | ~~E18-S02~~ |
 | ✅ | **E18-S13** Release-review fixes, second round, shared users, exports, tag permissions, silent failures | E18 | security | L | SEC-008, TEN-001, PRIV-002, PRIV-006, TAG-004, OBS-003, OBS-006 | ~~E19-S12~~ |
+| ⬜ | **E18-S14** Release-review fixes, last round: sign-in race, export factor, backup keys, deploy settings | E18 | security | M | SEC-002, SEC-008, TEN-008, REL-006, PRIV-003 | ~~E18-S13~~ |
 | ✅ | **E24-S01** Notification bell and in-app inbox in the app shell (M4 release review: API-only in M4) | E24 | ui | M | XFN-005, XFN-006 | ~~E17-S02~~, ~~E17-S04~~ |
 | ✅ | **E24-S02** Your preferences screen: locale, time zone, theme and per-event notification settings (M4 release review) | E24 | ui | M | AUTH-001, UX-007, XFN-005 | ~~E17-S06~~, ~~E17-S02~~ |
 | ✅ | **E24-S03** Tag swatches on the reporting filter facet and breakdown rows (project detail swatches ride E24-S08) | E24 | ui | S | TAG-012 | ~~E16-S09~~, ~~E16-S13~~ |
@@ -821,7 +822,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 0/15 done
+#### M7 — Future roadmap · 0/17 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
@@ -837,11 +838,13 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, E30-S06 |
 | ⬜ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | E30-S08, ~~E18-S06~~ |
 | ⬜ | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | E30-S09 |
-| ⬜ | **E30-S11** Budget locks and balances: three defects from the M5 money review | E30 | money | M | FIN-005, FIN-006 | ~~E18-S13~~ |
+| ⬜ | **E30-S11** Budget locks and balances: defects from the M5 money review | E30 | money | M | FIN-005, FIN-006 | ~~E18-S13~~ |
 | ⬜ | **E30-S12** Approvers see current vendor evidence; reassignment follows the step's rules | E30 | workflow | M | APR-009, APR-014, APR-016, APR-017 | ~~E18-S13~~ |
 | ⬜ | **E30-S13** Small operations, sign-in and screen leftovers from the M5 reviews | E30 | chore | M | PRIV-003, PRIV-006, SEC-010, OBS-003 | ~~E18-S13~~ |
 | ⬜ | **E30-S14** Connect an AI assistant: sign-in, consent, off switch | E30 | security | L | SEC-002, SEC-008, SEC-009, SEC-010, AUTH-010, AUD-001, AUD-006, ARCH-009 | ~~E18-S13~~ |
 | ⬜ | **E30-S15** Read-only MCP server for customers' AI assistants | E30 | security | L | SEC-008, SEC-010, SEC-011, ARCH-008, ARCH-009, AUD-002 | E30-S14 |
+| ⬜ | **E30-S16** Password reset screens | E30 | ui | S | AUTH-002, AUTH-008 | E18-S14 |
+| ⬜ | **E30-S17** Nobody approves changes they made themselves | E30 | workflow | M | APR-014, APR-019, USR-007 | E18-S14 |
 
 #### MT — Delivery tooling · 20/20 done
 

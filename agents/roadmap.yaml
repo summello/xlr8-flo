@@ -3633,6 +3633,22 @@ epics:
         dep:
           - E19-S12
         st: done
+      - id: E18-S14
+        t: 'Release-review fixes, last round: sign-in race, export factor, backup keys, deploy settings'
+        k: security
+        s: M
+        tags:
+          - security
+          - concurrency
+        reqs:
+          - SEC-002
+          - SEC-008
+          - TEN-008
+          - REL-006
+          - PRIV-003
+        dep:
+          - E18-S13
+        st: todo
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)
@@ -4342,7 +4358,7 @@ epics:
           - E30-S09
         st: todo
       - id: E30-S11
-        t: 'Budget locks and balances: three defects from the M5 money review'
+        t: 'Budget locks and balances: defects from the M5 money review'
         k: money
         s: M
         tags:
@@ -4420,4 +4436,28 @@ epics:
           - AUD-002
         dep:
           - E30-S14
+        st: todo
+      - id: E30-S16
+        t: Password reset screens
+        k: ui
+        s: S
+        reqs:
+          - AUTH-002
+          - AUTH-008
+        dep:
+          - E18-S14
+        st: todo
+      - id: E30-S17
+        t: Nobody approves changes they made themselves
+        k: workflow
+        s: M
+        tags:
+          - security
+          - concurrency
+        reqs:
+          - APR-014
+          - APR-019
+          - USR-007
+        dep:
+          - E18-S14
         st: todo
