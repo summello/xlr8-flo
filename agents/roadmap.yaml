@@ -4461,3 +4461,16 @@ epics:
         dep:
           - E18-S14
         st: todo
+      - id: E30-S18
+        t: The full export needs the right to see vendor bank and tax details
+        k: security
+        s: S
+        tags:
+          - security
+        reqs:
+          - VEN-014
+          - PRIV-005
+          - COMP-005
+        dep:
+          - E18-S14
+        st: todo
