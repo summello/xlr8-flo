@@ -1,0 +1,71 @@
+{
+  "story": "E19",
+  "reviewer": "opus",
+  "verdict": "approve",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "category": "correctness",
+      "file": "apps/api/src/flo/modules/ops/monitors.py",
+      "line": 28,
+      "requirement": "OBS-004",
+      "problem": "The failed_transmissions monitor counts only tenant-scoped dead mail: OutboxStore.count_dead filters org_id = the tenant. Password-reset and signup emails are identity- or signup-scoped (org_id NULL, IdentityOutboxStore/SignupOutboxStore). When one dies, OutboxDispatcher._record_dead skips the audit row (org_id is None) and logs nothing, and the cron Worker ignores the dead count in the tick response. Nobody is told that sign-up or password-reset mail is failing.",
+      "fix": "Add one platform-level figure to monitors.run: count dead rows with org_id IS NULL from the last 7 days under the worker marker (as internal._count_emails does), and log it as failed_transmissions without an org_id. Never log the payload."
+    },
+    {
+      "severity": "major",
+      "category": "correctness",
+      "file": "apps/api/src/flo/kernel/jobs/runner.py",
+      "line": 128,
+      "requirement": "OBS-004",
+      "problem": "A job that ends dead writes only a tenant audit row (job.dead). No monitor counts it and nothing is logged: monitors.py reads the outbox, not the job table, and the Worker checks only the tick's HTTP status. Dead vendor-document-expiry, approval.reminders, notification-digest or import jobs therefore stop silently. The attachment-reputation job had to add its own attachment_scan_stuck log line; its sibling job kinds have none.",
+      "fix": "Log one ERROR in JobRunner._record_dead (business_monitor=job_dead, kind, org_id, job id, runbook), so every job kind is covered in one place."
+    },
+    {
+      "severity": "minor",
+      "category": "correctness",
+      "file": "apps/api/src/flo/modules/ops/monitors.py",
+      "line": 35,
+      "requirement": "OBS-004",
+      "problem": "Demo tenants are excluded from dead-mail counts, MAU and paying customers, but not from the other monitors. The demo seed deliberately leaves a vendor approval pending, so after seven days the demo tenant raises stuck_approvals at ERROR every day.",
+      "fix": "Leave demo organizations out of the organization list in monitors.run (join organization_code, NOT is_demo)."
+    },
+    {
+      "severity": "minor",
+      "category": "security",
+      "file": "apps/api/src/flo/api/purchasing.py",
+      "line": 405,
+      "requirement": "SEC-010",
+      "problem": "GET /{id}/pdf re-renders the purchase order PDF on every request with no throttle, while the report PDF export is limited to 10 per minute per person. GET /reporting/exports/{id}/file is also unthrottled, while the equivalent tenant-export part download is limited.",
+      "fix": "Add dependencies=[Depends(per_identity(EXPORTS))], or a window of their own, to both routes and to GUARDED in tests/security/test_throttle.py."
+    },
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "apps/api/src/flo/modules/search/service.py",
+      "line": 48,
+      "requirement": "SEC-010",
+      "problem": "Search keeps its own fixed-window limiter beside kernel/throttle.FixedWindow, which E19-S03 added for the same job. The copies differ: the kernel one evicts the oldest key at 10,000, while search drops only expired keys, so its dict has no hard bound and is rescanned on every call above 10,000 live keys.",
+      "fix": "Use a FixedWindow('search', 60) keyed on org and identity, and keep the search-specific detail and problem code."
+    },
+    {
+      "severity": "minor",
+      "category": "ui",
+      "file": "apps/web/src/components/sourcing/editor/AttachmentsCard.tsx",
+      "line": 48,
+      "requirement": "COL-005",
+      "problem": "E19-S04 corrected the scan labels in requisitions/scan.ts and vendors/DocumentSheet.tsx but not here. The RFQ editor builds its own text from the raw status, so the same file reads 'Basic Checks Passed' on a requisition and 'Scan basic checks passed' on an RFQ, and a rejected file reads 'Scan rejected' instead of 'Quarantined'. There are now three label sources.",
+      "fix": "Import SCAN from components/requisitions/scan.ts here and in DocumentSheet, and drop the local copies."
+    },
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "apps/api/src/flo/api/internal.py",
+      "line": 143,
+      "requirement": "OPS-001",
+      "problem": "Action and cost text for the six graduation metrics is written twice: in QUOTA_POLICIES (alerts) and in ops/graduation.GRADUATION_TRIGGERS (operator console). Only the second is compared with the plan by a test, and they already differ: the email alert gives different advice from the console's 'Resend Pro'.",
+      "fix": "Build those six QUOTA_POLICIES entries from the GRADUATION_TRIGGERS rows; keep literals only for the metrics that are not triggers."
+    }
+  ]
+}

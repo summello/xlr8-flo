@@ -1,0 +1,56 @@
+{
+  "story": "E20",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/web/src/routes/__root.tsx",
+      "line": 471,
+      "requirement": "SUP-004",
+      "problem": "The shell treats unknown flags as all enabled. After the session probe succeeds, /assets renders its title, heading and navigation before AppShell fetches /auth/me. If that request fails, AppShell returns or swallows the error and the disabled module stays visible even though its API returns 404. The root also retains the previous session's flags across sign-out.",
+      "fix": "Keep flags unresolved until loaded for the current session. Hide gated titles, routes and commands while unresolved, reset on session changes and ignore obsolete /me responses."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/routes/operator/graduation.tsx",
+      "line": 63,
+      "requirement": "OPS-002",
+      "problem": "A tenant visiting /operator/graduation sees the operator header and heading while the access check runs. After a 404 the body changes, but activateRoute has already set the tab title to Graduation Triggers and it stays there. This discloses the console even on the shared not-found path.",
+      "fix": "Use a neutral title and loading view until the operator request succeeds. On 404 use the same Page Not Found title and view as a hidden module."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/api/internal.py",
+      "line": 740,
+      "requirement": "OBS-003",
+      "problem": "quota.record links the runbook in its log, but build_quota_report creates a separate QuotaAlert with only metric, threshold, action and cost. Both the alerts list and each metric's alert on /internal/health/quota omit the runbook, including on partial failure responses.",
+      "fix": "Add a runbook field to QuotaAlert and share its value with the quota log so both operator alert paths link the same instructions."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/ops/graduation.py",
+      "line": 85,
+      "requirement": "OPS-002",
+      "problem": "The dashboard says the email trigger is more than 80 per day sustained. The quota collector counts one rolling 24-hour window, and step_for reaches 100 at exactly 80. A single burst of 80 sends therefore displays Trigger met and the upgrade action without evidence of sustained use.",
+      "fix": "Distinguish the rolling 24-hour quota alert from the sustained graduation condition. Show the window and inclusive threshold for the observed step and require evidence of sustained use before marking that condition met."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/ops/graduation.py",
+      "line": 193,
+      "requirement": "OPS-002",
+      "problem": "The quota job alerts on paying_customers and monthly_active_users, but the dashboard calculates worst_step and needing_action only from the nine non-business rows. With 10 paying customers and all other metrics low, the job issues a 100% graduation alert while the console shows 10 of 10, zero triggers needing action and no warning.",
+      "fix": "Use the shared quota thresholds for the two headline figures and include their severity in the overall action count and warning. Keep the table's measured and unmeasured counts specific to its rows."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/routes/__root.tsx",
+      "line": 347,
+      "requirement": "SUP-001",
+      "problem": "The shared NotFound view takes the last failed API reference from the whole app. A disabled /assets route is rejected locally after successful session and settings reads, so the displayed reference can belong to an unrelated earlier failure. The operator denial has a real 404 response but also relies on this global value.",
+      "fix": "Pass a nullable reference into NotFound. Supply null for client-only routing decisions and the specific 404 reference for the graduation request."
+    }
+  ]
+}

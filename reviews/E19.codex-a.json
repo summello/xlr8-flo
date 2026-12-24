@@ -1,0 +1,80 @@
+{
+  "story": "E19",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/outbox/store.py",
+      "line": 304,
+      "requirement": "OPS-001",
+      "problem": "Each claim deletes expired outbox rows even when sent. Password reset mail expires after 30 minutes by default and signup mail after a day. The daily cap in store.py and both email collectors in api/internal.py count sends from those same rows. A delivered reset therefore frees a daily slot after 30 minutes and disappears from the monthly total, allowing sends above the cap and suppressing alerts.",
+      "fix": "Record each successful send transactionally in a separate usage table without recipient or payload data. Use it for both windows and the claim cap, retaining the in-flight allowance. Cover a claim after reset expiry in both counts."
+    },
+    {
+      "severity": "major",
+      "file": "apps/web/src/components/vendors/DocumentSheet.tsx",
+      "line": 40,
+      "requirement": "COL-005",
+      "problem": "The review sheet labels the version in force with the newest upload's scan status. The attachment list always selects the latest version, while vendors/documents.py pins verification and doc.scan_status to attachment_version_id until replace_document runs. Uploading a passing v2 without replacing a quarantined v1 shows Basic Checks Passed while Verify still acts on v1.",
+      "fix": "Display doc.scan_status and the filename for doc.attachment_version. Use the latest upload only for version counts. Reuse the requisition scan labels and cover a pending replacement with a different verdict."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/tests/isolation/sweep_run.py",
+      "line": 874,
+      "requirement": "TEN-010",
+      "problem": "The isolation sweep's background export worker gets psycopg.connect(world.url) from a function defined under tests/. The helper in restricted_login.py only switches roles for immediate callers under src/flo. The runner and the connection factory passed to export_job_handler therefore use the template administrator, so a missing tenant transaction can pass the export sweep and fail under production RLS.",
+      "fix": "Keep the queue setup on the fixture connection. Run the worker and its export handler with the restricted role explicitly, assert the effective role, and retain the checks on both tenants' downloaded files."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/perf/measure.py",
+      "line": 595,
+      "requirement": "PERF-006",
+      "problem": "refresh_summaries groups every tenant's project rows on a fresh connection without app.org_id. The forced project policy requires that setting, so the restricted API login fails before warm-up. The spawned API inherits the same DATABASE_URL, so using a bypass login to get past this query also measures requests without RLS. perf/seed.py likewise calls _bulk outside a tenant transaction.",
+      "fix": "Resolve the seeded large organization by code from organization_code and refresh it under its own scope. Run bulk writes and consistency checks per tenant or give setup a separate connection. Exercise the timed API with the restricted login."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/idempotency/middleware.py",
+      "line": 294,
+      "requirement": "SEC-010",
+      "problem": "The new upload throttle is a route dependency. For attachment creation, new versions and manual actuals, idempotency first reads the entire multipart body into memory, hashes it and claims a database key. Even requests over the upload limit incur that work before the 429, and the multipart size check runs after buffering. Import uploads bypass this middleware and get the early check.",
+      "fix": "Enforce the identity upload window after session resolution but before idempotency reads the body, and bound the bytes consumed for the claim. Keep the reputation lookup inside the claim and avoid charging the same request twice."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/collaboration/service.py",
+      "line": 693,
+      "requirement": "COL-005",
+      "problem": "The bid and RFQ draft guards run before the remote reputation lookup and read status without locking. A bid can be submitted during that lookup. The version write then locks the attachment and inserts a new version without rechecking the bid. Since the bid references an attachment ID and content defaults to the newest version, the evidence shown for an already submitted bid changes.",
+      "fix": "Keep the lookup outside document locks. After it returns, lock and recheck the parent through a document hook in the write transaction before locking the attachment or storing bytes. Apply the same draft check to both initial uploads and new versions."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/outbox/store.py",
+      "line": 260,
+      "requirement": "OBS-004",
+      "problem": "The seven-day dead transmission monitor filters on created_at. The quota and plan holds can keep a queued email waiting longer than seven days. If delivery then fails permanently, the new failure is already outside the window. A PO email with a dead outbox row has no stored result for failed_po_send_count to pick up either.",
+      "fix": "Persist the time the row enters dead in the delivery transaction and filter on that timestamp. Cover an old held send that becomes dead today and retain the demo exclusions."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/components/sourcing/bids/BidSheet.tsx",
+      "line": 267,
+      "requirement": "COL-005",
+      "problem": "The bid sheet offers Open whenever an evidence ID exists. The upload handler discards scan_status, and bids._evidence_ok accepts pending files. If a retry quarantines that evidence, the link still opens a 409 response in a new tab. The requisition view already withholds that link and explains why.",
+      "fix": "Read the evidence scan status through the authorized bid or attachment read and reuse the shared scan presentation. Offer Open only for clean or basic_checks_passed evidence."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/api/internal.py",
+      "line": 527,
+      "requirement": "OPS-001",
+      "problem": "The R2 collector lists only flo-attachments. The backup job writes dumps and copies objects to flo-backups, whose bytes never enter the quota calculation. Whether the buckets share one allowance is unverified. If they do, backup growth can take the account past its limit while alerts and uploads_paused still report spare capacity.",
+      "fix": "Include the backup bucket in usage for the same allowance. Have the backup job publish a byte count or use a scoped account usage metric so the application needs no access to backup contents. Cover crossing a threshold through backups alone."
+    }
+  ]
+}
