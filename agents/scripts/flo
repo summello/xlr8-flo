@@ -2748,7 +2748,8 @@ def cmd_facts(argv):
     # an `unscheduled: true` milestone (M7) holds packets the operator has not released: never offered
     parked = {m["id"] for m in rm["milestones"] if m.get("unscheduled")}
     ready = [s["id"] for e, s in stories(rm) if s["st"] == "todo" and deps_satisfied(rm, s)
-             and e["milestone"] not in parked and (ROOT / "design" / f"{s['id']}.md").exists()]
+             and (e["milestone"] not in parked or s.get("released"))  # `released: true`: this one may start
+             and (ROOT / "design" / f"{s['id']}.md").exists()]
     print(json.dumps({
         "project": ROOT.name, "max_in_flight": pol["max_stories_in_flight"],
         "max_rounds": pol.get("max_review_rounds", 3),

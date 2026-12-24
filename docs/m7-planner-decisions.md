@@ -10,7 +10,7 @@ Not done under this grant: merging to `main`, changing production, creating acco
 |---|---|---|---|---|
 | 1 | 25 Dec | Batch 1 is E30-S11, S12, S13, S16, S17 and S18, in the order S12, S18, S16, S11, S17, S13 as their pre-flights pass. | Agreed order of batches; the small or passed ones first. | Reorder |
 | 2 | 25 Dec | The planner (Opus) writes batch 1. Codex reviews every story and a fresh Opus session every gated one. | These stories fix review findings, which the operator gave to the planner on 23 Dec, not to Sonnet. | Release a story to Sonnet |
-| 3 | 25 Dec | M7 stays `unscheduled: true`, so the fleet cannot start the other stories. | Only batch 1 was agreed. | Remove the flag |
+| 3 | 25 Dec | M7 stays `unscheduled: true`. A story starts only when it carries `released: true` in the roadmap (small change to `flo facts`, with a test). | One story at a time, after its pre-flight passes. | Remove the key |
 | 4 | 25 Dec | S11: a line split over RFQs is rounded on the running total, so its shares always add up to the line. | The packet said "the last share", but nothing defines a last RFQ. | Packet P5 |
 | 5 | 25 Dec | S11: a **closed** order keeps today's reversal rule; only a cancelled one changes. | The operator was asked about cancelled orders only. | Extend D-74 |
 | 6 | 25 Dec | S13: files on their way to storage are listed in one table until their record exists; a daily job removes leftovers after 24 hours. | One rule for four kinds of upload, instead of one fix each. | Packet P1 |
@@ -20,3 +20,5 @@ Not done under this grant: merging to `main`, changing production, creating acco
 | 10 | 25 Dec | S17: earlier editors of documents already in approval are not reconstructed; their creator is excluded. | The history needed is archived after a while and would be a guess. | Packet P6 |
 | 11 | 25 Dec | S18: the refusal tells people to contact Support. | Roles have no screen yet. | Packet P5 |
 | 12 | 25 Dec | Roadmap kinds of S11, S12 and S17 corrected to `ledger` and `engine`. | `money` and `workflow` are not kinds any agent may author, so the stories could not start. | None needed |
+| 13 | 25 Dec | Work goes past batch 1: the operator asked to "get as many done as possible" and to keep one draft PR for M7. New features go to Sonnet through the fleet; fixes from reviews stay with the planner. | Both Claude accounts are free, and Sonnet is the standing author for new features. | Remove `released` |
+| 14 | 25 Dec | Released first: S06, S04 and S05. S01 follows when a slot frees; S02 waits for S11. | Four stories at most run at once (operator, 3 Dec), and mine count. S06 unlocks Google sign-in and trials. S02 changes the same amendment code as S11. | Remove `released` |
