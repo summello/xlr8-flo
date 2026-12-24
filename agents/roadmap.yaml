@@ -3615,6 +3615,24 @@ epics:
         dep:
           - E18-S02
         st: done
+      - id: E18-S13
+        t: Release-review fixes, second round, shared users, exports, tag permissions, silent failures
+        k: security
+        s: L
+        tags:
+          - security
+          - concurrency
+        reqs:
+          - SEC-008
+          - TEN-001
+          - PRIV-002
+          - PRIV-006
+          - TAG-004
+          - OBS-003
+          - OBS-006
+        dep:
+          - E19-S12
+        st: todo
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)
