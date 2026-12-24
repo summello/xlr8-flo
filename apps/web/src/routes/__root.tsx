@@ -344,7 +344,6 @@ function NotFound({ navigate }: { navigate: (href: string) => void }) {
   return <section aria-labelledby="not-found-title">
     <h2 id="not-found-title">We could not find that page</h2>
     <p>The address may be wrong or the page may have moved. Nothing was changed.</p>
-    <ErrorReference />
     <p><a href="/" onClick={event => { event.preventDefault(); navigate("/"); }}>Go to Home</a></p>
   </section>;
 }

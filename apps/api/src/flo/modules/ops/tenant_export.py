@@ -110,6 +110,8 @@ SEALED_ROWS["attachment_version"] = "NOT " + _on_sealed_bid(
     "attachment_version", "attachment", "attachment_id", "document_id"
 )
 REDACTED_COLUMNS = frozenset({"before", "after"})
+# The operator's private note on a legal hold (E18-S13 P3): never the tenant's to download.
+OPERATOR_NOTE = "org.legal_hold_set"
 
 
 def _audit_sealed(t: str) -> str:
@@ -256,8 +258,13 @@ def _select(table: str, columns: list[tuple[str, str]]) -> sql.Composed:
 
     def expr(name: str, kind: str) -> sql.Composable:
         ident = sql.Identifier(name)
-        if name in redact[0]:
-            return sql.SQL(f"CASE WHEN {redact[1]} THEN NULL ELSE {{}}::text END").format(ident)
+        hidden = [redact[1]] if name in redact[0] else []
+        if redact[0] and name in {"reason", *REDACTED_COLUMNS}:
+            hidden.append(f"{table}.action = '{OPERATOR_NOTE}'")
+        if hidden:
+            return sql.SQL(
+                f"CASE WHEN {' OR '.join(f'({h})' for h in hidden)} THEN NULL ELSE {{}}::text END"
+            ).format(ident)
         if kind == _TIMESTAMP:
             return sql.SQL(
                 "to_char({} AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')"
@@ -436,10 +443,12 @@ def list_exports(conn: Conn, scope: Scope, limit: int = 20) -> list[TenantExport
     with _tx(conn, scope):
         q = _Q(conn, scope)
         found = q.rows(
-            "SELECT * FROM tenant_export WHERE org_id = %(org_id)s "
-            "ORDER BY created_at DESC, id LIMIT %(limit)s",
+            "SELECT *, status = 'done' AND expires_at <= now() AS past FROM tenant_export "
+            "WHERE org_id = %(org_id)s ORDER BY created_at DESC, id LIMIT %(limit)s",
             {"limit": limit},
         )
+        # The purge may be late: past its date an export is expired, whatever is still stored.
+        found = [{**r, "status": "expired"} if r.pop("past") else r for r in found]
         parts = q.rows(
             "SELECT export_id, n, file_name, size_bytes, sha256 FROM tenant_export_part "
             "WHERE org_id = %(org_id)s AND export_id = ANY(%(ids)s) ORDER BY n",
@@ -459,7 +468,7 @@ def open_part(
             "SELECT p.file_name, p.storage_key FROM tenant_export_part p "
             "JOIN tenant_export e ON e.org_id = p.org_id AND e.id = p.export_id "
             "WHERE p.org_id = %(org_id)s AND p.export_id = %(id)s AND p.n = %(n)s "
-            "AND e.status = 'done' AND p.storage_key IS NOT NULL",
+            "AND e.status = 'done' AND e.expires_at > now() AND p.storage_key IS NOT NULL",
             {"id": export_id, "n": n},
         )
     if row is None:

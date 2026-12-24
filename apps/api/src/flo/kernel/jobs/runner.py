@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -14,8 +15,11 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.jobs.backoff import RandomFraction, backoff_seconds
 from flo.kernel.jobs.queue import Job, JobConnection, WorkerJobQueue
 from flo.kernel.logging import correlation_context
+from flo.kernel.outbox.store import OutboxConnection, WorkerOutboxStore
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+
+_logger = logging.getLogger(__name__)
 
 
 class TransientJobError(RuntimeError):
@@ -132,6 +136,29 @@ class JobRunner:
         ):
             self._queue.dead(job, last_error=last_error)
             self._audit(job, "job.dead", Outcome.ERROR, last_error)
+            demo = WorkerOutboxStore(cast(OutboxConnection, self._connection)).is_demo(job.org_id)
+        # One place covers every job kind (E18-S13 P8). No error text: it may carry business data.
+        # A demo failure is worth a look, not the same day: it may be a bug production has too.
+        severity = "warning" if demo else "error"
+        _logger.error(
+            "business_monitor=job_dead org_id=%s kind=%s job_id=%s demo=%s severity=%s "
+            "owner=operator runbook=docs/ops/business-monitors.md#job_dead",
+            job.org_id,
+            job.kind,
+            job.id,
+            demo,
+            severity,
+            extra={
+                "business_monitor": "job_dead",
+                "org_id": str(job.org_id),
+                "kind": job.kind,
+                "job_id": str(job.id),
+                "demo": demo,
+                "severity": severity,
+                "owner": "operator",
+                "runbook": "docs/ops/business-monitors.md#job_dead",
+            },
+        )
 
     def _audit(
         self,

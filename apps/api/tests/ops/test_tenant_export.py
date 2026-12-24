@@ -22,6 +22,7 @@ from flo.kernel.migrate import apply_migrations, discover_migrations
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.throttle import TENANT_EXPORTS
 from flo.modules.ops import tenant_export as te
+from flo.modules.org import deletion
 from tests.authz.conftest import ROOT, load_migration
 from tests.identity.test_demo_status import PERSON, member_of
 from tests.isolation.test_real_sessions import client, headers, login
@@ -936,3 +937,41 @@ def test_one_object_that_will_not_delete_does_not_stop_the_other_exports_being_p
         "done",
         "expired",
     ]
+
+
+def test_a_legal_holds_reason_is_in_no_file_of_the_export(header_db, storage):  # noqa: F811
+    """E18-S13 P3: the audit row stays, the operator's note does not."""
+    db = header_db
+    reason = "SECRET-MATTER-42"
+    deletion.hold(db[0], "FIRST", reason)
+
+    async def scenario():
+        async with client(app) as a:
+            await login(a)
+            export = await run_export(a, db, storage)
+            assert export["status"] == "done", export
+            return await parts(a, export)
+
+    archives = asyncio.run(scenario())
+    assert not [n for z in archives for n, blob in z.items() if reason.encode() in blob]
+    [held] = [
+        r for r in rows(archives[0]["data/audit_log.csv"]) if r["action"] == "org.legal_hold_set"
+    ]
+    assert held["reason"] == held["before"] == held["after"] == ""
+
+
+def test_a_late_purge_does_not_extend_the_download(header_db, storage):  # noqa: F811
+    db = header_db
+
+    async def scenario():
+        async with client(app) as a:
+            await login(a)
+            export = await run_export(a, db, storage)
+            db[0].execute("UPDATE tenant_export SET expires_at = now() - interval '1 second'")
+            part = await a.get(f"{EXPORT}/{export['id']}/parts/1")
+            [listed] = (await a.get(EXPORT)).json()
+            return part, listed
+
+    part, listed = asyncio.run(scenario())
+    assert part.status_code == 404 and storage.objects  # still stored, no longer served
+    assert listed["status"] == "expired" and listed["parts"] == []

@@ -19,7 +19,7 @@ from flo.api.health import app
 from flo.kernel.errors import ProblemError
 from flo.kernel.identity.local import build_local_identity_provider
 from flo.kernel.identity.reset import PasswordResetService
-from flo.kernel.jobs.queue import JobQueue
+from flo.kernel.jobs.queue import JobQueue, WorkerJobQueue
 from flo.kernel.logging import correlation_context
 from flo.kernel.outbox.store import IdentityInactive, IdentityOutboxStore, OutboxStore
 from flo.kernel.session.store import RequestDevice
@@ -191,6 +191,22 @@ def test_each_unmet_precondition_exits_3_and_changes_nothing(bootstrap_db, monke
         (uuid4(), identity),
     )
     refused(*delete_args(), words="email is being sent")
+    conn.execute("DELETE FROM outbox")
+    signup = uuid4()  # a second signup link for the same address, still being sent
+    conn.execute(
+        "INSERT INTO signup_request (id, email, full_name, company, terms_version, created_at, "
+        "last_sent_at, expires_at) VALUES (%s, 'Admin@example.test', 'S', 'Co', '1', now(), "
+        "now(), now() + interval '1 hour')",
+        (signup,),
+    )
+    conn.execute(
+        "INSERT INTO outbox (id, signup_id, topic, payload, idempotency_key, correlation_id, "
+        "locked_at, expires_at) VALUES (%s, %s, 'email', '{}', 's', 'c', now(), "
+        "now() + interval '1 hour')",
+        (uuid4(), signup),
+    )
+    refused(*delete_args(), words="email is being sent")
+    assert one(conn, "SELECT count(*) FROM signup_request") == 1
 
 
 def test_rows_that_appear_behind_the_sweep_abort_the_deletion(bootstrap_db, monkeypatch, capsys):
@@ -849,3 +865,26 @@ def test_two_tenants_sharing_a_person_deleted_at_once(bootstrap_db, monkeypatch)
     assert one(conn, "SELECT count(*) FROM identity_membership") == 0
     assert one(conn, "SELECT count(*) FROM identity WHERE status = 'active'") == 0
     assert one(conn, "SELECT count(*) FROM identity WHERE email = %s", PERSON) == 0
+
+
+def test_a_queued_job_cannot_be_claimed_once_deletion_reads_the_file_list(
+    bootstrap_db, monkeypatch
+):
+    """E18-S13 P4: a part stored after the list was read would stay in the bucket for good."""
+    conn = bootstrap_db
+    org = create(conn).org_id
+    with correlation_context("t"), tenant_transaction(conn, Scope(org)):
+        JobQueue(conn, Scope(org)).enqueue("tenant-export", {})
+    claimed = []
+    real = deletion._pending_objects
+
+    def claim_then_read(own, org_id):
+        with psycopg.connect(connection_url(conn), autocommit=True) as worker:
+            with worker.transaction():
+                claimed.append(WorkerJobQueue(worker).claim())
+        return real(own, org_id)
+
+    monkeypatch.setattr(deletion, "_pending_objects", claim_then_read)
+    suspend(conn, "FIRST")
+    assert run(conn, monkeypatch, *delete_args()) == 0
+    assert claimed == [None]

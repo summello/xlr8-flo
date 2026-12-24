@@ -12,7 +12,7 @@ from typing import Any, cast
 
 import psycopg
 
-from flo.modules.ops.quota import STALE_AFTER
+from flo.modules.ops.quota import STALE_AFTER, step_for
 from flo.modules.ops.schemas import (
     BusinessFigure,
     GraduationRead,
@@ -191,17 +191,18 @@ def dashboard(connection: psycopg.Connection[Any], *, mau_total: int) -> Graduat
     }
     rows = [_row(t, states.get(t.metric)) for t in GRADUATION_TRIGGERS]
     steps = [row.step for row in rows if row.step is not None]
+    customers = paying_customers(connection)
+    # The two business triggers have their own figures, not rows, and need action like the others.
+    due = [*steps, step_for(customers, CUSTOMER_TARGET), step_for(mau_total, MAU_TARGET)]
     return GraduationRead(
         generated_at=datetime.now(UTC),
-        customers=BusinessFigure(
-            current=paying_customers(connection), target=CUSTOMER_TARGET, reason=None
-        ),
+        customers=BusinessFigure(current=customers, target=CUSTOMER_TARGET, reason=None),
         mau=MauFigure(
             current=mau_total, target=MAU_TARGET, reason=None, window_days=MAU_WINDOW_DAYS
         ),
         summary=GraduationSummary(
-            worst_step=max(steps, default=0),
-            needing_action=sum(step >= 80 for step in steps),
+            worst_step=cast("Step", max(due)),
+            needing_action=sum(step >= 80 for step in due),
             measured=len(steps),
             not_measured=len(rows) - len(steps),
         ),

@@ -462,6 +462,50 @@ def _refuse(group_id: UUID, message: str, problem: str) -> ProblemError:
     return bad(f"tags.{group_id}", message, problem)
 
 
+def lock_tags(connection: Connection, scope: Scope, document_type: str, document_id: UUID) -> None:
+    """Take the document's tag lock in the caller's transaction, after any lock on its own row."""
+    LabelRepository(connection, scope).lock_document(document_type, document_id)
+
+
+def copy_tags(
+    connection: Connection,
+    scope: Scope,
+    actor: AuditActor,
+    document_type: str,
+    source: UUID,
+    target: UUID,
+) -> None:
+    """Carry every tag to a successor document (a PO revision), retired ones included. No rule is
+    checked: the tags were accepted on `source`, and the change order is already approved."""
+    with _tx(connection, scope):
+        repo = LabelRepository(connection, scope)
+        repo.lock_document(document_type, source)
+        held = repo.held(document_type, source)
+        if not held:
+            return
+        repo.add_tags(
+            [
+                {
+                    "document_type": document_type,
+                    "document_id": target,
+                    "group_id": row["group_id"],
+                    "tag_id": row["tag_id"],
+                }
+                for row in held
+            ]
+        )
+        audit_event(
+            cast(AuditConnection, connection),
+            scope,
+            actor=actor,
+            action="document_tags.copied",
+            target_type=document_type,
+            target_id=target,
+            outcome=Outcome.SUCCESS,
+            after={"from": str(source), "groups": sorted({str(row["group_id"]) for row in held})},
+        )
+
+
 def set_tags(
     connection: Connection,
     scope: Scope,
@@ -472,13 +516,13 @@ def set_tags(
     unit_id: UUID | None,
     groups: Mapping[UUID, Collection[UUID]],
     permits: Permits,
-    final: bool | Callable[[], bool],
+    final: bool,
 ) -> list[DocumentTagRead]:
     """Replace the document's tags in each named group; groups not named are untouched.
 
     `unit_id` is the document's unit (None: only org-wide groups are open). `final`: the document
-    is past submission (D-31 keeps it editable, but a required group may not be emptied); a callable
-    is evaluated after the document lock, so it judges the state a competing submit committed.
+    is past submission (D-31 keeps it editable, but a required group may not be emptied); the caller
+    reads it under `lock_tags`, so it is the state a competing submit committed.
     """
     _check_type(document_type)
     permits = cache(permits)
@@ -486,8 +530,6 @@ def set_tags(
     named = sorted(groups)
     with _tx(connection, scope):
         repo.lock_document(document_type, document_id)
-        if callable(final):
-            final = final()
         found = {
             cast(UUID, row["id"]): row
             for row in repo.groups("AND id = ANY(%(ids)s) ORDER BY id FOR SHARE", {"ids": named})

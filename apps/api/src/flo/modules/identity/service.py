@@ -441,6 +441,31 @@ class RoleRepository(ScopedRepo[Role]):
             return None
         return cast(str, _value(row, 0, "email")), cast(str, _value(row, 1, "status"))
 
+    def belongs_elsewhere(self, user_id: IdentityId) -> bool:
+        """Whether another organization has this person; read after `lock_user_status`."""
+
+        row = self._connection.execute(
+            "SELECT EXISTS (SELECT 1 FROM identity_membership "
+            "WHERE identity_id = %(user_id)s AND org_id <> %(org_id)s)",
+            self.scoped_params({"user_id": user_id}),
+        ).fetchone()
+        return row is not None and bool(_value(row, 0, "exists"))
+
+    def role_grant_ids(self, user_id: IdentityId) -> list[UUID]:
+        rows = self._connection.execute(
+            "SELECT id FROM user_role WHERE org_id = %(org_id)s AND user_id = %(user_id)s "
+            "ORDER BY id",
+            self.scoped_params({"user_id": user_id}),
+        ).fetchall()
+        return [cast(UUID, _value(row, 0, "id")) for row in rows]
+
+    def remove_membership(self, user_id: IdentityId) -> None:
+        self._connection.execute(
+            "DELETE FROM identity_membership "
+            "WHERE org_id = %(org_id)s AND identity_id = %(user_id)s",
+            self.scoped_params({"user_id": user_id}),
+        )
+
     def deactivate_user(self, user_id: IdentityId, deactivated_at: datetime) -> None:
         """Persist deactivation without deleting or anonymizing attribution."""
 
@@ -719,7 +744,8 @@ class IdentityAuthorizationService:
             return True
 
     def deactivate_user(self, user_id: IdentityId, *, by_membership: bool = False) -> bool:
-        """Deactivate an identity and revoke every session without deleting attribution."""
+        """End a user's access and sessions without deleting attribution: the whole identity, or
+        only this organization's share of one that also belongs to another organization."""
 
         with tenant_transaction(self._connection, self._scope):
             repository = self._repository()
@@ -733,11 +759,20 @@ class IdentityAuthorizationService:
             if clock_row is None:
                 raise RuntimeError("database clock did not return a timestamp")
             deactivated_at = cast(datetime, _value(clock_row, 0, "clock_timestamp"))
-            repository.deactivate_user(user_id, deactivated_at)
+            # A person who also belongs to another organization keeps their account there: this
+            # one's administrator may only end their access here (SEC-008, E18-S13 P1).
+            shared = repository.belongs_elsewhere(user_id)
+            if shared:
+                for grant_id in repository.role_grant_ids(user_id):
+                    self.revoke_user_role(user_id, grant_id)
+                repository.remove_membership(user_id)
+            else:
+                repository.deactivate_user(user_id, deactivated_at)
             revoke_all_sessions(
                 cast(SessionConnection, self._connection),
                 user_id,
                 deactivated_at,
+                org_id=self._scope.org_id if shared else None,
             )
             audit_event(
                 self._connection,
@@ -750,7 +785,7 @@ class IdentityAuthorizationService:
                 reason=self._reason,
                 before={"email": email, "status": "active"},
                 before_fields=("email", "status"),
-                after={"email": email, "status": "deactivated"},
+                after={"email": email, "status": "removed" if shared else "deactivated"},
                 after_fields=("email", "status"),
             )
             return True

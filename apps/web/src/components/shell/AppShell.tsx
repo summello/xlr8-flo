@@ -1,3 +1,4 @@
+import { resetUnread } from "../../features/notifications/unread";
 import { ArrowRight } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -105,7 +106,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
   }, [onDisabledFeatures]);
 
   // Signing out leaves the shell; the sign-in screens are not a demo tenant's pages.
-  useEffect(() => () => setDemoTitle(false), []);
+  useEffect(() => () => { setDemoTitle(false); resetUnread(); }, []);
 
   const loadTour = useCallback(() => {
     setTourSteps("loading");

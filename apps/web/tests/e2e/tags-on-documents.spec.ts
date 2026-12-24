@@ -4,7 +4,8 @@ import { keyboardFocus } from "./helpers";
 import { stubPo, poId } from "./po-screens-fixture";
 import { stubEditor, poId as editorPoId } from "./po-editor-fixture";
 import { projectId, stubProjects } from "./projects-fixture";
-import { reqId, requisition, stubRequisitions } from "./requisitions-fixture";
+import { amendmentRead, justificationChange, stubChanges } from "./requisition-changes-fixture";
+import { instanceId, lineRow, reqId, requisition, reservation, stubRequisitions } from "./requisitions-fixture";
 import { rfqId, stubBids } from "./sourcing-bids-fixture";
 import { stubTags, tagGroup } from "./tags-fixture";
 import { stubVendors, vendorId } from "./vendors-fixture";
@@ -219,4 +220,68 @@ test("purchase order submit refused shows the summary on the editor", async ({ p
   await page.goto(`/purchase-orders/${editorPoId}/edit`);
   await page.getByRole("button", { name: "Submit for Approval" }).click();
   await expectRefusal(page, "purchase order");
+});
+
+// E18-S13 P9: both review screens carry the card, so the missing tag can be chosen there and the send repeated.
+for (const [kind, url, sent] of [
+  ["resubmit", `/requisitions/${reqId}/resubmit`, "Resubmitted as Version 2"],
+  ["amendment", `/requisitions/${reqId}/amend/review`, "Applied. The requisition is now Version 2"],
+] as const) {
+  test(`${kind} refused for a missing tag is put right on the same screen by keyboard`, async ({ page }) => {
+    const resubmit = kind === "resubmit";
+    await stubChanges(page, {
+      row: requisition({ status: resubmit ? "draft" : "sourcing_in_progress", estimate: "20.0000", reservation: reservation("20.0000"), approval: { instance_id: instanceId, status: resubmit ? "returned" : "approved" }, version: 3 }),
+      lines: [lineRow(1)], changes: resubmit ? justificationChange : { ...justificationChange, to: "amendment", routing: "not_applicable" }, amendment: resubmit ? null : amendmentRead(),
+    });
+    const tags = await stubTags(page, { groups: [risk] });
+    await page.route(/\/api\/v1\/requisitions\/[^/]+\/(transitions|amendments\/\d+\/submit)$/, route =>
+      route.request().method() === "POST" && !tags.options.groups[0]!.chosen.length
+        ? route.fulfill({ status: 422, contentType: "application/problem+json", body: JSON.stringify(REFUSAL) }) : route.fallback());
+    await page.goto(url);
+    const send = page.locator(".req-action-bar .form-submit");
+    await keyboardFocus(page, send);
+    await page.keyboard.press("Enter");
+    const summary = page.getByRole("alert", { name: "This requisition cannot be submitted yet." });
+    await expect(summary).toBeFocused();
+    await expect(summary).toContainText("ref-req");
+    await axe(page);
+    await keyboardFocus(page, summary.getByRole("link", { name: "Choose a Risk Tier." }));
+    await page.keyboard.press("Enter");
+    await expect(card(page).getByRole("button", { name: "Edit Tags" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await sheet(page).getByRole("radio", { name: "High" }).focus();
+    await page.keyboard.press("Space");
+    await keyboardFocus(page, sheet(page).getByRole("button", { name: "Save Tags" }));
+    await page.keyboard.press("Enter");
+    await expect(card(page)).toContainText("Tags saved.");
+    await keyboardFocus(page, send);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: sent })).toBeFocused();
+  });
+}
+
+test("while tags are saving nothing in the sheet can change; a failed refresh keeps what was saved", async ({ page }) => {
+  const tags = await openProject(page);
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/v1/documents/*/*/tags", async route => { await held; await route.fallback(); });
+  await card(page).getByRole("button", { name: "Edit Tags" }).click();
+  await sheet(page).getByRole("radio", { name: "Low" }).check();
+  await sheet(page).getByRole("button", { name: "Save Tags" }).click();
+  await expect(sheet(page).getByRole("button", { name: "Saving…" })).toBeDisabled();
+  await expect(sheet(page).getByRole("radio", { name: "High" })).toBeDisabled();
+  await expect(sheet(page).getByRole("checkbox", { name: "North" })).toBeDisabled();
+  tags.readStatus = 500;
+  release();
+  await expect(sheet(page)).toBeHidden();
+  const alert = card(page).getByRole("alert");
+  await expect(alert).toContainText("Tags could not be refreshed. These are the last ones loaded.");
+  await expect(alert).toContainText("ref-tags");
+  await expect(card(page)).toContainText("Low");
+  await expect(card(page)).not.toContainText("High");
+  await axe(page);
+  tags.readStatus = 0;
+  await alert.getByRole("button", { name: "Try Again" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(card(page)).toContainText("Low");
 });

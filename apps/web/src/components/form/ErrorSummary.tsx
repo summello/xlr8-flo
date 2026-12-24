@@ -7,17 +7,20 @@ export type SummaryError = {
   fieldId: string;
   label: string;
   message: string;
+  /** Correlation id of the response that refused this field; absent for a check made in the browser. */
+  reference?: string | null;
 };
 
 type ErrorSummaryProps = {
   errors: readonly SummaryError[];
-  /** Correlation id of the failed request, when the summary reports one. */
+  /** Correlation id of the failed request; by default the one its errors carry. Never another request's. */
   reference?: string | null;
 };
 
 export default function ErrorSummary({ errors, reference }: ErrorSummaryProps) {
   const titleId = `error-summary-${useId().replaceAll(":", "")}`;
   if (errors.length === 0) return null;
+  const id = reference ?? errors.find((error) => error.reference)?.reference ?? null;
 
   const focusField = (fieldId: string) => {
     document.getElementById(fieldId)?.focus();
@@ -45,7 +48,7 @@ export default function ErrorSummary({ errors, reference }: ErrorSummaryProps) {
           </li>
         ))}
       </ul>
-      <ErrorReference reference={reference} />
+      <ErrorReference key={id} reference={id} />
     </section>
   );
 }

@@ -6,6 +6,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pyotp
 import pytest
 
 from flo.api.health import app
@@ -15,7 +16,7 @@ from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.session import SessionRecord
 from flo.modules.identity.models import BASELINE_ROLE_PERMISSIONS
 from flo.modules.ops.graduation import GRADUATION_TRIGGERS, dashboard
-from tests.isolation.test_real_sessions import client, login
+from tests.isolation.test_real_sessions import client, headers, login
 from tests.notifications.conftest import bootstrap_db as bootstrap_db
 from tests.notifications.conftest import empty_database as empty_database
 from tests.notifications.conftest import header_db as header_db
@@ -249,3 +250,41 @@ def test_unmeasured_rows_say_why_and_are_never_zero(header_db):
     }
     audited = "SELECT count(*) FROM audit_log WHERE action LIKE 'operator%%'"
     assert rows(header_db, audited) == [(0,)]
+
+
+def test_a_session_from_before_mfa_was_enrolled_must_verify_first(header_db, monkeypatch):
+    """E18-S13 P2: login stamps a session verified when no factor exists; enrolling ends that."""
+    member(header_db, "plain@example.test")
+    monkeypatch.setenv("OPERATOR_EMAILS", "plain@example.test")
+
+    async def scenario():
+        async with client(app) as old, client(app) as new:
+            await login(old, email="plain@example.test", enroll=False)
+            await login(new, email="plain@example.test", enroll=False)
+            enrollment = await new.post(
+                "/api/v1/auth/mfa/enroll",
+                headers=headers(new, "enroll"),
+                json={"password": "disposable bootstrap test passphrase"},
+            )
+            confirmed = await new.post(
+                "/api/v1/auth/mfa/confirm",
+                headers=headers(new, "confirm"),
+                json={"code": pyotp.TOTP(enrollment.json()["secret"]).now()},
+            )
+            assert confirmed.status_code == 204, confirmed.text
+            assert (await new.get(URL)).status_code == 200
+            refused = await old.get(URL)
+            assert refused.status_code in (403, 404), refused.text
+            blocked = await old.get("/api/v1/org/units")
+            assert blocked.status_code == 403
+            assert blocked.headers["www-authenticate"] == "mfa"
+
+    asyncio.run(scenario())
+
+
+def test_the_customer_trigger_counts_as_needing_action(header_db, monkeypatch):
+    """E18-S13 P11: nothing else measured, ten paying customers."""
+    monkeypatch.setenv("OPERATOR_EMAILS", ADMIN)
+    monkeypatch.setattr("flo.modules.ops.graduation.paying_customers", lambda connection: 10)
+    summary = get().json()["summary"]
+    assert (summary["worst_step"], summary["needing_action"]) == (100, 1)

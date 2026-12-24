@@ -1,3 +1,4 @@
+import { referenceOf } from "../../lib/support";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { writeHeaders } from "../../features/auth/api";
@@ -62,7 +63,8 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
 }) {
   const [change, setChange] = useState(first);
   const [edited, setEdited] = useState(() => initialEdited(po, first));
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({}); // set only from a refused write
+  const [reference, setReference] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(notice);
   const [stale, setStale] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -89,6 +91,7 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
   /** Map a failed write onto the screen. Typed values are never touched. */
   const explain = (status: number | undefined, p: Problem | undefined, action: string, body?: ReturnType<typeof changeBody>) => {
     const problem = p?.checks?.problem;
+    setReference(referenceOf(p));
     if (status === 422 && problem !== "no_changes") {
       const next: Record<string, string> = {};
       for (const e of p?.errors ?? []) {
@@ -174,7 +177,7 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
     {!editable && <p role="status">{readOnly ?? <>Applied as v{v + 1}. {change.result_po_id && <a href={`/purchase-orders/${change.result_po_id}`} onClick={go(`/purchase-orders/${change.result_po_id}`)}>Open v{v + 1}</a>}</>}</p>}
     {banner && <p role="alert">{banner}</p>}
     {stale && <div role="alert"><p>Someone changed this change order after you opened it. Your edits are still here; reload to see theirs (reloading discards yours).</p><button type="button" onClick={() => reload()}>Reload</button></div>}
-    <ErrorSummary errors={summary} />
+    <ErrorSummary errors={summary} reference={reference} />
     <div className="po-body">
       <div className="po-col">
         <section className="req-card" aria-labelledby="chg-form-h">

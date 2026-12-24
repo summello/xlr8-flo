@@ -3632,7 +3632,7 @@ epics:
           - OBS-006
         dep:
           - E19-S12
-        st: todo
+        st: done
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)

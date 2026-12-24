@@ -33,7 +33,9 @@ record stays. `python -m flo.modules.org.suspension` has the commands. No job de
 Archived data has no end date today. Counsel must confirm that this is acceptable for personal data
 before the legal pages take effect.
 
-Withdrawing an organization that was created by mistake and never used is not deletion.
+Withdrawing an organization that was created by mistake and never used is not deletion: its settings,
+audit trail and the names in them stay. For an erasure request use suspension and then deletion, never
+withdrawal. Withdrawal is refused while a data or report export is stored; exports go after 7 days.
 
 ## Deleting a tenant
 

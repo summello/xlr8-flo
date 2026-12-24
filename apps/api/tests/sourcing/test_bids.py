@@ -10,7 +10,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from flo.api.collaboration import get_collaboration_storage
+from flo.api.collaboration import get_collaboration_storage, get_hash_lookup
 from flo.api.health import app
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError
@@ -493,6 +493,42 @@ def test_reads_show_everything_to_approvers_and_only_own_bids_to_editors(lifecyc
             assert empty.status_code == 200 and empty.json() == []
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("version", [False, True])
+def test_a_submit_during_the_malware_lookup_seals_the_evidence(lifecycle_db, version):
+    """E18-S13 P14: the draft check runs again, on the locked bid, before the file is stored."""
+    db, _ = lifecycle_db
+    rfq, _, _, [vid] = live(db)
+    bid = key(db, rfq, vid)
+    current = complete(db, rfq, bid)
+
+    class SubmitsMeanwhile:
+        def lookup(self, sha256):
+            submit(db, rfq, current)
+            return "unknown"
+
+    app.dependency_overrides[get_collaboration_storage] = lambda: MemoryStorage()
+    url = f"/api/v1/documents/bid/{bid.id}/attachments"
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser)
+            target = url
+            if version:
+                first = await upload(browser, url)
+                target = f"/api/v1/attachments/{first.json()['id']}/versions"
+            before = db[0].execute("SELECT count(*) FROM attachment_version").fetchone()
+            app.dependency_overrides[get_hash_lookup] = lambda: SubmitsMeanwhile()
+            late = await upload(browser, target)
+            assert late.status_code == 409, late.text
+            assert late.json()["checks"]["problem"] == "not_draft"
+            assert db[0].execute("SELECT count(*) FROM attachment_version").fetchone() == before
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        app.dependency_overrides.pop(get_hash_lookup, None)
 
 
 def test_evidence_is_a_bid_attachment_that_locks_at_submit(lifecycle_db):

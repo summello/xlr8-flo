@@ -1,3 +1,4 @@
+import { referenceOf } from "../../../lib/support";
 import { Plus } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../../api/client";
@@ -162,7 +163,7 @@ export default function NewRfq({ navigate }: { navigate: (href: string) => void 
           const open = error.checks[`open.${l.line_id}`];
           if (open === undefined) continue;
           fresh[l.line_id] = open; shown[l.line_id] = overOpen(open, l.requisition_number);
-          summaryRows.push({ fieldId: `qty-${l.line_id}`, label: `Line ${l.line_no} of ${l.requisition_number}`, message: shown[l.line_id]! });
+          summaryRows.push({ fieldId: `qty-${l.line_id}`, label: `Line ${l.line_no} of ${l.requisition_number}`, message: shown[l.line_id]!, reference: referenceOf(error) });
         }
         setRows(r => r.map(l => l.line_id in fresh ? { ...l, open_qty: fresh[l.line_id]! } : l));
         fail(summaryRows, shown);

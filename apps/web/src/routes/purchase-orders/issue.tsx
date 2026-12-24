@@ -105,7 +105,7 @@ function Moment({ po, id, rows, setRows, back }: { po: Po; id: string; rows: PoT
         <tbody>{current.map(r => <tr key={r.id}><td><Person name={r.recipient_name} email={r.recipient_email} /></td><td>v{po.revision + 1}</td><td><Signal tone={sentSignal(r).tone} label={sentSignal(r).label} /></td></tr>)}</tbody></table>
       </>}
       {plan && <div className="po-recovery">
-        <p ref={message} tabIndex={-1} role="alert">{failureText}{plan.focus === "message" && " The vendor's address reported this email as spam. Someone who can view this vendor's contacts can change the recipient."}<ErrorReference /></p>
+        <p ref={message} tabIndex={-1} role="alert">{failureText}{plan.focus === "message" && " The vendor's address reported this email as spam. Someone who can view this vendor's contacts can change the recipient."}</p>
         <Writable><><div className="po-actions">
           {plan.actions.map(a => a === "resend"
             ? <button key={a} type="button" ref={resendRef} onClick={() => void resend()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Resending…" : "Resend"}</button>

@@ -38,7 +38,7 @@ export async function refreshUnread(now: number = Date.now()): Promise<void> {
   lastFetch = now;
   try {
     const { data } = await apiClient.GET("/api/v1/notifications", { params: { query: { unread: true, page_size: 1 } } });
-    if (data) set(data.unread_count);
+    if (data && lastFetch === now) set(data.unread_count); // not after a reset
   } catch {
     /* the badge keeps its last value; the next trigger retries */
   }
@@ -89,9 +89,9 @@ export const syncUnread = set;
 export const markedOne = (): void => set(Math.max(0, count - 1));
 export const markedAll = (): void => set(0);
 
-/** Test seam: a fresh store. */
+/** Leaving the signed-in shell: the next person starts from nothing. Also each test. */
 export function resetUnread(): void {
-  count = 0;
+  set(0);
   lastFetch = Number.NEGATIVE_INFINITY;
   markAllKey = null;
 }

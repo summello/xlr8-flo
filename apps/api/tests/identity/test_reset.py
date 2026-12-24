@@ -47,7 +47,7 @@ from flo.kernel.identity.reset import (
 from flo.kernel.logging import correlation_context
 from flo.kernel.outbox import IdentityOutboxStore, OutboxDispatcher, email_handler
 from flo.kernel.outbox.dispatcher import DispatcherConnection
-from flo.kernel.outbox.store import OutboxConnection
+from flo.kernel.outbox.store import EMAIL_SENDS_24H_SQL, OutboxConnection
 from flo.kernel.ports.email import EmailSender
 from flo.kernel.session import (
     CSRF_COOKIE_NAME,
@@ -526,6 +526,36 @@ def test_expired_identity_outbox_row_is_deleted_without_delivery(
 
     assert summary.claimed == 0
     assert reset_database.connection.execute("SELECT count(*) FROM outbox").fetchone() == (0,)
+
+
+def test_a_sent_reset_still_counts_after_its_link_expires(
+    reset_database: ResetDatabase,
+) -> None:
+    """E18-S13 P13: the daily cap and the monthly total read sent rows; the link itself goes."""
+    _request(reset_database)
+    connection = reset_database.connection
+
+    def run_worker() -> None:
+        OutboxDispatcher(
+            cast(DispatcherConnection, connection),
+            {"email": lambda row: "message-1"},
+            random_fraction=lambda: 0.0,
+        ).run()
+
+    run_worker()
+    connection.execute(
+        "UPDATE outbox SET created_at = CURRENT_TIMESTAMP - INTERVAL '2 seconds', "
+        "expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second'"
+    )
+    run_worker()
+    assert connection.execute("SELECT state, payload FROM outbox").fetchone() == ("sent", {})
+    assert connection.execute(EMAIL_SENDS_24H_SQL).fetchone() == (1,)
+    connection.execute(
+        "UPDATE outbox SET created_at = CURRENT_TIMESTAMP - INTERVAL '33 days', "
+        "expires_at = CURRENT_TIMESTAMP - INTERVAL '32 days'"
+    )
+    run_worker()
+    assert connection.execute("SELECT count(*) FROM outbox").fetchone() == (0,)
 
 
 def _build_app(database: ResetDatabase, service: PasswordResetService | None = None) -> FastAPI:

@@ -220,9 +220,23 @@ def _retire_identities(
                 (everyone,),
             )[0][0],
         )
-    counts["deleted"]["signup_request"] = conn.execute(
-        "DELETE FROM signup_request WHERE lower(email) = ANY(%s)",
+    # Its queued mail cascades with it, so a link the worker is sending right now refuses too.
+    signups = _rows(
+        conn,
+        "SELECT id FROM signup_request WHERE lower(email) = ANY(%s) FOR UPDATE",
         ([str(e).lower() for e in emails],),
+    )
+    for (signup_id,) in signups:
+        conn.execute("SELECT set_config('app.signup_id', %s, true)", (str(signup_id),))
+        _refuse_claimed(
+            _rows(
+                conn,
+                "DELETE FROM outbox WHERE signup_id = %s RETURNING state, locked_at",
+                (signup_id,),
+            )
+        )
+    counts["deleted"]["signup_request"] = conn.execute(
+        "DELETE FROM signup_request WHERE id = ANY(%s)", ([row[0] for row in signups],)
     ).rowcount
     # P4: identity-scoped mail may carry a live reset link. RLS shows one identity at a time.
     mail = 0
@@ -363,6 +377,16 @@ def delete(conn: Connection, org_code: str, reason: str) -> UUID:
             raise Refused(f"the grace period must have ended 10 minutes ago ({_iso(grace_end)})")
         scope = Scope(org_id)
         with tenant_transaction(cast(RlsSession, conn), scope):
+            # First: while these rows are locked no worker can claim a queued export part, so every
+            # stored object is listed below (E18-S13 P4). `_sweep` checks again.
+            jobs = _rows(
+                conn,
+                "SELECT state FROM job WHERE org_id = %s AND state IN ('queued', 'running') "
+                "ORDER BY id FOR UPDATE",
+                (org_id,),
+            )
+            if any(state == "running" for (state,) in jobs):
+                raise Refused("a job is running; retry in a few minutes")
             everyone, sole = _identities(conn, org_id)
             counts = _retire_identities(conn, scope, everyone, sole, reason)
             pending, kept_objects = _pending_objects(conn, org_id)

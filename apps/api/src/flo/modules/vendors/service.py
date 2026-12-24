@@ -405,7 +405,7 @@ class VendorService(
         expected = expected_version(version, "sensitive record")
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             # The owner of a draft writes without reveal; anyone else needs it (decision 124).
-            if self.can_write_draft(id) == "edit" and not self._holds("vendor.sensitive.reveal"):
+            if self.can_write_draft(id) == "edit" and not self.holds("vendor.sensitive.reveal"):
                 raise ProblemError(ErrorCode.FORBIDDEN)
             written = sensitive.put(self.repo, id, body.model_dump(), self.actor_id, expected)
             if written is None:

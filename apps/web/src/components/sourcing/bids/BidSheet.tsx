@@ -1,3 +1,4 @@
+import type { components } from "../../../api/generated/schema";
 import { throttledMessage } from "../../../lib/throttled";
 import * as Dialog from "@radix-ui/react-dialog";
 import { CheckCircle, Warning, X } from "@phosphor-icons/react";
@@ -40,6 +41,8 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
   const [currency, setCurrency] = useState(full?.currency ?? rfq.currency);
   const [date, setDate] = useState(sentAt.date), [time, setTime] = useState(sentAt.time);
   const [file, setFile] = useState<File | null>(null);
+  // The chosen file once uploaded: a refused save keeps it, so the retry sends the same evidence.
+  const uploaded = useRef<{ file: File; id: string } | null>(null);
   const [freight, setFreight] = useState(full ? formatQuantity(full.freight) : "");
   const [leadTime, setLeadTime] = useState(full?.lead_time_days?.toString() ?? "");
   const [validUntil, setValidUntil] = useState(full?.valid_until ?? "");
@@ -103,13 +106,14 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
       current = data; setBid(data);
     }
     let evidence = current.evidence_attachment_id ?? undefined;
-    if (file) {
+    if (file && uploaded.current?.file !== file) {
       const body = new FormData(); body.set("file", file);
       const upload = await fetch(`/api/v1/documents/bid/${current.id}/attachments`, { method: "POST", credentials: "same-origin", headers: writeHeaders(), body });
       if (upload.status === 403) { setErrors({ evidence: "You can't attach files on this RFQ. Ask an administrator for record access." }); return null; }
       if (!upload.ok) { setErrors({ evidence: throttledMessage(upload) ?? failure(await upload.json().catch(() => undefined) as { detail?: string } | undefined, "Uploading the file") }); return null; }
-      evidence = ((await upload.json()) as { id: string }).id; setFile(null);
+      uploaded.current = { file, id: ((await upload.json()) as components["schemas"]["AttachmentRead"]).id };
     }
+    if (file) evidence = uploaded.current!.id;
     const body = {
       sent_at: sent.iso, currency, rfq_version: Number(version), freight: money!, lines: out as never, ...(evidence ? { evidence_attachment_id: evidence } : {}),
       ...(leadTime.trim() ? { lead_time_days: Number(leadTime) } : { lead_time_days: null }), valid_until: validUntil || null,
@@ -118,7 +122,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
     };
     const { data, error, response } = await apiClient.PATCH("/api/v1/sourcing/rfqs/{id}/bids/{bid_id}", { params: { path: { id: rfq.id, bid_id: current.id } }, headers: mutationHeaders(crypto.randomUUID(), current.row_version), body });
     if (!data || !isFull(data)) { report(error as Problem | undefined, response?.status, "Saving the bid"); return null; }
-    setBid(data); onChanged(); setSaved("Draft saved.");
+    setBid(data); setFile(null); onChanged(); setSaved("Draft saved.");
     return data;
   };
 

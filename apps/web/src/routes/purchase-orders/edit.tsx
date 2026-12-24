@@ -1,3 +1,4 @@
+import { referenceOf } from "../../lib/support";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import ErrorSummary, { type SummaryError } from "../../components/form/ErrorSummary";
@@ -33,7 +34,7 @@ const LINE_LABEL = { quantity: "Quantity", tax: "Tax", freight: "Freight" } as c
 /** 422 `errors[].field` to a control id; whatever has no control lands on the Save button so the summary link still works. */
 function mapErrors(error: Detailed | undefined): { errors: Errors; summary: SummaryError[] } {
   const errors: Errors = {}, summary: SummaryError[] = [];
-  const add = (fieldId: string, label: string, message: string) => { if (!errors[fieldId]) { errors[fieldId] = message; summary.push({ fieldId, label, message }); } };
+  const add = (fieldId: string, label: string, message: string) => { if (!errors[fieldId]) { errors[fieldId] = message; summary.push({ fieldId, label, message, reference: error?.errors?.length ? referenceOf(error) : null }); } };
   for (const e of error?.errors ?? []) {
     const message = e.message.replace(/^Value error, /, "");
     const line = /^lines\/(\d+)\/(quantity|tax|freight)$/.exec(e.field);

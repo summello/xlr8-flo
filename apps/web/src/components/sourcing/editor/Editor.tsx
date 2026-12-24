@@ -1,3 +1,4 @@
+import { referenceOf } from "../../../lib/support";
 import { FloppyDisk, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { focusSoon } from "../../../lib/focus";
@@ -64,7 +65,7 @@ function Body({ rfq, mode, onRfq, navigate }: { rfq: Rfq; mode: Mode; onRfq: (ne
   const report = (message: string | null) => { setSaved(null); setProblems(message ? [{ fieldId: "rfq-form", label: "RFQ", message }] : []); };
   const refuse = (problem: Problem | undefined, action: string) => {
     if (problem?.checks?.problem === "requisition_sourced") setLinesNote(problem.detail ?? "That requisition is fully sourced, so a quantity cannot be reduced.");
-    setProblems(problem?.checks?.problem === "requisition_sourced" ? [{ fieldId: "rfq-lines", label: "Lines", message: problem.detail ?? "That requisition is fully sourced." }] : summaryOf(problem, action));
+    setProblems(problem?.checks?.problem === "requisition_sourced" ? [{ fieldId: "rfq-lines", label: "Lines", message: problem.detail ?? "That requisition is fully sourced.", reference: referenceOf(problem) }] : summaryOf(problem, action));
   };
 
   /** Draft: send what is on screen; false means nothing was saved and the summary says why. */

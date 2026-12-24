@@ -7,6 +7,10 @@ import ReqField from "../ReqField";
 import { failure, mutationHeaders, type Problem, type Requisition } from "../api";
 import { useLoad } from "../useLoad";
 import { FundingEffect, ResultAlert, Versions, WhatChanged, WhatHappens } from "./ChangeCards";
+import { useDocumentTags } from "../../tags/DocumentTags";
+import { requiredTagErrors } from "../../tags/required";
+import RequiredSummary from "../../tags/RequiredSummary";
+import TagCard from "../../tags/TagCard";
 import { baseRevision, classify, latestRevision, type Outcome } from "./model";
 import ErrorReference from "../../ui/ErrorReference";
 
@@ -45,6 +49,8 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [tagProblem, setTagProblem] = useState<Problem | null>(null);
+  const tags = useDocumentTags("requisition", tagProblem ? id : null);
   const [done, setDone] = useState<Done | null>(null);
   const key = useRef<string | null>(null);
   const doneRef = useRef<HTMLElement>(null);
@@ -67,7 +73,7 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
 
   const submit = async () => {
     if (busy) return;
-    setBusy(true); setOutcome(null);
+    setBusy(true); setOutcome(null); setTagProblem(null);
     key.current ??= crypto.randomUUID(); // one key per attempt, reused when the same send is retried
     const text = note.trim() || undefined;
     try {
@@ -76,6 +82,7 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
         : await apiClient.POST("/api/v1/requisitions/{id}/transitions", { params: { path: { id } }, headers: mutationHeaders(key.current, req.version), body: { to: "approval_pending", note: text } });
       if (!sent.data) {
         const problem = sent.error as Problem | undefined;
+        if (requiredTagErrors(problem, "requisition")) { setTagProblem(problem ?? null); return; }
         const found = classify(problem, past);
         setOutcome(found.kind === "other" ? { kind: "other", message: failure(problem, amend ? "Submitting the amendment" : "Resubmitting") } : found);
         return;
@@ -103,8 +110,10 @@ export default function ReviewScreen({ id, kind, navigate, onLoaded }: { id: str
     {done && <section ref={doneRef} className="req-toast req-done" role="status" tabIndex={-1} aria-labelledby="done-title">
       <h2 id="done-title">{done.headline}</h2><p>{done.detail}</p>{link(`/requisitions/${id}`, "Back to Requisition", "form-submit")}</section>}
     {outcome && <ResultAlert outcome={outcome} editHref={editHref} go={navigate} reload={reloadAll} />}
+    {tagProblem && <RequiredSummary problem={tagProblem} documentType="requisition" />}
     <div className="req-grid">
       <div className="req-main">
+        {tagProblem && <TagCard tags={tags} />}
         <section className="req-partial">
           {changes.error ? <div role="alert" className="req-card"><h2>Could not load the changes</h2><p>{changes.error}</p><button type="button" onClick={changes.reload}>Try again</button><ErrorReference /></div>
             : !set ? <CardSkeleton name="the changes" />

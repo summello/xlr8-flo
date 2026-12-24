@@ -12,7 +12,10 @@ from psycopg import sql
 
 from flo.api.health import app
 from flo.api.origin_auth import require_origin_secret
+from flo.kernel.jobs.queue import JobQueue
+from flo.kernel.jobs.runner import JobRunner, PermanentJobError
 from flo.kernel.tenancy.context import Scope
+from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.ops import monitors
 from flo.modules.org.schemas import MasterCreate
 from flo.modules.org.service import OrgService
@@ -147,6 +150,7 @@ def outbox(db, org, *, state="dead", error="provider refused", created=RECENT):
         idempotency_key=uuid4().hex,
         correlation_id="test",
         created_at=created,
+        run_after=created,
         sent_at=created if sent else None,
         provider_message_id="m" if sent else None,
     )
@@ -185,7 +189,7 @@ def run(db, caplog, now=NOW):
     finally:
         conn.execute("RESET ROLE")
     records = [r for r in caplog.records if getattr(r, "business_monitor", None)]
-    return report, {(r.business_monitor, r.org_id): r for r in records}
+    return report, {(r.business_monitor, getattr(r, "org_id", None)): r for r in records}
 
 
 def counts(db, caplog, name):
@@ -401,3 +405,74 @@ def test_audit_rows_are_written_whatever_the_log_level(db, correlation):
     finally:
         logging.disable(logging.NOTSET)
     assert audited() == before + 1
+
+
+def test_dead_mail_without_an_organization_is_one_record_that_says_so(db, caplog):
+    """E18-S13 P8: sign-up and password-reset mail belongs to nobody a loop over tenants sees."""
+    for created in (RECENT, OLD):
+        insert(
+            db,
+            "outbox",
+            id=uuid4(),
+            identity_id=uuid4(),
+            topic="email",
+            payload='{"to": "person@example.test"}',
+            state="dead",
+            last_error="provider refused",
+            idempotency_key=uuid4().hex,
+            correlation_id="c",
+            created_at=created,
+            run_after=created,
+            expires_at=NOW,
+        )
+    report, _ = run(db, caplog)
+    [record] = [r for r in caplog.records if getattr(r, "business_monitor", None)]
+    assert record.getMessage() == (
+        "business_monitor=failed_transmissions org_id=none count=1 severity=error owner=operator "
+        "runbook=docs/ops/business-monitors.md#failed_transmissions"
+    )
+    assert record.org_id == "none" and report.alerts == 1
+
+
+def test_a_demo_organization_raises_no_alert(db, caplog):
+    demo, real = db[1]
+    db[0].execute("UPDATE organization_code SET is_demo = true WHERE org_id = %s", (demo,))
+    for org in (demo, real):
+        task(db, org)
+    assert counts(db, caplog, "stuck_approvals") == {str(real): 1}
+
+
+def test_a_dead_job_of_a_demo_organization_is_logged_as_a_warning(db, caplog):
+    """Operator, 24 Dec 2026: demo use can show a bug that production has too."""
+    demo, real = db[1]
+    db[0].execute("UPDATE organization_code SET is_demo = true WHERE org_id = %s", (demo,))
+    for org in (demo, real):
+        with tenant_transaction(db[0], Scope(org)):
+            JobQueue(db[0], Scope(org)).enqueue("test.unknown", {})
+    with caplog.at_level(logging.INFO):
+        assert JobRunner(db[0], {}, random_fraction=lambda: 0.0).run().dead == 2
+    dead = [r for r in caplog.records if getattr(r, "business_monitor", "") == "job_dead"]
+    assert {r.org_id: (r.severity, r.demo, r.levelno) for r in dead} == {
+        str(demo): ("warning", True, logging.ERROR),
+        str(real): ("error", False, logging.ERROR),
+    }
+    assert len(dead) == 2
+    assert sum("demo=True severity=warning" in r.getMessage() for r in dead) == 1
+
+
+def test_a_dead_job_is_logged_once_without_its_payload_or_error(db, caplog):
+    org = db[1][0]
+    with tenant_transaction(db[0], Scope(org)):
+        job = JobQueue(db[0], Scope(org)).enqueue("test.execute", {"note": "SECRET-payload"})
+
+    def refuse(_):
+        raise PermanentJobError("SECRET-error")
+
+    with caplog.at_level(logging.INFO):
+        runner = JobRunner(db[0], {"test.execute": refuse}, random_fraction=lambda: 0.0)
+        assert runner.run().dead == 1
+    [record] = [r for r in caplog.records if getattr(r, "business_monitor", None) == "job_dead"]
+    assert record.levelno == logging.ERROR
+    assert (record.org_id, record.kind) == (str(org), "test.execute")
+    assert str(getattr(job, "id", job)) == record.job_id and "SECRET" not in caplog.text
+    assert "\n## job_dead\n" in RUNBOOK.read_text()

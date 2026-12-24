@@ -374,6 +374,16 @@ class MfaService:
                             """,
                             (identity_id, enrollment_id),
                         )
+                        # Login stamps a session verified when no factor exists yet, so every other
+                        # session must now prove the new factor (E18-S13 P2).
+                        self._connection.execute(
+                            """
+                            UPDATE auth_session
+                               SET mfa_verified_at = NULL
+                             WHERE identity_id = %s AND id <> %s AND revoked_at IS NULL
+                            """,
+                            (identity_id, session_id),
+                        )
         if failure is not None:
             raise failure
 

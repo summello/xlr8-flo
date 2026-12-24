@@ -14,7 +14,7 @@ import { howMany, requiredWords, type TagDocumentType, type TagOptionGroup, type
 const FAILED = "Tags could not be saved. Nothing was changed. Your choices are still here. Try again.";
 const GONE = "This document is no longer available.";
 
-type Props = { documentType: TagDocumentType; documentId: string; options: TagOptions; reload: () => void; onClose: () => void; onSaved: () => void };
+type Props = { documentType: TagDocumentType; documentId: string; options: TagOptions; reload: () => void; onClose: () => void; onSaved: (groups: Record<string, string[]>) => void };
 type Failure = { message: string; fields: Record<string, string>; reference?: string | null };
 
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id));
@@ -33,13 +33,14 @@ export default function TagEditSheet({ documentType, documentId, options, reload
     const changed = options.groups.filter(g => g.editable && !same(selected(g), initial[g.id] ?? g.chosen));
     if (changed.length === 0) { onClose(); return; }
     setBusy(true); setProblem(null);
+    const groups = Object.fromEntries(changed.map(g => [g.id, selected(g)]));
     const result = await apiClient.PUT("/api/v1/documents/{document_type}/{document_id}/tags", {
       params: { path: { document_type: documentType, document_id: documentId } },
       headers: mutationHeaders(crypto.randomUUID()),
-      body: { groups: Object.fromEntries(changed.map(g => [g.id, selected(g)])) },
+      body: { groups },
     }).catch(() => undefined);
     setBusy(false);
-    if (result?.response.ok) { onSaved(); return; }
+    if (result?.response.ok) { onSaved(groups); return; }
     const error = result?.error as components["schemas"]["ProblemDetails"] | undefined;
     const status = result?.response.status;
     // the server names groups and tags by id; the person knows them by name
@@ -79,7 +80,7 @@ export default function TagEditSheet({ documentType, documentId, options, reload
             const single = group.selection === "single";
             const keepOne = options.final && group.required;
             const pick = (ids: string[]) => setDraft(d => ({ ...d, [group.id]: ids }));
-            return <fieldset key={group.id} id={`tag-group-${group.id}`} tabIndex={-1} className="tag-group" aria-describedby={error ? `tag-group-${group.id}-error` : undefined}>
+            return <fieldset key={group.id} id={`tag-group-${group.id}`} tabIndex={-1} disabled={busy} className="tag-group" aria-describedby={error ? `tag-group-${group.id}-error` : undefined}>
               <legend>{legend}</legend>
               {error && <p id={`tag-group-${group.id}-error`} className="field-error"><WarningCircle aria-hidden="true" weight="regular" />{error}</p>}
               {group.required && !options.final && chosen.length === 0 && <Signal tone="warning" label={requiredWords(group)} />}

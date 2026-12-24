@@ -12,8 +12,13 @@ import { SCAN } from "./scan";
 describe("scan status labels (E19-S04 P7)", () => {
   it("a basic-checks file reads Basic Checks Passed, never Clean, and has its link", () => {
     expect(SCAN.basic_checks_passed).toMatchObject({ word: "Basic Checks Passed", tone: "success", why: null });
-    const sheet = readFileSync(fileURLToPath(new URL("../vendors/DocumentSheet.tsx", import.meta.url)), "utf8");
-    expect(sheet).toContain('basic_checks_passed: { word: "Basic Checks Passed", tone: "success" }');
+  });
+  it("the vendor sheet and the RFQ editor use these labels, not their own", () => {
+    for (const path of ["../vendors/DocumentSheet.tsx", "../sourcing/editor/AttachmentsCard.tsx"]) {
+      const source = readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+      expect(source).toMatch(/import \{ SCAN \} from "[./]+\/requisitions\/scan"/);
+      expect(source).not.toMatch(/const SCAN\b/);
+    }
   });
   it("pending, quarantined and rejected keep their words and offer no link", () => {
     expect(SCAN.pending).toMatchObject({ word: "Scanning", tone: "info" });

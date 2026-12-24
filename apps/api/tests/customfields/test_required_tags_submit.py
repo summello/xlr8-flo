@@ -13,7 +13,8 @@ from flo.kernel.audit import ActorKind, AuditActor
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.logging import correlation_context
 from flo.kernel.tenancy.context import Scope
-from flo.modules.customfields.service import require_tags, set_tags
+from flo.kernel.tenancy.rls import tenant_transaction
+from flo.modules.customfields.service import lock_tags, require_tags, set_tags
 from flo.modules.projects.schemas import BudgetRequest, ProjectCreate, TransitionCreate
 from flo.modules.projects.service import ProjectService
 from flo.modules.vendors.schemas import SubmitCreate
@@ -207,17 +208,19 @@ def test_a_tag_write_and_a_submit_serialize(header_db):
         holding.wait(10)
         with psycopg.connect(connection_url(db[0]), autocommit=True) as conn:
             try:
-                set_tags(
-                    conn,
-                    scope,
-                    AuditActor(ActorKind.USER, db[3]),
-                    "project",
-                    row.id,
-                    unit_id=row.bu_id,
-                    groups={group: []},
-                    permits=lambda _: True,
-                    final=lambda: ProjectService(conn, scope).get(row.id).status != "draft",
-                )
+                with tenant_transaction(conn, scope):  # as CollaborationService.set_tags does
+                    lock_tags(conn, scope, "project", row.id)
+                    set_tags(
+                        conn,
+                        scope,
+                        AuditActor(ActorKind.USER, db[3]),
+                        "project",
+                        row.id,
+                        unit_id=row.bu_id,
+                        groups={group: []},
+                        permits=lambda _: True,
+                        final=ProjectService(conn, scope).get(row.id).status != "draft",
+                    )
                 result.append("emptied")
             except ProblemError as exc:
                 result.append((exc.code, exc.checks))

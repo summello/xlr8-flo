@@ -18,16 +18,22 @@ export default function TagCard({ tags, hideForbidden }: { tags: DocumentTagsSta
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const { data, documentId, documentType } = tags;
+  // What was just saved replaces the choices on screen, so a failed refresh cannot bring the old ones back.
+  const keep = (groups: Record<string, string[]>) => {
+    if (data) tags.set({ ...data, groups: data.groups.map(g => ({ ...g, chosen: groups[g.id] ?? g.chosen })) });
+    setSaved(true); setEditing(false); tags.reload();
+  };
   if (!documentId || (hideForbidden && !data && tags.error && tags.status === 403)) return null;
   return <section className="req-card tag-card" aria-labelledby="tags-card-title">
     <header className="req-card-head">
       <div className="tag-card-title"><h2 id="tags-card-title" tabIndex={-1}>Tags</h2><HelpTip term="document_tags" /></div>
       {data?.can_edit && data.groups.length > 0 && !readOnly && <button type="button" id="tags-edit" className="appr-button" onClick={() => { setSaved(false); setEditing(true); }}><PencilSimple aria-hidden="true" weight="regular" />Edit Tags</button>}
     </header>
-    {tags.error && !data && !tags.loading ? <div role="alert"><p>Tags could not be loaded. Nothing was changed. Try again.</p><button type="button" className="appr-button" onClick={tags.reload}>Try Again</button><ErrorReference key={tags.reference} reference={tags.reference} /></div>
+    {tags.error && !data && !tags.loading ? <div role="alert"><p>Tags could not be loaded. Nothing was changed. Try again.</p><button type="button" className="appr-button" onClick={tags.reload}>Try Again</button><ErrorReference key={tags.reference} reference={tags.reference ?? null} /></div>
       : !data ? <div role="status" aria-label="Loading tags"><p className="req-skeleton req-skeleton-short" /></div>
       : data.groups.length === 0 ? <p>No tag groups are set up for {TAG_NOUN[documentType][1]}.</p>
       : <>
+        {tags.error && !tags.loading && <div role="alert"><p>Tags could not be refreshed. These are the last ones loaded.</p><button type="button" className="appr-button" onClick={tags.reload}>Try Again</button><ErrorReference key={tags.reference} reference={tags.reference ?? null} /></div>}
         {!data.can_edit && <p className="field-help">You can view these tags but not change them.</p>}
         <ul className="tag-rows" role="list">{data.groups.map(group => {
           const chosen = group.tags.filter(t => group.chosen.includes(t.id));
@@ -42,6 +48,6 @@ export default function TagCard({ tags, hideForbidden }: { tags: DocumentTagsSta
       </>}
     <p role="status" className="field-help">{saved ? "Tags saved." : ""}</p>
     {editing && data && <TagEditSheet documentType={documentType} documentId={documentId} options={data} reload={tags.reload}
-      onClose={() => setEditing(false)} onSaved={() => { setSaved(true); setEditing(false); tags.reload(); }} />}
+      onClose={() => setEditing(false)} onSaved={keep} />}
   </section>;
 }

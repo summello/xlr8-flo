@@ -1,13 +1,17 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const get = vi.fn();
 const post = vi.fn();
 vi.mock("../../api/client", () => ({ apiClient: { GET: (...args: unknown[]) => get(...args), POST: (...args: unknown[]) => post(...args) } }));
 
-import { markAllRead, markRead, refreshUnread, resetUnread, safeLink, syncUnread } from "./unread";
+import { markAllRead, markRead, refreshUnread, resetUnread, safeLink, syncUnread, useUnreadCount } from "./unread";
+
+const unreadCount = () => Number(renderToStaticMarkup(createElement(() => useUnreadCount())));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -41,6 +45,22 @@ describe("unread count fetching (P4)", () => {
     const sources = readdirSync(dir).filter((name) => /\.tsx?$/.test(name) && !/\.test\./.test(name));
     expect(sources.length).toBeGreaterThan(1);
     for (const name of sources) expect(readFileSync(dir + name, "utf8"), name).not.toMatch(/setInterval|setTimeout/);
+  });
+});
+
+describe("sign-out (E18-S13 P9)", () => {
+  it("clears the count, lets the next person fetch at once, and drops the previous person's late answer", async () => {
+    syncUnread(5);
+    let answer: (value: unknown) => void = () => {};
+    get.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    const late = refreshUnread();
+    resetUnread();
+    expect(unreadCount()).toBe(0);
+    answer({ data: { items: [], next_cursor: null, unread_count: 9 } });
+    await late;
+    expect(unreadCount()).toBe(0);
+    await refreshUnread();
+    expect(unreadCount()).toBe(3);
   });
 });
 

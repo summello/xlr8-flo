@@ -14,9 +14,14 @@ from psycopg import sql
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.config import Settings
+from flo.kernel.identity import IdentityId
 from flo.kernel.logging import correlation_context
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.identity.service import (
+    IdentityAuthorizationConnection,
+    IdentityAuthorizationService,
+)
 
 # TEN-002 / E18-S01 P3: "first business transaction" is any row for the org in these tables.
 # Setup data (master data, roles, grants, org units, settings, sessions, audit) is not business.
@@ -36,6 +41,10 @@ BUSINESS_TABLES = (
     "budget_change_request",
     "approval_instance",
 )
+
+
+class WithdrawExports(Exception):
+    """An export of this tenant is stored or being made."""
 
 
 class WithdrawRefused(Exception):
@@ -101,6 +110,21 @@ def withdraw(conn: psycopg.Connection[tuple[object, ...]], *, org_code: str) -> 
             ).fetchall()
             if any(r[1] == "running" for r in jobs) or any(r[1] is not None for r in mail):
                 raise WithdrawBusy
+            # The purge finds an organization through the rows removed below, so a stored export
+            # would stay in the bucket for good (E18-S13 P5). Read after the jobs are locked.
+            exports = conn.execute(
+                "SELECT 1 FROM tenant_export WHERE org_id = %(org)s "
+                "AND status IN ('queued', 'running') "
+                "UNION ALL SELECT 1 FROM report_export WHERE org_id = %(org)s "
+                "AND status IN ('queued', 'running') "
+                "UNION ALL SELECT 1 FROM tenant_export_part WHERE org_id = %(org)s "
+                "AND storage_key IS NOT NULL "
+                "UNION ALL SELECT 1 FROM report_export WHERE org_id = %(org)s "
+                "AND storage_key IS NOT NULL LIMIT 1",
+                {"org": org_id},
+            ).fetchone()
+            if exports is not None:
+                raise WithdrawExports
             conn.execute(
                 "UPDATE auth_session SET revoked_at = now() "
                 "WHERE org_id = %s AND revoked_at IS NULL",
@@ -117,6 +141,16 @@ def withdraw(conn: psycopg.Connection[tuple[object, ...]], *, org_code: str) -> 
                 "WHERE org_id = %s AND state IN ('pending','failed') AND locked_at IS NULL",
                 (org_id,),
             ).rowcount
+            # One by one: the service keeps the global privileged-role count the MFA gate reads.
+            access = IdentityAuthorizationService.for_system(
+                cast(IdentityAuthorizationConnection, conn), scope, "tenant withdrawn"
+            )
+            grants = conn.execute(
+                "SELECT user_id, id FROM user_role WHERE org_id = %s ORDER BY user_id, id",
+                (org_id,),
+            ).fetchall()
+            for user_id, grant_id in grants:
+                access.revoke_user_role(IdentityId(cast(UUID, user_id)), cast(UUID, grant_id))
             conn.execute("DELETE FROM identity_membership WHERE org_id = %s", (org_id,))
             conn.execute("UPDATE organization SET withdrawn_at = now() WHERE id = %s", (org_id,))
             conn.execute("DELETE FROM organization_code WHERE code = %s", (code,))
@@ -156,6 +190,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(
             f"Refused: {code} has business records ({exc.table}). "
             "Withdrawal is only possible before first use.",
+            file=sys.stderr,
+        )
+        return 3
+    except WithdrawExports:
+        print(
+            f"Refused: {code} has a data or report export. Exports are removed after 7 days: "
+            "retry then, or suspend and delete the organization.",
             file=sys.stderr,
         )
         return 3

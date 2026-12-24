@@ -869,11 +869,16 @@ def run_jobs(world: World) -> None:
     from flo.api.authz_factory import production_authorization_resolver
     from flo.kernel.jobs.runner import JobRunner
     from flo.modules.reporting import service
+    from tests.restricted_login import ROLE
 
     def connect() -> Any:
-        return psycopg.connect(world.url)
+        # As production does: opened from tests/, so the login would otherwise skip RLS.
+        conn = psycopg.connect(world.url, options=f"-c role={ROLE}")
+        assert conn.execute("SELECT current_user").fetchone() == (ROLE,)
+        conn.commit()
+        return conn
 
-    with connect() as conn:
+    with psycopg.connect(world.url) as conn:
         conn.execute("UPDATE job SET run_after=now() WHERE state='queued'")
     with connect() as conn:
         JobRunner(

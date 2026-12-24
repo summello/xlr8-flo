@@ -16,7 +16,7 @@ from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.customfields.service import DocumentKey, propagate
+from flo.modules.customfields.service import DocumentKey, lock_tags, propagate
 from flo.modules.org.service import (
     MasterCodeUnusable,
     NumberingService,
@@ -555,6 +555,8 @@ class RequisitionService:
                             "currency_change_blocked",
                         )
                     changes.update({field: derived[field] for field in ("bu_id", "currency")})
+                    # A tag write waiting here is judged by the new project's permissions.
+                    lock_tags(self.connection, self.scope, "requisition", id)
             if "title" in changes and body.title is None:
                 raise invalid("title", "Supply a title.")
             values = before.model_dump() | changes

@@ -25,6 +25,11 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.identity.invitation import InvitationService
 from flo.modules.identity.schemas import InvitationAccept, InvitationCreate
+from flo.modules.identity.service import (
+    AuthorizationTarget,
+    IdentityAuthorizationService,
+    add_identity_membership,
+)
 from flo.modules.org import deletion
 from flo.modules.org.bootstrap import BootstrapConflict
 from flo.modules.org.master_kinds import validate_attributes
@@ -605,3 +610,59 @@ def test_bootstrap_cli_prints_reuse_line(bootstrap_db, monkeypatch, capsys):
     withdraw(conn, org_code="TYPO")
     assert main([*args, "RIGHT"]) == 0
     assert "existing password kept" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("kind", ["part", "report", "queued"])
+def test_a_stored_or_running_export_refuses_withdrawal(bootstrap_db, monkeypatch, capsys, kind):
+    """E18-S13 P5: the purge could never find the file once the memberships are gone."""
+    conn = bootstrap_db
+    org, admin, export = create(conn).org_id, admin_id(conn), uuid4()
+    with tenant_transaction(conn, Scope(org)):
+        if kind == "report":
+            conn.execute(
+                "INSERT INTO report_export (org_id, id, requester_id, target_kind, format, "
+                "request, status, storage_key) VALUES (%s, %s, %s, 'organization', 'pdf', "
+                "'{}', 'done', 'k')",
+                (org, export, admin),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO tenant_export (org_id, id, requester_id, status) "
+                "VALUES (%s, %s, %s, %s)",
+                (org, export, admin, "queued" if kind == "queued" else "done"),
+            )
+            if kind == "part":
+                conn.execute(
+                    "INSERT INTO tenant_export_part VALUES (%s, %s, 1, 'f.zip', 'k', 1, %s)",
+                    (org, export, "0" * 64),
+                )
+    before = snapshot(conn, org)
+    monkeypatch.setenv("DATABASE_URL", connection_url(conn))
+    assert withdraw_main(["withdraw", "--org-code", "FIRST", "--confirm", "FIRST"]) == 3
+    assert "Refused: FIRST has a data or report export." in capsys.readouterr().err
+    assert snapshot(conn, org) == before
+    # What the purge leaves: the rows, without a key.
+    conn.execute("UPDATE tenant_export SET status = 'expired'")
+    conn.execute("UPDATE tenant_export_part SET storage_key = NULL")
+    conn.execute("UPDATE report_export SET status = 'expired', storage_key = NULL")
+    assert withdraw(conn, org_code="FIRST") == org
+
+
+def test_withdrawal_keeps_a_shared_administrators_privileged_count_right(bootstrap_db):
+    conn = bootstrap_db
+    org = create(conn).org_id
+    other = create(conn, code="OTHER", email="other@example.test").org_id
+    admin = admin_id(conn)
+    add_identity_membership(conn, admin, other)
+    auth = IdentityAuthorizationService(conn, Scope(other), admin_id(conn, "other@example.test"))
+    with correlation_context("provisioning-test"):
+        role = auth.seed_baseline_roles()["organization-administrator"]
+        auth.grant_role(admin, role.id, AuthorizationTarget.organization(other))
+
+    def privileged():
+        return one(conn, "SELECT privileged_role_grants FROM identity WHERE id = %s", admin)
+
+    assert privileged() == 2
+    withdraw(conn, org_code="FIRST")
+    assert privileged() == 1
+    assert one(conn, "SELECT count(*) FROM user_role WHERE org_id = %s", org) == 0

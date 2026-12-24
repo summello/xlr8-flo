@@ -278,6 +278,10 @@ def test_permanent_provider_rejection_goes_dead_without_retry(
     connection = outbox_database
     org_id = uuid4()
     outbox_id = _add_email(connection, org_id, key="permanent-rejection")
+    connection.execute(  # held back by a cap for ten days before this attempt
+        "UPDATE outbox SET created_at = now() - interval '10 days', "
+        "run_after = now() - interval '10 days'"
+    )
 
     class RejectingSender:
         def send(self, *_: object) -> str:
@@ -295,7 +299,10 @@ def test_permanent_provider_rejection_goes_dead_without_retry(
         "SELECT state, attempts, last_error FROM outbox WHERE id = %s", (outbox_id,)
     ).fetchone() == ("dead", 1, "recipient is invalid")
     with tenant_transaction(cast(OutboxConnection, connection), Scope(org_id)):
-        dead = OutboxStore(cast(OutboxConnection, connection), Scope(org_id)).list_dead()
+        store = OutboxStore(cast(OutboxConnection, connection), Scope(org_id))
+        dead = store.list_dead()
+        # the monitor's window starts when it gave up, not when it was written (E18-S13 P13)
+        assert store.count_dead(datetime.now(UTC) - timedelta(days=7)) == 1
     assert [row.id for row in dead] == [outbox_id]
 
 

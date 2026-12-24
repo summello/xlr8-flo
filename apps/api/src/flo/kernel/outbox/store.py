@@ -254,10 +254,10 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
         ).rowcount
 
     def count_dead(self, since: datetime) -> int:
-        """Dead rows created since `since`; a demo tenant's suppressed sends are not failures."""
+        """Rows that gave up since `since`; a demo tenant's suppressed sends are not failures."""
         row = self._connection.execute(
             "SELECT count(*) FROM outbox WHERE org_id = %(org_id)s AND state = 'dead' "
-            "AND created_at >= %(since)s "
+            "AND run_after >= %(since)s "
             "AND COALESCE(last_error, '') NOT LIKE 'demo tenant:%%'",
             self.scoped_params({"since": since}),
         ).fetchone()
@@ -281,6 +281,20 @@ class OutboxStore(ScopedRepo[OutboxRecord]):
         return [_record(row) for row in rows]
 
 
+def count_dead_platform(connection: OutboxConnection, since: datetime) -> int:
+    """Dead mail with no organization (sign-up, password reset); call inside a transaction."""
+    connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
+    connection.execute("SET LOCAL app.worker = 'jobs'")
+    row = connection.execute(
+        "SELECT count(*) FROM outbox WHERE org_id IS NULL AND state = 'dead' "
+        "AND run_after >= %(since)s",
+        {"since": since},
+    ).fetchone()
+    if row is None:
+        raise RuntimeError("dead-outbox count returned no row")
+    return cast(int, _value(row, 0, "count"))
+
+
 class WorkerOutboxStore:
     """Cross-tenant claim surface reserved for the authenticated cron worker."""
 
@@ -299,9 +313,17 @@ class WorkerOutboxStore:
         # transaction and grants only SELECT/UPDATE on durable work tables.
         self._connection.execute("SET LOCAL app.org_id = '00000000-0000-0000-0000-000000000000'")
         self._connection.execute("SET LOCAL app.worker = 'jobs'")
+        # Only the pre-authentication scopes (identity, signup) carry expires_at. The bearer link
+        # goes on time; a sent row stays a month for the send counts (the daily cap, the monthly
+        # total) and a dead one for the monitor (E18-S13 P13).
         self._connection.execute(
-            # Only the pre-authentication scopes (identity, signup) carry expires_at.
-            "DELETE FROM outbox WHERE expires_at <= CURRENT_TIMESTAMP"
+            "UPDATE outbox SET payload = '{}' WHERE expires_at <= CURRENT_TIMESTAMP "
+            "AND state IN ('sent', 'dead') AND payload <> '{}'"
+        )
+        self._connection.execute(
+            "DELETE FROM outbox WHERE expires_at <= CURRENT_TIMESTAMP "
+            "AND (state NOT IN ('sent', 'dead') "
+            "OR expires_at <= CURRENT_TIMESTAMP - INTERVAL '31 days')"
         )
         # Held until this claim commits: two workers cannot both spend the last send.
         self._connection.execute("SELECT pg_advisory_xact_lock(hashtext('outbox-email-cap'))")
@@ -424,7 +446,9 @@ class WorkerOutboxStore:
     def dead(self, row: OutboxRecord, *, last_error: str) -> None:
         self._transition(
             row,
-            "state = 'dead', locked_at = NULL, last_error = %(last_error)s",
+            # run_after: when it gave up, however long a cap held it before (the monitor's window).
+            "state = 'dead', locked_at = NULL, run_after = CURRENT_TIMESTAMP, "
+            "last_error = %(last_error)s",
             {"last_error": last_error},
         )
 

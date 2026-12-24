@@ -68,9 +68,10 @@ def po_write(
     connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID, actor: UUID | None
 ) -> None:
     """`purchase_order.create` while draft, `purchase_order.amend` in every other status."""
-    # ponytail: the status is read without a PO lock; a transition committing between this read and
-    # the write is judged by the earlier status. Every seeded role holding one of create/amend holds
-    # both.
+    # ponytail: the status is read without a PO lock; for notes and attachments a transition
+    # committing between this read and the write is judged by the earlier status. A tag write holds
+    # the tag lock a submission takes, so it is not. Every seeded role holding one of create/amend
+    # holds both.
     with tenant_transaction(cast(RlsSession, connection), scope):
         status = PurchaseOrderService(connection, scope).get(id).status
         permission = "purchase_order.create" if status == "draft" else "purchase_order.amend"

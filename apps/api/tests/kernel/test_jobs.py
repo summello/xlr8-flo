@@ -79,7 +79,7 @@ def jobs_database() -> Iterator[tuple[psycopg.Connection[tuple[object, ...]], st
     _load_migration(AUDIT_MIGRATION, "job_audit_migration").upgrade(connection)
     _load_migration(JOBS_MIGRATION, "jobs_migration").upgrade(connection)
     # this database has no tenant registry; enqueue reads it
-    connection.execute("CREATE TABLE organization_code (org_id uuid)")
+    connection.execute("CREATE TABLE organization_code (org_id uuid, is_demo boolean)")
     try:
         yield connection, database_url
     finally:

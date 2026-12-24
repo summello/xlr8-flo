@@ -114,16 +114,20 @@ def revoke_all_sessions(
     connection: SessionConnection,
     identity_id: IdentityId,
     revoked_at: datetime,
+    *,
+    org_id: UUID | None = None,
 ) -> int:
-    """Revoke an identity's sessions inside the caller's active transaction."""
+    """Revoke an identity's sessions (one organization's when `org_id` is given) inside the
+    caller's active transaction."""
 
     result = connection.execute(
         """
         UPDATE auth_session
            SET revoked_at = %s
          WHERE identity_id = %s AND revoked_at IS NULL
+           AND (%s::uuid IS NULL OR org_id = %s)
         """,
-        (revoked_at, identity_id),
+        (revoked_at, identity_id, org_id, org_id),
     )
     return result.rowcount
 

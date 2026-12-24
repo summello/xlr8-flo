@@ -34,6 +34,7 @@ from flo.modules.customfields.service import (
     DocumentTagRead,
     DocumentTagsWrite,
     document_tag_options,
+    lock_tags,
     read_tags,
     set_tags,
 )
@@ -96,6 +97,11 @@ class DocumentAccess:
     ) = None
     unit: Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], UUID | None] | None = None
     final: Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], bool] | None = None
+    # `write_guard` again with the document row locked FOR SHARE, run in the transaction that
+    # stores the file: the malware lookup before it can outlast a submit (E18-S13 P14).
+    write_recheck: Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], None] | None = (
+        None
+    )
 
 
 REPUTATION_JOB = "attachment-reputation"
@@ -225,24 +231,28 @@ class CollaborationService:
     def set_tags(
         self, request: Request, document_type: str, document_id: UUID, body: DocumentTagsWrite
     ) -> list[DocumentTagRead]:
-        access, target = self._tag_access(document_type, document_id)
-        if access.tag_authorize is not None:
-            access.tag_authorize(self.connection, self.scope, document_id, self.actor_id)
-        elif not permits(request, access.write_permission, target):
-            raise ProblemError(ErrorCode.FORBIDDEN)
-        final = access.final
-        assert final is not None and access.unit is not None
-        return set_tags(
-            self.connection,
-            self.scope,
-            AuditActor(ActorKind.USER, self.actor_id),
-            document_type,
-            document_id,
-            unit_id=access.unit(self.connection, self.scope, document_id),
-            groups=body.groups,
-            permits=lambda code: permits(request, code, target),
-            final=lambda: final(self.connection, self.scope, document_id),
-        )
+        # The lock comes first: a submission or a move to another project holds it until it commits,
+        # so every permission below is judged on what it left (E18-S13 P6).
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_tags(self.connection, self.scope, document_type, document_id)
+            access, target = self._tag_access(document_type, document_id)
+            self.authorize(request, document_type, document_id, target=target)
+            if access.tag_authorize is not None:
+                access.tag_authorize(self.connection, self.scope, document_id, self.actor_id)
+            elif not permits(request, access.write_permission, target):
+                raise ProblemError(ErrorCode.FORBIDDEN)
+            assert access.final is not None and access.unit is not None
+            return set_tags(
+                self.connection,
+                self.scope,
+                AuditActor(ActorKind.USER, self.actor_id),
+                document_type,
+                document_id,
+                unit_id=access.unit(self.connection, self.scope, document_id),
+                groups=body.groups,
+                permits=lambda code: permits(request, code, target),
+                final=access.final(self.connection, self.scope, document_id),
+            )
 
     def tag_options(
         self, request: Request, document_type: str, document_id: UUID
@@ -691,6 +701,9 @@ class CollaborationService:
                 status = "pending"
         assert result.media_type is not None and self.storage is not None
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            access = _ACCESS.get(document_type)
+            if access is not None and access.write_recheck is not None:
+                access.write_recheck(self.connection, self.scope, document_id)
             if id is not None:
                 row = self.repo.execute(
                     "SELECT deleted_at FROM attachment WHERE org_id=%(org_id)s "

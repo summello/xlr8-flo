@@ -318,3 +318,20 @@ test("E18-S04: bid evidence over the storage limit shows the server's words and 
   await expect(page.locator("#bid-evidence-error")).toContainText(planLimit("storage"));
   await expect(page.getByLabel("Unit price, line 1 (USD)")).toHaveValue("10");
 });
+
+test("E18-S13: evidence uploaded before a refused save is still linked by the next save, without a second upload", async ({ page }) => {
+  const { state } = await openKeyed(page, ["pass"]);
+  let refused = false;
+  await page.route(/\/bids\/[^/]+$/, route => {
+    if (route.request().method() !== "PATCH" || refused) return route.fallback();
+    refused = true;
+    return route.fulfill({ status: 422, contentType: "application/problem+json", body: JSON.stringify({ title: "Validation failed", status: 422, detail: "Refused once.", correlation_id: "ref-bid" }) });
+  });
+  const save = page.getByRole("button", { name: "Save Draft" });
+  await save.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Refused once." }).first()).toBeVisible();
+  await save.click();
+  await expect.poll(() => patches(state)).toBe(1);
+  expect(state.posts.filter(p => p.body === "file")).toHaveLength(1);
+  expect(state.posts.find(p => p.method === "PATCH")!.body).toMatchObject({ evidence_attachment_id: "evidence-1" });
+});

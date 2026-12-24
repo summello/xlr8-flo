@@ -84,6 +84,26 @@ def draft_write(
         VendorService(connection, scope, actor).can_write_draft(id)
 
 
+def tag_write(
+    connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID, actor: UUID | None
+) -> None:
+    """`vendor.edit` in any status (D-31), or the requester on their own draft, which is what
+    `can_write_draft` lets them edit; the submit guard may require a tag of them (E18-S13 P7).
+    Takes no vendor row lock: the caller holds the tag lock, which a submission takes after it."""
+    from flo.modules.vendors.service import VendorService
+
+    service = VendorService(connection, scope, actor)
+    if service.holds("vendor.edit"):
+        return
+    row = connection.execute(
+        "SELECT 1 FROM vendor WHERE org_id = %(org_id)s AND id = %(id)s "
+        "AND status = 'draft' AND created_by = %(actor)s",
+        {"org_id": scope.org_id, "id": id, "actor": actor},
+    ).fetchone()
+    if row is None or not service.holds("vendor.request"):
+        raise ProblemError(ErrorCode.FORBIDDEN)
+
+
 def vendor_final(
     connection: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID
 ) -> bool:
@@ -108,7 +128,8 @@ def register_access() -> None:
             draft_write,
             page="/vendors/{id}",
             reference=vendor_number,
-            # E24-S07: org-wide only; vendor.edit may tag during a pending change (D-31)
+            # E24-S07: org-wide only
+            tag_authorize=tag_write,
             unit=lambda c, s, i: None,
             final=vendor_final,
         )
