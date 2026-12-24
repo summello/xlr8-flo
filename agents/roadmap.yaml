@@ -4359,7 +4359,7 @@ epics:
         st: todo
       - id: E30-S11
         t: 'Budget locks and balances: defects from the M5 money review'
-        k: money
+        k: ledger
         s: M
         tags:
           - money
@@ -4372,7 +4372,7 @@ epics:
         st: todo
       - id: E30-S12
         t: 'Approvers see current vendor evidence; reassignment follows the step''s rules'
-        k: workflow
+        k: engine
         s: M
         tags:
           - security
@@ -4450,7 +4450,7 @@ epics:
         st: todo
       - id: E30-S17
         t: Nobody approves changes they made themselves
-        k: workflow
+        k: engine
         s: M
         tags:
           - security
