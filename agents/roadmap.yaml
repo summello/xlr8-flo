@@ -4341,3 +4341,83 @@ epics:
         dep:
           - E30-S09
         st: todo
+      - id: E30-S11
+        t: 'Budget locks and balances: three defects from the M5 money review'
+        k: money
+        s: M
+        tags:
+          - money
+          - concurrency
+        reqs:
+          - FIN-005
+          - FIN-006
+        dep:
+          - E18-S13
+        st: todo
+      - id: E30-S12
+        t: 'Approvers see current vendor evidence; reassignment follows the step''s rules'
+        k: workflow
+        s: M
+        tags:
+          - security
+          - concurrency
+          - migration
+        reqs:
+          - APR-009
+          - APR-014
+          - APR-016
+          - APR-017
+        dep:
+          - E18-S13
+        st: todo
+      - id: E30-S13
+        t: 'Small operations, sign-in and screen leftovers from the M5 reviews'
+        k: chore
+        s: M
+        tags:
+          - security
+        reqs:
+          - PRIV-003
+          - PRIV-006
+          - SEC-010
+          - OBS-003
+        dep:
+          - E18-S13
+        st: todo
+      - id: E30-S14
+        t: 'Connect an AI assistant: sign-in, consent, off switch'
+        k: security
+        s: L
+        tags:
+          - auth
+          - security
+          - migration
+          - ui
+        reqs:
+          - SEC-002
+          - SEC-008
+          - SEC-009
+          - SEC-010
+          - AUTH-010
+          - AUD-001
+          - AUD-006
+          - ARCH-009
+        dep:
+          - E18-S13
+        st: todo
+      - id: E30-S15
+        t: 'Read-only MCP server for customers'' AI assistants'
+        k: security
+        s: L
+        tags:
+          - security
+        reqs:
+          - SEC-008
+          - SEC-010
+          - SEC-011
+          - ARCH-008
+          - ARCH-009
+          - AUD-002
+        dep:
+          - E30-S14
+        st: todo
