@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 
 from starlette.requests import Request
 
-from flo.kernel.identity.port import IdentityId
+from flo.kernel.ids import IdentityId
 from flo.kernel.session.client_address import trusted_client_host
 
 _logger = logging.getLogger(__name__)

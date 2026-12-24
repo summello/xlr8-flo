@@ -4295,7 +4295,7 @@ epics:
         dep:
           - E19-S11
         released: true
-        st: review
+        st: done
       - id: E30-S07
         t: 'UI/UX review: every screen meets the impeccable and taste standards'
         k: ui

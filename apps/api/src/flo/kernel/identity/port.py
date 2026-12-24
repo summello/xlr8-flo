@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import NewType, Protocol
-from uuid import UUID
+from typing import Protocol
 
-IdentityId = NewType("IdentityId", UUID)
+from flo.kernel.ids import IdentityId as IdentityId
 
 
 class AuthenticationStatus(StrEnum):

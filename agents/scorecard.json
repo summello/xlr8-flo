@@ -14960,6 +14960,53 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E30-S06",
+      "kind": "engine",
+      "size": "S",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "af54f6ee-6bc6-45f2-96d5-f7d3b9a1bc64",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Moved IdentityId to flo/kernel/ids.py so session imports first without the identity cycle. A test imports every flo.kernel module in its own interpreter.",
+      "title": "flo.kernel.session imports in a fresh interpreter (session, identity import cycle)",
+      "durations": {
+        "wall_s": 12443,
+        "author_s": 9910,
+        "review_s": {
+          "opus": 28
+        },
+        "gate_s": 494
+      }
     }
   ]
 }
