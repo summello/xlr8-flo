@@ -17,13 +17,16 @@ export default function TagCard({ tags, hideForbidden }: { tags: DocumentTagsSta
   const readOnly = useReadOnly();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
-  const { data, documentId, documentType } = tags;
+  const { documentId, documentType } = tags;
+  // Access that ended shows nothing already loaded; any other failed refresh keeps it.
+  const denied = !!tags.error && tags.status === 403;
+  const data = denied ? null : tags.data;
   // What was just saved replaces the choices on screen, so a failed refresh cannot bring the old ones back.
   const keep = (groups: Record<string, string[]>) => {
     if (data) tags.set({ ...data, groups: data.groups.map(g => ({ ...g, chosen: groups[g.id] ?? g.chosen })) });
     setSaved(true); setEditing(false); tags.reload();
   };
-  if (!documentId || (hideForbidden && !data && tags.error && tags.status === 403)) return null;
+  if (!documentId || (hideForbidden && denied)) return null;
   return <section className="req-card tag-card" aria-labelledby="tags-card-title">
     <header className="req-card-head">
       <div className="tag-card-title"><h2 id="tags-card-title" tabIndex={-1}>Tags</h2><HelpTip term="document_tags" /></div>

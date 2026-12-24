@@ -9,7 +9,7 @@ from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import cast
 from uuid import UUID, uuid4
 
@@ -687,3 +687,27 @@ def test_response_header_migration_is_chained_and_reversibly_preserves_rows(
         ).fetchone()
         is None
     )
+
+
+def test_a_stored_answer_is_replayed_only_to_the_person_who_got_it(
+    idempotency_database: IdempotencyDatabase,
+) -> None:
+    """E18-S14 P3: a colleague who reuses a key and body does not receive another's response."""
+    inner = _app(idempotency_database, uuid4(), uuid4())
+
+    def as_person(identity_id: UUID) -> FastAPI:
+        async def app(scope, receive, send):
+            if scope["type"] == "http":
+                scope.setdefault("state", {})["session"] = SimpleNamespace(identity_id=identity_id)
+            await inner(scope, receive, send)
+
+        return cast(FastAPI, app)
+
+    first, second = as_person(uuid4()), as_person(uuid4())
+    body = '{"amount": 125}'
+    made = _run(_post(first, "/ledger/adjust", key="shared", content=body))
+    other = _run(_post(second, "/ledger/adjust", key="shared", content=body))
+    same = _run(_post(first, "/ledger/adjust", key="shared", content=body))
+    assert made.status_code == same.status_code == 201 and made.content == same.content
+    assert other.status_code == 422 and "accepted" not in other.text
+    assert _effect_count(idempotency_database) == 1

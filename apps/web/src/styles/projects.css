@@ -12,7 +12,7 @@
 .projects button, .project-dialog button { cursor: pointer; }
 .projects button:disabled { cursor: default; color: var(--fg-muted); }
 .project-form { width: min(100%, var(--sheet-w)); }
-.project-money { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); color: var(--money-inflow); font-size: var(--text-numeric); line-height: var(--leading-numeric); font-weight: var(--weight-numeric); }
+.project-money { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); color: var(--money-inflow); font-size: var(--text-numeric); line-height: var(--leading-numeric); font-weight: var(--weight-numeric); font-variant-numeric: tabular-nums; }
 .project-money[data-negative] { color: var(--money-outflow); }
 .project-money[data-zero] { color: var(--money-zero); }
 .project-money svg { width: var(--icon-inline); height: var(--icon-inline); }

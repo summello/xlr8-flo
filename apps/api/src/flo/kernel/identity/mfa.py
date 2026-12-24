@@ -334,6 +334,10 @@ class MfaService:
         now = self._clock()
         failure: ProblemError | None = None
         with self._connection.transaction():
+            # Conflicts with the share lock of a sign-in writing its session (E18-S14 P1).
+            self._connection.execute(
+                "SELECT 1 FROM identity WHERE id = %s FOR NO KEY UPDATE", (identity_id,)
+            )
             row = self._locked_factor(identity_id)
             if row is None or _value(row, 4, "pending_secret_ciphertext") is None:
                 failure = ProblemError(ErrorCode.BAD_REQUEST)

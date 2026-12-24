@@ -279,3 +279,11 @@ def test_the_backup_login_reads_every_tenant_and_writes_nothing(restored) -> Non
             if conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone():
                 conn.execute(f"DROP OWNED BY {role}")
                 conn.execute(f"DROP ROLE {role}")
+
+
+def test_no_run_can_overwrite_or_remove_another_runs_dump() -> None:
+    """E18-S14 P4: latest.json still names a whole object after a second run that day fails."""
+    [key] = re.findall(r'^\s*key="([^"]+)"$', BACKUP, re.M)
+    assert key.startswith("db/daily/${day}/")  # the 30-day rule
+    assert "${GITHUB_RUN_ID}" in key and "${GITHUB_RUN_ATTEMPT}" in key
+    assert BACKUP.count("aws s3 rm") == 1 and 'aws s3 rm "s3://flo-backups/${key}"' in BACKUP

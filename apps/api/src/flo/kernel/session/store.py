@@ -271,7 +271,7 @@ class SessionStore:
                     now,
                     now,
                     now,
-                    now if mfa_verified else None,
+                    self._proven(identity_id, now) if mfa_verified else None,
                     int(self._idle_timeout.total_seconds()),
                     idle_expires_at,
                     absolute_expires_at,
@@ -284,6 +284,19 @@ class SessionStore:
         if row is None:
             raise RuntimeError("session insert did not return the inserted row")
         return IssuedSession(_record(row), token)
+
+    def _proven(self, identity_id: IdentityId, now: datetime) -> datetime | None:
+        """No second step was asked for, which is right only while there is no factor to prove.
+
+        Read under the identity lock `MfaService.confirm` also takes: a factor confirmed after the
+        caller looked leaves this session unverified, and a later one clears it (E18-S14 P1).
+        """
+
+        active = self._connection.execute(
+            "SELECT 1 FROM mfa_factor WHERE identity_id = %s AND secret_ciphertext IS NOT NULL",
+            (identity_id,),
+        ).fetchone()
+        return now if active is None else None
 
     def authenticate(self, token: str, device: RequestDevice) -> SessionRecord | None:
         """Resolve and refresh an active session atomically, auditing revoked reuse."""
@@ -395,6 +408,9 @@ class SessionStore:
             )
             if revoked.rowcount != 1:
                 raise LookupError("current session is no longer active")
+            verified_at = now if mfa_verified else None
+            if mfa_verified and reason is RotationReason.LOGIN:
+                verified_at = self._proven(identity_id, now)
             row = self._connection.execute(
                 f"""
                 INSERT INTO auth_session
@@ -415,7 +431,7 @@ class SessionStore:
                     now,
                     now,
                     now,
-                    now if mfa_verified else None,
+                    verified_at,
                     int(self._idle_timeout.total_seconds()),
                     idle_expires_at,
                     absolute_expires_at,

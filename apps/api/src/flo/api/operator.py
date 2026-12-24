@@ -34,7 +34,7 @@ def _connect(settings: Settings) -> psycopg.Connection[tuple[object, ...]]:
         raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE) from None
 
 
-def _mfa_enrolled(identity_id: IdentityId) -> bool:
+def mfa_enrolled(identity_id: IdentityId) -> bool:
     with production_mfa_service_factory()() as service:
         return service.access_requirement(identity_id) is MfaAccessRequirement.VERIFY
 
@@ -53,7 +53,7 @@ def require_operator(
         raise ProblemError(ErrorCode.UNAUTHORIZED)
     allowed = {email.casefold() for email in settings.operator_emails.split()}
     # login stamps mfa_verified_at even when no factor is required, so enrolment is checked too
-    if not allowed or session.mfa_verified_at is None or not _mfa_enrolled(session.identity_id):
+    if not allowed or session.mfa_verified_at is None or not mfa_enrolled(session.identity_id):
         raise ProblemError(ErrorCode.NOT_FOUND)
     with _connect(settings) as connection:
         email = identity_email(cast(Any, connection), session.identity_id)

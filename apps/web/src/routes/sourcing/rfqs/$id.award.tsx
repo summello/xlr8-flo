@@ -30,14 +30,14 @@ export default function RfqAward({ id, navigate }: { id: string; navigate: (href
     if (!data || isSealed(data)) throw new Error(failure(error as Problem | undefined, "Loading the comparison"));
     return data;
   }, [id]);
-  const creating = useRef<ReturnType<typeof createAward> | null>(null); // one create per mount, so a dev double-run sends one key
+  const creating = useRef<ReturnType<typeof createAward> | null>(null); // one create at a time, so a dev double-run sends one key
   const createAward = (basis: (typeof BASES)[number]) => apiClient.POST("/api/v1/sourcing/rfqs/{id}/award", { ...path, headers: mutationHeaders(crypto.randomUUID()), body: { basis } });
   const award = useLoad(async (): Promise<AwardRead | null> => {
     const first = await apiClient.GET("/api/v1/sourcing/rfqs/{id}/award", path);
     if (first.data) return first.data;
     if (first.response?.status !== 404) throw new Error(failure(first.error as Problem | undefined, "Loading the award"));
     if (!basis || isReadOnly()) return null; // TEN-007
-    const made = await (creating.current ??= unprompted(`/api/v1/sourcing/rfqs/${id}/award`, () => createAward(basis)));
+    const made = await (creating.current ??= unprompted(`/api/v1/sourcing/rfqs/${id}/award`, () => createAward(basis))).finally(() => { creating.current = null; }); // Try Again sends a new one
     if (made.data) return made.data;
     if (isSuspendedRefusal(made.error)) return null;
     if (made.response?.status === 409 && (made.error as Problem | undefined)?.checks?.problem === "award_exists") { // another tab created it

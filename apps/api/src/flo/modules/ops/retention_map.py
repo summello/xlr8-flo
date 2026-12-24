@@ -130,11 +130,16 @@ RETENTION: Final[Mapping[str, str | Deidentify]] = {
     ),
 }
 
-# Tables no update may touch (triggers), so whatever personal text they hold stays.
+# Tables whose triggers refuse an update, always or once a row is final, so whatever personal text
+# they hold stays. `test_deletion.py` compares the list with the triggers in the database.
 APPEND_ONLY: Final = (
     "approval_decision",
     "attachment_version",
     "audit_log",
+    "balance_drift_report",
+    "bid",
+    "bid_line",
+    "bid_requirement",
     "catalogue_event",
     "custom_field_definition",
     "custom_field_rule",
@@ -143,16 +148,27 @@ APPEND_ONLY: Final = (
     "ledger_evidence",
     "mfa_security_event",
     "note_revision",
+    "po_base_conversion",
+    "po_line",
     "po_version",
     "project_status_event",
+    "reconcile_run",
+    "requisition_revision",
     "requisition_status_event",
     "rfq_evaluator_declaration",
+    "rfq_invitee_version",
+    "rfq_score",
     "rfq_version",
     "session_security_event",
     "shared_view",
+    "stock_assignment",
     "stock_movement",
+    "stock_movement_layer",
+    "vendor_question",
+    "vendor_questionnaire_version",
     "vendor_score",
     "vendor_score_dispute",
+    "workflow_version",
 )
 
 

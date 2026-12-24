@@ -211,17 +211,17 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
           </fieldset>
           <table className="vendor-table bid-lines">
             <caption className="visually-hidden">Lines, in {currency}</caption>
-            <thead><tr><th scope="col">Line</th><th scope="col">Not Quoted</th><th scope="col">Unit Price ({currency})</th><th scope="col">Tax ({currency})</th><th scope="col">Line Total ({currency})</th></tr></thead>
+            <thead><tr><th scope="col">Line</th><th scope="col">Not Quoted</th><th scope="col">Unit Price ({currency})</th><th scope="col">Tax ({currency})</th><th scope="col">Line Total ({full?.currency ?? currency})</th></tr></thead>
             <tbody>{rfq.lines.map((l, i) => { const line = lines[i]!, saved = full?.lines.find(x => x.rfq_line_id === l.id); const bad = lineError(i);
               return <tr key={l.id}>
                 <th scope="row" data-label="Line">{l.line_no} · {l.description}<span className="req-sub">{saved ? formatQuantity(saved.quantity) : l.quantity} {l.uom_code}</span>{bad && <span className="field-error" id={`bid-line-error-${i}`}>{bad}</span>}</th>
                 <td data-label="Not Quoted"><input type="checkbox" aria-label={`Line ${l.line_no} not quoted`} checked={!line.quoted} onChange={e => setLines(set(lines, i, { quoted: !e.target.checked }))} /></td>
                 <td data-label="Unit Price">{line.quoted ? <input className="numeric" aria-label={`Unit price, line ${l.line_no} (${currency})`} inputMode="decimal" value={line.price} onChange={e => setLines(set(lines, i, { price: e.target.value }))} aria-invalid={!!bad || undefined} aria-describedby={bad ? `bid-line-error-${i}` : undefined} /> : "—"}</td>
                 <td data-label="Tax">{line.quoted ? <input className="numeric" aria-label={`Tax, line ${l.line_no} (${currency})`} inputMode="decimal" value={line.tax} onChange={e => setLines(set(lines, i, { tax: e.target.value }))} aria-invalid={!!bad || undefined} aria-describedby={bad ? `bid-line-error-${i}` : undefined} /> : "—"}</td>
-                <td data-label="Line Total" className="numeric">{saved?.line_total ? `${formatMoney(saved.line_total, currency)} ${currency}` : "—"}</td>
+                <td data-label="Line Total" className="numeric">{saved?.line_total ? `${formatMoney(saved.line_total, full!.currency)} ${full!.currency}` : "—"}</td>
               </tr>; })}</tbody>
           </table>
-          {showTotals && <Totals totals={showTotals} currency={currency} />}
+          {showTotals && full && <Totals totals={showTotals} currency={full.currency} />}
           <div className="req-fields">
             <div className="req-field" data-invalid={errors.freight ? "true" : undefined}><label className="t-label" htmlFor="bid-freight">Freight ({currency})</label>
               <input id="bid-freight" className="numeric" inputMode="decimal" value={freight} onChange={e => setFreight(e.target.value)} aria-invalid={!!errors.freight || undefined} />{errors.freight && <p className="field-error">{errors.freight}</p>}</div>

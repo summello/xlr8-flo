@@ -7,9 +7,9 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 
 | | |
 |---|---|
-| Milestone | **M5 — Customer-ready** |
-| Stories | 297 / 315 done |
-| Branch | milestone/M5-customer-ready |
+| Milestone | **M7 — Future roadmap** |
+| Stories | 298 / 315 done |
+| Branch | milestone/M7-future |
 | In flight | — |
 | Blocked | — |
 <!-- STATE:END -->

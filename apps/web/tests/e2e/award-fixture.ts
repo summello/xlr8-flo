@@ -13,7 +13,7 @@ export type AwardStub = { creates: { key?: string }[]; puts: { ifMatch?: string;
 export type Submit = "ok" | { status: number; body: unknown };
 
 /** Stand-in for the award API on top of the comparison stub. `existing` is the award a GET returns; none means 404 until a POST creates it. */
-export async function stubAward(page: Page, { existing = null, submit = "ok", checks = [check()], race = false, comparisonBody = comparison() }: { existing?: Record<string, unknown> | null; submit?: Submit; checks?: ReturnType<typeof check>[]; race?: boolean; comparisonBody?: unknown } = {}): Promise<AwardStub> {
+export async function stubAward(page: Page, { existing = null, submit = "ok", checks = [check()], race = false, createFails = 0, comparisonBody = comparison() }: { existing?: Record<string, unknown> | null; submit?: Submit; checks?: ReturnType<typeof check>[]; race?: boolean; createFails?: number; comparisonBody?: unknown } = {}): Promise<AwardStub> {
   const state: AwardStub = { creates: [], puts: [], patches: [], submits: 0, gets: 0 };
   let current = existing;
   await stubComparison(page, { body: comparisonBody });
@@ -24,6 +24,7 @@ export async function stubAward(page: Page, { existing = null, submit = "ok", ch
     if (path === base && m === "GET") { state.gets++; return current ? send(current) : send(problem(404, "No award."), 404); }
     if (path === base && m === "POST") {
       state.creates.push({ key: req.headers()["idempotency-key"] });
+      if (createFails-- > 0) return send(problem(503, "Try again shortly."), 503);
       if (race) { current = award(); return send(problem(409, "This RFQ already has an award. Reload it.", { checks: { problem: "award_exists" } }), 409); }
       current = award(); return send(current, 201);
     }

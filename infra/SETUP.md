@@ -614,8 +614,8 @@ A mistyped code is undone before first use with
 dead-letters queued work. Exit 3 means the tenant already has business records (a project, requisition,
 RFQ, purchase order, ledger entry, vendor, asset, import, stock movement or count, budget change or
 approval) or a legal hold (release it first); 4 unknown code; 5 work in progress, retry in a few minutes. Bootstrapping the freed code
-again with the same email re-attaches that administrator and keeps the old password ("Forgot password"
-resets it).
+again with the same email re-attaches that administrator and keeps the old password. The app has
+no password-reset screen yet (E30-S16): only the back end exists.
 
 ## Database logins
 
@@ -671,9 +671,14 @@ tables, so run the two `flo_backup` default-privilege statements once as `flo_ap
 The sign-up form takes no password: the person who opens the emailed link sets it and accepts the
 terms (`POST /api/v1/signup/verify`). Downgrading migration `20261219_0148` deletes pending signups.
 
+**Do not turn it on yet:** the web app has no `/signup` or `/verify` screen, so the emailed link
+cannot be completed (E30-S10 builds them).
+
 Off by default. Before turning it on, create the `signup-verify-v1` (variables `verify_url`,
 `expires_hours`) and `signup-existing-v1` (`sign_in_url`) templates in the Resend dashboard, then
-set `FLO_SIGNUP_ENABLED=true` on the service. Limits: `FLO_SIGNUP_IP_LIMIT`, `_DOMAIN_LIMIT`,
+set the repository variables `FLO_SIGNUP_ENABLED` to `true` and `FLO_SIGNUP_TERMS_VERSION` to the
+published terms, and deploy. Never set them on the service by hand: each deploy replaces every
+variable there. To change a limit, add it to `--set-env-vars` in `.github/workflows/ci.yml`. Limits: `FLO_SIGNUP_IP_LIMIT`, `_DOMAIN_LIMIT`,
 `_EMAIL_LIMIT`, `_VERIFY_IP_LIMIT`, `_RATE_WINDOW_SECONDS`, `_RESEND_SECONDS`, `_TOKEN_TTL_SECONDS`,
 `_TERMS_VERSION` (each prefixed `FLO_SIGNUP`). Refresh the disposable-domain list by replacing
 `kernel/identity/data/disposable_domains.txt` from the source named in its header.
@@ -760,7 +765,7 @@ code, page path, reference, message and time, and no person identifier. No email
 ## Backups and restore drills
 
 `backup.yml` (00:15 UTC daily) dumps production with `pg_dump -Fc`, encrypts it with `age`, and
-writes `db/daily/YYYY/MM/DD/flo.dump.age` to the `flo-backups` R2 bucket (day 01 also copies it to
+writes `db/daily/YYYY/MM/DD/flo-<run>-<attempt>.dump.age` to the `flo-backups` R2 bucket (day 01 also copies it to
 `db/monthly/YYYY/MM/`), copies attachments and import source files (the keys `apps/api/scripts/backup_keys.sql` lists,
 never exports) to `attachments/`, and writes `db/latest.json`.
 `restore-drill.yml` (03:00 UTC on the 1st) restores the latest dump into a throwaway Postgres,

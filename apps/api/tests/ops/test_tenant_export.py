@@ -20,6 +20,7 @@ from flo.kernel.jobs.runner import JobRunner
 from flo.kernel.logging import correlation_context
 from flo.kernel.migrate import apply_migrations, discover_migrations
 from flo.kernel.tenancy.context import Scope
+from flo.kernel.tenancy.rls import tenant_transaction
 from flo.kernel.throttle import TENANT_EXPORTS
 from flo.modules.ops import tenant_export as te
 from flo.modules.org import deletion
@@ -335,6 +336,48 @@ def test_only_an_mfa_verified_organization_administrator_may_export(header_db, s
     assert (
         blocked.status_code == 403 and blocked.headers["www-authenticate"] == "mfa"
     )  # enrolled, not verified
+
+
+def test_a_custom_administrator_without_a_second_step_cannot_export(header_db, storage):  # noqa: F811
+    """E18-S14 P2: organization.admin on a custom role does not make the account privileged."""
+    db = header_db
+    member_of(db[0], db[1])
+    [(person,)] = db[0].execute("SELECT id FROM identity WHERE email = %s", (PERSON,)).fetchall()
+    role = uuid4()
+    with tenant_transaction(db[0], Scope(db[1])):
+        db[0].execute(
+            "INSERT INTO role (id, org_id, code, name) VALUES (%s, %s, 'exporter', 'Exporter')",
+            (role, db[1]),
+        )
+        db[0].execute(
+            "INSERT INTO role_permission (org_id, role_id, permission_code) "
+            "VALUES (%s, %s, 'organization.admin')",
+            (db[1], role),
+        )
+        db[0].execute(
+            "INSERT INTO user_role (id, org_id, user_id, role_id, scope_type, scope_id) "
+            "VALUES (%s, %s, %s, %s, 'org', %s)",
+            (uuid4(), db[1], person, role, db[1]),
+        )
+
+    async def scenario():
+        async with client(app) as admin, client(app) as custom:
+            await login(admin)
+            await login(custom, PERSON, enroll=False)
+            export = await run_export(admin, db, storage)
+            return [
+                await custom.post(EXPORT, headers=headers(custom, "x")),
+                await custom.get(EXPORT),
+                await custom.get(f"{EXPORT}/{export['id']}/parts/1"),
+            ]
+
+    refused = asyncio.run(scenario())
+    # The sign-in gate does not cover this account, so only the export's own guard refuses it.
+    assert db[0].execute(
+        "SELECT privileged_role_grants FROM identity WHERE id = %s", (person,)
+    ).fetchone() == (0,)
+    assert [r.status_code for r in refused] == [403, 403, 403]
+    assert {r.headers["www-authenticate"] for r in refused} == {"mfa-enroll"}
 
 
 def test_a_foreign_export_id_is_404_and_a_second_open_request_is_409(header_db, storage):  # noqa: F811

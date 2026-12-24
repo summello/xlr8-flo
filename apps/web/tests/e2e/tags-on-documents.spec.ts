@@ -285,3 +285,17 @@ test("while tags are saving nothing in the sheet can change; a failed refresh ke
   await expect(alert).toHaveCount(0);
   await expect(card(page)).toContainText("Low");
 });
+
+test("E18-S14: access that ends while the sheet is open removes the tags and closes it", async ({ page }) => {
+  const tags = await openProject(page);
+  await card(page).getByRole("button", { name: "Edit Tags" }).click();
+  await sheet(page).getByRole("radio", { name: "Low" }).check();
+  tags.writeStatus = 403;
+  tags.writeBody = { checks: { problem: "tag_forbidden" } };
+  tags.readStatus = 403;
+  await sheet(page).getByRole("button", { name: "Save Tags" }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(card(page).getByRole("alert")).toContainText("Tags could not be loaded.");
+  await expect(card(page)).not.toContainText("Risk Tier");
+  await expect(card(page).getByRole("button", { name: "Edit Tags" })).toHaveCount(0);
+});

@@ -96,6 +96,37 @@ def test_every_tenant_table_is_classified_and_a_planted_one_fails_the_gate(boots
     ]
 
 
+# Retained tables whose trigger pins some columns or checks overlap, and leaves text editable.
+PARTLY_PINNED = {
+    "approval_delegation",
+    "approval_instance",
+    "fiscal_period",
+    "fixed_asset",
+    "project",
+}
+
+
+def unlisted_immutable(conn):
+    guarded = conn.execute(
+        "SELECT DISTINCT c.relname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid "
+        "WHERE NOT t.tgisinternal AND NOT c.relispartition "
+        "AND t.tgtype & 1 = 1 AND t.tgtype & 2 = 2 AND t.tgtype & 16 = 16"  # row, before, update
+    ).fetchall()
+    kept = {t for (t,) in guarded if retention_map.RETENTION.get(t) == retention_map.RETAIN}
+    return kept - set(retention_map.APPEND_ONLY) - PARTLY_PINNED
+
+
+def test_the_certificate_names_every_table_whose_rows_cannot_change(bootstrap_db):
+    """E18-S14 P6: the list published as `append_only_retained` follows the triggers."""
+    conn = bootstrap_db
+    assert unlisted_immutable(conn) == set()
+    conn.execute(
+        "CREATE TRIGGER planted BEFORE UPDATE ON vendor_document "
+        "FOR EACH ROW EXECUTE FUNCTION raise_append_only()"
+    )
+    assert unlisted_immutable(conn) == {"vendor_document"}
+
+
 def test_backup_periods_match_the_workflow_and_the_setup_guide():
     days = retention_map.BACKUP_RETENTION_DAYS
     workflow = (ROOT / ".github/workflows/backup.yml").read_text()

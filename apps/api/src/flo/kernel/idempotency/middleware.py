@@ -292,7 +292,10 @@ class IdempotencyMiddleware:
             return
 
         request_body = await _body(receive)
-        body_hash = request_hash(request_body)
+        # The caller is part of the request: a stored answer goes back only to who got it first.
+        session = cast(dict[str, object], scope.get("state") or {}).get("session")
+        caller = str(getattr(session, "identity_id", ""))
+        body_hash = sha256(f"{caller}:{request_hash(request_body)}".encode()).hexdigest()
         endpoint = str(scope.get("path", ""))
         outgoing: list[Message]
         with self._connection_factory() as connection:

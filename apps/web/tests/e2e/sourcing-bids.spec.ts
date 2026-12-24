@@ -335,3 +335,19 @@ test("E18-S13: evidence uploaded before a refused save is still linked by the ne
   expect(state.posts.filter(p => p.body === "file")).toHaveLength(1);
   expect(state.posts.find(p => p.method === "PATCH")!.body).toMatchObject({ evidence_attachment_id: "evidence-1" });
 });
+
+test("E18-S14: retyping the currency of a saved draft keeps the sheet open and the saved totals in their own currency", async ({ page }) => {
+  await stubBids(page);
+  await page.goto(`/sourcing/rfqs/${rfqId}`);
+  await page.getByRole("button", { name: "Record Bid" }).click();
+  await key(page, stamp(minute(-HOUR)));
+  await page.getByRole("button", { name: "Save Draft" }).click();
+  const total = page.getByRole("row", { name: /^Total/ });
+  await expect(total).toContainText("45.00 USD");
+  const currency = page.locator("#bid-currency");
+  await currency.fill("US"); // as one Backspace leaves it
+  await expect(currency).toHaveValue("US");
+  await expect(total).toContainText("45.00 USD");
+  await currency.fill("EUR");
+  await expect(total).toContainText("45.00 USD");
+});

@@ -3648,7 +3648,7 @@ epics:
           - PRIV-003
         dep:
           - E18-S13
-        st: todo
+        st: done
 
   - id: E24
     name: Phase-1 screens and follow-ups (from the M4 release review)

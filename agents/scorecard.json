@@ -14857,6 +14857,67 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E18-S14",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2a720-f35c-7252-891c-40c152408b65",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Planner-authored. All fixes of E18-S14 with tests; every plant in the packet was made and failed its test.",
+      "title": "Release-review fixes, last round: sign-in race, export factor, backup keys, deploy settings",
+      "durations": {
+        "wall_s": 3340,
+        "author_s": 936,
+        "review_s": {
+          "codex-a": 19,
+          "opus": 1621
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

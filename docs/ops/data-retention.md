@@ -18,7 +18,7 @@ Requirements: TEN-009, PRIV-002, PRIV-003, PRIV-006, AUD-008, D-70. The table-by
 
 These are never rewritten, so personal text or references in them stay until `retain_until`:
 append-only tables (audit, ledger and its evidence, approval decisions, note revisions, attachment
-file names, RFQ and order versions, status and security events including their IP prefix and user
+file names, RFQ, order, requisition and workflow versions, submitted bids and scores, status and security events including their IP prefix and user
 agent, vendor scores and disputes, stock movements, shared view names), notes, custom field
 definitions and values (free text entered there is not rewritten), and the recipients on a purchase
 order that was issued. Business names of vendors and organizations are part of the financial record.

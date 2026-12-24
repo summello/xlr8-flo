@@ -79,7 +79,8 @@ jobs:
           set -euo pipefail
           started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           day=$(date -u +%Y/%m/%d)
-          key="db/daily/${day}/flo.dump.age"
+          # One key per run and attempt: a second run that day never touches the first one's object.
+          key="db/daily/${day}/flo-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.dump.age"
           # Ciphertext is hashed and counted from the same stream that is uploaded; nothing lands on disk.
           mkdir fifos && mkfifo fifos/sha fifos/size
           sha256sum < fifos/sha | cut -d' ' -f1 > sha.txt &

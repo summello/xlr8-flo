@@ -97,6 +97,21 @@ def assert_release_workflow_policy(source: str) -> None:
     assert 'grep -RIlF -- "$GCP_PROJECT" apps/web/dist' in source
 
 
+def test_the_deploy_carries_the_signup_settings_with_the_api_defaults() -> None:
+    """E18-S14 P5: --set-env-vars replaces every variable, so one set by hand would be lost."""
+    source = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    deploy = source[source.index("gcloud run deploy flo-api") :]
+    config = (ROOT / "apps/api/src/flo/kernel/config.py").read_text(encoding="utf-8")
+    assert "signup_enabled: bool = False\n" in config
+    assert 'signup_terms_version: str = "2026-12-draft"\n' in config
+    for name, default in (
+        ("FLO_SIGNUP_ENABLED", "false"),
+        ("FLO_SIGNUP_TERMS_VERSION", "2026-12-draft"),
+    ):
+        assert f"{name}: ${{{{ vars.{name} || '{default}' }}}}" in source
+        assert f"{name}=${{{name}}}" in deploy
+
+
 SPA_SECRET_MARKER = r"(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|-----BEGIN"
 
 

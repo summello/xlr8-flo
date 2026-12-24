@@ -266,3 +266,11 @@ test("a definitive refusal drops the key; a request_in_flight conflict keeps it"
   expect(keys[2]).toBe(keys[1]);
   expect(stub.puts).toHaveLength(2);
 });
+
+test("E18-S14: Try again after a failed create sends a new one and opens the award", async ({ page }) => {
+  const stub = await stubAward(page, { createFails: 1 });
+  await page.goto(url);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Award AWD-0001" })).toBeVisible();
+  expect(stub.creates).toHaveLength(2);
+});
