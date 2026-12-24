@@ -28,3 +28,7 @@ Not done under this grant: merging to `main`, changing production, creating acco
 | 18 | 25 Dec | S13: an export lists a removed person with the email the organization recorded when it removed them, never their current profile. | The current profile belongs to them and their other organizations. | Packet P13 |
 | 19 | 25 Dec | S13: sent sign-up emails are kept as one number per month after the request is deleted. | Keeps the monthly total right without keeping a person's data. | Packet P12 |
 | 20 | 25 Dec | S13: an unfinished upload is protected by the 24-hour wait alone. | Nothing in the system may run longer than an hour. | Packet P1 |
+| 21 | 25 Dec | S17: people who changed a document, and the lock on its approval, are kept per kind of document; a requisition and a Project Request count as one kind. | Two different documents could in theory share an id, and one requisition can be either type. | Packet P2, P4 |
+| 22 | 25 Dec | S17: a project's creator is excluded as well as its latest submitter. | Today only the submitter is, which misses D-76 when someone else submits. | Packet P2 |
+| 23 | 25 Dec | S16: a password reset stores no copy of its answer. | A reset is personal and must not be saved under an organization. | Packet P2c |
+| 24 | 25 Dec | S11 waits until a story merges. Five are in flight (S04, S05, S06 with Sonnet; S12, S18 with the planner), one over the limit of four. | The planner's claims went one over the operator's limit of 3 Dec; it is not taken further. | None needed |
