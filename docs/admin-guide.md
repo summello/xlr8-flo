@@ -87,7 +87,9 @@ To be away, pass your approvals to a colleague at `/approvals/availability`.
 ## Exporting all of your data
 
 Organization administrators (two-step verified) can take everything the organization holds, with
-its attachments, at `/settings/data-export` (account menu, Data Export). Choose Request Export; it
+its attachments, at `/settings/data-export` (account menu, Data Export). Requesting an export and downloading a file also
+need the permission to reveal vendor bank and tax details (`vendor.sensitive.reveal`), because the export holds them in full. The
+built-in Organization Administrator has it; for a custom role, Support adds it. Choose Request Export; it
 starts within 15 minutes, you are notified when it is ready, and the files stay for 7 days. One
 export runs at a time, and it stays available while the organization is suspended within its grace
 period. The export is complete, including fields that only some roles can see, so keep the files

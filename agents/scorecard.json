@@ -14918,6 +14918,48 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E30-S18",
+      "kind": "security",
+      "size": "S",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Requesting a full tenant export or downloading a part now needs the permission to view vendor bank and tax details, as well as organization.admin and the second step. The export page tells a refused person which permission is missing.",
+      "title": "The full export needs the right to see vendor bank and tax details",
+      "durations": {
+        "wall_s": 10442,
+        "author_s": 1641,
+        "review_s": {
+          "opus": 1714
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

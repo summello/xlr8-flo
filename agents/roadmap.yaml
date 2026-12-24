@@ -4271,7 +4271,7 @@ epics:
         dep:
           - E18-S11
         released: true
-        st: todo
+        st: in_progress
       - id: E30-S05
         t: Import source files count toward the storage quota, or are deleted once the batch is finished
         k: engine
@@ -4283,7 +4283,7 @@ epics:
         dep:
           - E18-S11
         released: true
-        st: todo
+        st: review
       - id: E30-S06
         t: flo.kernel.session imports in a fresh interpreter (session, identity import cycle)
         k: engine
@@ -4295,7 +4295,7 @@ epics:
         dep:
           - E19-S11
         released: true
-        st: todo
+        st: review
       - id: E30-S07
         t: 'UI/UX review: every screen meets the impeccable and taste standards'
         k: ui
@@ -4478,4 +4478,4 @@ epics:
           - COMP-005
         dep:
           - E18-S14
-        st: todo
+        st: done

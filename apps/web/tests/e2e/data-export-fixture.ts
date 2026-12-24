@@ -14,7 +14,7 @@ export const ready: Row = {
 export const failed: Row = { ...ready, id: ID(2), status: "failed", error: "The file for attachment 7 is missing from storage.", parts: [], created_at: "2026-12-09T09:00:00Z" };
 
 /** In-memory stand-in for the E18-S07 API; the stub, not the browser, decides conflicts and denial. */
-export async function stubDataExport(page: Page, opts: { rows?: Row[]; denied?: boolean; conflict?: boolean } = {}) {
+export async function stubDataExport(page: Page, opts: { rows?: Row[]; denied?: boolean; conflict?: boolean; refuse?: Record<string, string> } = {}) {
   const state = { rows: opts.rows ?? [], writes: [] as { method: string; path: string; headers: Record<string, string> }[], downloads: [] as string[] };
   await page.route("**/api/v1/**", async route => {
     const req = route.request(), path = new URL(req.url()).pathname, method = req.method();
@@ -25,6 +25,7 @@ export async function stubDataExport(page: Page, opts: { rows?: Row[]; denied?: 
     if (path === "/api/v1/organization/export" && method === "GET") return send(state.rows);
     if (path === "/api/v1/organization/export" && method === "POST") {
       state.writes.push({ method, path, headers: req.headers() });
+      if (opts.refuse) return send({ detail: "You do not have permission.", checks: opts.refuse }, 403);
       if (opts.conflict) return send({ detail: "An export is already running. Wait for it to finish.", checks: { problem: "export_in_progress" } }, 409);
       const queued: Row = { id: ID(3), status: "queued", error: null, created_at: "2026-12-17T09:00:00Z", finished_at: null, expires_at: null, parts: [] };
       state.rows = [queued, ...state.rows];
@@ -32,6 +33,7 @@ export async function stubDataExport(page: Page, opts: { rows?: Row[]; denied?: 
     }
     const part = path.match(/^\/api\/v1\/organization\/export\/([^/]+)\/parts\/(\d+)$/);
     if (part) {
+      if (opts.refuse) return send({ detail: "You do not have permission.", checks: opts.refuse }, 403);
       state.downloads.push(`${part[1]}/${part[2]}`);
       return route.fulfill({ status: 200, contentType: "application/zip", headers: { "Content-Disposition": `attachment; filename="${part[2] === "1" ? "data-1.zip" : "files-1.zip"}"` }, body: "PK" });
     }

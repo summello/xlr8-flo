@@ -49,8 +49,22 @@ def with_second_step(
 Administrator = Annotated[AuthorizationContext, Depends(with_second_step)]
 
 
+def who_may_reveal(
+    context: Administrator,  # first: the second step is asked for before the permission
+    _: Annotated[
+        AuthorizationContext, Depends(require("vendor.sensitive.reveal", organization_target))
+    ],
+) -> AuthorizationContext:
+    """The export holds every vendor's bank and tax details in full, which the vendor page shows
+    only to a holder of this permission (VEN-014, E30-S18)."""
+    return context
+
+
+Exporter = Annotated[AuthorizationContext, Depends(who_may_reveal)]
+
+
 @router.post("", status_code=202, response_model=service.TenantExportRead, dependencies=THROTTLED)
-def request_export(context: Administrator, connection: Connection) -> service.TenantExportRead:
+def request_export(context: Exporter, connection: Connection) -> service.TenantExportRead:
     return service.request_export(connection, current_scope(), context.user_id)
 
 
@@ -66,7 +80,7 @@ def list_exports(context: Administrator, connection: Connection) -> list[service
     dependencies=THROTTLED,
 )
 def download_part(
-    id: UUID, n: int, context: Administrator, connection: Connection, storage: StoragePort
+    id: UUID, n: int, context: Exporter, connection: Connection, storage: StoragePort
 ) -> Response:
     # Streamed, no Content-Length: Cloud Run may cap a buffered HTTP/1 response near 32 MiB.
     data, name = service.open_part(connection, current_scope(), context.user_id, id, n, storage)

@@ -47,6 +47,31 @@ test("a person without the administrator role sees the reason, not the page", as
   await expect(page.getByRole("button", { name: "Request Export" })).toHaveCount(0);
 });
 
+for (const theme of ["light", "dark"] as const) {
+  test(`without the vendor details permission, request and download say why and keep the list, by keyboard, in ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const state = await stubDataExport(page, { rows: [ready], refuse: {} });
+    await open(page);
+    const why = page.getByRole("alert").getByText("You also need permission to view vendor bank and tax details. Contact Support to change your role.");
+    for (const name of [/^Request Export$/, /^Download data-1\.zip/]) {
+      await page.getByRole("button", { name }).focus();
+      await page.keyboard.press("Enter");
+      await expect(why).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Download data-1\.zip/ })).toBeVisible();
+    }
+    expect(state.downloads).toEqual([]);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
+
+test("a refusal with another cause keeps its own words", async ({ page }) => {
+  await stubDataExport(page, { refuse: { problem: "organization_access_ended" } });
+  await open(page);
+  await page.getByRole("button", { name: "Request Export" }).click();
+  await expect(page.getByRole("alert")).toContainText("You do not have permission.");
+  await expect(page.getByRole("alert")).not.toContainText("vendor bank");
+});
+
 test("keyboard-only: request, then reach and activate a download", async ({ page }) => {
   const state = await stubDataExport(page, { rows: [ready] });
   await open(page);
