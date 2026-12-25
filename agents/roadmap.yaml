@@ -4234,7 +4234,7 @@ epics:
           - BUD-007
         dep: []
         released: true
-        st: todo
+        st: in_progress
       - id: E30-S02
         t: 'Release and re-reserve when an amendment or substitution changes a code or
           ledger account'
