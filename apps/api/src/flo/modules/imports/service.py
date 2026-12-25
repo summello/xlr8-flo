@@ -40,6 +40,7 @@ from flo.modules.imports.templates import (
 )
 from flo.modules.imports.xlsx_reader import MAX_ROWS, read_xlsx, write_xlsx
 from flo.modules.notifications.service import notify
+from flo.modules.org.service import assert_within
 
 # Permit text cells up to the documented upload cap rather than csv's 128 KiB default.
 csv.field_size_limit(MAX_FILE_SIZE)
@@ -380,6 +381,9 @@ class ImportService:
         self.storage.put(str(id), upload.data, content_type=upload.content_type)
         try:
             with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+                assert_within(
+                    self.connection, self.scope.org_id, "storage", adding=len(upload.data)
+                )
                 self.repo.execute(
                     """INSERT INTO import_batch
                     (id, org_id, template, template_version, uploader_id, file_name,

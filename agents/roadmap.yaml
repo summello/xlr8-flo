@@ -4271,7 +4271,7 @@ epics:
         dep:
           - E18-S11
         released: true
-        st: in_progress
+        st: review
       - id: E30-S05
         t: Import source files count toward the storage quota, or are deleted once the batch is finished
         k: engine
@@ -4283,7 +4283,7 @@ epics:
         dep:
           - E18-S11
         released: true
-        st: review
+        st: done
       - id: E30-S06
         t: flo.kernel.session imports in a fresh interpreter (session, identity import cycle)
         k: engine
@@ -4372,7 +4372,7 @@ epics:
           - FIN-006
         dep:
           - E18-S13
-        st: todo
+        st: in_progress
       - id: E30-S12
         t: 'Approvers see current vendor evidence; reassignment follows the step''s rules'
         k: engine

@@ -15007,6 +15007,57 @@
         },
         "gate_s": 494
       }
+    },
+    {
+      "story": "E30-S05",
+      "kind": "engine",
+      "size": "S",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "codex-a at its usage limit and codex-b out of credits (25 Dec 2026); opus is the configured stand-in"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "6f378d68-b153-4908-bbca-96d4f1da5f89",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Import source files now count toward the organization storage limit, and an upload that would pass it is refused with no batch row and no stored object.",
+      "title": "Import source files count toward the storage quota, or are deleted once the batch is finished",
+      "durations": {
+        "wall_s": 22544,
+        "author_s": 11705,
+        "review_s": {
+          "opus": 1471
+        },
+        "gate_s": 4966
+      }
     }
   ]
 }
