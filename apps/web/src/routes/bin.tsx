@@ -43,7 +43,8 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
       });
       if (!done) return setRefused(failure(error as Problem | undefined, "Restoring this draft"));
       setRestored({ href: `${HREF[row.type]}${row.id}`, name: named(row), retired: done.workflow_retired });
-      setPages([null]);
+      // The same first page has the same key, so it has to be asked for again.
+      if (index === 0) load.reload(); else setPages([null]);
       // The row, and its button, are about to go: keep the keyboard somewhere useful.
       window.setTimeout(() => toast.current?.focus());
     } catch {
