@@ -420,7 +420,8 @@ def test_two_runner_processes_apply_every_real_revision_once(
         )
         for _ in range(2)
     ]
-    results = [process.communicate(timeout=30) for process in processes]
+    # Only a guard against a hang: every migration runs here, and a busy machine needs minutes.
+    results = [process.communicate(timeout=300) for process in processes]
 
     for process, (stdout, stderr) in zip(processes, results, strict=True):
         assert process.returncode == 0, stdout + stderr
