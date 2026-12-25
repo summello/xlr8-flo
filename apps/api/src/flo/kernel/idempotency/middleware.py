@@ -46,6 +46,9 @@ IDEMPOTENCY_BYPASS_PATHS = frozenset(
         "/api/v1/auth/organization",
         # E19-S02: the response holds the TOTP seed and recovery codes; never store it.
         "/api/v1/auth/mfa/enroll",
+        # E30-S16: person-wide and single-use; a stored reply would sit under one organization.
+        "/api/v1/auth/reset",
+        "/api/v1/auth/reset-request",
         "/api/v1/invitations/accept",
         "/api/v1/signup",
         "/api/v1/signup/resend",

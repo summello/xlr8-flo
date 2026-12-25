@@ -13,6 +13,8 @@ ORGANIZATION_SELECTION_PATHS = frozenset(
         "/api/v1/auth/organizations",
         "/api/v1/auth/organization",
         "/api/v1/auth/logout",
+        "/api/v1/auth/reset",
+        "/api/v1/auth/reset-request",
         "/api/v1/auth/mfa/enroll",
         "/api/v1/auth/mfa/confirm",
         "/api/v1/auth/mfa/verify",

@@ -206,7 +206,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if result.reused_identity:
             print(
                 "Administrator already exists; existing password kept. "
-                "There is no password-reset screen yet (E30-S16)."
+                "A forgotten one is reset at /forgot-password."
             )
         print(
             f"Organization: {result.org_id}\nAdministrator: {result.admin_email}\n"

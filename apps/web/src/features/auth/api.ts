@@ -29,6 +29,10 @@ export async function probe(): Promise<Access> {
     catch { /* Transport failure is never evidence of authentication. */ }
     return 'error';
 }
+export async function ensureCsrf() {
+    if (!document.cookie.split('; ').some(value => value.startsWith('flo_csrf=')))
+        await apiClient.GET('/api/v1/auth/csrf');
+}
 export function writeHeaders() {
     const csrf = document.cookie.split('; ').find(value => value.startsWith('flo_csrf='))?.slice('flo_csrf='.length) ?? '';
     return { 'X-CSRF-Token': decodeURIComponent(csrf), 'Idempotency-Key': crypto.randomUUID() };

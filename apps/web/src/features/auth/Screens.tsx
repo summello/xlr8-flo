@@ -2,7 +2,7 @@ import { Buildings, ChartLine, CheckCircle, CircleNotch, ShieldCheck, Warning, X
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { apiClient } from '../../api/client';
-import { destination, probe, safeReturn, writeHeaders, type Enrollment } from './api';
+import { destination, ensureCsrf, probe, safeReturn, writeHeaders, type Enrollment } from './api';
 import OrganizationChooser from './OrganizationChooser';
 import Backdrop from './Backdrop';
 import ErrorReference from "../../components/ui/ErrorReference";
@@ -16,7 +16,7 @@ type Props = {
     probeFailed?: boolean;
     navigate: (path: string) => void;
 };
-type Failure = {
+export type Failure = {
     title: string;
     body?: string;
     fields?: Record<string, string>;
@@ -48,11 +48,12 @@ export function Password({ value, setValue, label, error, autoComplete = "curren
     const [shown, setShown] = useState(false);
     return <div><label htmlFor="password">{label}</label><div className="auth-password"><input id="password" autoComplete={autoComplete} type={shown ? 'text' : 'password'} value={value} onChange={e => setValue(e.target.value)} aria-invalid={Boolean(error)} aria-describedby={[error ? 'password-error' : '', hint ? 'password-hint' : ''].filter(Boolean).join(' ') || undefined}/><button type="button" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button></div>{hint && <p id="password-hint">{hint}</p>}<FieldError id="password" message={error}/></div>;
 }
-function BusyButton({ busy, children }: {
+export function BusyButton({ busy, busyLabel = 'Signing in', children }: {
     busy: boolean;
+    busyLabel?: string;
     children: ReactNode;
 }) {
-    return <button className="auth-primary" disabled={busy} aria-busy={busy} type="submit">{busy && <CircleNotch className="auth-spinner" aria-hidden="true"/>}{busy ? 'Signing in' : children}</button>;
+    return <button className="auth-primary" disabled={busy} aria-busy={busy} type="submit">{busy && <CircleNotch className="auth-spinner" aria-hidden="true"/>}{busy ? busyLabel : children}</button>;
 }
 function Qr({ uri }: {
     uri: string;
@@ -74,7 +75,7 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
     const [password, setPassword] = useState('');
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
-    const [failure, setFailure] = useState<Failure | null>(() => new URLSearchParams(window.location.search).has('ended') ? { title: 'Your session ended', body: 'Sign in again to pick up where you left off.' } : null);
+    const [failure, setFailure] = useState<Failure | null>(() => new URLSearchParams(window.location.search).has('ended') ? { title: 'Your session ended', body: 'Sign in again to pick up where you left off.' } : new URLSearchParams(window.location.search).has('reset') ? { title: 'Your password was changed', body: 'Sign in with your new password.' } : null);
     // All enrollment material stays in component memory. Reload discards it and returns to password confirmation.
     const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
     const [confirmed, setConfirmed] = useState(false);
@@ -116,8 +117,7 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
         }
         setBusy(true);
         try {
-            if (!document.cookie.split("; ").some(value => value.startsWith("flo_csrf=")))
-                await apiClient.GET("/api/v1/auth/csrf");
+            await ensureCsrf();
             if (isLogin) {
                 const { response } = await apiClient.POST('/api/v1/auth/login', { body: { email, password }, headers: writeHeaders() });
                 setPassword('');
@@ -181,7 +181,7 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
         link.click();
         URL.revokeObjectURL(url);
     }
-    return <AuthLayout><main className="auth-main"><h1 ref={headingRef} tabIndex={-1}>{heading}</h1><p className="auth-subline">{subline}</p><Summary failure={failure ?? (probeFailed ? PROBE_FAILURE : null)}/>{isChoose ? <OrganizationChooser back={back} navigate={navigate} /> : confirmed && enrollment ? <div className="auth-form"><div className="auth-codes" role="list" aria-label="Recovery codes">{enrollment.recovery_codes.map(value => <span key={value} role="listitem">{value}</span>)}</div><div className="auth-actions"><button onClick={() => void copy(enrollment.recovery_codes.join('\n'))}>Copy codes</button><button onClick={download}>Download</button></div><label className="auth-check"><input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)}/>I saved these codes somewhere safe.</label><button className="auth-primary" disabled={!saved || busy} onClick={() => void finish()}>Continue to XLR8 FLO</button></div> : <form className="auth-form" noValidate onSubmit={event => void submit(event)}>{isLogin && <div><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} aria-invalid={Boolean(failure?.fields?.email)} aria-describedby={failure?.fields?.email ? 'email-error' : undefined}/><FieldError id="email" message={failure?.fields?.email}/></div>}{(isLogin || (isEnroll && !enrollment)) && <Password value={password} setValue={setPassword} label={isLogin ? 'Password' : 'Confirm your password'} error={failure?.fields?.password}/>}{isEnroll && !enrollment && <p>We ask again before showing your setup key.</p>}{isLogin && <button className="auth-link" type="button" onClick={() => setNotice('Password reset is planned. Contact your administrator for help.')}>Forgot your password?</button>}{enrollment && <ol><li>Scan this code with an authenticator app.<Qr uri={enrollment.otpauth_uri}/><p>Or enter this key by hand</p><code className="auth-key">{enrollment.secret.match(/.{1,4}/g)?.join(' ')}</code><button type="button" onClick={() => void copy(enrollment.secret)}>Copy key</button></li><li>Enter the 6-digit code it shows.</li></ol>}{!isLogin && (!isEnroll || enrollment) && <div><label htmlFor="code">Verification code</label><input className="auth-code" id="code" inputMode="numeric" maxLength={6} autoComplete="one-time-code" autoFocus value={code} onChange={e => setCode(e.target.value)} aria-invalid={Boolean(failure?.fields?.code)} aria-describedby={failure?.fields?.code ? 'code-error' : undefined}/><FieldError id="code" message={failure?.fields?.code}/></div>}<BusyButton busy={busy}>{isLogin ? 'Sign in' : isEnroll ? enrollment ? 'Turn on and continue' : 'Continue' : 'Verify'}</BusyButton>{!isLogin && <><button className="auth-link" type="button" onClick={() => setNotice('Recovery-code sign-in is planned. Contact your administrator for help.')}>Use a recovery code</button><button className="auth-link" type="button" onClick={() => navigate(`/sign-in?return=${encodeURIComponent(back)}`)}>Back to sign in</button></>}</form>}<p role="status">{notice}</p>{isLogin && <p className="auth-footer-links"><a className="auth-footer-link" href="/status">Service Status</a><a className="auth-footer-link" href="/terms">Terms of Service</a><a className="auth-footer-link" href="/privacy">Privacy Policy</a><a className="auth-footer-link" href="/subprocessors">Subprocessors</a></p>}<p aria-live="polite" className="visually-hidden">{heading}</p></main></AuthLayout>;
+    return <AuthLayout><main className="auth-main"><h1 ref={headingRef} tabIndex={-1}>{heading}</h1><p className="auth-subline">{subline}</p><Summary failure={failure ?? (probeFailed ? PROBE_FAILURE : null)}/>{isChoose ? <OrganizationChooser back={back} navigate={navigate} /> : confirmed && enrollment ? <div className="auth-form"><div className="auth-codes" role="list" aria-label="Recovery codes">{enrollment.recovery_codes.map(value => <span key={value} role="listitem">{value}</span>)}</div><div className="auth-actions"><button onClick={() => void copy(enrollment.recovery_codes.join('\n'))}>Copy codes</button><button onClick={download}>Download</button></div><label className="auth-check"><input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)}/>I saved these codes somewhere safe.</label><button className="auth-primary" disabled={!saved || busy} onClick={() => void finish()}>Continue to XLR8 FLO</button></div> : <form className="auth-form" noValidate onSubmit={event => void submit(event)}>{isLogin && <div><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} aria-invalid={Boolean(failure?.fields?.email)} aria-describedby={failure?.fields?.email ? 'email-error' : undefined}/><FieldError id="email" message={failure?.fields?.email}/></div>}{(isLogin || (isEnroll && !enrollment)) && <Password value={password} setValue={setPassword} label={isLogin ? 'Password' : 'Confirm your password'} error={failure?.fields?.password}/>}{isEnroll && !enrollment && <p>We ask again before showing your setup key.</p>}{isLogin && <a className="auth-link auth-footer-link" href="/forgot-password">Forgot your password?</a>}{enrollment && <ol><li>Scan this code with an authenticator app.<Qr uri={enrollment.otpauth_uri}/><p>Or enter this key by hand</p><code className="auth-key">{enrollment.secret.match(/.{1,4}/g)?.join(' ')}</code><button type="button" onClick={() => void copy(enrollment.secret)}>Copy key</button></li><li>Enter the 6-digit code it shows.</li></ol>}{!isLogin && (!isEnroll || enrollment) && <div><label htmlFor="code">Verification code</label><input className="auth-code" id="code" inputMode="numeric" maxLength={6} autoComplete="one-time-code" autoFocus value={code} onChange={e => setCode(e.target.value)} aria-invalid={Boolean(failure?.fields?.code)} aria-describedby={failure?.fields?.code ? 'code-error' : undefined}/><FieldError id="code" message={failure?.fields?.code}/></div>}<BusyButton busy={busy}>{isLogin ? 'Sign in' : isEnroll ? enrollment ? 'Turn on and continue' : 'Continue' : 'Verify'}</BusyButton>{!isLogin && <><button className="auth-link" type="button" onClick={() => setNotice('Recovery-code sign-in is planned. Contact your administrator for help.')}>Use a recovery code</button><button className="auth-link" type="button" onClick={() => navigate(`/sign-in?return=${encodeURIComponent(back)}`)}>Back to sign in</button></>}</form>}<p role="status">{notice}</p>{isLogin && <p className="auth-footer-links"><a className="auth-footer-link" href="/status">Service Status</a><a className="auth-footer-link" href="/terms">Terms of Service</a><a className="auth-footer-link" href="/privacy">Privacy Policy</a><a className="auth-footer-link" href="/subprocessors">Subprocessors</a></p>}<p aria-live="polite" className="visually-hidden">{heading}</p></main></AuthLayout>;
 }
 
 export function AuthLayout({ children, aside }: { children: ReactNode; aside?: ReactNode }) {

@@ -15124,6 +15124,58 @@
         },
         "gate_s": 2152
       }
+    },
+    {
+      "story": "E30-S16",
+      "kind": "ui",
+      "size": "S",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2abc6-6a9d-7b33-84b1-3328b1e32733",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "People who forgot their password can reset it from the sign-in screen, using a link sent by email that works once.",
+      "title": "Password reset screens",
+      "durations": {
+        "wall_s": 16714,
+        "author_s": 7280,
+        "review_s": {
+          "codex-a": 44
+        },
+        "gate_s": 3279
+      }
     }
   ]
 }

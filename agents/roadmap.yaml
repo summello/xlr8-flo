@@ -4388,7 +4388,7 @@ epics:
           - APR-017
         dep:
           - E18-S13
-        st: in_progress
+        st: review
       - id: E30-S13
         t: 'Small operations, sign-in and screen leftovers from the M5 reviews'
         k: chore
@@ -4403,7 +4403,7 @@ epics:
           - OBS-003
         dep:
           - E18-S13
-        st: todo
+        st: in_progress
       - id: E30-S14
         t: 'Connect an AI assistant: sign-in, consent, off switch'
         k: security
@@ -4450,7 +4450,7 @@ epics:
           - AUTH-008
         dep:
           - E18-S14
-        st: review
+        st: done
       - id: E30-S17
         t: Nobody approves changes they made themselves
         k: engine

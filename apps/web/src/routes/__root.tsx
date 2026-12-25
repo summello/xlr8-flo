@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import Screens from "./sign-in";
+import Reset from "../features/auth/Reset";
 import InviteScreen from "./invite";
 import StatusPage from "./status";
 import LegalPage from "../features/legal/LegalPage";
@@ -78,7 +79,8 @@ type RouteDefinition = {
   title: string;
 };
 
-const AUTH_PATHS: readonly string[] = ["/invite", "/sign-in", "/sign-in/mfa", "/sign-in/mfa/enroll", "/sign-in/organization"];
+const RESET_PATHS: readonly string[] = ["/forgot-password", "/reset"];
+const AUTH_PATHS: readonly string[] = [...RESET_PATHS, "/invite", "/sign-in", "/sign-in/mfa", "/sign-in/mfa/enroll", "/sign-in/organization"];
 
 const ORGANIZATION = ["/organization", "Northstar Capital"] as const;
 const BUSINESS_UNIT = ["/organization/infrastructure", "Infrastructure BU"] as const;
@@ -493,7 +495,7 @@ export default function RootRoute() {
   const hidden = disabledFeatures.includes("assets") && /^\/assets(\/|$)/.test(route.path);
   useEffect(() => { if (hidden) setPageTitle(NOT_FOUND_TITLE); }, [hidden, route]);
   useEffect(() => {
-    if (route.path === "/status" || LEGAL_PATHS.includes(route.path) || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
+    if (route.path === "/status" || LEGAL_PATHS.includes(route.path) || RESET_PATHS.includes(route.path) || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
     let active = true;
     void probe().then(access => {
       if (!active) return;
@@ -544,6 +546,7 @@ export default function RootRoute() {
   if (route.path === "/status") return <StatusPage />;
   if (LEGAL_PATHS.includes(route.path)) return <LegalPage path={route.path as "/terms" | "/privacy" | "/subprocessors"} />;
   if (route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return <InviteScreen navigate={navigate} />;
+  if (RESET_PATHS.includes(route.path)) return <Reset key={route.path} path={route.path} navigate={navigate} />;
   if (AUTH_PATHS.includes(route.path)) return <Screens key={route.path} path={route.path} navigate={navigate} probeFailed={failed} />;
   if (failed) return <main><h1>We could not reach the server</h1><p>Your page is kept. Check your connection and try again.</p><ErrorReference /><button onClick={() => window.location.reload()}>Try again</button></main>;
   if (!allowed && !approvedRoute) return <main role="status">Checking your session</main>;

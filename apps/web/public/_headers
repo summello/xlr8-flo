@@ -12,3 +12,6 @@
 
 /invite/*
   Referrer-Policy: no-referrer
+
+/reset
+  Referrer-Policy: no-referrer

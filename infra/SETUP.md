@@ -614,8 +614,8 @@ A mistyped code is undone before first use with
 dead-letters queued work. Exit 3 means the tenant already has business records (a project, requisition,
 RFQ, purchase order, ledger entry, vendor, asset, import, stock movement or count, budget change or
 approval) or a legal hold (release it first); 4 unknown code; 5 work in progress, retry in a few minutes. Bootstrapping the freed code
-again with the same email re-attaches that administrator and keeps the old password. The app has
-no password-reset screen yet (E30-S16): only the back end exists.
+again with the same email re-attaches that administrator and keeps the old password; a forgotten one
+is reset at `/forgot-password`.
 
 ## Database logins
 
