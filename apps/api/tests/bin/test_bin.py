@@ -11,7 +11,9 @@ from flo.api.health import app
 from flo.kernel.errors import ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
+from flo.modules.approvals.schemas import WorkflowCreate
 from flo.modules.approvals.service import WorkflowService
+from flo.modules.identity.service import AuthorizationTarget, ScopeType
 from flo.modules.org import plans
 from flo.modules.projects.service import ProjectService
 from flo.modules.requisitions.service import RequisitionService
@@ -465,3 +467,48 @@ def test_bin_migration_down_and_up_keeps_rows(header_db):
     for table, row in (("requisition", requisition), ("project", plain)):
         assert row_of(db, table, row.id) == ("deleted", None, None)
     assert workflow_svc(db).restore(workflow.id, 1, 2) is True
+
+
+def test_a_scoped_grant_lists_and_restores_only_inside_its_unit(header_db):
+    db = header_db
+    mine, theirs = unit(db, "MINE"), unit(db, "THEIRS")
+    seen, hidden = [], []
+    for bu, ids in ((mine, seen), (theirs, hidden)):
+        rows = [draft(db, p=project(db, bu)), draft(db, bu)]
+        plain = project(db, bu)
+        workflow = workflow_svc(db).create(
+            WorkflowCreate(
+                document_type="requisition", name="Unit", scope_type="bu", scope_id=bu.id
+            )
+        )
+        workflow_draft(db, workflow)
+        for row in rows:
+            svc(db).delete(row.id)
+        projects(db).delete(plain.id)
+        workflow_svc(db).delete_version(workflow.id, 1)
+        ids.extend(str(x.id) for x in (*rows, plain, workflow))
+    regrant(
+        db,
+        [
+            "requisition.view",
+            "requisition.edit",
+            "project.read",
+            "project.update",
+            "workflow.read",
+            "workflow.manage",
+        ],
+        AuthorizationTarget(ScopeType.BU, mine.id),
+    )
+
+    async def scenario(browser):
+        assert sorted(r["id"] for r in (await listing(browser))["rows"]) == sorted(seen)
+        for kind, id, version in zip(
+            ("requisition", "requisition", "project", "workflow_version"),
+            hidden,
+            (None, None, None, 1),
+            strict=True,
+        ):
+            answer = await restore(browser, kind, id, 2, version)
+            assert answer.status_code == 404, (kind, answer.text)
+
+    run(scenario)
