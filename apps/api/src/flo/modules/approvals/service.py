@@ -14,7 +14,7 @@ from psycopg.types.json import Jsonb
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.authz import AuthorizationTarget as TargetProtocol
-from flo.kernel.authz import PermissionHoldersResolver
+from flo.kernel.authz import GrantedScopes, PermissionHoldersResolver
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.money import Money
 from flo.kernel.tenancy.context import Scope
@@ -427,9 +427,10 @@ class WorkflowService:
             if before["status"] != "draft":
                 raise conflict("not_draft")
             self.repo.execute(
-                "UPDATE workflow_version SET status='deleted',row_version=row_version+1 "
+                "UPDATE workflow_version SET status='deleted',row_version=row_version+1,"
+                "deleted_at=now(),deleted_by=%(actor)s "
                 "WHERE org_id=%(org_id)s AND definition_id=%(id)s AND version=%(version)s",
-                {"id": id, "version": version},
+                {"id": id, "version": version, "actor": self.actor_id},
             )
             # A workflow that never had a published version frees its scope with its last draft.
             live = self.repo.execute(
@@ -450,6 +451,90 @@ class WorkflowService:
                 {"version": version, "status": "draft"},
                 {"version": version, "status": "deleted", "definition_retired": retired},
             )
+
+    def list_deleted(
+        self, granted: GrantedScopes, after: tuple[str, str, UUID, int] | None, limit: int
+    ) -> list[dict[str, object]]:
+        """Deleted drafts the caller could delete (workflow.manage), newest first (E30-S03)."""
+        params: dict[str, object] = {
+            "org_wide": granted.org_wide,
+            "bu_ids": list(granted.bu_ids),
+            "limit": limit,
+        }
+        boundary = ""
+        if after is not None:
+            boundary = (
+                " AND (COALESCE(v.deleted_at,'-infinity'),'workflow_version',d.id,v.version) "
+                "< (%(at)s::timestamptz,%(type)s::text,%(after_id)s::uuid,%(wv)s::int)"
+            )
+            params.update(zip(("at", "type", "after_id", "wv"), after, strict=True))
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            rows = self.repo.execute(
+                "SELECT d.id,d.name,v.deleted_by,v.deleted_at,v.row_version,v.version "
+                "FROM workflow_version v JOIN workflow_definition d "
+                "ON d.org_id=v.org_id AND d.id=v.definition_id "
+                "WHERE v.org_id=%(org_id)s AND v.status='deleted' AND (%(org_wide)s "
+                "OR (d.scope_type='bu' AND d.scope_id=ANY(%(bu_ids)s::uuid[])))"
+                + boundary
+                + " ORDER BY v.deleted_at DESC NULLS LAST,d.id DESC,v.version DESC "
+                "LIMIT %(limit)s",
+                params,
+            ).fetchall()
+        keys = ("id", "title", "deleted_by", "deleted_at", "lock_version", "workflow_version")
+        return [
+            dict(zip(keys, row, strict=True), type="workflow_version", number=None) for row in rows
+        ]
+
+    def restore(self, id: UUID, version: int, expected_version: int) -> bool:
+        """Bring a deleted draft back. Returns True when the workflow is still retired."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            definition = self._definition(id, lock=True)
+            before = self._version(id, version, include_deleted=True)
+            if before["row_version"] != expected_version:
+                raise conflict("stale_version")
+            if before["status"] != "deleted":
+                raise ProblemError(ErrorCode.NOT_FOUND)
+            taken = self.repo.execute(
+                "SELECT 1 FROM workflow_version WHERE org_id=%(org_id)s "
+                "AND definition_id=%(id)s AND status='draft' "
+                "UNION ALL SELECT 1 FROM workflow_definition WHERE org_id=%(org_id)s "
+                "AND id<>%(id)s AND retired_at IS NULL AND document_type=%(document_type)s "
+                "AND scope_type=%(scope_type)s AND scope_id=%(scope_id)s LIMIT 1",
+                {
+                    "id": id,
+                    "document_type": definition["document_type"],
+                    "scope_type": definition["scope_type"],
+                    "scope_id": definition["scope_id"],
+                },
+            ).fetchone()
+            if taken is not None:
+                raise conflict("scope_in_use")
+            try:
+                with self.connection.transaction():
+                    # Only the retirement this delete made: both stamps came from one now().
+                    self.repo.execute(
+                        "UPDATE workflow_definition d SET retired_at=NULL FROM workflow_version v "
+                        "WHERE d.org_id=%(org_id)s AND d.id=%(id)s AND v.org_id=d.org_id "
+                        "AND v.definition_id=d.id AND v.version=%(version)s "
+                        "AND d.retired_at=v.deleted_at",
+                        {"id": id, "version": version},
+                    )
+                    self.repo.execute(
+                        "UPDATE workflow_version SET status='draft',row_version=row_version+1,"
+                        "deleted_at=NULL,deleted_by=NULL WHERE org_id=%(org_id)s "
+                        "AND definition_id=%(id)s AND version=%(version)s",
+                        {"id": id, "version": version},
+                    )
+            except psycopg.errors.UniqueViolation as exc:
+                raise conflict("scope_in_use") from exc
+            retired = self._definition(id)["retired_at"] is not None
+            self._audit(
+                "workflow.version.restore",
+                id,
+                {"version": version, "status": "deleted"},
+                {"version": version, "status": "draft", "definition_retired": retired},
+            )
+            return retired
 
     def validation(self, id: UUID, version: int) -> ValidationReport:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):

@@ -868,6 +868,10 @@ COVERED = {
         "GET",
         "/api/v1/projects/{id}/tree",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
+    ("GET", "/api/v1/bin"): "bin/test_bin.py::test_foreign_tenant_bin_is_empty_and_restore_404",
+    ("POST", "/api/v1/bin/{type}/{id}/restore"): (
+        "bin/test_bin.py::test_foreign_tenant_bin_is_empty_and_restore_404"
+    ),
     ("DELETE", "/api/v1/requisitions/{id}"): (
         "requisitions/test_soft_delete.py::test_foreign_tenant_delete_routes_are_404"
     ),

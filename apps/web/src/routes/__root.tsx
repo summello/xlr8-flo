@@ -43,6 +43,7 @@ import VendorList from "./vendors/list";
 import SearchPage from "./search";
 import NotificationsPage from "./notifications";
 import DataExport from "./settings/data-export";
+import Bin from "./bin";
 import PreferencesPage from "./settings/preferences";
 import VendorDetail from "./vendors/detail";
 import NewVendor from "./vendors/new";
@@ -277,6 +278,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     hierarchy: [ORGANIZATION, ["/notifications", "Notifications"]],
     phase: "foundation",
     title: "Notifications",
+  },
+  "/bin": {
+    activeHref: "/bin",
+    description: "Deleted drafts, and the way back.",
+    hierarchy: [ORGANIZATION, ["/bin", "Bin"]],
+    phase: "foundation",
+    title: "Bin",
   },
   "/settings/preferences": {
     activeHref: "/settings/preferences",
@@ -600,6 +608,7 @@ export default function RootRoute() {
       {notFound ? <NotFound navigate={navigate} /> : undefined}
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
       {shellRoute.path === "/notifications" ? <NotificationsPage navigate={navigate} /> : undefined}
+      {shellRoute.path === "/bin" ? <Bin navigate={navigate} /> : undefined}
       {shellRoute.path === "/settings/preferences" ? <PreferencesPage /> : undefined}
       {shellRoute.path === "/settings/data-export" ? <DataExport /> : undefined}
       {shellRoute.path === "/search" ? <SearchPage navigate={navigate} visit={shellRoute} /> : undefined}
