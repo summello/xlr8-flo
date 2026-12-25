@@ -264,8 +264,9 @@ def bought(db, *prices, funds="200"):
     return row, main, [r.id for r in lines(db).list_lines(row.id).rows]
 
 
-def amend(db, row, *changed, needs_approval=True):
-    """Amend the lines to (line id, price, quantity), and approve it when it needs that."""
+def submit_amendment(db, row, *changed):
+    """Amend the lines to (line id, price, quantity); returns the revision that waits for approval,
+    or None when it applied at once."""
     draft = opened(db, state(db, row.id))
     draft = amendments.put(
         db[0],
@@ -291,7 +292,12 @@ def amend(db, row, *changed, needs_approval=True):
         db[3],
     )
     query = "SELECT pending_amendment_id FROM requisition WHERE id=%s"
-    [(pending,)] = sql(db, query, (row.id,))
+    return sql(db, query, (row.id,))[0][0]
+
+
+def amend(db, row, *changed, needs_approval=True):
+    """`submit_amendment`, approved when it needs that."""
+    pending = submit_amendment(db, row, *changed)
     assert (pending is not None) == needs_approval
     if needs_approval:
         approve(db, row)

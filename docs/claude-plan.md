@@ -825,7 +825,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 8/19 done
+#### M7 — Future roadmap · 9/19 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
@@ -849,7 +849,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E30-S16** Password reset screens | E30 | ui | S | AUTH-002, AUTH-008 | ~~E18-S14~~ |
 | 👀 | **E30-S17** Nobody approves changes they made themselves | E30 | engine | M | APR-014, APR-019, USR-007 | ~~E18-S14~~ |
 | ✅ | **E30-S18** The full export needs the right to see vendor bank and tax details | E30 | security | S | VEN-014, PRIV-005, COMP-005 | ~~E18-S14~~ |
-| 👀 | **E30-S19** An amendment cannot go below what awards already covered | E30 | ledger | S | FIN-006 | ~~E30-S11~~ |
+| ✅ | **E30-S19** An amendment cannot go below what awards already covered | E30 | ledger | S | FIN-006 | ~~E30-S11~~ |
 
 #### MT — Delivery tooling · 20/20 done
 

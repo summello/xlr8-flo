@@ -15360,6 +15360,67 @@
         },
         "gate_s": 5394
       }
+    },
+    {
+      "story": "E30-S19",
+      "kind": "ledger",
+      "size": "S",
+      "tags": [
+        "money",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2ae7e-eea8-7ce3-bcc2-09f648df2281",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "An amendment can no longer lower or remove a requisition line below what approved awards already covered, so the money still needed stays held.",
+      "title": "An amendment cannot go below what awards already covered",
+      "durations": {
+        "wall_s": 21760,
+        "author_s": 8548,
+        "review_s": {
+          "codex-a": 41,
+          "opus": 1660
+        },
+        "gate_s": 2765
+      }
     }
   ]
 }

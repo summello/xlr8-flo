@@ -39,7 +39,7 @@ from flo.modules.requisitions.schemas import (
     invalid,
 )
 from flo.modules.requisitions.service import RequisitionService
-from flo.modules.requisitions.settlement import amendment_change
+from flo.modules.requisitions.settlement import amendment_change, below_awards
 from flo.modules.requisitions.validation import check_submission
 
 type Conn = psycopg.Connection[tuple[object, ...]]
@@ -415,6 +415,20 @@ def submit(
         applied = revisions.latest_applied(repo, id)
         base = cast(revisions.Snapshot, applied["snapshot"]) if applied else None
         problems = _shape_problems(snap, base) + _master_problems(conn, scope, snap)
+        for line_no, settled, kept in below_awards(conn, scope, id, snap):
+            least = format(settled.normalize(), "f")
+            problems.append(
+                SubmissionProblem(
+                    category="lines",
+                    field=f"lines/{line_no}/quantity" if kept else "lines/lines",
+                    message=f"Awards already cover {least} of line {line_no}. "
+                    + (
+                        f"Enter {least} or more."
+                        if kept
+                        else "It cannot be removed. Discard this amendment and start again."
+                    ),
+                )
+            )
         # Only what is still to buy needs funds: savings an award returned are not held again.
         need = amendment_change(conn, scope, id, snap)
         if row["reservation_entry_id"] is not None and need > 0:

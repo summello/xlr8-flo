@@ -16,6 +16,7 @@ from uuid import UUID
 
 import psycopg
 
+from flo.kernel.errors import conflict
 from flo.kernel.money import Money, quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
@@ -56,7 +57,9 @@ def settlements(
 
 
 def settle(conn: Conn, scope: Scope, rows: Iterable[Settlement], currency: str) -> None:
-    """Record what an award took, as it is approved."""
+    """Record what an award took, as it is approved. Refused when the awards together would cover
+    more than a line: an amendment may have lowered it since the award was drawn up (E30-S19)."""
+    rows = list(rows)
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = RequisitionRepository(conn, scope)
         for row in rows:
@@ -65,6 +68,21 @@ def settle(conn: Conn, scope: Scope, rows: Iterable[Settlement], currency: str) 
                 "share, used, currency) VALUES (%(org_id)s, %(award_id)s, %(line_id)s, "
                 "%(quantity)s, %(share)s, %(used)s, %(currency)s)",
                 row._asdict() | {"currency": currency},
+            )
+        over = repo.execute(
+            "SELECT r.number, l.line_no FROM requisition_line l "
+            "JOIN requisition r ON r.org_id = l.org_id AND r.id = l.requisition_id "
+            "JOIN award_settlement s ON s.org_id = l.org_id AND s.requisition_line_id = l.id "
+            "WHERE l.org_id = %(org_id)s AND l.id = ANY(%(ids)s) "
+            "GROUP BY r.number, l.line_no, l.quantity HAVING sum(s.quantity) > l.quantity "
+            "ORDER BY r.number, l.line_no LIMIT 1",
+            {"ids": [row.line_id for row in rows]},
+        ).fetchone()
+        if over is not None:
+            raise conflict(
+                "over_awarded_quantity",
+                f"Line {over[1]} of {over[0]} was lowered, and this award covers more than it now "
+                "asks for. Return the award, then amend the requisition or source the line again.",
             )
 
 
@@ -87,6 +105,36 @@ def unsettle(conn: Conn, scope: Scope, award_id: UUID) -> dict[UUID, Decimal | N
         id, total = cast(UUID, requisition), back.get(cast(UUID, requisition), Decimal(0))
         back[id] = None if amount is None or total is None else total + cast(Decimal, amount)
     return back
+
+
+def below_awards(
+    conn: Conn, scope: Scope, requisition_id: UUID, snap: Snapshot
+) -> list[tuple[int, Decimal, bool]]:
+    """The lines an amendment lowers below what approved awards already settled of them, as
+    (line number, settled quantity, whether the line is still there). A line it removes counts as
+    lowered to nothing.
+
+    `amendment_change` assumes there are none: a share larger than its line would give back money
+    another line still needs (E30-S19).
+    """
+    after = {UUID(line["line_id"]): Decimal(line["quantity"]) for line in snap["lines"]}
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        rows = (
+            RequisitionRepository(conn, scope)
+            .execute(
+                "SELECT l.id, l.line_no, sum(s.quantity) FROM requisition_line l "
+                "JOIN award_settlement s ON s.org_id = l.org_id AND s.requisition_line_id = l.id "
+                "WHERE l.org_id = %(org_id)s AND l.requisition_id = %(id)s "
+                "GROUP BY l.id, l.line_no ORDER BY l.line_no",
+                {"id": requisition_id},
+            )
+            .fetchall()
+        )
+    return [
+        (cast(int, line_no), cast(Decimal, settled), cast(UUID, id) in after)
+        for id, line_no, settled in rows
+        if after.get(cast(UUID, id), Decimal(0)) < cast(Decimal, settled)
+    ]
 
 
 def amendment_change(

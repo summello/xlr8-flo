@@ -42,7 +42,7 @@ from flo.modules.requisitions.funding import lock_funding, move_funds, release_l
 from flo.modules.requisitions.lifecycle import authorize, pending_terminal, read_row, write_status
 from flo.modules.requisitions.models import RequisitionRepository
 from flo.modules.requisitions.schemas import invalid
-from flo.modules.requisitions.settlement import amendment_change
+from flo.modules.requisitions.settlement import amendment_change, below_awards
 
 logger = logging.getLogger(__name__)
 
@@ -249,6 +249,13 @@ def _amendment_outcome(
     ledger_entry: int | None = None
     if outcome == Outcome.APPROVED:
         snap = cast(revisions.Snapshot, revision[2])
+        # An award may have been approved since the amendment was submitted.
+        if below_awards(conn, scope, document_id, snap):
+            raise conflict(
+                "awards_exceed_line",
+                "Awards now cover more of a line than this amendment leaves. "
+                "Return the amendment, or ask the requester to withdraw it.",
+            )
         # Only what is still to buy moves money: what an award returned to the main project, or an
         # order already committed, is neither held nor given back again (E30-S11 P3).
         delta = amendment_change(conn, scope, document_id, snap, apply=True)
