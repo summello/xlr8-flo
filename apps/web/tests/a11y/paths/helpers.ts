@@ -66,7 +66,7 @@ export async function typeInto(page: Page, target: Locator, text: string) {
 
 /** Wait out every finite animation: a half-faded screen measures as low contrast. Infinite loops never finish. */
 const settled = (page: Page) =>
-  page.waitForFunction(() => document.getAnimations().every(a => a.effect?.getComputedTiming().iterations === Infinity)); // until none is left: inherited colours fade level by level
+  page.waitForFunction(() => !document.getAnimations().some(a => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity)); // until none is left: inherited colours fade level by level
 
 /** Axe at WCAG 2.2 AA in the page's current state. */
 export async function axe(page: Page, state: string) {
