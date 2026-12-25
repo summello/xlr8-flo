@@ -38,7 +38,8 @@ const none = async (page: Page, names: (string | RegExp)[]) => {
 const axe = async (page: Page) => {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+    // Until none is left: a theme's inherited colours fade level by level, each after its parent.
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.effect?.getTiming().iterations === Infinity));
     // followup: the shell's .command-trigger has no accessible name at 375px.
     expect((await new AxeBuilder({ page }).exclude(".command-trigger").analyze()).violations).toEqual([]);
   }
