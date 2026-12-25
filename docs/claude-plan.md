@@ -838,7 +838,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | ~~E18-S11~~ |
 | ✅ | **E30-S06** flo.kernel.session imports in a fresh interpreter (session, identity import cycle) | E30 | engine | S | OPS-007 | ~~E19-S11~~ |
 | ⬜ | **E30-S07** UI/UX review: every screen meets the impeccable and taste standards | E30 | ui | L | UX-001, UX-004, UX-005, UX-006, UX-008, A11Y-001 | ~~E19-S11~~ |
-| ⬜ | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, ~~E30-S06~~ |
+| 🔨 | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, ~~E30-S06~~ |
 | ⬜ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | E30-S08, ~~E18-S06~~ |
 | ⬜ | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | E30-S09 |
 | ✅ | **E30-S11** Budget locks and balances: defects from the M5 money review | E30 | ledger | M | FIN-005, FIN-006 | ~~E18-S13~~ |
