@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -22,9 +23,9 @@ def repo(tmp_path):
     return root
 
 
-def run(repo):
+def run(repo, reviewer="codex"):
     return subprocess.run(
-        ["sh", str(repo / "agents" / "scripts" / "review.sh"), "S1", "codex"],
+        ["sh", str(repo / "agents" / "scripts" / "review.sh"), "S1", reviewer],
         capture_output=True,
         text=True,
         check=False,
@@ -62,3 +63,13 @@ def test_a_dead_holder_is_reclaimed_and_a_killed_reviewers_verdicts_come_back(re
     assert (repo.parent / "repo-S1" / "reviews" / "S1.opus.json").exists()
     assert not aside.exists()
     assert not lock.exists()  # a launch that never started releases its lock
+
+
+@pytest.mark.parametrize(("gated", "reviewers"), [(False, ["opus"]), (True, ["codex-a"])])
+def test_an_opus_stand_in_becomes_the_reviewer_of_an_ungated_story(repo, gated, reviewers):
+    task = repo.parent / "repo-S1" / "task.json"
+    task.write_text(json.dumps({"opus_final": gated, "reviewers": ["codex-a"]}))
+    run(repo, "opus")  # stops later: no flo checkout here
+    packet = json.loads(task.read_text())
+    assert packet["reviewers"] == reviewers
+    assert [s["to"] for s in packet.get("substitutions", [])] == ([] if gated else ["opus"])
