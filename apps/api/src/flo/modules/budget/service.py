@@ -22,6 +22,7 @@ from flo.modules.budget.actuals import get_manual_actual as get_manual_actual
 from flo.modules.budget.actuals import manual_actual_target as manual_actual_target
 from flo.modules.budget.actuals import reverse_manual_actual as reverse_manual_actual
 from flo.modules.budget.actuals import sealed as sealed
+from flo.modules.budget.aggregate import abandoned
 from flo.modules.budget.aggregate import aggregate_balance as aggregate_balance
 from flo.modules.budget.aggregate import live as live
 from flo.modules.budget.change_requests import delete_request as delete_request
@@ -330,20 +331,15 @@ class AbandonedCurrency(BaseModel):
 
 class BudgetSummary(BaseModel):
     totals: list[SummaryCurrency]
-    # Abandoned Project Request projects, kept out of `totals` (D-M2-22).
+    # Abandoned projects and everything under them, kept out of `totals` (D-75, D-M2-22).
     abandoned: list[AbandonedCurrency] = []
 
 
-# An abandoned Project Request (D-M2-22); `root` is the project's root row.
-_ABANDONED = (
-    "(root.status='abandoned' AND root.source_requisition_id IS NOT NULL "
-    "AND root.generated_by_requisition_id IS NULL)"
-)
 _ENTRY_COUNT = "SELECT count(*) FROM ledger_entry WHERE org_id=%(org_id)s"
 # ponytail: hashes every project per status read; keep a project version counter past 50 ms.
 _ROLLUP_KEY = (
     "SELECT md5(coalesce(string_agg(p.id::text || ':' || root.bu_id::text || ':' || "
-    f"{_ABANDONED}::text, ',' ORDER BY p.id), '')) FROM project p "
+    f"{abandoned('p')}::text, ',' ORDER BY p.id), '')) FROM project p "
     "JOIN project root ON root.id=p.root_id AND root.org_id=p.org_id WHERE p.org_id=%(org_id)s"
 )
 # One row: (ledger_entries, project_key). A reader that must compare both against stored rows
@@ -371,7 +367,7 @@ def daily_movements(
         rows = (
             LedgerRepository(conn, scope)
             .execute(
-                f"SELECT e.project_id, root.bu_id, {_ABANDONED}, e.currency, e.bucket::text, "
+                f"SELECT e.project_id, root.bu_id, {abandoned('p')}, e.currency, e.bucket::text, "
                 "e.effective_date, SUM(e.amount), count(*) FROM ledger_entry e "
                 "JOIN project p ON p.id=e.project_id AND p.org_id=e.org_id "
                 "JOIN project root ON root.id=p.root_id AND root.org_id=p.org_id "
@@ -442,7 +438,7 @@ def budget_summary(
         rows = (
             LedgerRepository(conn, scope)
             .execute(
-                f"SELECT p.currency, {_ABANDONED} AS abandoned, "
+                f"SELECT p.currency, {abandoned('p')} AS abandoned, "
                 "COALESCE(sum(b.allocated),0)::text, "
                 "COALESCE(sum(b.reserved),0)::text, COALESCE(sum(b.committed),0)::text, "
                 "COALESCE(sum(b.actual),0)::text, COALESCE(sum(b.available),0)::text "
@@ -469,7 +465,12 @@ def budget_summary(
         read = [dict(zip(fields, row, strict=True)) for row in rows]
         return BudgetSummary(
             totals=[SummaryCurrency.model_validate(r) for r in read if not r["abandoned"]],
-            abandoned=[AbandonedCurrency.model_validate(r) for r in read if r["abandoned"]],
+            # A cancelled requisition abandons a sub-project whose funds went back: nothing to show.
+            abandoned=[
+                AbandonedCurrency.model_validate(r)
+                for r in read
+                if r["abandoned"] and any(Decimal(cast(str, r[b])) for b in fields[2:6])
+            ],
         )
 
 

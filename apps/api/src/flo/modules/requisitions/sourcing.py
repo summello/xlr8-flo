@@ -862,25 +862,41 @@ def award_funding(
     """The live reservation remaining per requisition, 0 when it holds none (SRC-016).
 
     `lock` first takes every project_balance involved (the main project and the one holding the
-    reservation) in id order, before any requisition row, as every award posting does.
+    reservation) in id order, before any requisition row, as every award posting does. The
+    requisitions are read again under those locks: whoever held them may have replaced the
+    reservation. If it moved to another project, the locks are dropped and taken once more.
     """
+    repo = RequisitionRepository(conn, scope)
+
+    def read() -> tuple[dict[UUID, Decimal], set[UUID]]:
+        funds: dict[UUID, Decimal] = {}
+        projects: set[UUID] = set()
+        for id in sorted(set(requisition_ids)):
+            row = read_row(repo, id)
+            funds[id] = Decimal(0)
+            if row["project_id"]:
+                projects.add(cast(UUID, row["project_id"]))
+            if row["reservation_entry_id"] is not None:
+                held = reservation_remaining(conn, scope, cast(int, row["reservation_entry_id"]))
+                funds[id] = held.remaining
+                projects.add(held.project_id)
+        return funds, projects
+
     with tenant_transaction(cast(RlsSession, conn), scope):
-        repo = RequisitionRepository(conn, scope)
-        rows = {i: read_row(repo, i) for i in sorted(set(requisition_ids))}
-        held = {
-            i: reservation_remaining(conn, scope, cast(int, r["reservation_entry_id"]))
-            for i, r in rows.items()
-            if r["reservation_entry_id"] is not None
-        }
-        if lock:
-            projects = {cast(UUID, r["project_id"]) for r in rows.values() if r["project_id"]}
-            for project_id in sorted(projects | {h.project_id for h in held.values()}):
-                lock_balance(conn, scope, project_id)
-            held = {
-                i: reservation_remaining(conn, scope, cast(int, rows[i]["reservation_entry_id"]))
-                for i in held
-            }
-        return {i: held[i].remaining if i in held else Decimal(0) for i in rows}
+        if not lock:
+            return read()[0]
+        for _ in range(2):
+            with conn.transaction() as attempt:
+                _, projects = read()
+                for project_id in sorted(projects):
+                    lock_balance(conn, scope, project_id)
+                funds, now_in = read()
+                if now_in <= projects:
+                    return funds
+                raise psycopg.Rollback(attempt)  # a savepoint: gives the locks back
+        raise conflict(
+            "stale_version", "The requisition's funding is changing. Reload the award and retry."
+        )
 
 
 def mark_unsourced(conn: Conn, scope: Scope, requisition_id: UUID, actor_id: UUID) -> bool:
@@ -905,18 +921,38 @@ def mark_unsourced(conn: Conn, scope: Scope, requisition_id: UUID, actor_id: UUI
 
 
 def restore_unawarded(
-    conn: Conn, scope: Scope, requisition_id: UUID, award_id: UUID, actor_id: UUID
+    conn: Conn,
+    scope: Scope,
+    requisition_id: UUID,
+    award_id: UUID,
+    actor_id: UUID,
+    amount: Decimal | None,
+    *,
+    version: int,
 ) -> None:
-    """Exactly reverse what `release_unawarded` did for this award (decision 213).
+    """Reverse what `release_unawarded` did for this award (decision 213).
 
-    Moves the returned amount main -> sub (refused when main no longer has it, whatever
+    Moves `amount` main -> sub (refused when main no longer has it, whatever
     `allow_negative_budget` says) and adds it back to the live reservation. The caller holds the
-    project_balance locks. No-op when the award used the whole scope.
+    project_balance locks. No-op when the award used the whole scope. `amount` comes from
+    `unsettle`: what the award returned, or, when an amendment changed the line since, what the
+    line needs now, which may be less than the award holds. None reverses the posted entry.
     """
     with tenant_transaction(cast(RlsSession, conn), scope):
         row = read_row(RequisitionRepository(conn, scope), requisition_id, lock=True)
-        back = entry_by_idempotency_key(conn, scope, f"award:{award_id}:return:{requisition_id}")
-        if back is None or back.amount == 0:
+        if amount is None:
+            posted = f"award:{award_id}:return:{requisition_id}"
+            back = entry_by_idempotency_key(conn, scope, posted)
+            amount = back.amount if back else Decimal(0)
+        if amount == 0:
+            return
+        if amount < 0:
+            release_unawarded(
+                conn, scope, requisition_id, -amount, None, actor_id, version=version,
+                source=f"award:{award_id}:supersede",
+                key=f"award:{award_id}:supersede:return:{requisition_id}",
+                reason=f"Award superseded, unused funds of requisition {row['number']} returned",
+            )  # fmt: skip
             return
         held = reservation_remaining(conn, scope, cast(int, row["reservation_entry_id"]))
         move_funds(
@@ -925,7 +961,7 @@ def restore_unawarded(
             row,
             source_id=cast(UUID, row["project_id"]),
             target_id=held.project_id,
-            amount=back.amount,
+            amount=amount,
             key=f"award:{award_id}:supersede:return:{requisition_id}",
             reason=f"Award superseded, funds of requisition {row['number']} returned",
             actor_id=actor_id,
@@ -935,7 +971,7 @@ def restore_unawarded(
             conn,
             scope,
             requisition_id,
-            amount=back.amount,
+            amount=amount,
             key=f"award:{award_id}:supersede",
             actor_id=actor_id,
         )

@@ -56,6 +56,7 @@ from flo.modules.collaboration.service import CollaborationService
 from flo.modules.identity.models import AuthorizationContext, AuthorizationTarget, ScopeType
 from flo.modules.org.service import OrgService
 from flo.modules.projects.service import ProjectService
+from flo.modules.purchasing.service import order_cancelled
 
 router = APIRouter(tags=["budget"])
 
@@ -436,4 +437,13 @@ def reverse_manual_actual_route(
     context: Annotated[AuthorizationContext, Depends(require("budget.actual.post", actual_target))],
     idempotency_key: Key,
 ) -> ManualActualRead:
-    return reverse_manual_actual(connection, current_scope(), id, body, context.user_id)
+    return reverse_manual_actual(
+        connection,
+        current_scope(),
+        id,
+        body,
+        context.user_id,
+        lambda source_type, source_id: order_cancelled(
+            connection, current_scope(), source_type, source_id
+        ),
+    )

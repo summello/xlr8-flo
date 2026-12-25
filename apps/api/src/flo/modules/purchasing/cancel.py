@@ -242,14 +242,27 @@ def _cancel_issued(
         actor,
     )  # fmt: skip
     if body.cancel_requisition_lines:
-        if entry is not None and released > 0:
+        cancel_lines(conn, scope, returned, actor)
+        unused = released
+        # With no line left, what a cheaper change order handed back is free too (E30-S11 P4).
+        if (
+            entry is not None
+            and not service.repo.execute(
+                "SELECT 1 FROM requisition_line WHERE org_id = %(org_id)s "
+                "AND requisition_id = %(id)s AND cancelled_qty < quantity LIMIT 1",
+                {"id": requisition_id},
+            ).fetchone()
+        ):
+            held = reservation_entry(conn, scope, requisition_id)  # re-reserved above
+            assert held is not None
+            unused = reservation_remaining(conn, scope, held).remaining
+        if entry is not None and unused > 0:
             release_unawarded(
-                conn, scope, requisition_id, released, None, actor, version=version,
+                conn, scope, requisition_id, unused, None, actor, version=version,
                 source=f"po:{po_id}", key=f"po:{po_id}:cancel:return:{requisition_id}",
                 reason=f"Purchase order {h['number']} cancelled, unused funds of requisition "
                 f"{req_number} returned",
             )  # fmt: skip
-        cancel_lines(conn, scope, returned, actor)
     reopen_for_purchase(conn, scope, requisition_id, actor)
     mark_completed(conn, scope, requisition_id, actor)
 

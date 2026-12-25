@@ -1533,3 +1533,25 @@ def _po_links(
 
 
 register_link_provider("purchase_order", _po_links)
+
+
+def order_cancelled(conn: Conn, scope: Scope, source_type: str, source_id: UUID) -> bool:
+    """Whether a commitment's source is an order whose current revision is cancelled (D-74).
+
+    A commitment names the order's first revision; the older ones read `superseded`."""
+    if source_type != "purchase_order":
+        return False
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        return (
+            PurchaseOrderRepository(conn, scope)
+            .execute(
+                "WITH RECURSIVE chain AS (SELECT id, status FROM purchase_order "
+                "WHERE org_id = %(org_id)s AND id = %(id)s UNION ALL SELECT p.id, p.status "
+                "FROM purchase_order p JOIN chain c "
+                "ON p.org_id = %(org_id)s AND p.supersedes_id = c.id) "
+                "SELECT 1 FROM chain WHERE status = 'cancelled'",
+                {"id": source_id},
+            )
+            .fetchone()
+            is not None
+        )

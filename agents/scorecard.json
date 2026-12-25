@@ -15176,6 +15176,67 @@
         },
         "gate_s": 3279
       }
+    },
+    {
+      "story": "E30-S11",
+      "kind": "ledger",
+      "size": "M",
+      "tags": [
+        "money",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2ad43-631a-7bd2-96da-928bcbdc4e5d",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Amendments, awards and cancelled orders now lock budget balances in one order and move only what changed, so two people acting at once cannot overspend a project or leave money held.",
+      "title": "Budget locks and balances: defects from the M5 money review",
+      "durations": {
+        "wall_s": 52268,
+        "author_s": 10306,
+        "review_s": {
+          "codex-a": 32,
+          "opus": 1287
+        },
+        "gate_s": 5831
+      }
     }
   ]
 }

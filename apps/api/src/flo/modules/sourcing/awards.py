@@ -22,7 +22,7 @@ from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, conflict
-from flo.kernel.money import Money, quantize, quantize_down
+from flo.kernel.money import Money, quantize, share_of
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import OutcomeContext
@@ -32,6 +32,7 @@ from flo.modules.org.service import NumberingService, OrgService, today
 from flo.modules.projects.service import generated_for
 from flo.modules.requisitions.schemas import LinkAccess, LinkedNode, Tone
 from flo.modules.requisitions.service import (
+    Settlement,
     assert_current_upstream,
     award_funding,
     award_lines,
@@ -46,7 +47,10 @@ from flo.modules.requisitions.service import (
     reopen_for_purchase,
     restore_unawarded,
     restore_unpriced,
+    settle,
+    settlements,
     sourcing_basis,
+    unsettle,
 )
 from flo.modules.sourcing.comparison import ComparisonRead, ComparisonService, SealedComparisonRead
 from flo.modules.sourcing.evaluation import assert_may_see_bids, weighted
@@ -182,7 +186,7 @@ class Quote:
 
 @dataclass(frozen=True)
 class Slice:
-    """An RFQ line with no priced quote, and what cancelling it returns (rounded down)."""
+    """An RFQ line with no priced quote, on a requisition line of `line_quantity`."""
 
     rfq_line_id: UUID
     line_no: int
@@ -192,7 +196,8 @@ class Slice:
     requisition_line_id: UUID
     requisition: str
     main_project: str
-    share: Decimal
+    line_amount: Decimal
+    line_quantity: Decimal
 
 
 @dataclass(frozen=True)
@@ -315,9 +320,8 @@ class AwardService(ComparisonService):
         ).fetchall()
         return [Row(*r) for r in rows]
 
-    def _slices(self, rfq_id: UUID, ccy: str) -> list[Slice]:
-        """The RFQ's no-priced-quote lines, each with its rounded-down share of the requisition
-        line's amount (A * q / Q, never more than A in total)."""
+    def _slices(self, rfq_id: UUID) -> list[Slice]:
+        """The RFQ's no-priced-quote lines, with the requisition line's amount and quantity."""
         ids = no_priced_quote(self.connection, self.scope, rfq_id)
         found: list[tuple[Any, ...]] = self.repo.execute(
             "SELECT rl.id, rl.line_no, rl.description, rl.quantity, rl.requisition_id, "
@@ -329,20 +333,7 @@ class AwardService(ComparisonService):
             "WHERE rl.org_id = %(org_id)s AND rl.id = ANY(%(ids)s) ORDER BY rl.line_no",
             {"ids": sorted(ids)},
         ).fetchall()
-        return [
-            Slice(
-                r[0],
-                r[1],
-                r[2],
-                r[3],
-                r[4],
-                r[5],
-                r[6],
-                r[7],
-                quantize_down(r[8] * r[3] / r[9], ccy),
-            )
-            for r in found
-        ]
+        return [Slice(*r) for r in found]
 
     def _current_bid_ids(self, rfq_id: UUID) -> dict[UUID, UUID]:
         """vendor id -> the id of the vendor's current bid."""
@@ -412,10 +403,12 @@ class AwardService(ComparisonService):
         unit_id: UUID,
         *,
         lock: bool = False,
-    ) -> tuple[list[Decimal], list[RequisitionCheck]]:
-        """Per row budget amounts, and the scope and funds standing of each requisition.
+    ) -> tuple[list[Decimal], list[RequisitionCheck], list[Settlement]]:
+        """Per row budget amounts, the scope and funds standing of each requisition, and what the
+        award takes of each requisition line.
 
-        scope: the approved amount of the lines awarded, pro rata by the quantity awarded here.
+        scope: the approved amount of the lines awarded, pro rata by the quantity awarded here,
+        after what other RFQs' awards of the same line already took (so shares never round twice).
         funds: what the requisition's reservation still holds. `lock` takes the project_balance
         locks first, so the figures are read under them.
         """
@@ -427,15 +420,15 @@ class AwardService(ComparisonService):
         unpriced: dict[UUID, Decimal] = defaultdict(Decimal)
         numbers: dict[UUID, str] = {}
         mains: dict[UUID, str] = {}
-        for sl in self._slices(award["rfq_id"], rfq_ccy):
-            unpriced[sl.requisition_id] += sl.share
+        slices = self._slices(award["rfq_id"])
+        for sl in slices:
             by_requisition[sl.requisition_id] += 0  # in the funding set and the checks
             numbers[sl.requisition_id], mains[sl.requisition_id] = sl.requisition, sl.main_project
         funds = award_funding(self.connection, self.scope, list(by_requisition), lock=lock)
         scope: dict[UUID, Decimal] = defaultdict(Decimal)
         awarded: list[tuple[Any, ...]] = self.repo.execute(
             "SELECT rl.requisition_id, q.number, ql.amount, ql.quantity, sum(al.quantity), "
-            "coalesce(p.number, '') "
+            "coalesce(p.number, ''), rl.requisition_line_id "
             "FROM award_line al JOIN rfq_line rl ON rl.id = al.rfq_line_id "
             "JOIN requisition q ON q.org_id = rl.org_id AND q.id = rl.requisition_id "
             "JOIN requisition_line ql ON ql.id = rl.requisition_line_id "
@@ -445,10 +438,44 @@ class AwardService(ComparisonService):
             "p.number",
             {"id": award["id"]},
         ).fetchall()
+        used: dict[UUID, Decimal] = defaultdict(Decimal)
+        for r, b in zip(rows, budgets, strict=True):
+            used[r.requisition_line_id] += b
+        # read under the locks: an award approved while this one waited has settled its part
+        settled = settlements(
+            self.connection,
+            self.scope,
+            {a[6] for a in awarded} | {s.requisition_line_id for s in slices},
+        )
+        takes: list[Settlement] = []
+
+        def take(line_id: UUID, amount: Decimal, quantity: Decimal, total: Decimal) -> Decimal:
+            """An RFQ holds a requisition line once, so an award takes from it once."""
+            own = next((s.share for s in settled[line_id] if s.award_id == award["id"]), None)
+            others = [s for s in settled[line_id] if s.award_id != award["id"]]
+            share = (
+                own
+                if own is not None  # approved: the figures it was approved with
+                else share_of(
+                    amount,
+                    sum((s.quantity for s in others), Decimal(0)),
+                    sum((s.share for s in others), Decimal(0)),
+                    quantity,
+                    total,
+                    rfq_ccy,
+                )
+            )
+            takes.append(Settlement(award["id"], line_id, quantity, share, used[line_id]))
+            return quantize(share, rfq_ccy)
+
         for a in awarded:
-            scope[cast(UUID, a[0])] += quantize(a[2] * a[4] / a[3], rfq_ccy)
+            scope[cast(UUID, a[0])] += take(a[6], a[2], a[4], a[3])
             numbers[cast(UUID, a[0])] = cast(str, a[1])
             mains[cast(UUID, a[0])] = cast(str, a[5])
+        for sl in slices:
+            unpriced[sl.requisition_id] += take(
+                sl.requisition_line_id, sl.line_amount, sl.quantity, sl.line_quantity
+            )
         zero = quantize(Decimal(0), rfq_ccy)
         checks = [
             RequisitionCheck(
@@ -467,7 +494,7 @@ class AwardService(ComparisonService):
             )
             for i in sorted(by_requisition, key=lambda i: numbers[i])
         ]
-        return budgets, checks
+        return budgets, checks, takes
 
     @staticmethod
     def assert_within(checks: list[RequisitionCheck]) -> None:
@@ -505,7 +532,7 @@ class AwardService(ComparisonService):
                 )
         return cmp, out
 
-    def _unpriced_lines(self, rfq_id: UUID, ccy: str) -> list[UnpricedLine]:
+    def _unpriced_lines(self, rfq_id: UUID) -> list[UnpricedLine]:
         return [
             UnpricedLine(
                 rfq_line_id=s.rfq_line_id,
@@ -514,7 +541,7 @@ class AwardService(ComparisonService):
                 quantity=format(s.quantity, "f"),
                 requisition=s.requisition,
             )
-            for s in self._slices(rfq_id, ccy)
+            for s in self._slices(rfq_id)
         ]
 
     # -- the read --------------------------------------------------------------------------
@@ -536,7 +563,7 @@ class AwardService(ComparisonService):
         self, award: dict[str, Any], ccy: str, unit_id: UUID, *, lock: bool = False
     ) -> AwardRead:
         rows = self._rows(award["id"])
-        budgets, checks = self.figures(award, rows, ccy, unit_id, lock=lock)
+        budgets, checks, _ = self.figures(award, rows, ccy, unit_id, lock=lock)
         return AwardRead(
             **{k: award[k] for k in AwardRead.model_fields if k in award},
             currency=ccy,
@@ -561,7 +588,7 @@ class AwardService(ComparisonService):
                 for r, b in zip(rows, budgets, strict=True)
             ],
             checks=checks,
-            unpriced_lines=self._unpriced_lines(award["rfq_id"], ccy),
+            unpriced_lines=self._unpriced_lines(award["rfq_id"]),
             justification_required=OrgService(self.connection, self.scope)
             .effective_setting(unit_id, "sourcing.require_non_lowest_justification")
             .value
@@ -838,7 +865,7 @@ class AwardService(ComparisonService):
             # every requisition the award touches, the all-unpriced ones included (Q6)
             touched = sorted(
                 {r.requisition_line_id for r in rows}
-                | {s.requisition_line_id for s in self._slices(rfq_id, ccy)}
+                | {s.requisition_line_id for s in self._slices(rfq_id)}
             )
             for b in sourcing_basis(self.connection, self.scope, touched):
                 if generated_for(self.connection, self.scope, b.requisition_id) is None:
@@ -856,7 +883,7 @@ class AwardService(ComparisonService):
                 assert_current_upstream(
                     self.connection, self.scope, b.requisition_id, b.requisition_version
                 )
-            _, checks = self.figures(award, rows, ccy, unit_id, lock=True)
+            _, checks, _ = self.figures(award, rows, ccy, unit_id, lock=True)
             self.assert_within(checks)
             scores = weighted(self.repo, rfq_id)
             exceptions = [
@@ -980,8 +1007,7 @@ class AwardService(ComparisonService):
                     "po_exists", "A purchase order was created from this award. It stays."
                 )
             rows = self._rows(id)
-            _, _, ccy, _ = self._rfq(rfq_id)
-            slices = self._slices(rfq_id, ccy)
+            slices = self._slices(rfq_id)
             requisitions = sorted(
                 {r.requisition_id for r in rows} | {s.requisition_id for s in slices}
             )
@@ -1014,8 +1040,12 @@ class AwardService(ComparisonService):
                 [(s.requisition_line_id, s.rfq_line_id, s.quantity) for s in slices],
                 actor,
             )
+            back = unsettle(self.connection, self.scope, id)
             for requisition_id in requisitions:
-                restore_unawarded(self.connection, self.scope, requisition_id, id, actor)
+                restore_unawarded(
+                    self.connection, self.scope, requisition_id, id, actor,
+                    back.get(requisition_id), version=cast(int, award["version"]),
+                )  # fmt: skip
                 # approval may have completed an all-cancelled requisition; reopen it first
                 reopen_for_purchase(
                     self.connection, self.scope, requisition_id, actor, "Award superseded"
@@ -1072,8 +1102,8 @@ class AwardService(ComparisonService):
         id, rfq_id = cast(UUID, award["id"]), cast(UUID, award["rfq_id"])
         _, unit_id, ccy, _ = self._rfq(rfq_id)
         rows = self._rows(id)
-        slices = self._slices(rfq_id, ccy)
-        _, checks = self.figures(award, rows, ccy, unit_id, lock=True)
+        slices = self._slices(rfq_id)
+        _, checks, takes = self.figures(award, rows, ccy, unit_id, lock=True)
         if award["status"] != "approval_pending":
             raise conflict("invalid_transition", "This award is no longer pending approval.")
         self.assert_within(checks)
@@ -1102,6 +1132,7 @@ class AwardService(ComparisonService):
             [(s.requisition_line_id, s.rfq_line_id, s.quantity) for s in slices],
             context.actor_id,
         )
+        settle(self.connection, self.scope, takes, ccy)
         for c in checks:
             unused = Decimal(c.release)
             if unused > 0:
@@ -1110,7 +1141,9 @@ class AwardService(ComparisonService):
                     version=cast(int, award["version"]),
                 )  # fmt: skip
         self.repo.execute(
-            "UPDATE award SET status = 'approved', approved_at = now(), version = version + 1 "
+            # clock_timestamp: awards of one line are approved in lock order, not in start order
+            "UPDATE award SET status = 'approved', approved_at = clock_timestamp(), "
+            "version = version + 1 "
             "WHERE org_id = %(org_id)s AND id = %(id)s",
             {"id": id},
         )
@@ -1157,7 +1190,7 @@ class AwardService(ComparisonService):
         rfq_id = cast(UUID, award["rfq_id"])
         _, unit_id, ccy, _ = self._rfq(rfq_id)
         rows = self._rows(award_id)
-        budgets, checks = self.figures(award, rows, ccy, unit_id)
+        budgets, checks, _ = self.figures(award, rows, ccy, unit_id)
         names = {
             cast(UUID, r[0]): cast(str, r[1] or "")
             for r in self.repo.execute(
@@ -1197,9 +1230,7 @@ class AwardService(ComparisonService):
                 }
                 for c in checks
             ],
-            "unpriced_lines": [
-                u.model_dump(mode="json") for u in self._unpriced_lines(rfq_id, ccy)
-            ],
+            "unpriced_lines": [u.model_dump(mode="json") for u in self._unpriced_lines(rfq_id)],
             "not_lowest": [
                 {
                     "line_no": r.line_no,
@@ -1276,8 +1307,8 @@ def _unpriced_cancellations(
     """Slices an approved award cancelled: its RFQ lines with no priced quote (Q5, derived)."""
     out = []
     svc = AwardService(conn, scope)
-    for rfq_id, number, ccy in svc.repo.execute(
-        "SELECT DISTINCT r.id, r.number, r.currency FROM rfq r JOIN award a ON a.org_id = r.org_id "
+    for rfq_id, number in svc.repo.execute(
+        "SELECT DISTINCT r.id, r.number FROM rfq r JOIN award a ON a.org_id = r.org_id "
         "AND a.rfq_id = r.id AND a.status = 'approved' JOIN rfq_line l ON l.org_id = r.org_id "
         "AND l.rfq_id = r.id WHERE r.org_id = %(org_id)s AND l.requisition_line_id = ANY(%(ids)s) "
         "ORDER BY r.number",
@@ -1285,7 +1316,7 @@ def _unpriced_cancellations(
     ).fetchall():
         out += [
             (s.requisition_line_id, cast(UUID, rfq_id), cast(str, number), s.quantity)
-            for s in svc._slices(cast(UUID, rfq_id), cast(str, ccy).strip())
+            for s in svc._slices(cast(UUID, rfq_id))
             if s.requisition_line_id in line_ids
         ]
     return out

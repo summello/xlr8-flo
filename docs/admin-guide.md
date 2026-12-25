@@ -51,7 +51,8 @@ attachments and 300 notification emails a month. See `docs/ops/plans.md` for exa
    submit it. The budget is allocated when the project is approved. A sub-project's budget moves
    from its main project.
 2. See totals by currency at `/budget`, and one project's figures and ledger at `/projects/{id}`
-   and `/projects/{id}/dashboard`.
+   and `/projects/{id}/dashboard`. An abandoned project, and everything under it, is listed apart
+   on `/budget` and is not in the totals.
 
 Allocating outside project approval and moving money between projects have no screen.
 

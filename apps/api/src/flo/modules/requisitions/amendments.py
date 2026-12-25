@@ -14,11 +14,11 @@ from flo.kernel.errors import ErrorCode, ProblemError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import approval_state, start, withdraw
-from flo.modules.budget.service import lock_balance, reservation_remaining
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import MasterCodeUnusable, OrgService, assert_usable, today
 from flo.modules.requisitions import revisions
 from flo.modules.requisitions.catalogue import CatalogueService
+from flo.modules.requisitions.funding import lock_funding
 from flo.modules.requisitions.lifecycle import (
     check_version,
     read_row,
@@ -39,6 +39,7 @@ from flo.modules.requisitions.schemas import (
     invalid,
 )
 from flo.modules.requisitions.service import RequisitionService
+from flo.modules.requisitions.settlement import amendment_change
 from flo.modules.requisitions.validation import check_submission
 
 type Conn = psycopg.Connection[tuple[object, ...]]
@@ -394,16 +395,8 @@ def submit(
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = RequisitionRepository(conn, scope)
         _amendment(repo, id, revision_no)
-        before = read_row(repo, id)
-        held = (
-            reservation_remaining(conn, scope, cast(int, before["reservation_entry_id"]))
-            if before["reservation_entry_id"] is not None
-            else None
-        )
-        if held is not None:
-            lock_balance(conn, scope, held.project_id)
-        elif before["project_id"] is not None:
-            lock_balance(conn, scope, cast(UUID, before["project_id"]))
+        # Both balances in id order, as every stop takes them; what is held is read under them.
+        lock_funding(conn, scope, read_row(repo, id))
         row = read_row(repo, id, lock=True)
         revision = _amendment(repo, id, revision_no, lock=True)
         _check_revision_version(revision, version)
@@ -422,13 +415,12 @@ def submit(
         applied = revisions.latest_applied(repo, id)
         base = cast(revisions.Snapshot, applied["snapshot"]) if applied else None
         problems = _shape_problems(snap, base) + _master_problems(conn, scope, snap)
-        total = Decimal(snap["estimate"])
-        if held is not None and total > held.remaining:
+        # Only what is still to buy needs funds: savings an award returned are not held again.
+        need = amendment_change(conn, scope, id, snap)
+        if row["reservation_entry_id"] is not None and need > 0:
             problems += [
                 p
-                for p in check_submission(
-                    conn, scope, id, lock=True, need=total - held.remaining
-                ).problems
+                for p in check_submission(conn, scope, id, lock=True, need=need).problems
                 if p.category == "funds"
             ]
         if problems:
@@ -442,9 +434,12 @@ def submit(
             if state.status == "approved"
             else revisions.snapshot_digest(revisions.live_snapshot(conn, scope, id))
         )
-        material = revisions.snapshot_digest(snap) != approved
+        # The same total can still hold more or less, when it moves between a line an award covers
+        # and one still to buy: that is a change of amount, and needs approval too.
+        material = need != 0 or revisions.snapshot_digest(snap) != approved
         params = {"id": revision["id"], "note": body.note}
         if not material:
+            amendment_change(conn, scope, id, snap, apply=True)  # nothing moves; shares may
             revisions.apply_snapshot(conn, scope, id, snap)
             repo.execute(
                 "UPDATE requisition_revision SET status='applied',decided_at=now(),note=%(note)s,"

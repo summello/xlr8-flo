@@ -102,19 +102,19 @@ def _tree(
 ) -> tuple[datetime, dict[str, list[tuple[dict[str, object], list[SummaryCurrency]]]]]:
     """One statement: the level's nodes, each with the sum of its visible sub-tree (D2).
 
-    `seed`, `key` and `nodes` are code constants. A project is counted only when it and every
-    project between it and its seed pass the row filter. `project_id` adds that project's own
-    balance under its own id.
+    `seed`, `key` and `nodes` are code constants. A project is counted only when it is not
+    abandoned, and it and every project between it and its seed pass the row filter.
+    `project_id` adds that project's own balance under its own id.
     """
     rows = (
         _SummaryRepository(conn, scope)
         .execute(
             f"WITH RECURSIVE tree AS (SELECT p.id, p.currency, {key} AS key FROM project p "
             "WHERE p.org_id = %(org_id)s AND p.status <> 'deleted' "
-            f"AND {granted_rows('p.id')} AND {seed} "
+            f"AND {live('p')} AND {granted_rows('p.id')} AND {seed} "
             "UNION ALL SELECT c.id, c.currency, t.key FROM tree t "
             "JOIN project c ON c.parent_id = t.id AND c.org_id = %(org_id)s "
-            f"WHERE c.status <> 'deleted' AND {granted_rows('c.id')}), "
+            f"WHERE c.status <> 'deleted' AND {live('c')} AND {granted_rows('c.id')}), "
             "counted AS (SELECT id, currency, key FROM tree UNION ALL "
             "SELECT id, currency, id FROM project "
             "WHERE org_id = %(org_id)s AND id = %(project)s), "
@@ -194,7 +194,7 @@ def organization(
             conn,
             scope,
             granted,
-            seed=f"p.parent_id IS NULL AND {live('p')}",
+            seed="p.parent_id IS NULL",
             key="p.bu_id",
             nodes=_OPENABLE_UNITS,
         )
@@ -225,8 +225,7 @@ def unit(
             conn,
             scope,
             granted,
-            seed=f"p.parent_id IS NULL AND {live('p')} "
-            f"AND (p.bu_id = %(unit)s OR p.bu_id IN ({children}))",
+            seed=f"p.parent_id IS NULL AND (p.bu_id = %(unit)s OR p.bu_id IN ({children}))",
             # Own projects group by project; a child unit's projects group by that unit.
             key="CASE WHEN p.bu_id = %(unit)s THEN p.id ELSE p.bu_id END",
             nodes=f"{_OPENABLE_UNITS} AND u.parent_id = %(unit)s UNION ALL {_GROUPED_PROJECTS}",

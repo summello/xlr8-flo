@@ -52,6 +52,8 @@ and a second reversal refuses (`manual_actual_reversed`).
 - If the actual consumed a commitment, that commitment is restored in the same transaction, so the
   ledger returns exactly to its state before posting. If the commitment's remainder was released
   since, the restored amount reappears as open commitment.
+- If the purchase order behind the commitment is cancelled, the commitment is not restored: the
+  amount becomes available again. The audit entry says `order_cancelled: true`.
 - A closed period refuses the reversal (`period_closed`); reopen it first. A closed or deferred
   project does not block it.
 - The original evidence stays on the actual; a reversal carries a reason only.

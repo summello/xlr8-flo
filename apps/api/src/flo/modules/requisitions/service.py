@@ -63,6 +63,10 @@ from flo.modules.requisitions.schemas import (
     invalid,
 )
 from flo.modules.requisitions.schemas import SubmissionInvalid as SubmissionInvalid
+from flo.modules.requisitions.settlement import Settlement as Settlement
+from flo.modules.requisitions.settlement import settle as settle
+from flo.modules.requisitions.settlement import settlements as settlements
+from flo.modules.requisitions.settlement import unsettle as unsettle
 from flo.modules.requisitions.sourcing import award_funding as award_funding
 from flo.modules.requisitions.sourcing import award_lines as award_lines
 from flo.modules.requisitions.sourcing import cancel_lines as cancel_lines
@@ -104,6 +108,10 @@ __all__ = [
     "mark_unsourced",
     "mark_unawarded",
     "restore_unawarded",
+    "Settlement",
+    "settle",
+    "settlements",
+    "unsettle",
     "rereserve",
     "award_funding",
     "award_lines",
