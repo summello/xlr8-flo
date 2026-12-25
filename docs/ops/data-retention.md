@@ -72,6 +72,32 @@ python -m flo.modules.org.deletion release --org-code X
 python -m flo.modules.org.deletion set-retention --org-code X --years 10
 ```
 
+## Deleting a withdrawn organization
+
+A withdrawn organization has no code, so it is addressed by its `org_id` (`withdraw` prints it).
+The same rules apply: only on a verified written request or a legal order, never automatically.
+Wait 10 minutes after the withdrawal.
+
+```sh
+python -m flo.modules.org.deletion delete --org-id U --confirm U --reason "..."
+python -m flo.modules.org.deletion hold --org-id U --reason "..."
+python -m flo.modules.org.deletion release --org-id U
+python -m flo.modules.org.deletion set-retention --org-id U --years 10
+```
+
+`resume` and `certificate` work as below. An organization withdrawn before these commands existed
+has no record yet; write it once, then delete it:
+
+```sh
+python -m flo.modules.org.deletion adopt --org-id U
+```
+
+`adopt` takes the code, retention years and members from the audit trail. A member who never held
+a role and never acted cannot be found that way; check for one before relying on the certificate.
+
+A person who also belongs to a withdrawn organization under a legal hold is left untouched. They are
+de-identified when that organization is deleted after its release.
+
 ## Certificate
 
 `python -m flo.modules.org.deletion certificate --org-code X [--org-id U]` prints

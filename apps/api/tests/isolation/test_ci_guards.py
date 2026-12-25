@@ -121,6 +121,7 @@ def test_global_membership_registry_exceptions_are_exact_and_documented() -> Non
         "invitation_token",
         "mau_day",
         "tenant_deletion",
+        "tenant_withdrawal",
     }
     for table, reason in GLOBAL_TENANT_LINK_TABLES.items():
         assert "before" in reason

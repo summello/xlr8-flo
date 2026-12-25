@@ -15058,6 +15058,72 @@
         },
         "gate_s": 4966
       }
+    },
+    {
+      "story": "E30-S04",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "42b598f7-ce7a-40ca-b8d9-b86365c1a5b5",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2ab77-79c6-7a03-b7c4-16dc1dff63e2",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "A withdrawn organization can now be held, given a retention period, deleted and certified by its org id, and `deletion adopt` records ones withdrawn earlier. No screen, job or automatic trigger.",
+      "title": "Withdrawn tenants can be de-identified and their stored exports are purged",
+      "durations": {
+        "wall_s": 34706,
+        "author_s": 13984,
+        "review_s": {
+          "codex-a": 39,
+          "opus": 981
+        },
+        "gate_s": 2152
+      }
     }
   ]
 }

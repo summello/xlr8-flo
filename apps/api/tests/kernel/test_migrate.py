@@ -237,6 +237,7 @@ def test_real_migration_chain_validates_with_the_metadata_gap() -> None:
         "20261217_0146",
         "20261219_0147",
         "20261219_0148",
+        "20261219_0149",
     ]
     assert revisions[5].down_revision == "20260825_0005"
 
