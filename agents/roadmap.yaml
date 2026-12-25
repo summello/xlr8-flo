@@ -4233,6 +4233,7 @@ epics:
         reqs:
           - BUD-007
         dep: []
+        released: true
         st: todo
       - id: E30-S02
         t: 'Release and re-reserve when an amendment or substitution changes a code or
@@ -4490,4 +4491,4 @@ epics:
           - FIN-006
         dep:
           - E30-S11
-        st: in_progress
+        st: review
