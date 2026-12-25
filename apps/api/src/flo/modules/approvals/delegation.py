@@ -32,6 +32,7 @@ from flo.modules.approvals.schemas import (
     DocumentSnapshot,
     Node,
     PermissionApprovers,
+    Quorum,
     ReassignWrite,
     RoleApprovers,
     UserApprovers,
@@ -466,25 +467,36 @@ def reassign_task(
             )
         adapter = engine.adapter_for(str(instance["document_type"]))
         snapshot = adapter.snapshot(conn, scope, cast(UUID, instance["document_id"]))
-        eligible = {
-            m.user_id
-            for m in eligible_approvers(
-                conn,
-                scope,
-                str(instance["document_type"]),
-                UserApprovers(type="users", user_ids=body.user_ids),
-                cast(AuthorizationTarget, snapshot.target),
-                cast(UUID, instance["requester_id"]),
-                resolver,
-            ).members
-        }
-        missing = [u for u in body.user_ids if u not in eligible]
-        if missing:
+        # Judged by the rules a step opens with: scope, separation of duty, repeats and quorum.
+        rule = UserApprovers(type="users", user_ids=body.user_ids)
+        version = engine._version(repo, cast(UUID, instance["workflow_version_id"]))
+        node = next(n for n in version.graph.nodes if n.id == task["node_id"])
+        judged = engine.current_members(
+            conn,
+            scope,
+            instance,
+            node.model_copy(update={"approvers": rule, "allow_repeat": task["allow_repeat"]}),
+            snapshot,
+            resolver,
+        )
+        eligible = {m.user_id for m in judged.members}
+        if any(e.reason == "already_decided" for e in judged.excluded):
+            raise decision_invalid(
+                "user_ids",
+                "Someone you chose already decided an earlier step of this approval, and this step "
+                "does not allow the same person twice. Choose someone else.",
+            )
+        if set(body.user_ids) - eligible:
             raise decision_invalid(
                 "user_ids", "Choose people who may approve this document and are not its requester."
             )
+        needed = node.mode.quorum if isinstance(node.mode, Quorum) else 1
+        if len(eligible) < needed:
+            raise decision_invalid(
+                "user_ids", f"This step needs {needed} approvals. Choose at least {needed} people."
+            )
         before = cast(dict[str, object], task["approver_rule"])
-        after = UserApprovers(type="users", user_ids=body.user_ids).model_dump(mode="json")
+        after = rule.model_dump(mode="json")
         repo.execute(
             "UPDATE approval_task SET approver_rule=%(rule)s WHERE org_id=%(org_id)s AND id=%(id)s",
             {"id": task_id, "rule": Jsonb(after)},

@@ -825,7 +825,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 6/19 done
+#### M7 — Future roadmap · 7/19 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
@@ -842,14 +842,14 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ⬜ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | E30-S08, ~~E18-S06~~ |
 | ⬜ | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | E30-S09 |
 | ✅ | **E30-S11** Budget locks and balances: defects from the M5 money review | E30 | ledger | M | FIN-005, FIN-006 | ~~E18-S13~~ |
-| 👀 | **E30-S12** Approvers see current vendor evidence; reassignment follows the step's rules | E30 | engine | M | APR-009, APR-014, APR-016, APR-017 | ~~E18-S13~~ |
+| ✅ | **E30-S12** Approvers see current vendor evidence; reassignment follows the step's rules | E30 | engine | M | APR-009, APR-014, APR-016, APR-017 | ~~E18-S13~~ |
 | 👀 | **E30-S13** Small operations, sign-in and screen leftovers from the M5 reviews | E30 | chore | M | PRIV-003, PRIV-006, SEC-010, OBS-003 | ~~E18-S13~~ |
 | ⬜ | **E30-S14** Connect an AI assistant: sign-in, consent, off switch | E30 | security | L | SEC-002, SEC-008, SEC-009, SEC-010, AUTH-010, AUD-001, AUD-006, ARCH-009 | ~~E18-S13~~ |
 | ⬜ | **E30-S15** Read-only MCP server for customers' AI assistants | E30 | security | L | SEC-008, SEC-010, SEC-011, ARCH-008, ARCH-009, AUD-002 | E30-S14 |
 | ✅ | **E30-S16** Password reset screens | E30 | ui | S | AUTH-002, AUTH-008 | ~~E18-S14~~ |
 | 👀 | **E30-S17** Nobody approves changes they made themselves | E30 | engine | M | APR-014, APR-019, USR-007 | ~~E18-S14~~ |
 | ✅ | **E30-S18** The full export needs the right to see vendor bank and tax details | E30 | security | S | VEN-014, PRIV-005, COMP-005 | ~~E18-S14~~ |
-| ⬜ | **E30-S19** An amendment cannot go below what awards already covered | E30 | ledger | S | FIN-006 | ~~E30-S11~~ |
+| 🔨 | **E30-S19** An amendment cannot go below what awards already covered | E30 | ledger | S | FIN-006 | ~~E30-S11~~ |
 
 #### MT — Delivery tooling · 20/20 done
 

@@ -158,7 +158,7 @@ test("a stale version keeps the comment, offers the new version, and a closed ta
   await openPanel(page, /REQ-00401/);
   await page.getByLabel(/Comment or Reason/).fill("Looks fine");
   await page.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByRole("alert")).toContainText("This requisition changed");
+  await expect(page.getByRole("alert")).toContainText("This request changed");
   await expect(page.getByRole("alert")).toBeFocused();
   await expect(page.getByLabel(/Comment or Reason/)).toHaveValue("Looks fine");
   await page.getByRole("button", { name: "Load Version 2" }).click();

@@ -508,6 +508,9 @@ class InstanceRead(Contract):
     tasks: list[TaskRead]
     started_at: datetime
     finished_at: datetime | None
+    # The document as it is now: the version `evidence` was read from, and the one a decision must
+    # name (APR-016). `document_version` is the version the approval started on.
+    current_version: int
     # what the document's adapter shows an approver beside the request; None when it supplies none
     evidence: dict[str, JsonValue] | None = None
 

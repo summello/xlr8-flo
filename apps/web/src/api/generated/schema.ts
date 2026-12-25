@@ -8835,6 +8835,8 @@ export interface components {
         InstanceRead: {
             /** Current Node Id */
             current_node_id: string | null;
+            /** Current Version */
+            current_version: number;
             /**
              * Document Id
              * Format: uuid

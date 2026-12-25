@@ -43,6 +43,12 @@ called once from `api/health.py` at import time and from `_run_jobs_tick` in `ap
 sub-project and the reservation commit together or not at all (WF-003). An exception in
 `on_outcome` rolls the decision back and is answered as the exception's problem.
 
+An adapter may also define `lock_document(conn, scope, document_id)` (E30-S12). `decide` calls it after it
+locks the instance and before it reads the snapshot. Use it when other commands change what the approver was
+shown: they take the same row, raise the version, and never lock the instance while holding it.
+A page that shows evidence decides on `InstanceRead.current_version`, the version that evidence was read from;
+`document_version` is the version the approval started on and does not move.
+
 ## I. Permissions added in M2 (seeded by the story that first needs them, in its migration)
 
 **Reuse the shipped catalogue first.** `modules/identity/models.py` `PERMISSION_CODES` already

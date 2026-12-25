@@ -9948,6 +9948,10 @@
             ],
             "title": "Current Node Id"
           },
+          "current_version": {
+            "title": "Current Version",
+            "type": "integer"
+          },
           "document_id": {
             "format": "uuid",
             "title": "Document Id",
@@ -10067,7 +10071,8 @@
           "route",
           "tasks",
           "started_at",
-          "finished_at"
+          "finished_at",
+          "current_version"
         ],
         "title": "InstanceRead",
         "type": "object"

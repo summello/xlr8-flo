@@ -15237,6 +15237,68 @@
         },
         "gate_s": 5831
       }
+    },
+    {
+      "story": "E30-S12",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "security",
+        "concurrency",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 2,
+          "blockers": 2,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2adc9-254f-7521-816d-49e9745f6ad0",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "119ceee7-dc79-49e9-b3ed-0861249de034",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "A vendor change is approved on the evidence the approver actually saw: if a document or the change itself moves on, the decision is refused and they look again.",
+      "title": "Approvers see current vendor evidence; reassignment follows the step's rules",
+      "durations": {
+        "wall_s": 77015,
+        "author_s": 34830,
+        "review_s": {
+          "codex-a": 41,
+          "opus": 2797
+        },
+        "gate_s": 3779
+      }
     }
   ]
 }

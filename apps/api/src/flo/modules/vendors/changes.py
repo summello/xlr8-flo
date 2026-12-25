@@ -1,7 +1,9 @@
 """Vendor status changes through approval: submit, availability, suspend, reactivate (VEN-005)."""
 
+import logging
+from collections.abc import Callable
 from datetime import date
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 from uuid import UUID, uuid4
 
 import psycopg
@@ -38,6 +40,8 @@ from flo.modules.vendors.schemas import (
     conflict,
 )
 
+logger = logging.getLogger(__name__)
+
 CHANGE_COLUMNS = (
     "c.id, c.vendor_id, c.kind, c.payload, c.reason, c.status, i.email, "
     "i.display_name, c.requested_at, c.decided_at"
@@ -63,6 +67,18 @@ MOVES = {
     "reactivate": ("suspended", "active"),
 }
 FINAL = {Outcome.APPROVED: "approved", Outcome.WITHDRAWN: "withdrawn"}
+
+
+BusinessCounter = Callable[[psycopg.Connection[tuple[object, ...]], Scope, UUID], int]
+# What a vendor still has open elsewhere, by evidence key. Sourcing and purchasing depend on this
+# module, so `api/` registers their counters here.
+_business_counters: dict[str, BusinessCounter] = {}
+
+
+def register_business_counter(
+    key: Literal["open_rfqs", "issued_purchase_orders"], fn: BusinessCounter
+) -> None:
+    _business_counters[key] = fn
 
 
 def invalid_transition(detail: str) -> ProblemError:
@@ -133,6 +149,7 @@ class ChangesMixin:
                     "This vendor is awaiting approval. Withdraw the request or wait for the "
                     "decision before changing it.",
                 )
+            self._evidence_changed(id)
             return "edit"
         if not self.holds("vendor.request"):
             raise ProblemError(ErrorCode.FORBIDDEN)
@@ -173,6 +190,34 @@ class ChangesMixin:
             after_fields["change_id"] = str(change)
         self._audit("vendor.status_change", id, {"status": before}, after_fields)
 
+    def _evidence_changed(self, vendor_id: UUID) -> None:
+        """Raise the waiting request's revision, so a decision on what was shown before is stale
+        (APR-016). Call it with the vendor row locked: a decision takes that lock too."""
+        self.repo.execute(
+            "UPDATE vendor_change SET revision = revision + 1 WHERE org_id = %(org_id)s "
+            "AND vendor_id = %(id)s AND status = 'pending'",
+            {"id": vendor_id},
+        )
+
+    def _open_business(self, vendor_id: UUID, key: str) -> int | None:
+        """A count for the approver, or None (shown as "Not available") when it cannot be read."""
+        counter = _business_counters.get(key)
+        if counter is None:
+            return None
+        try:
+            with self.connection.transaction():
+                return counter(self.connection, self.scope, vendor_id)
+        except (ProblemError, psycopg.Error) as error:
+            # The class only: a database error's text can name the host or the query (SEC-011).
+            logger.error(
+                "vendor_business_count_failed count=%s error=%s org_id=%s vendor_id=%s",
+                key,
+                type(error).__name__,
+                self.scope.org_id,
+                vendor_id,
+            )
+            return None
+
     def _pending(self, vendor_id: UUID) -> None:
         if self.repo.execute(
             "SELECT 1 FROM vendor_change WHERE org_id = %(org_id)s AND vendor_id = %(id)s "
@@ -188,10 +233,14 @@ class ChangesMixin:
     ) -> UUID:
         """Insert the pending request and start its approval (409 when no workflow is set up)."""
         id = uuid4()
+        rfqs = orders = None
+        if kind != "create":  # a vendor being created has no business yet
+            rfqs = self._open_business(vendor_id, "open_rfqs")
+            orders = self._open_business(vendor_id, "issued_purchase_orders")
         self.repo.execute(
             "INSERT INTO vendor_change (id, org_id, vendor_id, kind, payload, reason, "
-            "requested_by) VALUES (%(id)s, %(org_id)s, %(vendor)s, %(kind)s, %(payload)s, "
-            "%(reason)s, %(actor)s)",
+            "requested_by, open_rfqs, issued_purchase_orders) VALUES (%(id)s, %(org_id)s, "
+            "%(vendor)s, %(kind)s, %(payload)s, %(reason)s, %(actor)s, %(rfqs)s, %(orders)s)",
             {
                 "id": id,
                 "vendor": vendor_id,
@@ -199,6 +248,8 @@ class ChangesMixin:
                 "payload": Jsonb(payload),
                 "reason": reason,
                 "actor": self.actor_id,
+                "rfqs": rfqs,
+                "orders": orders,
             },
         )
         require_workflow_for(self.connection, self.scope, "vendor", id, "vendors")
@@ -506,8 +557,6 @@ class ChangesMixin:
                     {"type": c.type, "name": c.name} for c in self.list_contacts(change.vendor_id)
                 ]
             else:
-                # ponytail: RFQs (E12) and POs (E13) do not exist yet; take both counts through
-                # the link-graph providers when they register, never by importing those modules.
                 if change.kind == "availability":
                     units = [str(u) for u in cast(list[str], change.payload.get("unit_ids", []))]
                     current = self.repo.execute(
@@ -529,8 +578,13 @@ class ChangesMixin:
                             {"ids": units},
                         ).fetchall()
                     ]
-                out["open_rfqs"] = 0
-                out["issued_purchase_orders"] = 0
+                counts = self.repo.execute(
+                    "SELECT open_rfqs, issued_purchase_orders FROM vendor_change "
+                    "WHERE org_id = %(org_id)s AND id = %(id)s",
+                    {"id": change_id},
+                ).fetchone()
+                assert counts is not None
+                out["open_rfqs"], out["issued_purchase_orders"] = counts
             return out
 
     def _duplicate_matches(self, change: ChangeRead) -> list[dict[str, str]]:

@@ -4388,7 +4388,7 @@ epics:
           - APR-017
         dep:
           - E18-S13
-        st: review
+        st: done
       - id: E30-S13
         t: 'Small operations, sign-in and screen leftovers from the M5 reviews'
         k: chore
@@ -4490,4 +4490,4 @@ epics:
           - FIN-006
         dep:
           - E30-S11
-        st: todo
+        st: in_progress

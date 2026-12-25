@@ -658,6 +658,7 @@ def test_instance_route_foreign_tenant_and_roles(setup):
                 "tasks",
                 "started_at",
                 "finished_at",
+                "current_version",
                 "evidence",
             }
             assert body["evidence"] is None  # an adapter that supplies none (E11-S15)

@@ -1482,6 +1482,21 @@ def failed_po_send_count(conn: Conn, scope: Scope, since: datetime) -> int:
     return cast(int, row[0]) if row else 0
 
 
+def issued_orders_for_vendor(conn: Conn, scope: Scope, vendor_id: UUID) -> int:
+    """Orders in force with this vendor; a superseded revision is not a second order."""
+    row = (
+        PurchaseOrderRepository(conn, scope)
+        .execute(
+            "SELECT count(*) FROM purchase_order WHERE org_id = %(org_id)s "
+            "AND vendor_id = %(id)s AND status = 'issued'",
+            {"id": vendor_id},
+        )
+        .fetchone()
+    )
+    assert row is not None
+    return cast(int, row[0])
+
+
 def _po_exists(conn: Conn, scope: Scope, award_id: UUID) -> bool:
     """Supersede probe: any purchase order, even a draft, keeps its award (409 `po_exists`)."""
     with tenant_transaction(cast(RlsSession, conn), scope):

@@ -24,7 +24,7 @@ type Instance = components["schemas"]["InstanceRead"];
 type Explanation = components["schemas"]["Explanation"];
 type Result = components["schemas"]["DecisionResult"];
 type Outcome = components["schemas"]["DecisionWrite"]["outcome"];
-type Refusal = { kind: "reason" | "stale" | "closed" | "codes" | "other"; text: string; version?: number };
+type Refusal = { kind: "reason" | "stale" | "closed" | "codes" | "other"; text: string; fresh?: InboxRow };
 
 const DONE: Record<Exclude<Outcome, "comment">, string> = {
   approve: "Approved",
@@ -42,9 +42,10 @@ type Props = {
   refreshRow: (row: InboxRow) => Promise<InboxRow | undefined>;
 };
 
-export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecided, refreshRow }: Props) {
+export default function DecisionPanel({ row: opened, tab, next, onOpen, onClose, onDecided, refreshRow }: Props) {
   const readOnly = useReadOnly();
-  const [version, setVersion] = useState(row.document_version);
+  const [row, setRow] = useState(opened);
+  const version = row.document_version;
   const [instance, setInstance] = useState<Instance>();
   const [trail, setTrail] = useState<Decision[]>();
   const [trailFailed, setTrailFailed] = useState(false);
@@ -164,7 +165,7 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
       const kind = problem?.checks?.problem;
       if (kind === "stale_version") {
         const fresh = await refreshRow(row);
-        setRefusal({ kind: "stale", text: "Not decided. This requisition changed.", version: fresh?.document_version });
+        setRefusal({ kind: "stale", text: "Not decided. This request changed.", fresh });
       }
       else if (kind === "code_expired") { setCodesRefused(true); setRefusal({ kind: "codes", text: `Not approved. ${problem?.detail ?? "A master code has expired."} Enter a replacement below, or reject. Your comment is kept.` }); }
       else if (kind === "code_usable" || kind === "code_unusable") setRefusal({ kind: "codes", text: `Not approved. ${problem?.errors?.[0]?.message ?? "Check the replacement code."} Your comment is kept.` });
@@ -178,11 +179,23 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
     }
   }
 
-  function loadVersion(next: number) {
-    setVersion(next);
+  /** The new version can be decided on only once what it says is on screen (APR-016). */
+  async function loadVersion(fresh: InboxRow) {
+    setBusy(true);
+    const read = await apiClient.GET("/api/v1/approvals/instances/{id}", { params: { path: { id: row.instance_id } } }).catch(() => undefined);
+    if (read?.data && read.data.current_version !== fresh.document_version) {
+      // It changed again between the two reads: keep what is on screen and offer the newest version.
+      const newest = await refreshRow(row).catch(() => undefined);
+      setBusy(false);
+      return setRefusal({ kind: "stale", text: "Not loaded. This request changed again. Nothing was decided.", fresh: newest ?? fresh });
+    }
+    setBusy(false);
+    if (!read?.data) return setRefusal({ kind: "stale", text: `Version ${fresh.document_version} could not be loaded. Nothing was decided. Try again.`, fresh });
+    setInstance(read.data);
+    setRow(fresh);
     rotateKey();
     setRefusal(undefined);
-    setNotice(`Loaded version ${next}. Review it, then decide. Your comment is kept.`);
+    setNotice(`Loaded version ${fresh.document_version}. Review it, then decide. Your comment is kept.`);
     void loadTrail();
   }
 
@@ -231,9 +244,9 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
                 {row.requester_note && <KeyValue label="Note from the requester" help="requester_note" className="appr-requester-note">{row.requester_note}</KeyValue>}
               </dl>
               {!(row.document_type === "award" && instance?.evidence) && <a className="appr-link" href={row.href}>{row.document_type === "manual_actual" ? "Open the project" : `Open the full ${row.document_type === "vendor" ? "vendor" : row.document_type === "award" ? "award" : row.document_type === "po" || row.document_type === "po_change" ? "purchase order" : "requisition"}`}<ArrowRight aria-hidden="true" /></a>}
-              {row.document_type === "vendor" && instance?.evidence && <VendorEvidence evidence={instance.evidence} />}
-              {row.document_type === "award" && instance?.evidence && <AwardEvidence evidence={instance.evidence} />}
-              {row.document_type === "po" && instance?.evidence && <PurchaseOrderEvidence evidence={instance.evidence} />}
+              {row.document_type === "vendor" && instance?.evidence && <VendorEvidence key={version} evidence={instance.evidence} />}
+              {row.document_type === "award" && instance?.evidence && <AwardEvidence key={version} evidence={instance.evidence} />}
+              {row.document_type === "po" && instance?.evidence && <PurchaseOrderEvidence key={version} evidence={instance.evidence} />}
 
               <section aria-labelledby="appr-trail">
                 <h3 id="appr-trail">Decision Trail <span className="appr-count">{(trail?.length ?? 0) + (canDecide ? 1 : 0)}</span></h3>
@@ -252,7 +265,7 @@ export default function DecisionPanel({ row, tab, next, onOpen, onClose, onDecid
               {refusal && (
                 <div id="sheet-err" role="alert" tabIndex={-1} ref={alert} className="appr-refusal">
                   <WarningCircle aria-hidden="true" /> <span>{refusal.text}</span>
-                  {refusal.kind === "stale" && refusal.version !== undefined && <button type="button" onClick={() => loadVersion(refusal.version!)}>Load Version {refusal.version}</button>}
+                  {refusal.fresh && <button type="button" disabled={busy} onClick={() => void loadVersion(refusal.fresh!)}>Load Version {refusal.fresh.document_version}</button>}
                 <ErrorReference /></div>
               )}
 

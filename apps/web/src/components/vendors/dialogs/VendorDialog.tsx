@@ -79,8 +79,6 @@ export default function VendorDialog({ kind, vendorId, unit, onClose, onDone }: 
           <Dialog.Description>{t.intro}</Dialog.Description>
           <form onSubmit={submit} noValidate>
             <dl className="vendor-facts" aria-label="Consequences">
-              <KeyValue label="Open RFQs" help="open_rfqs">0</KeyValue>
-              <KeyValue label="Issued purchase orders" help="issued_pos">0</KeyValue>
               <KeyValue label="Approval needed" help="approval_needed">{t.approval ? "Yes" : "No, it takes effect at once"}</KeyValue>
               <KeyValue label="Can be undone" help="can_undo">{t.undo}</KeyValue>
             </dl>
