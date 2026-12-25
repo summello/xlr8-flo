@@ -4481,7 +4481,7 @@ epics:
         st: done
       - id: E30-S19
         t: An amendment cannot go below what awards already covered
-        k: money
+        k: ledger
         s: S
         tags:
           - money
