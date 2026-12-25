@@ -37,6 +37,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import signal
 import statistics
 import subprocess
@@ -2405,7 +2406,26 @@ HEAVY = {"pytest", "e2e+axe"}
 # Every current M0 check is delivered and therefore mandatory. Temporary exemptions must
 # name both their reason and the story that removes them; docs/ops/ci-gates.md mirrors this.
 M0_MISSING_TOOL_OPTOUTS = {}
-LOCAL_POSTGRES = "postgresql://flo:flo-local@127.0.0.1:5432/"
+# A test server that never waits for the disk. Every DROP DATABASE forces a checkpoint; on the shared
+# server, with 900 databases on it, that took 30-45 s a test (25 Dec 2026). Optional, start it with
+#   docker run -d --name flo-test-postgres -p 127.0.0.1:55433:5432 \
+#     --tmpfs /var/lib/postgresql/data:size=3g -e POSTGRES_USER=flo \
+#     -e POSTGRES_PASSWORD=flo-local-tests postgres:17 -c fsync=off -c full_page_writes=off \
+#     -c synchronous_commit=off -c max_connections=300
+FAST_POSTGRES = "postgresql://flo:flo-local-tests@127.0.0.1:55433/"
+
+
+def local_postgres(fast=FAST_POSTGRES, shared="postgresql://flo:flo-local@127.0.0.1:5432/"):
+    """The fast test server while it answers, else the local stack's."""
+    host, port = fast.rsplit("@", 1)[1].rstrip("/").split(":")
+    try:
+        socket.create_connection((host, int(port)), timeout=0.5).close()
+    except OSError:
+        return shared
+    return fast
+
+
+LOCAL_POSTGRES = local_postgres()
 
 
 def test_database_url(cwd):
