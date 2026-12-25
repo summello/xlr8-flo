@@ -275,6 +275,7 @@ def test_threshold_fixture_emits_the_pre_agreed_action_and_cost(
         "threshold_percent": threshold,
         "action": action,
         "cost": cost,
+        "runbook": "docs/ops/free-tier-headroom.md",
     }
     assert f"metric={metric}" in caplog.text
     assert f"step={threshold}" in caplog.text

@@ -105,6 +105,15 @@ de-identified when that organization is deleted after its release.
 certificate object as `json.dumps(cert, sort_keys=True, separators=(",", ":"), ensure_ascii=False)`
 encoded UTF-8, with SHA-256, and compare. Save a copy outside the database.
 
+`tables.retained` counts the audit log and, under its own name, each month already detached from it.
+`objects.deleted.unfinished` counts files whose upload was cut off before their record was written.
+
+## Uploads that were cut off
+
+Every upload first records its storage key in `pending_object`; writing the file's own record removes
+it. A key left for 24 hours belongs to an upload that died: the next cron tick queues
+`pending-object-purge`, which deletes the file and then the key. A delete that fails is retried.
+
 ## Backup expiry
 
 | Backup | Expires after |

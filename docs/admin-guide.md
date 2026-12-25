@@ -98,7 +98,8 @@ private. Every request and download is audited.
 
 - `data-1.zip`: `data/<table>.csv` for every table holding the organization's records (UTF-8, a
   header row, RFC 4180 quoting, times in ISO 8601 UTC, JSON columns as JSON text, money as stored),
-  `data/users.csv` (id, email, display name, status of each member) and `manifest.json`.
+  `data/users.csv` (id, email, display name and status of each member, and the id and last known email
+  of each person you removed, with the status `removed`) and `manifest.json`.
 - `files-1.zip`, `files-2.zip` ...: every attachment version, live or deleted, that has passed the
   upload scan, at `attachments/<attachment id>/<version>_<file name>`, up to 100 MB of files per
   archive. A version that is quarantined, rejected or still unscanned is not included: the manifest

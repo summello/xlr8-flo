@@ -14,6 +14,10 @@ export function failure(error: { detail?: string | null } | undefined, action: s
   return error?.detail ? `${error.detail} Your entries and loaded data are preserved. Correct the issue or retry.` : `${action} failed. Your entries and loaded data were preserved. Check your connection and try again.`;
 }
 
+/** One failed request of a panel that loads several: what to say, and the reference to quote. */
+export type Problem = { text: string; reference: string | null };
+export const problem = (error: unknown, action: string): Problem => ({ text: failure(error as Parameters<typeof failure>[0], action), reference: referenceOf(error) });
+
 export class WriteFailure extends Error {
   constructor(public problem: components["schemas"]["ProblemDetails"] | undefined, action: string) {
     super(failure(problem, action));

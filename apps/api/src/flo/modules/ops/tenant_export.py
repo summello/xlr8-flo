@@ -37,9 +37,11 @@ from flo.kernel.jobs.queue import Job, JobConnection, JobQueue
 from flo.kernel.jobs.runner import PermanentJobError, TransientJobError
 from flo.kernel.logging import correlation_context
 from flo.kernel.ports.storage import Storage, opaque_storage_key
+from flo.kernel.storage import put_pending, settle_pending
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, set_local_org, tenant_transaction
 from flo.modules.notifications.service import notify
+from flo.modules.ops.retention_map import audit_tables
 
 EXPORT_JOB_KIND = "tenant-export-part"
 PURGE_JOB_KIND = "tenant-export-purge"
@@ -56,6 +58,7 @@ EXCLUDED: dict[str, str] = {
     "idempotency_key": "replay keys",
     "job": "queue rows",
     "outbox": "queue rows",
+    "pending_object": "uploads in flight and storage keys",
     "report_export": "export bookkeeping and storage keys",
     "tenant_export": "this export's own table",
     "tenant_export_part": "this export's own table",
@@ -278,10 +281,29 @@ def _select(table: str, columns: list[tuple[str, str]]) -> sql.Composed:
     )
 
 
-_USERS = (
-    "SELECT i.id::text, i.email, i.display_name, i.status FROM identity i "
-    "JOIN identity_membership m ON m.identity_id = i.id WHERE m.org_id = %(org_id)s"
-)
+def _users(tables: list[str]) -> sql.Composed:
+    """Members, then everyone this organization removed (E30-S13 P13). A removed person's profile is
+    theirs and their other organizations', so their address is the one this organization's own audit
+    row recorded at the time; an accepted invitation shows who else was once a member."""
+    removed = sql.SQL(" UNION ALL ").join(
+        sql.SQL(
+            "SELECT target_id AS id, before->>'email' AS email, occurred_at FROM public.{} "
+            "WHERE org_id = %(org_id)s AND action = 'identity.deactivate'"
+        ).format(sql.Identifier(table))
+        for table in tables
+    )
+    return sql.SQL(
+        "SELECT i.id::text, i.email, i.display_name, i.status FROM identity i "
+        "JOIN identity_membership m ON m.identity_id = i.id WHERE m.org_id = %(org_id)s "
+        "UNION ALL (SELECT DISTINCT ON (r.id) r.id::text, r.email, NULL, 'removed' FROM ({} "
+        "UNION ALL SELECT used_by, NULL, NULL FROM invitation "
+        "WHERE org_id = %(org_id)s AND used_by IS NOT NULL) r "
+        "WHERE NOT EXISTS (SELECT 1 FROM identity_membership m "
+        "WHERE m.org_id = %(org_id)s AND m.identity_id = r.id) "
+        "ORDER BY r.id, r.occurred_at DESC NULLS LAST)"
+    ).format(removed)
+
+
 _USER_COLUMNS = [("id", "text"), ("email", "text"), ("display_name", "text"), ("status", "text")]
 
 
@@ -316,7 +338,7 @@ def _snapshot(
                     data, count = _csv(cursor, columns)
                 add(f"data/{table}.csv", data, rows=count, columns=[n for n, _ in columns])
             with conn.cursor() as cursor:
-                cursor.execute(_USERS, params)
+                cursor.execute(_users(audit_tables(conn)), params)
                 data, count = _csv(cursor, _USER_COLUMNS)
             add("data/users.csv", data, rows=count, columns=[n for n, _ in _USER_COLUMNS])
             versions = conn.execute(
@@ -553,8 +575,9 @@ def _run(conn: Conn, scope: Scope, export_id: UUID, n: int, storage: Storage) ->
     kept = False
     try:
         # Inside the try: a put that reaches the bucket and then raises must still be deleted.
-        storage.put(stored, data, content_type="application/zip")
+        put_pending(conn, scope, storage, stored, data, content_type="application/zip")
         with _tx(conn, scope):
+            settle_pending(conn, scope, stored)
             q = _Q(conn, scope)
             q.rows(
                 "INSERT INTO tenant_export_part (org_id, export_id, n, file_name, storage_key, "

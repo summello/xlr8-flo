@@ -14,6 +14,7 @@ import psycopg
 
 _logger = logging.getLogger(__name__)
 
+RUNBOOK = "docs/ops/free-tier-headroom.md"
 STEPS = (60, 80, 90, 100)
 # three missed 15-minute ticks
 STALE_AFTER = timedelta(minutes=45)
@@ -120,11 +121,11 @@ def record(connection: psycopg.Connection[tuple[object, ...]], reading: Reading)
             "share_percent": str(share),
             "action": reading.action,
             "cost": reading.cost,
+            "runbook": RUNBOOK,
         }
         # ponytail: log-only alert; add the operator email once a platform outbox path exists
         _logger.error(
-            "quota.alert metric=%s step=%d share_percent=%s action=%s cost=%s "
-            "runbook=docs/ops/free-tier-headroom.md",
+            "quota.alert metric=%s step=%d share_percent=%s action=%s cost=%s runbook=%s",
             *fields.values(),
             extra=fields,
         )

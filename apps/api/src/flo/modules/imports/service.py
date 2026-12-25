@@ -17,6 +17,7 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.ports.storage import Storage
+from flo.kernel.storage import put_pending, settle_pending
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.service import import_fields
@@ -378,12 +379,20 @@ class ImportService:
         id = uuid4()
         if self.storage is None:
             raise RuntimeError("storage is required for upload")
-        self.storage.put(str(id), upload.data, content_type=upload.content_type)
+        put_pending(
+            self.connection,
+            self.scope,
+            self.storage,
+            str(id),
+            upload.data,
+            content_type=upload.content_type,
+        )
         try:
             with tenant_transaction(cast(RlsSession, self.connection), self.scope):
                 assert_within(
                     self.connection, self.scope.org_id, "storage", adding=len(upload.data)
                 )
+                settle_pending(self.connection, self.scope, str(id))
                 self.repo.execute(
                     """INSERT INTO import_batch
                     (id, org_id, template, template_version, uploader_id, file_name,

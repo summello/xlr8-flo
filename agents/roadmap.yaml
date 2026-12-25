@@ -4405,7 +4405,7 @@ epics:
           - OBS-003
         dep:
           - E18-S13
-        st: review
+        st: done
       - id: E30-S14
         t: 'Connect an AI assistant: sign-in, consent, off switch'
         k: security

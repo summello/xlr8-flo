@@ -9,7 +9,7 @@ import { LEGAL_PATHS } from "../features/legal/legal";
 import { destination, probe, safeReturn, organizationName } from "../features/auth/api";
 import { apiClient } from "../api/client";
 
-import AppShell, { type ShellRoute } from "../components/shell/AppShell";
+import AppShell, { type Features, type ShellRoute } from "../components/shell/AppShell";
 import type { Phase } from "../components/command/registry";
 import FormGallery from "./_dev/form-gallery";
 import GridGallery from "./_dev/grid-gallery";
@@ -67,7 +67,7 @@ import type { Project } from "../components/projects/api";
 import type { RoutePath } from "./route-paths";
 import { recordResponse } from "../lib/support";
 import ErrorReference from "../components/ui/ErrorReference";
-import { setPageTitle } from "../lib/page-title";
+import { NEUTRAL_TITLE, NOT_FOUND_TITLE, setPageTitle } from "../lib/page-title";
 import { noticeRefusedWrite, useReadOnly } from "../lib/read-only";
 import ReadOnlyOrganization from "../components/shell/ReadOnlyOrganization";
 
@@ -447,13 +447,17 @@ function routeFor(path: string): ShellRoute {
   };
 }
 
-const NOT_FOUND_TITLE = "Page Not Found";
+// SUP-004: a module that can be switched off for an organization.
+const GATED_PATH = /^\/assets(\/|$)/;
+// Navigation offers a module that can be switched off only once /me confirms it is on.
+const UNCONFIRMED_FEATURES: readonly string[] = ["assets"];
 const isKnown = (path: string) => path in ROUTES || DYNAMIC_PATHS.some(pattern => pattern.test(path));
 
 function activateRoute(path: string): ShellRoute {
   const route = routeFor(path);
   // An unknown address falls back to the Home shell; only its title says otherwise (2.4.2).
-  setPageTitle(isKnown(path) ? route.title : NOT_FOUND_TITLE);
+  // An address that may not exist for this person is named once that is known.
+  setPageTitle(GATED_PATH.test(path) || path === "/operator/graduation" ? NEUTRAL_TITLE : isKnown(path) ? route.title : NOT_FOUND_TITLE);
   return route;
 }
 
@@ -469,7 +473,7 @@ export default function RootRoute() {
   const [allowed, setAllowed] = useState(false);
   const [approvedRoute, setApprovedRoute] = useState<ShellRoute | null>(null);
   const [tenantName, setTenantName] = useState<string | null>(null);
-  const [disabledFeatures, setDisabledFeatures] = useState<readonly string[]>([]);
+  const [disabledFeatures, setDisabledFeatures] = useState<Features>("loading");
   const [failed, setFailed] = useState(false);
   const readOnly = useReadOnly();
   const [route, setRoute] = useState(() => { installHistoryIndex(); return activateRoute(window.location.pathname); });
@@ -491,9 +495,10 @@ export default function RootRoute() {
     if (window.location.pathname !== href) window.history.pushState(null, "", href);
     setRoute(activateRoute(new URL(href, window.location.origin).pathname));
   }, []);
-  // SUP-004: a module switched off for this tenant looks like a page that never existed, title included.
-  const hidden = disabledFeatures.includes("assets") && /^\/assets(\/|$)/.test(route.path);
-  useEffect(() => { if (hidden) setPageTitle(NOT_FOUND_TITLE); }, [hidden, route]);
+  // A module switched off for this tenant looks like a page that never existed, title included.
+  useEffect(() => {
+    if (GATED_PATH.test(route.path) && typeof disabledFeatures !== "string") setPageTitle(disabledFeatures.includes("assets") ? NOT_FOUND_TITLE : route.title);
+  }, [disabledFeatures, route]);
   useEffect(() => {
     if (route.path === "/status" || LEGAL_PATHS.includes(route.path) || RESET_PATHS.includes(route.path) || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
     let active = true;
@@ -583,12 +588,15 @@ export default function RootRoute() {
   const amendRfqId = shellRoute.path.match(RFQ_AMEND_PATH)?.[1];
 
   // While a probe is in flight the shell still shows the last approved route, not `route`.
-  const shellHidden = disabledFeatures.includes("assets") && /^\/assets(\/|$)/.test(shellRoute.path);
+  const gated = GATED_PATH.test(shellRoute.path);
+  const unsettled = gated && typeof disabledFeatures === "string" ? disabledFeatures : null;
+  const shellHidden = gated && unsettled === null && disabledFeatures.includes("assets");
   const notFound = shellHidden || !isKnown(shellRoute.path);
-  const shownRoute = shellHidden ? { ...routeFor("/"), path: shellRoute.path } : titledRoute;
+  const shownRoute = unsettled ? { ...routeFor("/organization"), description: "", path: shellRoute.path, title: unsettled === "failed" ? "Page Not Loaded" : "Loading" } : shellHidden ? { ...routeFor("/"), path: shellRoute.path } : titledRoute;
   return (
-    <AppShell disabledFeatures={disabledFeatures} onDisabledFeatures={setDisabledFeatures} navigate={navigate} route={{ ...shownRoute, breadcrumbs: shownRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
+    <AppShell disabledFeatures={typeof disabledFeatures === "string" ? UNCONFIRMED_FEATURES : disabledFeatures} onDisabledFeatures={setDisabledFeatures} navigate={navigate} route={{ ...shownRoute, breadcrumbs: shownRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
       {readOnly && WRITE_ROUTE.test(shellRoute.path) ? <ReadOnlyOrganization navigate={navigate} /> : <>
+      {unsettled === "failed" ? <div role="alert"><p>This page could not be loaded. Nothing was changed. Try again.</p><button onClick={() => window.location.reload()} type="button">Try Again</button><ErrorReference /></div> : undefined}
       {notFound ? <NotFound navigate={navigate} /> : undefined}
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
       {shellRoute.path === "/notifications" ? <NotificationsPage navigate={navigate} /> : undefined}

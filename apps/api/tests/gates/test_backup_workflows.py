@@ -6,6 +6,7 @@ Read as text (the API project has no YAML parser); each assertion is plant-verif
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -287,3 +288,52 @@ def test_no_run_can_overwrite_or_remove_another_runs_dump() -> None:
     assert key.startswith("db/daily/${day}/")  # the 30-day rule
     assert "${GITHUB_RUN_ID}" in key and "${GITHUB_RUN_ATTEMPT}" in key
     assert BACKUP.count("aws s3 rm") == 1 and 'aws s3 rm "s3://flo-backups/${key}"' in BACKUP
+
+
+def size_step(workflow: str) -> str:
+    """The shell of the step that adds up both buckets."""
+    found = re.search(
+        r"- name: Check that both buckets stay under 80%.*?run: \|\n(.*?)(?:\n\n|\n?\Z)",
+        workflow,
+        re.S,
+    )
+    assert found is not None
+    return re.sub(r"^ {10}", "", found[1], flags=re.M)
+
+
+def run_size_step(tmp_path: Path, workflow: str, backups: list[int], files: list[int]) -> int:
+    if shutil.which("jq") is None:
+        pytest.skip("needs jq")
+    fake = tmp_path / "aws"
+    # A bucket with nothing in it answers `null`, as the real command does.
+    answers = {
+        name: json.dumps(sizes or None)
+        for name, sizes in (("flo-backups", backups), ("flo-attachments", files))
+    }
+    cases = "".join(f"*\" {name} \"*) echo '{body}';;\n" for name, body in answers.items())
+    fake.write_text(f'#!/bin/sh\ncase " $* " in\n{cases}*) exit 9;;\nesac\n')
+    fake.chmod(0o755)
+    env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "R2_ENDPOINT_URL": "https://r2.test"}
+    return subprocess.run(  # noqa: S603
+        ["bash", "-c", size_step(workflow)],  # noqa: S607
+        env=env,
+        capture_output=True,
+    ).returncode
+
+
+def test_the_run_fails_at_80_percent_of_the_free_storage(tmp_path: Path) -> None:
+    gb = 1_000_000_000
+    assert run_size_step(tmp_path, BACKUP, [8 * gb], []) == 1  # backups alone
+    assert run_size_step(tmp_path, BACKUP, [5 * gb, gb], [2 * gb]) == 1
+    assert run_size_step(tmp_path, BACKUP, [5 * gb, gb], [2 * gb - 1]) == 0
+    assert run_size_step(tmp_path, BACKUP, [], []) == 0
+    planted = BACKUP.replace(
+        "for bucket in flo-backups flo-attachments", "for bucket in flo-attachments"
+    )
+    assert run_size_step(tmp_path, planted, [8 * gb], []) == 0
+
+
+def test_the_size_check_is_the_last_step_so_its_failure_skips_nothing() -> None:
+    steps = re.findall(r"^ +- name: (.+)$", BACKUP, re.M)
+    assert steps[-1].startswith("Check that both buckets")
+    assert steps[-2].startswith("Verify the retention rules")

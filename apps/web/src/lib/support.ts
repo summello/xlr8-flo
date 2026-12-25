@@ -10,6 +10,10 @@ export function recordResponse(response: Response): void {
   if (id) last = id;
 }
 
+/** The reference to quote when several requests failed together: the last one that has any. */
+export const latestReference = (failures: readonly { reference: string | null }[]): string | null =>
+  failures.map((failure) => failure.reference).filter((reference) => reference !== null).at(-1) ?? null;
+
 /** The correlation id a problem-details body carries, for a panel that shows its own failure. */
 export const referenceOf = (problem: unknown): string | null =>
   (problem as { correlation_id?: string | null } | undefined)?.correlation_id ?? null;

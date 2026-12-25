@@ -26,6 +26,7 @@ from flo.kernel.idempotency.store import (
 )
 from flo.kernel.tenancy.context import Scope, TenantScopeMissing, current_scope
 from flo.kernel.tenancy.rls import tenant_transaction
+from flo.kernel.throttle import refuse_upload
 
 IDEMPOTENCY_HEADER = "Idempotency-Key"
 TRANSACTION_CONNECTION_STATE_KEY = "transaction_connection"
@@ -294,6 +295,7 @@ class IdempotencyMiddleware:
             await self._app(scope, receive, send)
             return
 
+        refuse_upload(scope)
         request_body = await _body(receive)
         # The caller is part of the request: a stored answer goes back only to who got it first.
         session = cast(dict[str, object], scope.get("state") or {}).get("session")

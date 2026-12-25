@@ -60,6 +60,7 @@ from flo.modules.ops.service import (
     RETAIN,
     RETENTION,
     Deidentify,
+    audit_tables,
 )
 from flo.modules.org.provisioning import BUSINESS_TABLES
 
@@ -369,6 +370,11 @@ def _pending_objects(conn: Connection, org_id: UUID) -> tuple[list[dict[str, str
         {"kind": "import", "key": str(r[0])}
         for r in _rows(conn, "SELECT id FROM import_batch WHERE org_id = %s", (org_id,))
     ]
+    # Uploads cut off before their row was written (E30-S13 P1): nobody is left to purge them later.
+    pending += [
+        {"kind": "unfinished", "key": str(r[0])}
+        for r in _rows(conn, "SELECT storage_key FROM pending_object WHERE org_id = %s", (org_id,))
+    ]
     kept = len(_rows(conn, sql.SQL(cast(Any, versions.format(""))), params))
     return pending, kept
 
@@ -396,6 +402,11 @@ def _sweep(conn: Connection, org_id: UUID, counts: dict[str, dict[str, int]]) ->
             elif table == "outbox":
                 _refuse_claimed(cast(Any, cursor.fetchall()))
             counts["deleted"][table] = cursor.rowcount
+
+
+def _audit_counts(conn: Connection, org_id: UUID) -> dict[str, int]:
+    """Audit rows that stay, by table: the log and each month detached from it (E30-S13 P2)."""
+    return {table: _count(conn, table, org_id) for table in audit_tables(conn)}
 
 
 def _backup_expiry(deleted_at: datetime) -> str:
@@ -438,6 +449,7 @@ def _delete(
     for table, rule in RETENTION.items():
         if (rule == RETAIN or isinstance(rule, Deidentify)) and table != "tenant_deletion":
             counts["retained"][table] = _count(conn, table, org_id)
+    counts["retained"] |= _audit_counts(conn, org_id)
     counts["retained"]["purchase_order.recipients"] = _count(
         conn,
         "purchase_order",
@@ -457,7 +469,7 @@ def _delete(
         "append_only_retained": list(APPEND_ONLY),
         "objects": {
             "pending": pending,
-            "deleted": {"attachment": 0, "export": 0, "import": 0},
+            "deleted": {"attachment": 0, "export": 0, "import": 0, "unfinished": 0},
             "retained": {"attachment": kept_objects},
         },
         "retention_years": years,
@@ -605,7 +617,7 @@ def resume(conn: Connection, storage: Storage, org_id: UUID) -> dict[str, object
                 cast(datetime, _rows(conn, "SELECT clock_timestamp()")[0][0])
             )
             _audit(conn, scope, "org.delete_completed", after={"objects": objects["deleted"]})
-            certificate["tables"]["retained"]["audit_log"] = _count(conn, "audit_log", org_id)
+            certificate["tables"]["retained"] |= _audit_counts(conn, org_id)
             conn.execute(
                 "UPDATE tenant_deletion SET certificate = %s, certificate_sha256 = %s "
                 "WHERE org_id = %s",

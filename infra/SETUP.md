@@ -812,7 +812,7 @@ Restore production from a dump: download the key from `db/latest.json` (or a `db
 pg_restore --no-owner --no-acl -d "$NEW_BRANCH_URL"` into a new Neon branch. `--no-owner` leaves
 every object owned by the restoring login, so restore as `flo_app` and repeat the ownership step of
 "Database logins" (step 2, without `CREATE ROLE` if the branch already has `flo_api`). Then point
-`flo-database-url` and `flo-migrate-database-url` at the new branch and redeploy. The app deletes a stored object only on tenant deletion, so
+`flo-database-url` and `flo-migrate-database-url` at the new branch and redeploy. The app deletes a recorded file only on tenant deletion, so
 attachments are restored by copying `attachments/` back into `flo-attachments`; then re-run every
 deletion newer than the dump (`docs/ops/data-retention.md`). A tenant deletion that runs during a
 backup is accepted: its files were copied on earlier nights and that re-run removes them again.

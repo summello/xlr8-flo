@@ -247,3 +247,17 @@ test("insight: a cheaper split names 2 vendors", async ({ page }) => {
   await page.goto(url);
   await expect(page.locator(".cmp-insight")).toContainText("uses 2 vendors instead of one");
 });
+
+test("E30-S13: the comparison alert quotes the latest failure after a retry", async ({ page }) => {
+  await stubComparison(page);
+  let reference = "ref-first";
+  await page.route(`**/api/v1/sourcing/rfqs/${rfqId}/comparison`, (route) => route.fulfill({ status: 503, contentType: "application/problem+json", body: JSON.stringify({ detail: "Unavailable.", correlation_id: reference }) }));
+  await page.goto(url);
+  const alert = page.getByRole("alert").filter({ hasText: "Could not load the comparison." });
+  const quoted = alert.locator(".error-reference"); // the sentence above it carries the reference too
+  await expect(quoted).toContainText("ref-first");
+  reference = "ref-second";
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(quoted).toContainText("ref-second");
+  await expect(alert).not.toContainText("ref-first");
+});

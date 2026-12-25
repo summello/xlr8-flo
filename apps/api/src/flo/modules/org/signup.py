@@ -477,12 +477,27 @@ class SignupService:
     def _sweep(self, now: datetime, window: timedelta) -> None:
         # ponytail: the sweep rides signup traffic; move it to the nightly tick if signup
         # volume ever stalls with a backlog.
-        self._connection.execute(
-            "DELETE FROM signup_request WHERE id IN (SELECT id FROM signup_request "
+        old = self._connection.execute(
+            "SELECT id FROM signup_request "
             "WHERE (verified_at IS NULL AND superseded_at IS NULL AND expires_at < %s) "
-            "OR COALESCE(verified_at, superseded_at) < %s LIMIT 100 FOR UPDATE SKIP LOCKED)",
+            "OR COALESCE(verified_at, superseded_at) < %s LIMIT 100 FOR UPDATE SKIP LOCKED",
             (now - timedelta(days=7), now - timedelta(days=30)),
-        )
+        ).fetchall()
+        for (request_id,) in old:
+            # Its mail goes with it, so the messages that were sent stay as a number: the monthly
+            # total is the provider's quota (E30-S13 P12). The setting shows this request's rows.
+            self._connection.execute(
+                "SELECT set_config('app.signup_id', %s, true)", (str(request_id),)
+            )
+            self._connection.execute(
+                "INSERT INTO email_sent_removed (month, sent) "
+                "SELECT date_trunc('month', sent_at AT TIME ZONE 'UTC')::date, count(*) "
+                "FROM outbox WHERE signup_id = %s AND topic = 'email' AND sent_at IS NOT NULL "
+                "GROUP BY 1 ON CONFLICT (month) "
+                "DO UPDATE SET sent = email_sent_removed.sent + EXCLUDED.sent",
+                (request_id,),
+            )
+            self._connection.execute("DELETE FROM signup_request WHERE id = %s", (request_id,))
         self._connection.execute(
             "DELETE FROM signup_rate_limit WHERE id IN (SELECT id FROM signup_rate_limit "
             "WHERE occurred_at <= %s LIMIT 100 FOR UPDATE SKIP LOCKED)",

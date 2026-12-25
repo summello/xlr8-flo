@@ -4,10 +4,11 @@ import { apiClient } from "../../../api/client";
 import Money from "../../ui/Money";
 import Signal from "../../ui/Signal";
 import { failure } from "../../requisitions/api";
-import { useLoad } from "../../requisitions/useLoad";
+import { LoadFailure, useLoad } from "../../requisitions/useLoad";
 import Tabs from "./Tabs";
 import { vendorsOf, type BasisName, type Comparison, type Evaluation } from "./api";
 import ErrorReference from "../../ui/ErrorReference";
+import { referenceOf } from "../../../lib/support";
 
 /** `By Line`: each line by vendor (the server's landed line and its converted unit cost, `Cell.unit_price_converted`; the page divides nothing), and an `In This Selection` row that is the server's per-vendor total. */
 export function ByLine({ c, basis }: { c: Comparison; basis: BasisName }) {
@@ -63,10 +64,10 @@ export function CostBreakdown({ c }: { c: Comparison }) {
 export function Scoring({ c, id }: { c: Comparison; id: string }) {
   const read = useLoad(async (): Promise<Evaluation> => {
     const { data, error } = await apiClient.GET("/api/v1/sourcing/rfqs/{id}/evaluation", { params: { path: { id } } });
-    if (!data) throw new Error(failure(error, "Loading the scoring"));
+    if (!data) throw new LoadFailure(failure(error, "Loading the scoring"), referenceOf(error));
     return data;
   }, [id]);
-  if (read.error) return <div role="alert"><p>{read.error}</p><button type="button" onClick={read.reload}>Try again</button><ErrorReference /></div>;
+  if (read.error) return <div role="alert"><p>{read.error}</p><button type="button" onClick={read.reload}>Try again</button><ErrorReference key={read.reference} reference={read.reference} /></div>;
   if (!read.data) return <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading scoring" />;
   const e = read.data;
   return <div className="cmp-scoring">

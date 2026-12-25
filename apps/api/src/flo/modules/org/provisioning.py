@@ -40,6 +40,7 @@ BUSINESS_TABLES = (
     "stock_count",
     "budget_change_request",
     "approval_instance",
+    "pending_object",  # an upload whose object nothing could purge once the code row is gone
 )
 
 

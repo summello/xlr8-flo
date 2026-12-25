@@ -27,6 +27,7 @@ from flo.modules.ops import tenant_export as te
 from flo.modules.org import deletion
 from tests.authz.conftest import ROOT, load_migration
 from tests.identity.test_demo_status import PERSON, member_of
+from tests.identity.test_shared_deactivation import grant as grant_role
 from tests.isolation.test_real_sessions import client, headers, login
 from tests.kernel.test_migrate import MIGRATIONS
 from tests.kernel.test_migrate import empty_database as empty_database  # noqa: F401
@@ -1112,3 +1113,51 @@ def test_a_late_purge_does_not_extend_the_download(header_db, storage):  # noqa:
     part, listed = asyncio.run(scenario())
     assert part.status_code == 404 and storage.objects  # still stored, no longer served
     assert listed["status"] == "expired" and listed["parts"] == []
+
+
+def test_a_removed_person_is_named_as_this_organization_last_knew_them(header_db, storage):  # noqa: F811
+    """E30-S13 P13: their profile now belongs to them and to their other organizations."""
+    db = header_db
+    member_of(db[0], db[1], db[2])
+    person = db[0].execute("SELECT id FROM identity WHERE email = %s", (PERSON,)).fetchone()[0]
+    grant_role(db, db[1], person, "requestor")
+
+    async def scenario():
+        async with client(app) as a:
+            await login(a)
+            gone = await a.post(
+                f"/api/v1/admin/users/{person}/deactivate", headers=headers(a, "remove")
+            )
+            assert gone.status_code == 204, gone.text
+            db[0].execute(
+                "UPDATE identity SET email = 'later@elsewhere.example', display_name = 'Later' "
+                "WHERE id = %s",
+                (person,),
+            )
+            first = await parts(a, await run_export(a, db, storage))
+            # The month is detached, then archived out of the database.
+            db[0].execute("CREATE TABLE audit_log_2020_01 (LIKE audit_log INCLUDING DEFAULTS)")
+            db[0].execute(
+                "INSERT INTO audit_log_2020_01 SELECT * FROM audit_log "
+                "WHERE action = 'identity.deactivate'"
+            )
+            db[0].execute("ALTER TABLE audit_log DISABLE TRIGGER USER")
+            db[0].execute("DELETE FROM audit_log WHERE action = 'identity.deactivate'")
+            detached = await parts(a, await run_export(a, db, storage, "two"))
+            db[0].execute("DROP TABLE audit_log_2020_01")
+            db[0].execute(
+                "INSERT INTO invitation (id, org_id, email, role_code, scope_type, invited_by, "
+                "sent_at, expires_at, used_at, used_by) "
+                "VALUES (%s, %s, 'old@x.example', 'r', 'org', %s, now(), now(), now(), %s)",
+                (uuid4(), db[1], db[3], person),
+            )
+            archived = await parts(a, await run_export(a, db, storage, "three"))
+            return first, detached, archived
+
+    row = {"id": str(person), "email": PERSON, "display_name": "", "status": "removed"}
+    first, detached, archived = asyncio.run(scenario())
+    for data, email in ((first, PERSON), (detached, PERSON), (archived, "")):
+        users = rows(data[0]["data/users.csv"])
+        assert [u for u in users if u["id"] == str(person)] == [row | {"email": email}]
+        assert len(users) == 2
+        assert b"elsewhere.example" not in b"".join(data[0].values())

@@ -137,3 +137,23 @@ test("focusing a bar changes no live region; the bar names itself and the text u
   await expect(page.locator(".dashboard-plot .dashboard-tooltip")).toHaveText(name!);
   expect(await liveRegions()).toEqual(before);
 });
+
+for (const [name, address, api, retry] of [
+  ["dashboard", `/projects/${projectId}/dashboard`, "**/api/v1/projects/*/tree?*", "Retry dashboard"],
+  ["budget", "/budget", "**/api/v1/budget/summary*", "Retry budget summary"],
+] as const) test(`E30-S13: the ${name} alert quotes the latest failure after a retry`, async ({ page }) => {
+  await stubDashboard(page);
+  let answer: "first" | "second" | "none" = "first";
+  await page.route(api, (route) => answer === "none" ? route.abort()
+    : route.fulfill({ status: 503, contentType: "application/problem+json", headers: { "x-correlation-id": `ref-${answer}` }, body: JSON.stringify({ detail: "Unavailable.", correlation_id: `ref-${answer}` }) }));
+  await page.goto(address);
+  const alert = page.getByRole("alert").filter({ has: page.getByRole("button", { name: retry }) });
+  await expect(alert).toContainText("ref-first");
+  answer = "second";
+  await alert.getByRole("button", { name: retry }).click();
+  await expect(alert).toContainText("ref-second");
+  await expect(alert).not.toContainText("ref-first");
+  answer = "none"; // no answer has no reference, and must not borrow the last one
+  await alert.getByRole("button", { name: retry }).click();
+  await expect(alert).not.toContainText("ref-");
+});

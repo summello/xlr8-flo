@@ -66,6 +66,7 @@ export async function stubBids(page: Page, { lead = false, deadline = minute(2 *
       return send(read(bid), 201, { etag: `"${rev(bid)}"` });
     }
     const upload = /\/api\/v1\/documents\/bid\/([^/]+)\/attachments$/.exec(path);
+    if (upload && method === "GET") return send(["e1", "evidence-1"].map(id => ({ id, scan_status: "clean" })));
     if (upload && method === "POST") { record("file"); return send({ id: "evidence-1" }, 201); }
     const one = new RegExp(`^${base}/bids/([^/]+)(/submit|/replace)?$`).exec(path);
     const bid = one && state.bids.find(b => b.id === one[1]);

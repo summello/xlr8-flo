@@ -37,7 +37,8 @@ import pyotp
 from flo.kernel.config import Settings
 from flo.kernel.tenancy.context import Scope
 from flo.modules.reporting.summaries import refresh_org, summary_status
-from perf.seed import PASSWORD, USERS, refuse_reason, totp_secret, user_email
+from perf.seed import PASSWORD, USERS, RefusedHost, refuse_reason, totp_secret, user_email
+from tests.restricted_login import ROLE, hand_over
 
 USER_COUNT = USERS
 SAFE = frozenset({"GET", "HEAD"})
@@ -118,7 +119,19 @@ def server_env(origin_secret: str, port: int) -> dict[str, str]:
     env.update(PORT=str(port), ORIGIN_SHARED_SECRET=origin_secret)
     env.setdefault("EMAIL_PROVIDER", "smtp")
     env.setdefault("STORAGE_PROVIDER", "local")
+    # Row-level security applies to the timed API, as in production (see `restrict`).
+    env["PGOPTIONS"] = f"-c role={ROLE}"
     return env
+
+
+def restrict(database_url: str) -> None:
+    """Give the seeded tables to the restricted role the server runs as. Setup keeps the login it
+    seeded with. Local databases only: this creates a role and changes every table's owner."""
+    # the role itself is created through TEST_DATABASE_URL when that is set
+    for url in (database_url, os.environ.get("TEST_DATABASE_URL") or database_url):
+        if reason := refuse_reason(url):
+            raise RefusedHost(reason)
+    hand_over(database_url)
 
 
 def start_server(origin_secret: str) -> tuple[subprocess.Popen[bytes], int, float]:
@@ -606,6 +619,8 @@ async def run(args: argparse.Namespace, settings: Settings, origin_secret: str) 
     rng = random.Random(20261215)
     writes = max(2, round(args.requests * 0.05))
     submits, decisions = (writes + 1) // 2, writes // 2
+    assert settings.database_url is not None
+    restrict(settings.database_url.get_secret_value())
     with running_server(origin_secret) as (port, first_200):
         async with sessions(port, origin_secret, args.users) as users:
             world = await prepare(users, submits, decisions)
