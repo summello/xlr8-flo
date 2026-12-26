@@ -34,7 +34,7 @@ A person in several organizations sees `Not the right organization? Switch organ
 
 ## 2. Your Preferences: Connected Assistants
 
-A card after the existing ones, only when the organization's switch is on or the person still has a connection.
+A card after the existing ones. It is absent while the product switch is off (`404`), and for a person who is not an administrator while the organization's switch is off. An administrator also gets the link `Manage AI Assistants`, which opens section 3; with the switch off, the card holds only that link.
 
 - One row for each: name, website, `Connected {date}`, `Last used {date and time}` or `Not used yet`, and `Disconnect`.
 - `Disconnect` asks with the existing confirmation dialog: `Disconnect {name}?` `It can no longer read anything from XLR8 FLO.` Then a `role=status` line: `{name} disconnected.` Focus goes to the card's heading.
@@ -42,10 +42,10 @@ A card after the existing ones, only when the organization's switch is on or the
 
 ## 3. AI Assistants (`/settings/ai-assistants`)
 
-For organization administrators, in the account menu beside Data Export, same page layout and same refusal text for anybody else.
+For organization administrators, reached from the card in section 2. Same page layout as Data Export, and the same refusal text for anybody else.
 
 - **Switch.** The existing checkbox field: `Let people connect AI assistants`. Help: `People can connect their own assistant to read what they can already see here. It cannot change anything.` Turning it on asks for a recent sign-in. Turning it off asks first: `Switch off AI assistants?` `{n} connections end now. People will have to connect again if you switch it back on.`
-- **Connections.** The existing table: Person, Assistant, Website, Connected, Last Used, `Disconnect`. The list layout at 375 px. Empty: `Nobody has connected an assistant.`
+- **Connections.** The existing table: Person, Assistant, Website, Connected, Last Used, `Disconnect`. The existing list layout at the narrowest breakpoint (MASTER §5). Empty: `Nobody has connected an assistant.`
 
 ## 4. Errors
 
@@ -53,4 +53,4 @@ Every failure says what happened, that nothing was connected or changed, and wha
 
 ## 5. Tests
 
-The four states of section 1, both warnings, and `Cancel`; the untrusted name shown as text (a name holding markup and one of 300 characters); disconnect in both places with focus; the switch in both directions, for an administrator and for somebody else; keyboard-only; axe in both themes; no sideways scroll at 375 px.
+The four states of section 1, both warnings, and `Cancel`; the untrusted name shown as text (a name holding markup and one of 300 characters); disconnect in both places with focus; the switch in both directions, for an administrator and for somebody else; keyboard-only; axe in both themes; MASTER §8's widths with no sideways scroll.
