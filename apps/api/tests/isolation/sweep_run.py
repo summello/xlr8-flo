@@ -55,6 +55,9 @@ EXEMPT: dict[str, str] = {
             "reset-request",
         )
     },
+    "POST /api/v1/auth/google/start": "pre-tenant, or the caller's own link; selects no tenant record",
+    "GET /api/v1/auth/google/callback": "the state and the browser cookie are the credential; off (404) here",
+    "POST /api/v1/auth/google/disconnect": "acts on the caller's own identity",
     "DELETE /api/v1/auth/mfa": "acts on the caller's own identity",
     "DELETE /api/v1/auth/sessions": "revokes the caller's own sessions",
     "PATCH /api/v1/auth/me": "edits the caller's own profile",

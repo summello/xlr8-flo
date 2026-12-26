@@ -825,7 +825,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 11/19 done
+#### M7 — Future roadmap · 12/19 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
@@ -838,8 +838,8 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | ~~E18-S11~~ |
 | ✅ | **E30-S06** flo.kernel.session imports in a fresh interpreter (session, identity import cycle) | E30 | engine | S | OPS-007 | ~~E19-S11~~ |
 | ⬜ | **E30-S07** UI/UX review: every screen meets the impeccable and taste standards | E30 | ui | L | UX-001, UX-004, UX-005, UX-006, UX-008, A11Y-001 | ~~E19-S11~~ |
-| 👀 | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, ~~E30-S06~~ |
-| ⬜ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | E30-S08, ~~E18-S06~~ |
+| ✅ | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, ~~E30-S06~~ |
+| ⬜ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | ~~E30-S08~~, ~~E18-S06~~ |
 | ⬜ | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | E30-S09 |
 | ✅ | **E30-S11** Budget locks and balances: defects from the M5 money review | E30 | ledger | M | FIN-005, FIN-006 | ~~E18-S13~~ |
 | ✅ | **E30-S12** Approvers see current vendor evidence; reassignment follows the step's rules | E30 | engine | M | APR-009, APR-014, APR-016, APR-017 | ~~E18-S13~~ |

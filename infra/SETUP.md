@@ -683,6 +683,35 @@ variable there. To change a limit, add it to `--set-env-vars` in `.github/workfl
 `_TERMS_VERSION` (each prefixed `FLO_SIGNUP`). Refresh the disposable-domain list by replacing
 `kernel/identity/data/disposable_domains.txt` from the source named in its header.
 
+## Sign in with Google (E30-S08)
+
+Off by default. The web app has no button yet (E30-S10). Before turning it on:
+
+1. In the Google Cloud console, under "Google Auth Platform", configure the consent screen (External,
+   scopes `openid`, `email`, `profile` only) and create an OAuth client of type "Web application" with
+   the authorised redirect address `https://xlr8flo.summello.com/api/v1/auth/google/callback`.
+2. Store the client id and secret, never in the repository. `read -rs` keeps them out of the history:
+
+   ```sh
+   for name in flo-google-client-id flo-google-client-secret; do
+     gcloud secrets create "$name" --replication-policy=automatic
+     gcloud secrets add-iam-policy-binding "$name" \
+       --member="serviceAccount:flo-runtime@${GCP_PROJECT}.iam.gserviceaccount.com" \
+       --role=roles/secretmanager.secretAccessor
+     read -rs "value?$name: "; printf '%s' "$value" | gcloud secrets versions add "$name" --data-file=-
+   done
+   ```
+
+3. Create the `google-connected-v1` and `google-disconnected-v1` templates (variable `sign_in_url`) in
+   the Resend dashboard, from `apps/api/templates/email/google_*.html`.
+4. Set the repository variable `FLO_GOOGLE_SIGN_IN_ENABLED` to `true` and deploy. The deploy names the
+   two secrets only then; the API refuses to start with the setting on and either value empty.
+
+Switching it off again (set the variable to `false`, deploy) makes `start`, `callback` and `disconnect`
+answer 404. People without a password then use "Forgot your password?" to set one. Nothing is deleted,
+so switching it on again restores their link. Downgrading migration `20261226_0157` is refused while any
+account has no password.
+
 ## Create the demo tenant (E18-S09)
 
 Run once against the deployment's pooled `DATABASE_URL` (and its storage settings), from `apps/api`:

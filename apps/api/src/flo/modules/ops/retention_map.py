@@ -128,6 +128,8 @@ RETENTION: Final[Mapping[str, str | Deidentify]] = {
             "session_security_event",
             "signup_request",
             "signup_token",  # link hashes of a signup request; deleted with it by cascade
+            "identity_external",  # the Google account id of a person
+            "oidc_login",  # a sign-in in flight
         ),
         IDENTITY,
     ),

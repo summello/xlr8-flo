@@ -260,6 +260,11 @@ def _retire_identities(
     counts["deleted"]["mfa_factor"] = conn.execute(
         "DELETE FROM mfa_factor WHERE identity_id = ANY(%s)", (sole,)
     ).rowcount
+    for table in ("identity_external", "oidc_login"):
+        counts["deleted"][table] = conn.execute(
+            sql.SQL("DELETE FROM {} WHERE identity_id = ANY(%s)").format(sql.Identifier(table)),
+            (sole,),
+        ).rowcount
     for table in ("password_reset", "mfa_security_event", "session_security_event"):
         counts["retained"][table] = cast(
             int,

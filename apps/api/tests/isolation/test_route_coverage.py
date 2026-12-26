@@ -801,6 +801,23 @@ COVERED = {
     ("GET", "/api/v1/auth/csrf"): "session/test_http.py::test_csrf_bootstrap_ignores_foreign_org",
     (
         "GET",
+        "/api/v1/auth/google",
+    ): (
+        "security/test_google_sign_in.py::"
+        "test_connect_and_disconnect_need_recent_auth_and_leave_one_audit_and_email_each"
+    ),
+    ("POST", "/api/v1/auth/google/start"): (
+        "security/test_google_sign_in.py::test_link_needs_a_complete_session_at_both_ends"
+    ),
+    ("GET", "/api/v1/auth/google/callback"): (
+        "security/test_google_sign_in.py::test_a_sub_of_someone_else_fails_the_link"
+    ),
+    (
+        "POST",
+        "/api/v1/auth/google/disconnect",
+    ): ("security/test_google_sign_in.py::test_disconnect_without_a_password_is_refused"),
+    (
+        "GET",
         "/api/v1/imports/templates",
     ): "imports/test_upload.py::test_template_collection_and_download_are_guarded",
     (

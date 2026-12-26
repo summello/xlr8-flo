@@ -4332,7 +4332,7 @@ epics:
           - E18-S10
           - E30-S06
         released: true
-        st: review
+        st: done
       - id: E30-S09
         t: '30-day trial: a private tenant with one business unit, created on sign-up'
         k: security

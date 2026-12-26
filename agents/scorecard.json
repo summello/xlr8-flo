@@ -15550,6 +15550,73 @@
         },
         "gate_s": 2950
       }
+    },
+    {
+      "story": "E30-S08",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "auth",
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "06dc9546-89dc-45a0-9f4d-8b44ccf5a0af",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S08",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b13e-93bf-74c3-a704-c19fba066257",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "119ceee7-dc79-49e9-b3ed-0861249de034",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "Google sign-in (off by default) added beside the password: link by Google's sub only, connect/disconnect from an own recent session, and password-less accounts can enrol MFA right after signing in.",
+      "title": "Sign in with Google: an external identity beside the password",
+      "durations": {
+        "wall_s": 47269,
+        "author_s": 24449,
+        "review_s": {
+          "codex-a": 171,
+          "opus": 1766
+        },
+        "gate_s": 1657
+      }
     }
   ]
 }
