@@ -665,6 +665,13 @@ def test_access_ends_with_the_person(world):
         conn.execute(stamp, (None, org.org_id))
         assert await status(tokens) == 200
 
+        # Each use reads the person again, so a status change that deleted nothing still ends it.
+        state = "UPDATE identity SET status = %s WHERE id = %s"
+        conn.execute(state, ("deactivated", person))
+        assert await status(tokens) == 401
+        conn.execute(state, ("active", person))
+        assert await status(tokens) == 200
+
         # A token of one organization never reads another.
         join(conn, person, second)
         there = await tokens_for(org_id=second.org_id)
