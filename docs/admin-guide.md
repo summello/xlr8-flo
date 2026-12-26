@@ -128,6 +128,15 @@ private. Every request and download is audited.
 Read them at `/notifications`. Each person chooses theme, language, time zone and which events
 reach them in the app or by email at `/settings/preferences`. Security notices are always on.
 
+## AI assistants
+
+Off until the operator enables the feature and an organization administrator switches it on at
+`/settings/ai-assistants` (a sign-in from the last 15 minutes is needed). People then connect their own
+assistant from the assistant itself, using the address shown under "Connected Assistants" in Your
+Preferences. An assistant reads what that person can see and changes nothing. A person disconnects
+their own there; an administrator sees and disconnects everyone's. Switching it off ends every
+connection, so people have to connect again.
+
 ## When a limit is reached
 
 At the user, project or storage limit the next write is refused and the message names the limit.

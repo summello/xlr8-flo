@@ -15863,6 +15863,74 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E30-S14",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "auth",
+        "security",
+        "migration",
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 5
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 5,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "2feebf98-dadb-4df0-841c-991754c186d4",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S14",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b487-79c6-7410-b9bf-6bd207a3aac0",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "A person can connect their own AI assistant with a read-only OAuth sign-in and disconnect it; it is off until the operator and then each organization's administrator switch it on. The assistant reads nothing until E30-S15.",
+      "title": "Connect an AI assistant: sign-in, consent, off switch",
+      "durations": {
+        "wall_s": 47185,
+        "author_s": 19052,
+        "review_s": {
+          "codex-a": 32,
+          "opus": 1823
+        },
+        "gate_s": 989
+      }
     }
   ]
 }

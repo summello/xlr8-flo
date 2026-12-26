@@ -204,13 +204,20 @@ export default defineConfig(({ mode }) => {
     ],
     server: walkthrough
       ? {
-          proxy: {
-            "/api": {
-              changeOrigin: false,
-              headers: { "X-FLO-Origin-Secret": secret },
-              target: "http://127.0.0.1:8000",
-            },
-          },
+          proxy: Object.fromEntries(
+            [
+              "/api",
+              "/.well-known/oauth-authorization-server",
+              "/.well-known/oauth-protected-resource/api/v1/mcp",
+            ].map((path) => [
+              path,
+              {
+                changeOrigin: false,
+                headers: { "X-FLO-Origin-Secret": secret },
+                target: "http://127.0.0.1:8000",
+              },
+            ]),
+          ),
         }
       : {},
     preview: { headers: { "Content-Security-Policy": productionCsp() } },

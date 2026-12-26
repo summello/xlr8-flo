@@ -32,6 +32,8 @@ GUARDED = {
     ("POST", "/api/v1/attachments/{id}/versions"): "uploads",
     ("POST", "/api/v1/projects/{project_id}/budget/actuals"): "uploads",
     ("POST", "/api/v1/webhooks/email"): "email_webhook",
+    ("POST", "/api/v1/oauth/request"): "assistant_consent",
+    ("POST", "/api/v1/oauth/consent"): "assistant_consent",
 }
 
 

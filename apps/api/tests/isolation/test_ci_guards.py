@@ -120,6 +120,7 @@ def test_global_membership_registry_exceptions_are_exact_and_documented() -> Non
         "organization_code",
         "invitation_token",
         "mau_day",
+        "assistant_connection",
         "tenant_deletion",
         "tenant_withdrawal",
     }

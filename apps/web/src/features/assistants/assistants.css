@@ -1,0 +1,27 @@
+/* AI assistant connections (E30-S14). Tokens only. */
+.assistant-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block-start: var(--space-4); }
+.assistant-card { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); display: grid; gap: var(--space-3); margin-block-start: var(--space-4); min-width: 0; }
+.assistant-card h2 { font-size: var(--text-heading); line-height: var(--leading-heading); font-weight: var(--weight-heading); }
+.assistant-card p { margin: 0; }
+.assistant-card button { font: inherit; padding: var(--space-2) var(--space-3); color: var(--fg); background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius-control); cursor: pointer; }
+.assistant-card button:focus-visible, .assistant-card a:focus-visible, .assistant-card input:focus-visible, .assistant-card h2:focus-visible { outline: 2px solid var(--ring); outline-offset: var(--space-1); }
+.assistant-card a { justify-self: start; text-decoration: underline; }
+.assistant-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.assistant-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); border-block-end: 1px solid var(--border); padding-block-end: var(--space-3); overflow-wrap: anywhere; }
+.assistant-list li > div { min-width: 0; }
+.assistant-muted { color: var(--fg-secondary); }
+.assistant-address { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.assistant-facts dd { text-align: end; }
+.auth-form .invite-box p { margin-block: var(--space-2); }
+@media (max-width: 1023px) {
+  .assistant-card button, .assistant-card a, .assistant-dialog button { min-height: var(--touch-target); }
+  .assistant-card a { display: inline-flex; align-items: center; }
+  .assistant-card input[type="checkbox"] { min-width: var(--space-5); min-height: var(--space-5); }
+  .assistant-card label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); }
+}
+@media (max-width: 767px) {
+  .assistant-card .sd-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .assistant-card .sd-table tr, .assistant-card .sd-table th, .assistant-card .sd-table td { display: block; border: 0; }
+  .assistant-card .sd-table tr { border-block-end: 1px solid var(--border); padding-block: var(--space-2); }
+  .assistant-card .sd-table td::before { content: attr(data-label) ": "; color: var(--fg-secondary); }
+}

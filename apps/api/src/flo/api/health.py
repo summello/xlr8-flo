@@ -43,6 +43,7 @@ from flo.api.invitations import router as invitations_router
 from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
 from flo.api.notifications import router as notifications_router
+from flo.api.oauth import router as oauth_router
 from flo.api.operator import router as operator_router
 from flo.api.org import router as org_router
 from flo.api.origin_auth import require_origin_secret
@@ -178,6 +179,7 @@ app.include_router(invitations_router)
 app.include_router(workflows_router)
 app.include_router(approvals_router)
 app.include_router(signup_router)
+app.include_router(oauth_router)
 app.include_router(operator_router)
 
 

@@ -60,6 +60,8 @@ EXPORTS = FixedWindow("exports", 10)
 TENANT_EXPORTS = FixedWindow("tenant_exports", 10)
 UPLOADS = FixedWindow("uploads", 60)
 EMAIL_WEBHOOK = FixedWindow("email_webhook", 600)
+ASSISTANT_CONSENT = FixedWindow("assistant_consent", 20)
+ASSISTANT_TOKEN = FixedWindow("assistant_token", 60)
 
 # The routes on the uploads window. They carry an Idempotency-Key, whose middleware reads the whole
 # file before any route dependency runs, so it asks `refuse_upload` first (E30-S13 P3).

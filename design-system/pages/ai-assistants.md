@@ -13,6 +13,7 @@ Reached from the assistant, not from a menu. Authentication layout. A person who
 | Checking | `Checking the Request` | `role=status` |
 | Ready | `Connect {client name}?` | The facts, then two buttons |
 | Not verified | `We Could Not Verify This Assistant` | `Nothing was connected. Go back to the assistant and try again. If it happens again, do not use it with XLR8 FLO.` No link to the assistant. |
+| Faulty request | `We Could Not Check This Request` | `Nothing was connected. The assistant sent a request we cannot use. Go back to it and try again.` Button `Go back to {redirect host}`; the page never goes there by itself. |
 | Switched off | `AI Assistants Are Off` | `Your organization administrator can switch them on.` An administrator gets a link, `Open AI Assistants`. |
 | Connecting | (as Ready) | The button says `Connecting`, disabled, `aria-busy` |
 

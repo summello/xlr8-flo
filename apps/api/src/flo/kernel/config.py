@@ -202,6 +202,9 @@ class Settings(BaseSettings):
             raise ValueError("Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET")
         return self
 
+    # E30-S14. Off by default; `FLO_AI_ASSISTANTS_ENABLED`.
+    ai_assistants_enabled: bool = False
+
     signup_enabled: bool = False
     signup_ip_limit: int = Field(default=5, ge=1, le=1000)
     signup_domain_limit: int = Field(default=20, ge=1, le=10000)

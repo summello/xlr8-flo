@@ -82,6 +82,8 @@ PARAM_FAMILY: dict[str, str] = {
 
 # Route template prefix -> family of its `id` (and, for `did`, see below). Longest prefix wins.
 ID_FAMILY: dict[str, str] = {
+    "/api/v1/auth/assistants": "assistant_connection",
+    "/api/v1/organization/ai-assistants": "assistant_connection",
     "/api/v1/admin/email-suppressions": "email_suppression",
     "/api/v1/approvals/delegations": "approval_delegation",
     "/api/v1/approvals/instances": "approval_instance",

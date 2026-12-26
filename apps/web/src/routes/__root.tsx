@@ -46,6 +46,9 @@ import VendorList from "./vendors/list";
 import SearchPage from "./search";
 import NotificationsPage from "./notifications";
 import DataExport from "./settings/data-export";
+import AiAssistants from "./settings/ai-assistants";
+import AssistantsCard from "../features/assistants/AssistantsCard";
+import ConnectAssistant from "../features/assistants/ConnectAssistant";
 import Bin from "./bin";
 import PreferencesPage from "./settings/preferences";
 import VendorDetail from "./vendors/detail";
@@ -298,6 +301,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     phase: "foundation",
     title: "Your Preferences",
   },
+  "/settings/ai-assistants": {
+    activeHref: "/settings/preferences",
+    description: "Who may connect an AI assistant, and which ones are connected.",
+    hierarchy: [ORGANIZATION, ["/settings/ai-assistants", "AI Assistants"]],
+    phase: "foundation",
+    title: "AI Assistants",
+  },
   "/settings/data-export": {
     activeHref: "/settings/data-export",
     description: "Download all of your organization's data and attachments.",
@@ -461,7 +471,7 @@ function activateRoute(path: string): ShellRoute {
   const route = routeFor(path);
   // An unknown address falls back to the Home shell; only its title says otherwise (2.4.2).
   // An address that may not exist for this person is named once that is known.
-  setPageTitle(GATED_PATH.test(path) || path === "/operator/graduation" ? NEUTRAL_TITLE : isKnown(path) ? route.title : NOT_FOUND_TITLE);
+  setPageTitle(GATED_PATH.test(path) || path === "/operator/graduation" ? NEUTRAL_TITLE : path === "/connect-assistant" ? "Connect an AI Assistant" : isKnown(path) ? route.title : NOT_FOUND_TITLE);
   return route;
 }
 
@@ -561,6 +571,8 @@ export default function RootRoute() {
   if (AUTH_PATHS.includes(route.path)) return <Screens key={route.path} path={route.path} navigate={navigate} probeFailed={failed} />;
   if (failed) return <main><h1>We could not reach the server</h1><p>Your page is kept. Check your connection and try again.</p><ErrorReference /><button onClick={() => window.location.reload()}>Try again</button></main>;
   if (!allowed && !approvedRoute) return <main role="status">Checking your session</main>;
+  // Reached from the assistant, not from a menu: signed in first, then the authentication layout.
+  if (route.path === "/connect-assistant") return allowed ? <ConnectAssistant navigate={navigate} /> : <main role="status">Checking your session</main>;
   // Keep the last authorized shell mounted during the probe; no new route is rendered early.
   const shellRoute = allowed ? route : approvedRoute!;
   if (shellRoute.path === "/operator/graduation") return <GraduationPage navigate={navigate} notFound={<NotFound navigate={navigate} />} />;
@@ -608,7 +620,8 @@ export default function RootRoute() {
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
       {shellRoute.path === "/notifications" ? <NotificationsPage navigate={navigate} /> : undefined}
       {shellRoute.path === "/bin" ? <Bin navigate={navigate} /> : undefined}
-      {shellRoute.path === "/settings/preferences" ? <PreferencesPage /> : undefined}
+      {shellRoute.path === "/settings/preferences" ? <><PreferencesPage /><AssistantsCard navigate={navigate} /></> : undefined}
+      {shellRoute.path === "/settings/ai-assistants" ? <AiAssistants /> : undefined}
       {shellRoute.path === "/settings/data-export" ? <DataExport /> : undefined}
       {shellRoute.path === "/search" ? <SearchPage navigate={navigate} visit={shellRoute} /> : undefined}
       {shellRoute.path === "/vendors" ? <VendorList key={window.location.search} navigate={navigate} /> : undefined}

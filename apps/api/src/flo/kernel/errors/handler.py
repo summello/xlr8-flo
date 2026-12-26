@@ -25,7 +25,7 @@ from flo.kernel.tenancy.context import TenantScopeMissing
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 _logger = logging.getLogger(__name__)
-_SAFE_HTTP_HEADERS = frozenset({"allow", "retry-after", "www-authenticate"})
+_SAFE_HTTP_HEADERS = frozenset({"allow", "cache-control", "retry-after", "www-authenticate"})
 _METHODS = frozenset({"delete", "get", "head", "options", "patch", "post", "put", "trace"})
 
 
