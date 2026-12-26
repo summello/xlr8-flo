@@ -15483,6 +15483,73 @@
         },
         "gate_s": 9428
       }
+    },
+    {
+      "story": "E30-S01",
+      "kind": "ledger",
+      "size": "L",
+      "tags": [
+        "money",
+        "migration",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "7d98fc50-0e7c-4fdc-9247-88579f8b2af2",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b13e-92f9-7e31-93d0-8017cfe5197b",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "119ceee7-dc79-49e9-b3ed-0861249de034",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "Organizations can turn on a per-currency budget pool that direct allocations, adjustments and standalone approvals draw from. Off by default; API only.",
+      "title": "Organisation budget pool: allocations draw from an organisation-level pool instead of creating budget",
+      "durations": {
+        "wall_s": 55127,
+        "author_s": 29063,
+        "review_s": {
+          "codex-a": 75,
+          "opus": 1216
+        },
+        "gate_s": 2950
+      }
     }
   ]
 }

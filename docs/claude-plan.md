@@ -825,13 +825,13 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 10/19 done
+#### M7 — Future roadmap · 11/19 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
 | | Story | Epic | Kind | Size | Requirements | Depends on |
 |---|---|---|---|---|---|---|
-| 👀 | **E30-S01** Organisation budget pool: allocations draw from an organisation-level pool instead of creating budget | E30 | ledger | L | BUD-007 | — |
+| ✅ | **E30-S01** Organisation budget pool: allocations draw from an organisation-level pool instead of creating budget | E30 | ledger | L | BUD-007 | — |
 | 🔨 | **E30-S02** Release and re-reserve when an amendment or substitution changes a code or ledger account | E30 | ledger | M | REQ-012 | ~~E09-S18~~ |
 | 🔨 | **E30-S03** Bin: view and restore soft-deleted drafts | E30 | ui | M | DATA-002 | ~~E22-S02~~ |
 | ✅ | **E30-S04** Withdrawn tenants can be de-identified and their stored exports are purged | E30 | security | M | TEN-009, PRIV-003 | ~~E18-S11~~ |

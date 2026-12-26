@@ -939,6 +939,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budget/pool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Budget Pool */
+        get: operations["read_budget_pool_api_v1_budget_pool_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget/pool/funding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fund Budget Pool */
+        post: operations["fund_budget_pool_api_v1_budget_pool_funding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/budget/reconciliation/drift": {
         parameters: {
             query?: never;
@@ -11466,6 +11500,78 @@ export interface components {
             /** Total */
             total: string;
         };
+        /** PoolBalanceRead */
+        PoolBalanceRead: {
+            /** Available */
+            available: string;
+            /** Currency */
+            currency: string;
+            /** Drawn */
+            drawn: string;
+            /** Funded */
+            funded: string;
+        };
+        /** PoolEntryRead */
+        PoolEntryRead: {
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Evidence Ref */
+            evidence_ref: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "funding" | "draw" | "return";
+            /** Ledger Entry Id */
+            ledger_entry_id: number | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PoolFundingCreate
+         * @description Money into the organization pool; a negative amount withdraws it.
+         */
+        PoolFundingCreate: {
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Evidence Ref */
+            evidence_ref?: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /** PoolRead */
+        PoolRead: {
+            /** Balances */
+            balances: components["schemas"]["PoolBalanceRead"][];
+            /** Entries */
+            entries: components["schemas"]["PoolEntryRead"][];
+        };
         /** Position */
         Position: {
             /** X */
@@ -17479,6 +17585,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManualActualRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_budget_pool_api_v1_budget_pool_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    fund_budget_pool_api_v1_budget_pool_funding_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoolFundingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolEntryRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */

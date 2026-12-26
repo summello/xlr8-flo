@@ -61,6 +61,27 @@ def _snapshot(repo: LedgerRepository) -> tuple[int, list[tuple[object, ...]]]:
     return cast(int, count[0]), rows
 
 
+def _pool_drift(repo: LedgerRepository) -> int:
+    """Currencies whose pool balance is not the sum of its entries. Reported, never corrected."""
+    # ponytail: counted in the run's drift_rows only; balance_drift_report rows are per project.
+    # Add a pool report table if operators need the figures.
+    if repo.execute("SELECT to_regclass('org_pool_entry')").fetchone() == (None,):
+        return 0
+    row = repo.execute(
+        "WITH totals AS (SELECT currency,"
+        "COALESCE(sum(amount) FILTER (WHERE kind='funding'),0) AS funded,"
+        "COALESCE(sum(amount) FILTER (WHERE kind='draw'),0)"
+        "-COALESCE(sum(amount) FILTER (WHERE kind='return'),0) AS drawn "
+        "FROM org_pool_entry WHERE org_id=%(org_id)s GROUP BY currency), "
+        "held AS (SELECT currency,funded,drawn FROM org_pool_balance WHERE org_id=%(org_id)s) "
+        "SELECT count(*) FROM held FULL JOIN totals USING (currency) "
+        "WHERE (COALESCE(held.funded,0),COALESCE(held.drawn,0)) "
+        "IS DISTINCT FROM (COALESCE(totals.funded,0),COALESCE(totals.drawn,0))"
+    ).fetchone()
+    assert row is not None
+    return cast(int, row[0])
+
+
 def reconcile_org(conn: psycopg.Connection[tuple[object, ...]], scope: Scope) -> UUID:
     """Own a top-level writable repeatable-read transaction on a worker connection."""
     run_id, started = uuid4(), datetime.now(UTC)
@@ -71,7 +92,8 @@ def reconcile_org(conn: psycopg.Connection[tuple[object, ...]], scope: Scope) ->
             with tenant_transaction(cast(RlsSession, conn), scope):
                 repo = LedgerRepository(conn, scope)
                 checked, drift = _snapshot(repo)
-                _record_run(repo, run_id, started, checked, len(drift), "drift" if drift else "ok")
+                drifted = len(drift) + _pool_drift(repo)
+                _record_run(repo, run_id, started, checked, drifted, "drift" if drifted else "ok")
                 for project, bucket, currency, ledger, balance in drift:
                     repo.execute(
                         "INSERT INTO balance_drift_report "

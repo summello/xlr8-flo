@@ -65,6 +65,35 @@ class AllocationCreate(AdjustmentCreate):
         return value
 
 
+class PoolFundingCreate(AdjustmentCreate):
+    """Money into the organization pool; a negative amount withdraws it."""
+
+
+class PoolEntryRead(BaseModel):
+    id: int
+    kind: Literal["funding", "draw", "return"]
+    amount: str
+    currency: str
+    reason: str
+    effective_date: date
+    evidence_ref: str | None
+    actor_id: UUID
+    ledger_entry_id: int | None
+    posted_at: datetime
+
+
+class PoolBalanceRead(BaseModel):
+    currency: str
+    funded: str
+    drawn: str
+    available: str
+
+
+class PoolRead(BaseModel):
+    balances: list[PoolBalanceRead]
+    entries: list[PoolEntryRead]
+
+
 def trimmed_reason(value: str) -> str:
     # Trim first: padding must not satisfy the minimum (the database checks the trimmed text).
     value = value.strip()

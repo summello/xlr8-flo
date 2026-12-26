@@ -198,7 +198,7 @@ class FiscalService:
     def ensure_year(self, fiscal_year: int) -> list[FiscalPeriod]:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
             # Also serializes configuration against generation when no calendar row exists.
-            self.repo.lock_organization()
+            self.repo.lock_organization(posting=True)
             created = False
             for index, (first, last) in enumerate(year_periods(fiscal_year, self.start_month())):
                 inserted = self.repo.execute(
@@ -300,7 +300,7 @@ class FiscalService:
 
             row = find()
             if row is None:
-                self.repo.lock_organization()
+                self.repo.lock_organization(posting=True)
                 month = self.start_month()
                 year = fiscal_year_of(effective_date, month)
                 self.ensure_year(year)

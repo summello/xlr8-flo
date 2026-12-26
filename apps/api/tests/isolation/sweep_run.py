@@ -84,6 +84,7 @@ NO_REFERENCE_WRITES: frozenset[str] = frozenset(
     {
         "POST /api/v1/admin/sending-domain/check",
         "POST /api/v1/admin/vendor-questionnaires",
+        "POST /api/v1/budget/pool/funding",
         "POST /api/v1/feedback",
         "POST /api/v1/fiscal/years/{fiscal_year}:generate",
         "POST /api/v1/imports",

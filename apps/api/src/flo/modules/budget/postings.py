@@ -11,6 +11,7 @@ from flo.kernel.errors import ErrorCode, ProblemError, conflict
 from flo.kernel.money import quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.budget import pool
 from flo.modules.budget.ledger import LedgerRepository, invalid, post_entry
 from flo.modules.budget.models import LedgerBucket, LedgerEntry, LedgerType
 from flo.modules.budget.reservations import release_reservation
@@ -300,6 +301,8 @@ def reverse_entry(
 ) -> LedgerEntry:
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = LedgerRepository(conn, scope)
+        # The pool lock comes before the balance lock.
+        pooled = pool.lock_if_moved(conn, scope, entry_id)
         original = original_entry(repo, entry_id)
         if original.entry_type == LedgerType.TRANSFER:
             raise conflict(
@@ -326,7 +329,7 @@ def reverse_entry(
                     "entry_partly_released",
                     "This entry was partly released. Release its remaining amount instead.",
                 )
-        return post_entry(
+        reversal = post_entry(
             conn,
             scope,
             project_id=original.project_id,
@@ -344,3 +347,6 @@ def reverse_entry(
             reverses_entry_id=original.id,
             allow_negative=allow_negative,
         )
+        if pooled and existing is None:
+            pool.move(conn, scope, reversal, None)
+        return reversal

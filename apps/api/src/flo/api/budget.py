@@ -34,6 +34,9 @@ from flo.modules.budget.schemas import (
     ManualActualCreate,
     ManualActualRead,
     ManualActualReverse,
+    PoolEntryRead,
+    PoolFundingCreate,
+    PoolRead,
     ReconciliationRead,
     TransferCreate,
 )
@@ -44,10 +47,12 @@ from flo.modules.budget.service import (
     budget_summary,
     create_manual_actual,
     delete_request,
+    fund_pool,
     get_manual_actual,
     get_request,
     ledger_query,
     manual_actual_target,
+    read_pool,
     request_change,
     reverse_manual_actual,
 )
@@ -447,3 +452,23 @@ def reverse_manual_actual_route(
             connection, current_scope(), source_type, source_id
         ),
     )
+
+
+@router.get("/api/v1/budget/pool", response_model=PoolRead)
+def read_budget_pool(
+    context: Annotated[AuthorizationContext, Depends(require("budget.view", organization_target))],
+    connection: Connection,
+) -> PoolRead:
+    return read_pool(connection, current_scope())
+
+
+@router.post("/api/v1/budget/pool/funding", status_code=201, response_model=PoolEntryRead)
+def fund_budget_pool(
+    body: PoolFundingCreate,
+    context: Annotated[
+        AuthorizationContext, Depends(require("budget.allocate", organization_target))
+    ],
+    connection: Connection,
+    idempotency_key: Key,
+) -> PoolEntryRead:
+    return fund_pool(connection, current_scope(), body, context.user_id, idempotency_key)

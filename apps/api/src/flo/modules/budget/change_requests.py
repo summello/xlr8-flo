@@ -14,6 +14,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import require_workflow, start
 from flo.modules.budget import funding_policy
+from flo.modules.budget.ledger import LedgerRepository
 from flo.modules.budget.schemas import (
     AdjustmentCreate,
     AllocationCreate,
@@ -133,7 +134,7 @@ def request_change(
         require_workflow(conn, scope, "budget_change", project.bu_id, "Budget Changes")
         repo = ChangeRepository(conn, scope)
         # Serialize against a funding-mode change: it takes this lock, then sees our request.
-        repo.execute("SELECT id FROM organization WHERE id=%(org_id)s FOR UPDATE")
+        LedgerRepository(conn, scope).lock_organization()
         kind = (
             "transfer"
             if isinstance(body, TransferCreate)

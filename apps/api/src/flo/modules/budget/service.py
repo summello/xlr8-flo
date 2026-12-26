@@ -15,7 +15,7 @@ from flo.kernel.authz import GrantedScopes, granted_params, granted_rows
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.budget import funding_policy
+from flo.modules.budget import funding_policy, pool
 from flo.modules.budget.actuals import ManualActualAdapter as ManualActualAdapter
 from flo.modules.budget.actuals import create_manual_actual as create_manual_actual
 from flo.modules.budget.actuals import get_manual_actual as get_manual_actual
@@ -40,6 +40,8 @@ from flo.modules.budget.ledger import (
     post_entry as post_entry,
 )
 from flo.modules.budget.models import LedgerType
+from flo.modules.budget.pool import fund as fund_pool
+from flo.modules.budget.pool import read as read_pool
 from flo.modules.budget.postings import CONSUMED_BY_ACTUAL as CONSUMED_BY_ACTUAL
 from flo.modules.budget.postings import commit as commit
 from flo.modules.budget.postings import record_actual as record_actual
@@ -75,6 +77,8 @@ from flo.modules.projects.service import ProjectService
 __all__ = [
     "ManualActualAdapter",
     "create_manual_actual",
+    "fund_pool",
+    "read_pool",
     "get_manual_actual",
     "manual_actual_target",
     "reverse_manual_actual",
@@ -132,6 +136,7 @@ def _manual_entry(
     with tenant_transaction(cast(RlsSession, conn), scope):
         project = ProjectService(conn, scope).get(project_id)
         repo = LedgerRepository(conn, scope)
+        pooled = pool.lock_if_enforced(conn, scope, body.currency)
         repo.balance(project_id, lock=True)
         prior_entry = repo.entry("idempotency_key = %(key)s", {"key": idempotency_key})
         if (
@@ -162,6 +167,9 @@ def _manual_entry(
             idempotency_key=idempotency_key,
             reason=body.reason,
         )
+        # A replayed key moved the pool when it first posted (or predates the pool).
+        if pooled and prior_entry is None:
+            pool.move(conn, scope, entry, body.evidence_ref)
         existing = repo.execute(
             "SELECT ref FROM ledger_evidence WHERE org_id = %(org_id)s AND entry_id = %(id)s",
             {"id": entry.id},
@@ -198,7 +206,7 @@ def allocate(
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = LedgerRepository(conn, scope)
         # Serialize policy changes against the first funding command.
-        repo.execute("SELECT id FROM organization WHERE id=%(org_id)s FOR UPDATE")
+        repo.lock_organization()
         project = ProjectService(conn, scope).get(project_id)
         plan = funding_policy.plan_allocation(
             project, body.amount, funding_policy.mode_for(conn, scope, project)

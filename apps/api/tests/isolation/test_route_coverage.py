@@ -630,6 +630,11 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/budget/pool"): "budget/test_pool.py::test_pool_is_invisible_to_another_tenant",
+    (
+        "POST",
+        "/api/v1/budget/pool/funding",
+    ): "budget/test_pool.py::test_pool_is_invisible_to_another_tenant",
     ("POST", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/organization/export/{id}/parts/{n}"): TENANT_EXPORT_ROUTES,
