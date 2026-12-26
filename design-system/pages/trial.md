@@ -101,3 +101,10 @@ Role ending: administrator `To continue, contact XLR8 FLO support.`; anyone else
 ## 9. Tests
 
 `canvas-2/tests/trial.spec.mjs` holds the same checks for the drawings. The app needs: both sign-up paths to Home; every row of section 4 with input kept and the password empty; the strip at 15, 14, 4, 3, 1 and 0 days for both roles; an operator suspension of a trial shows the ordinary notice; disconnect absent without a password; no request to a Google host before the button is pressed; a planted Google colour outside the button fails.
+
+## 10. Settled at the plan check (26 Dec 2026, binding for E30-S10)
+
+- **"The trial has ended" on detail pages.** The sentence about a suspended organization is written into `routes/requisitions/detail.tsx`, `routes/purchase-orders/detail.tsx`, `routes/purchase-orders/changes.tsx`, `routes/sourcing/rfqs/detail.tsx` and `routes/sourcing/rfqs/$id.evaluation.tsx`. Those five may be changed for that sentence only, through one shared helper.
+- **Sign-up switched off after the page loaded.** `404` from `POST /signup`, `/signup/resend` or `/signup/verify` shows the ordinary not-found page.
+- **Fixed numbers.** `another 30` and `90 days` in the paragraph under the form are fixed text: the API sends only the trial's length and limits.
+- **`has_password` must be cheap.** `GET /api/v1/auth/google` is public and runs on every sign-in page load, and `get_identity_provider` computes a password hash each time it is built. Build it only when a session qualifies for an answer.
