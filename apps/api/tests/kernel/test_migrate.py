@@ -1260,7 +1260,7 @@ def test_catalogue_migration_roundtrip_preserves_items_events_and_lines(empty_da
             )
         )
         revisions[-1].upgrade(conn)
-        with patch.multiple(  # approvals arrive in 0043 and contributors in 0152
+        with patch.multiple(  # approvals arrive in 0043 and contributors in 0155
             lines, lock_instance=lambda *_: None, record_contributor=lambda *_: None
         ):
             LineService(conn, scope, actor).write(

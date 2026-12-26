@@ -261,6 +261,29 @@ def test_a_code_corrected_while_approving_counts_from_the_next_approval(people):
     assert attempt(db, "requisition", row.id, c) == "decided"
 
 
+def test_an_approval_given_before_the_approvers_own_small_edit_still_counts(people):
+    """The approval came before the edit, and somebody else decides the edited document."""
+    db, a, b, c = people
+    flow = graph(two=True)
+    find = "SELECT id FROM workflow_definition WHERE document_type='requisition'"
+    [(workflow,)] = sql(db, find)
+    draft(db, svc(db).get(workflow), flow)
+    svc(db).publish(workflow, 2, True)
+    row = request(db)
+    submit_request(db, row.id, a)
+    assert attempt(db, "requisition", row.id, b) == "decided"
+    assert attempt(db, "requisition", row.id, c, "return") == "decided"
+    service = RequisitionService(db[0], scope(db), b)
+    service.update(
+        row.id, RequisitionPatch(title="Reworded"), str(service.get(row.id).version), lambda _: True
+    )
+    submit_request(db, row.id, a)
+    first, *_ = instances_for(db[0], scope(db), "requisition", row.id)[-1].route
+    assert first.state == "carried"
+    assert attempt(db, "requisition", row.id, b) == ErrorCode.FORBIDDEN
+    assert attempt(db, "requisition", row.id, c) == "decided"
+
+
 @pytest.mark.parametrize("mode", ["all", {"quorum": 2}])
 def test_the_approval_given_with_a_corrected_code_still_counts(people, mode):
     """Only B and C may approve: dropping B's own approval would leave a quorum nobody can meet."""
@@ -607,6 +630,7 @@ def test_order_commands_record_the_person_who_ran_them(people):
     assert recorded(db, "po_change", change.id) == {b}
 
 
+# Tags sort and filter; nobody is asked to approve them, so `set_tags` is not here.
 CONTENT = (
     r"requisition|requisition_line|requisition_revision|requisition_sponsor|project"
     r"|project_sponsor|project_\{\}|award|award_line|purchase_order|po_line|po_change"
