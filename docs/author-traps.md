@@ -75,3 +75,14 @@ your partial work uncommitted**; do not revert it.
 
 Anything else the packet does not settle (copy, layout detail, a helper's name, a non-money
 default): pick the conservative option, record it in `notes.followup`, and keep going.
+
+## E30-S15, from its pre-flight (read with the packet)
+
+- `tests/identity/assistant_client.py` adds a stand-in route at `/api/v1/mcp`. The real route now
+  matches first, so move the bearer tests in `tests/identity/test_assistants.py` onto it or onto
+  another path. Editing both files is in scope.
+- Add the three new throttle windows to the reset list in `apps/api/tests/conftest.py`; otherwise
+  counts carry over between tests.
+- `modules/search/service.py` has its own limit of 60 searches a minute for a person. When it
+  refuses inside the `search` tool, answer as P10 does (`Try again in a minute`), with the audit
+  outcome `error`.

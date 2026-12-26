@@ -4315,7 +4315,7 @@ epics:
         dep:
           - E19-S11
         released: true
-        st: todo
+        st: in_progress
       - id: E30-S08
         t: 'Sign in with Google: an external identity beside the password'
         k: security
@@ -4449,6 +4449,7 @@ epics:
           - AUD-002
         dep:
           - E30-S14
+        released: true
         st: todo
       - id: E30-S16
         t: Password reset screens
