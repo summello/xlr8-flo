@@ -2,8 +2,8 @@
 
 from typing import Protocol
 
-revision = "20261226_0155"
-down_revision = "20261225_0154"
+revision = "20261226_0157"
+down_revision = "20261225_0155"
 
 
 class MigrationConnection(Protocol):

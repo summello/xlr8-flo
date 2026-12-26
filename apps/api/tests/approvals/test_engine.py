@@ -195,7 +195,7 @@ def begin(setup, conn=None, **kwargs):
         Scope(db[1]),
         document_type="requisition",
         document_id=adapter.document,
-        actor_id=db[3],
+        actor_id=adapter.value.requester_id or db[3],  # whoever submits may not decide
         resolver=resolver(db, conn),
         **kwargs,
     )

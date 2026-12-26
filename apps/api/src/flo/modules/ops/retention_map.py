@@ -54,7 +54,7 @@ IDENTITY_COLUMNS: Final = {
 }
 
 _RETAINED = """
-approval_decision approval_delegation approval_instance approval_task
+approval_contributor approval_decision approval_delegation approval_instance approval_task
 attachment_version audit_log authorization_scope award award_line award_settlement
 balance_drift_report
 bid bid_line bid_requirement budget_change_request catalogue_event catalogue_item

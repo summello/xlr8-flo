@@ -93,6 +93,8 @@ def test_requester_excluded_by_start_present_in_admin_preview_scope_exclusion_un
         adapter.value.target,
         requester_id=None,
         resolver=svc(db).resolver,
+        creator_id=None,
+        contributors=(),
     )
     assert [member.user_id for member in default_members.members] == [users[0]]
     assert result.steps[0].approver_emails == ["a@example.test"] and not result.steps[0].excluded
@@ -412,7 +414,7 @@ def test_null_branch_words_omit_value(op, expected):
     assert describe_branch(parse_condition({"field": "department", "op": op}), True) == expected
 
 
-def test_eligibility_requires_explicit_requester_and_resolver(setup):
+def test_eligibility_requires_everyone_it_must_exclude_and_the_resolver(setup):
     from flo.modules.approvals.eligibility import eligible_approvers
     from flo.modules.approvals.schemas import UserApprovers
 
@@ -424,7 +426,12 @@ def test_eligibility_requires_explicit_requester_and_resolver(setup):
         UserApprovers(type="users", user_ids=[users[0]]),
         adapter.value.target,
     )
-    with pytest.raises(TypeError, match="requester_id"):
-        eligible_approvers(*args, resolver=svc(db).resolver)
-    with pytest.raises(TypeError, match="resolver"):
-        eligible_approvers(*args, requester_id=None)
+    given = {
+        "requester_id": None,
+        "resolver": svc(db).resolver,
+        "creator_id": None,
+        "contributors": (),
+    }
+    for name in given:
+        with pytest.raises(TypeError, match=name):
+            eligible_approvers(*args, **{k: v for k, v in given.items() if k != name})

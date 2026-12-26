@@ -109,7 +109,7 @@ test("a separation-of-duty exclusion is visible text, not a tooltip, and a close
   await openPanel(page, /REQ-00401/);
   await page.getByText("Why It Reached You").click();
   const fold = page.locator(".appr-fold");
-  await expect(fold).toContainText("requester@example.test excluded: Requested this document, so cannot approve it");
+  await expect(fold).toContainText("requester@example.test excluded: Created, changed or submitted this document, so cannot approve it");
   await expect(fold.getByText(/requester@example.test excluded/)).toBeVisible();
   expect(await fold.locator("[title]:not(.person)").count()).toBe(0);
   await page.keyboard.press("Escape");

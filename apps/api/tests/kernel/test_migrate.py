@@ -241,7 +241,8 @@ def test_real_migration_chain_validates_with_the_metadata_gap() -> None:
         "20261225_0150",
         "20261225_0153",
         "20261225_0154",
-        "20261226_0155",
+        "20261225_0155",
+        "20261226_0157",
     ]
     assert revisions[5].down_revision == "20260825_0005"
 
@@ -1223,6 +1224,7 @@ def test_requisition_lines_migration_roundtrip_preserves_lines_and_header(empty_
 
 
 def test_catalogue_migration_roundtrip_preserves_items_events_and_lines(empty_database):
+    from unittest.mock import patch
     from uuid import uuid4
 
     from flo.kernel.logging import correlation_context
@@ -1230,6 +1232,7 @@ def test_catalogue_migration_roundtrip_preserves_items_events_and_lines(empty_da
     from flo.kernel.tenancy.rls import tenant_transaction
     from flo.modules.org.schemas import BaseCurrencyPut, OrgUnitCreate
     from flo.modules.org.service import OrgService
+    from flo.modules.requisitions import lines
     from flo.modules.requisitions.catalogue import record_event
     from flo.modules.requisitions.lines import LineService
     from flo.modules.requisitions.schemas import LineCreate, RequisitionCreate
@@ -1258,13 +1261,20 @@ def test_catalogue_migration_roundtrip_preserves_items_events_and_lines(empty_da
             )
         )
         revisions[-1].upgrade(conn)
-        LineService(conn, scope, actor).write(
-            row.id,
-            "1",
-            body=LineCreate(
-                line_type="item", description="Pump", quantity="3", unit_price="0.10", uom_code="EA"
-            ),
-        )
+        with patch.multiple(  # approvals arrive in 0043 and contributors in 0155
+            lines, lock_instance=lambda *_: None, record_contributor=lambda *_: None
+        ):
+            LineService(conn, scope, actor).write(
+                row.id,
+                "1",
+                body=LineCreate(
+                    line_type="item",
+                    description="Pump",
+                    quantity="3",
+                    unit_price="0.10",
+                    uom_code="EA",
+                ),
+            )
         lines_before = conn.execute(
             "SELECT id,line_no,description,quantity,unit_price,amount FROM requisition_line"
         ).fetchall()

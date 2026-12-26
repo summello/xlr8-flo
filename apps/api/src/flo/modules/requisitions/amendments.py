@@ -13,7 +13,13 @@ from psycopg.types.json import Jsonb
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.approvals.service import approval_state, start, withdraw
+from flo.modules.approvals.service import (
+    approval_state,
+    lock_instance,
+    record_contributor,
+    start,
+    withdraw,
+)
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import MasterCodeUnusable, OrgService, assert_usable, today
 from flo.modules.requisitions import revisions
@@ -159,6 +165,7 @@ def put(
 ) -> AmendmentRead:
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = RequisitionRepository(conn, scope)
+        lock_instance(conn, scope, "requisition", id)
         row = read_row(repo, id)
         revision = _amendment(repo, id, revision_no, lock=True)
         _check_revision_version(revision, version)
@@ -260,6 +267,7 @@ def put(
         ).fetchone()
         assert updated is not None
         result = dict(zip(revisions.REVISION_FIELDS, updated, strict=True))
+        record_contributor(conn, scope, "requisition", id, actor_id)
         _audit(
             conn,
             scope,
@@ -391,10 +399,12 @@ def submit(
     version: str | None,
     actor_id: UUID,
 ) -> None:
-    """Lock order: project_balance, requisition, amendment row; `start` is the last step."""
+    """Lock order: approval instance, project_balance, requisition, amendment row; `start` is the
+    last step."""
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = RequisitionRepository(conn, scope)
         _amendment(repo, id, revision_no)
+        lock_instance(conn, scope, "requisition", id)
         # Both balances in id order, as every stop takes them; what is held is read under them.
         lock_funding(conn, scope, read_row(repo, id))
         row = read_row(repo, id, lock=True)
@@ -451,6 +461,8 @@ def submit(
         # The same total can still hold more or less, when it moves between a line an award covers
         # and one still to buy: that is a change of amount, and needs approval too.
         material = need != 0 or revisions.snapshot_digest(snap) != approved
+        # Before the route is checked, so a step left with only the submitter is refused here.
+        record_contributor(conn, scope, "requisition", id, actor_id)
         params = {"id": revision["id"], "note": body.note}
         if not material:
             amendment_change(conn, scope, id, snap, apply=True)  # nothing moves; shares may

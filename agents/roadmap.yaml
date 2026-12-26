@@ -4234,7 +4234,7 @@ epics:
           - BUD-007
         dep: []
         released: true
-        st: in_progress
+        st: review
       - id: E30-S02
         t: 'Release and re-reserve when an amendment or substitution changes a code or
           ledger account'
@@ -4246,7 +4246,8 @@ epics:
           - REQ-012
         dep:
           - E09-S18
-        st: todo
+        released: true
+        st: in_progress
       - id: E30-S03
         t: 'Bin: view and restore soft-deleted drafts'
         k: ui
@@ -4331,7 +4332,7 @@ epics:
           - E18-S10
           - E30-S06
         released: true
-        st: in_progress
+        st: review
       - id: E30-S09
         t: '30-day trial: a private tenant with one business unit, created on sign-up'
         k: security
@@ -4468,7 +4469,7 @@ epics:
           - USR-007
         dep:
           - E18-S14
-        st: review
+        st: done
       - id: E30-S18
         t: The full export needs the right to see vendor bank and tax details
         k: security

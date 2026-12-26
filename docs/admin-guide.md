@@ -33,6 +33,15 @@ vendor change or an award is refused with "No approval workflow is published".
 3. In the builder (`/admin/approval-workflows/{id}`), add steps and conditions, check the Route
    Preview, then Publish.
 
+Whoever created, changed or submitted a document cannot approve it, and cannot stand in for someone
+who can. That lasts until the document is approved; the creator never approves their own document.
+Notes, attachments and tags do not count as a change. An approver who replaces an expired code while
+approving keeps that approval, but cannot approve the document again if it comes back. An approval
+given before a small edit, such as a new title, still stands even when that approver made the edit:
+someone else decides the steps that are left. A change to the amount, the project, the ledger account,
+the catalogue item or the number of lines starts the approval again. If a step is left without an
+approver, reassign it to someone else. The organization setting `approval.separation_of_duty` turns the rule off.
+
 ## Organization units, fiscal periods and master data
 
 There is no screen. See Not yet available on screen, at the end.

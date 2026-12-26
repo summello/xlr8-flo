@@ -9,7 +9,7 @@ import psycopg
 from flo.kernel.errors import ProblemError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.approvals.service import rebase_digest
+from flo.modules.approvals.service import lock_instance, rebase_digest, record_contributor
 from flo.modules.budget.service import lock_balance, reservation_remaining
 from flo.modules.org.service import MasterCodeUnusable, assert_usable, codes_read, today
 from flo.modules.projects.service import ProjectService, generated_for
@@ -123,6 +123,7 @@ def prepare_approval(
         )
     row = read_row(repo, document_id, lock=True)
     _write(conn, scope, actor_id, row, changes, "Substituted at approval")
+    record_contributor(conn, scope, "requisition", document_id, actor_id, while_approving=True)
 
 
 def substitute_requisition(
@@ -150,6 +151,7 @@ def substitute_project(
         if source is not None:
             _apply(conn, scope, actor_id, source, wanted, reason, project_id)
             return
+        lock_instance(conn, scope, "project", project_id)
         locked = projects.lock(project_id)  # lock first, then plan against the locked row
         current = {
             "department_code": locked.department_code,
@@ -157,6 +159,7 @@ def substitute_project(
         }
         changes = _plan(conn, scope, current, wanted, approving=False)
         projects.substitute_codes(project_id, changes, reason)
+        record_contributor(conn, scope, "project", project_id, actor_id)
 
 
 def _blocker(row: dict[str, object]) -> ProblemError | None:
@@ -212,7 +215,9 @@ def _apply(
         _guard(locked)
         changes = _plan(conn, scope, locked, wanted, approving=False)
         _write(conn, scope, actor_id, locked, changes, reason)
+        record_contributor(conn, scope, "requisition", requisition_id, actor_id)
         if project_id is not None:
             ProjectService(conn, scope, actor_id).substitute_codes(project_id, changes, reason)
 
+    lock_instance(conn, scope, "requisition", requisition_id)
     rebase_digest(conn, scope, "requisition", requisition_id, mutate)
