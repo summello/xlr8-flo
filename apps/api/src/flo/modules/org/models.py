@@ -19,9 +19,16 @@ class OrgRepository(ScopedRepo[object]):
     ) -> psycopg.Cursor[tuple[object, ...]]:
         return self.connection.execute(query, self.scoped_params(params))
 
-    def lock_organization(self) -> None:
-        # Serialize structure and override mutations, including absent setting rows.
-        self.execute("SELECT id FROM organization WHERE org_id = %(org_id)s FOR UPDATE")
+    def lock_organization(self, *, posting: bool = False) -> None:
+        """Serialize structure and override mutations, including absent setting rows.
+
+        `posting` still excludes every other holder, but not the foreign-key share lock that a
+        concurrent money posting already has: a plain FOR UPDATE would deadlock two of them.
+        """
+        self.execute(
+            "SELECT id FROM organization WHERE org_id = %(org_id)s"
+            + (" FOR NO KEY UPDATE" if posting else " FOR UPDATE")
+        )
 
     def base_currency(self, *, lock: bool = True) -> str | None:
         row = self.execute(

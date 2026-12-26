@@ -358,6 +358,7 @@ EXPECTED_TABLES = (
     "stock_count",
     "budget_change_request",
     "approval_instance",
+    "pending_object",
 )
 
 

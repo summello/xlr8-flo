@@ -39,7 +39,7 @@ Heading `Sign In`, subline `Use your work email and password.`
 |---|---|
 | Email | label `Email`; `type=email`, `autocomplete="username"`; 44px (`.inp.lg`). |
 | Password | label `Password`; `autocomplete="current-password"`; trailing text button `Show` / `Hide` with `aria-pressed`; 44px. |
-| Forgot link | `Forgot your password?`, right-aligned under the password. Goes to the reset flow (planned, DECISIONS 6c item 1); until it exists, route to a stub that says so. |
+| Forgot link | `Forgot your password?`, right-aligned under the password. A link to `/forgot-password` (§3a). |
 | Submit | `Sign in`, primary, full width, 44px. While submitting: disabled, `aria-busy="true"`, label `Signing in`, a 16px spinner before it. |
 | Footer | `New to XLR8 FLO? Create an account` (links to sign up). Hide this link when self-serve sign-up is off for the deployment. |
 
@@ -56,6 +56,20 @@ Tab order: email, password, Show, Forgot, Sign in, Create an account.
 | Session ended | `Your session ended` (info) | `Sign in again to pick up where you left off.` | Shown after any 401; preserves `return`. |
 
 **The four credential failures are one state.** E05-S10 D-M1-27 and E05-S11 D-M1-29 require the UI never to branch on which of them happened, and the server answers all four with the same 401 problem body. There is no "too many attempts" screen and no countdown. A test must assert that a throttled attempt renders the same alert, with no text matching `too many`, `attempts` or `wait`.
+
+## 3a. Reset a password (`/forgot-password`, `/reset?token=`)
+
+The sign-in card and components; both work in every sign-in state (E30-S16).
+
+| State | Heading | Body and action |
+|---|---|---|
+| Request | `Reset Your Password` | Email, then `Send the link` (busy: `Sending`). |
+| Sent | `Check Your Email` | The same words whether or not the address has an account. `Back to sign in`. |
+| New password | `Set a New Password` | `New password` with Show, hint `Use at least 15 characters.`, then `Set password` (busy: `Saving`). The token leaves the address bar on load. |
+| Used, expired or incomplete link | `Link Expired` | `Send a new link`, `Back to sign in`. |
+| Done | sign-in | Alert `Your password was changed`, `Sign in with your new password.` |
+
+The heading takes focus on arrival and when the state changes; a failure moves focus to the summary.
 
 ## 3b. Choose an organization (`/sign-in/organization`)
 

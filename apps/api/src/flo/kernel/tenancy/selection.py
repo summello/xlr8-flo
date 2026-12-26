@@ -13,6 +13,11 @@ ORGANIZATION_SELECTION_PATHS = frozenset(
         "/api/v1/auth/organizations",
         "/api/v1/auth/organization",
         "/api/v1/auth/logout",
+        "/api/v1/auth/google",
+        "/api/v1/auth/google/start",
+        "/api/v1/auth/google/callback",
+        "/api/v1/auth/reset",
+        "/api/v1/auth/reset-request",
         "/api/v1/auth/mfa/enroll",
         "/api/v1/auth/mfa/confirm",
         "/api/v1/auth/mfa/verify",
@@ -20,6 +25,7 @@ ORGANIZATION_SELECTION_PATHS = frozenset(
         "/api/v1/signup/config",
         "/api/v1/signup/resend",
         "/api/v1/signup/verify",
+        "/api/v1/signup/google",
     }
 )
 

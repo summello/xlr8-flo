@@ -348,12 +348,16 @@ def delete_line(
 
 
 @router.get("/{id}/submission-check", response_model=SubmissionCheck)
-def submission_check(id: UUID, context: ReadContext, connection: Connection) -> SubmissionCheck:
+def submission_check(
+    id: UUID, context: ReadContext, connection: Connection, request: Request
+) -> SubmissionCheck:
+    submits = permits(request, "requisition.submit", requisition_target(id, connection))
     return routing_check(
         connection,
         current_scope(),
         id,
         check_submission(connection, current_scope(), id, lock=False),
+        context.user_id if submits else None,
     )
 
 

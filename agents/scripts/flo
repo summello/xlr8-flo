@@ -37,12 +37,14 @@ import json
 import os
 import re
 import shutil
+import socket
 import signal
 import statistics
 import subprocess
 import sys
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -2404,7 +2406,26 @@ HEAVY = {"pytest", "e2e+axe"}
 # Every current M0 check is delivered and therefore mandatory. Temporary exemptions must
 # name both their reason and the story that removes them; docs/ops/ci-gates.md mirrors this.
 M0_MISSING_TOOL_OPTOUTS = {}
-LOCAL_POSTGRES = "postgresql://flo:flo-local@127.0.0.1:5432/"
+# A test server that never waits for the disk. Every DROP DATABASE forces a checkpoint; on the shared
+# server, with 900 databases on it, that took 30-45 s a test (25 Dec 2026). Optional, start it with
+#   docker run -d --name flo-test-postgres -p 127.0.0.1:55433:5432 \
+#     --tmpfs /var/lib/postgresql/data:size=3g -e POSTGRES_USER=flo \
+#     -e POSTGRES_PASSWORD=flo-local-tests postgres:17 -c fsync=off -c full_page_writes=off \
+#     -c synchronous_commit=off -c max_connections=300
+FAST_POSTGRES = "postgresql://flo:flo-local-tests@127.0.0.1:55433/"
+
+
+def local_postgres(fast=FAST_POSTGRES, shared="postgresql://flo:flo-local@127.0.0.1:5432/"):
+    """The fast test server while it answers, else the local stack's."""
+    host, port = fast.rsplit("@", 1)[1].rstrip("/").split(":")
+    try:
+        socket.create_connection((host, int(port)), timeout=0.5).close()
+    except OSError:
+        return shared
+    return fast
+
+
+LOCAL_POSTGRES = local_postgres()
 
 
 def test_database_url(cwd):
@@ -2413,10 +2434,10 @@ def test_database_url(cwd):
     return f"{LOCAL_POSTGRES}flo_test_{digest}"
 
 
-def fresh_test_database(cwd):
+def fresh_test_database(cwd, suffix=""):
     import psycopg  # lives in the worktree venv; run flo with that interpreter
 
-    url = test_database_url(cwd)
+    url = test_database_url(cwd) + suffix
     name = url.rsplit("/", 1)[1]
     with psycopg.connect(LOCAL_POSTGRES + "postgres", autocommit=True) as connection:
         connection.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
@@ -2500,6 +2521,42 @@ def timeout_only_failures(output):
     return sorted({h.group(1) for h in heads})
 
 
+def story_pytest(cmd, cwd, env, workers=4):
+    """The story's test files, several at once, each worker on its own database. One serial run took
+    3.5 hours on 25 Dec 2026 (E30-S12): almost all of it is waiting on Postgres. Every file runs and
+    any red one fails the step; the result reads like one pytest run."""
+    options = [a for a in cmd[1:] if a.startswith("-")]
+    files = set()
+    for target in (a for a in cmd[1:] if not a.startswith("-")):
+        path = Path(cwd) / target
+        files |= ({str(f.relative_to(cwd)) for f in path.rglob("test_*.py")} if path.is_dir()
+                  else {target})
+    # Biggest first, so a long file never starts last. A missing one still runs, and fails.
+    size = {f: (Path(cwd) / f).stat().st_size if (Path(cwd) / f).exists() else 0 for f in files}
+    waiting = sorted(files, key=lambda f: (-size[f], f))
+    results = []
+
+    def work(number):
+        url = fresh_test_database(cwd, f"_w{number}")
+        while True:
+            try:
+                file = waiting.pop(0)
+            except IndexError:
+                return
+            results.append((file, subprocess.run(
+                [cmd[0], *options, file], cwd=cwd, capture_output=True, text=True,
+                env={**env, "DATABASE_URL": url, "TEST_DATABASE_URL": url})))
+
+    with ThreadPoolExecutor(workers) as pool:
+        for done in [pool.submit(work, n) for n in range(min(workers, len(waiting)))]:
+            done.result()  # a worker that could not get a database raises here
+    red = [(f, r) for f, r in results if r.returncode]
+    code = red[0][1].returncode if red else 0
+    return subprocess.CompletedProcess(
+        cmd, code, "\n".join(f"{f}:\n{(r.stdout + r.stderr).strip()[-2000:]}" for f, r in red)
+        + ("\nred: " + ", ".join(sorted(f for f, _ in red)) if red else ""), "")
+
+
 def run_check(cwd=None, profile="full"):
     cwd = cwd or ROOT
     venv_bin = Path(cwd) / "apps" / "api" / ".venv" / "bin"
@@ -2510,18 +2567,19 @@ def run_check(cwd=None, profile="full"):
         if venv_bin.is_dir():
             # lint-imports and friends live in the story venv; the codex sandbox has no other PATH
             command_environment["PATH"] = f"{venv_bin}{os.pathsep}{command_environment['PATH']}"
-        if "pytest" in name and "DATABASE_URL" not in command_environment:
+        parallel = name == "story pytest" and "DATABASE_URL" not in command_environment
+        if "pytest" in name and not parallel and "DATABASE_URL" not in command_environment:
             url = fresh_test_database(cwd)
             command_environment["DATABASE_URL"] = url
             command_environment["TEST_DATABASE_URL"] = url
         try:
-            r = subprocess.run(
+            r = (story_pytest(cmd, cwd, command_environment) if parallel else subprocess.run(
                 cmd,
                 cwd=cwd,
                 capture_output=True,
                 text=True,
                 env=command_environment,
-            )
+            ))
         except FileNotFoundError:
             r = subprocess.CompletedProcess(cmd, 127, "", f"required tool not found: {cmd[0]}")
         if r.returncode == 127:
@@ -2748,7 +2806,8 @@ def cmd_facts(argv):
     # an `unscheduled: true` milestone (M7) holds packets the operator has not released: never offered
     parked = {m["id"] for m in rm["milestones"] if m.get("unscheduled")}
     ready = [s["id"] for e, s in stories(rm) if s["st"] == "todo" and deps_satisfied(rm, s)
-             and e["milestone"] not in parked and (ROOT / "design" / f"{s['id']}.md").exists()]
+             and (e["milestone"] not in parked or s.get("released"))  # `released: true`: this one may start
+             and (ROOT / "design" / f"{s['id']}.md").exists()]
     print(json.dumps({
         "project": ROOT.name, "max_in_flight": pol["max_stories_in_flight"],
         "max_rounds": pol.get("max_review_rounds", 3),

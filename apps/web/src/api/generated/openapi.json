@@ -9048,6 +9048,63 @@
         "title": "FxStatus",
         "type": "object"
       },
+      "GoogleStartRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "purpose": {
+            "enum": [
+              "sign_in",
+              "link",
+              "trial"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "title": "GoogleStartRequest",
+        "type": "object"
+      },
+      "GoogleStartResponse": {
+        "properties": {
+          "authorization_url": {
+            "title": "Authorization Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url"
+        ],
+        "title": "GoogleStartResponse",
+        "type": "object"
+      },
+      "GoogleStatusResponse": {
+        "properties": {
+          "connected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "connected"
+        ],
+        "title": "GoogleStatusResponse",
+        "type": "object"
+      },
       "GraduationRead": {
         "additionalProperties": false,
         "properties": {
@@ -9718,6 +9775,11 @@
               }
             ]
           },
+          "can_substitute_codes": {
+            "default": false,
+            "title": "Can Substitute Codes",
+            "type": "boolean"
+          },
           "codes": {
             "anyOf": [
               {
@@ -9948,6 +10010,10 @@
             ],
             "title": "Current Node Id"
           },
+          "current_version": {
+            "title": "Current Version",
+            "type": "integer"
+          },
           "document_id": {
             "format": "uuid",
             "title": "Document Id",
@@ -10067,7 +10133,8 @@
           "route",
           "tasks",
           "started_at",
-          "finished_at"
+          "finished_at",
+          "current_version"
         ],
         "title": "InstanceRead",
         "type": "object"
@@ -12990,18 +13057,22 @@
       },
       "MfaEnrollRequest": {
         "additionalProperties": false,
-        "description": "Current password required before generating standing MFA credentials.",
+        "description": "The current password, before generating standing MFA credentials.",
         "properties": {
           "password": {
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Password",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
           }
         },
-        "required": [
-          "password"
-        ],
         "title": "MfaEnrollRequest",
         "type": "object"
       },
@@ -14473,6 +14544,16 @@
                 "type": "null"
               }
             ]
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -14481,7 +14562,8 @@
           "disabled_features",
           "suspended",
           "access_ended",
-          "administrator"
+          "administrator",
+          "trial"
         ],
         "title": "OrganizationStatus",
         "type": "object"
@@ -17279,6 +17361,183 @@
           "is_current"
         ],
         "title": "PoVersionRead",
+        "type": "object"
+      },
+      "PoolBalanceRead": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "drawn": {
+            "title": "Drawn",
+            "type": "string"
+          },
+          "funded": {
+            "title": "Funded",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "funded",
+          "drawn",
+          "available"
+        ],
+        "title": "PoolBalanceRead",
+        "type": "object"
+      },
+      "PoolEntryRead": {
+        "properties": {
+          "actor_id": {
+            "format": "uuid",
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_date": {
+            "format": "date",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "funding",
+              "draw",
+              "return"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ledger_entry_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Entry Id"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "currency",
+          "reason",
+          "effective_date",
+          "evidence_ref",
+          "actor_id",
+          "ledger_entry_id",
+          "posted_at"
+        ],
+        "title": "PoolEntryRead",
+        "type": "object"
+      },
+      "PoolFundingCreate": {
+        "additionalProperties": false,
+        "description": "Money into the organization pool; a negative amount withdraws it.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_date": {
+            "format": "date",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          },
+          "reason": {
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "effective_date",
+          "reason"
+        ],
+        "title": "PoolFundingCreate",
+        "type": "object"
+      },
+      "PoolRead": {
+        "properties": {
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/PoolBalanceRead"
+            },
+            "title": "Balances",
+            "type": "array"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PoolEntryRead"
+            },
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "balances",
+          "entries"
+        ],
+        "title": "PoolRead",
         "type": "object"
       },
       "Position": {
@@ -23380,12 +23639,57 @@
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialOffer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "enabled"
         ],
         "title": "SignupConfig",
+        "type": "object"
+      },
+      "SignupGoogle": {
+        "description": "Who Google says is finishing a trial (E30-S09).",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "full_name"
+        ],
+        "title": "SignupGoogle",
+        "type": "object"
+      },
+      "SignupGoogleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_terms": {
+            "title": "Accept Terms",
+            "type": "boolean"
+          },
+          "company": {
+            "default": "",
+            "title": "Company",
+            "type": "string"
+          }
+        },
+        "title": "SignupGoogleRequest",
         "type": "object"
       },
       "SignupRequest": {
@@ -24944,6 +25248,91 @@
           "truncated"
         ],
         "title": "TreeRead",
+        "type": "object"
+      },
+      "TrialLimits": {
+        "properties": {
+          "monthly_emails": {
+            "title": "Monthly Emails",
+            "type": "integer"
+          },
+          "projects": {
+            "title": "Projects",
+            "type": "integer"
+          },
+          "storage_bytes": {
+            "title": "Storage Bytes",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users",
+          "projects",
+          "storage_bytes",
+          "monthly_emails"
+        ],
+        "title": "TrialLimits",
+        "type": "object"
+      },
+      "TrialOffer": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "projects": {
+            "title": "Projects",
+            "type": "integer"
+          },
+          "storage_bytes": {
+            "title": "Storage Bytes",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "users",
+          "projects",
+          "storage_bytes"
+        ],
+        "title": "TrialOffer",
+        "type": "object"
+      },
+      "TrialStatus": {
+        "properties": {
+          "delete_not_before": {
+            "format": "date-time",
+            "title": "Delete Not Before",
+            "type": "string"
+          },
+          "ended": {
+            "title": "Ended",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/TrialLimits"
+          }
+        },
+        "required": [
+          "ends_at",
+          "ended",
+          "delete_not_before",
+          "limits"
+        ],
+        "title": "TrialStatus",
         "type": "object"
       },
       "TriggerRow": {
@@ -30902,6 +31291,239 @@
         ]
       }
     },
+    "/api/v1/auth/google": {
+      "get": {
+        "operationId": "google_status_api_v1_auth_google_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Google Status",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/google/callback": {
+      "get": {
+        "description": "A person is looking: every outcome is a redirect to a fixed in-app path.\n\nParameters are read raw, so that no value can produce a validation problem document.",
+        "operationId": "google_callback_api_v1_auth_google_callback_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Google Callback",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/google/disconnect": {
+      "post": {
+        "operationId": "google_disconnect_api_v1_auth_google_disconnect_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Google Disconnect",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/google/start": {
+      "post": {
+        "operationId": "google_start_api_v1_auth_google_start_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleStartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Google Start",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "description": "Authenticate credentials and rotate any already authenticated session.",
@@ -31290,7 +31912,7 @@
     },
     "/api/v1/auth/mfa/enroll": {
       "post": {
-        "description": "Generate one inactive TOTP secret after current-password re-authentication.",
+        "description": "Generate one inactive TOTP secret after re-authentication.\n\nA person without a password has none to give: a sign-in in the last 10 minutes stands in,\nand only while no factor is active.",
         "operationId": "enroll_mfa_api_v1_auth_mfa_enroll_post",
         "parameters": [
           {
@@ -32154,6 +32776,144 @@
           }
         },
         "summary": "Reverse Manual Actual Route",
+        "tags": [
+          "budget"
+        ]
+      }
+    },
+    "/api/v1/budget/pool": {
+      "get": {
+        "operationId": "read_budget_pool_api_v1_budget_pool_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Read Budget Pool",
+        "tags": [
+          "budget"
+        ]
+      }
+    },
+    "/api/v1/budget/pool/funding": {
+      "post": {
+        "operationId": "fund_budget_pool_api_v1_budget_pool_funding_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoolFundingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolEntryRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Fund Budget Pool",
         "tags": [
           "budget"
         ]
@@ -50173,6 +50933,127 @@
           }
         },
         "summary": "Signup Config",
+        "tags": [
+          "signup"
+        ]
+      }
+    },
+    "/api/v1/signup/google": {
+      "get": {
+        "description": "Who this browser's Google round trip says is signing up.",
+        "operationId": "signup_google_api_v1_signup_google_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupGoogle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Signup Google",
+        "tags": [
+          "signup"
+        ]
+      },
+      "post": {
+        "description": "Create the trial and sign its administrator in; the second step is still to enrol.",
+        "operationId": "complete_signup_google_api_v1_signup_google_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupGoogleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Complete Signup Google",
         "tags": [
           "signup"
         ]

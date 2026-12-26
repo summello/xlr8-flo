@@ -185,6 +185,23 @@ class Settings(BaseSettings):
     )
     password_reset_email_limit: int = Field(default=5, ge=1, le=1000)
     password_reset_ip_limit: int = Field(default=20, ge=1, le=5000)
+    # E30-S08. Off by default; `FLO_GOOGLE_SIGN_IN_ENABLED`.
+    google_sign_in_enabled: bool = False
+    google_client_id: str | None = Field(default=None, validation_alias="GOOGLE_CLIENT_ID")
+    google_client_secret: SecretStr | None = Field(
+        default=None,
+        validation_alias="GOOGLE_CLIENT_SECRET",
+    )
+
+    @model_validator(mode="after")
+    def require_google_credentials_when_enabled(self) -> Settings:
+        secret = self.google_client_secret
+        if self.google_sign_in_enabled and not (
+            self.google_client_id and secret and secret.get_secret_value()
+        ):
+            raise ValueError("Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET")
+        return self
+
     signup_enabled: bool = False
     signup_ip_limit: int = Field(default=5, ge=1, le=1000)
     signup_domain_limit: int = Field(default=20, ge=1, le=10000)
@@ -194,6 +211,21 @@ class Settings(BaseSettings):
     signup_verify_ip_limit: int = Field(default=30, ge=1, le=1000)
     signup_token_ttl_seconds: int = Field(default=24 * 60 * 60, ge=60 * 60, le=7 * 24 * 60 * 60)
     signup_terms_version: str = "2026-12-draft"
+    # E30-S09. Off by default; `FLO_TRIAL_ENABLED`. Every self-serve sign-up then makes a trial.
+    trial_enabled: bool = False
+
+    @model_validator(mode="after")
+    def require_trial_prerequisites(self) -> Settings:
+        if not self.trial_enabled:
+            return self
+        key = self.mfa_encryption_key
+        if not self.signup_enabled:
+            raise ValueError("trials need FLO_SIGNUP_ENABLED")
+        if self.signup_terms_version.endswith("-draft"):
+            raise ValueError("trials need published terms (FLO_SIGNUP_TERMS_VERSION)")
+        if key is None or not key.get_secret_value():
+            raise ValueError("trials need MFA_ENCRYPTION_KEY")
+        return self
 
     @model_validator(mode="after")
     def require_ordered_session_timeouts(self) -> Settings:

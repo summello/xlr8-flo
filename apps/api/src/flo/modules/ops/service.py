@@ -18,6 +18,7 @@ from flo.modules.ops.retention_map import (
     RETAIN,
     RETENTION,
     Deidentify,
+    audit_tables,
 )
 
 __all__ = [
@@ -31,6 +32,7 @@ __all__ = [
     "RETAIN",
     "RETENTION",
     "Deidentify",
+    "audit_tables",
     "uploads_paused",
 ]
 

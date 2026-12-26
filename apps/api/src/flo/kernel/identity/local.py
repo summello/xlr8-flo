@@ -45,7 +45,7 @@ def _normalize_email(email: str) -> str:
 @dataclass(frozen=True, slots=True)
 class _StoredIdentity:
     identity_id: IdentityId
-    password_hash: str
+    password_hash: str | None  # None: the person signs in with Google (E30-S08)
 
 
 class _IdentityStore(Protocol):
@@ -96,7 +96,7 @@ class _PostgresIdentityStore:
         ).fetchone()
         if row is None:
             return None
-        return _StoredIdentity(IdentityId(cast(UUID, row[0])), cast(str, row[1]))
+        return _StoredIdentity(IdentityId(cast(UUID, row[0])), cast(str | None, row[1]))
 
     def find_by_id(self, identity_id: IdentityId) -> _StoredIdentity | None:
         row = self._connection.execute(
@@ -106,7 +106,7 @@ class _PostgresIdentityStore:
         ).fetchone()
         if row is None:
             return None
-        return _StoredIdentity(IdentityId(cast(UUID, row[0])), cast(str, row[1]))
+        return _StoredIdentity(IdentityId(cast(UUID, row[0])), cast(str | None, row[1]))
 
     def insert(self, identity_id: IdentityId, email: str, password_hash: str) -> None:
         try:
@@ -169,7 +169,7 @@ class LocalIdentityProvider:
         try:
             stored = self._store.find_by_email(_normalize_email(email))
             normalized = normalize_password(password)
-            password_hash = self._dummy_hash if stored is None else stored.password_hash
+            password_hash = (stored and stored.password_hash) or self._dummy_hash
             await asyncio.to_thread(self._hasher.verify, password_hash, normalized)
         except VerifyMismatchError:
             return AuthResult.invalid_credentials()
@@ -178,7 +178,7 @@ class LocalIdentityProvider:
         finally:
             semaphore.release()
 
-        if stored is None:
+        if stored is None or stored.password_hash is None:
             return AuthResult.invalid_credentials()
 
         # ponytail: after Argon2 parameters change, timing distinguishes known from
@@ -246,7 +246,7 @@ class LocalIdentityProvider:
         """Verify a known identity's password for credential-management re-auth."""
 
         stored = self._store.find_by_id(identity_id)
-        password_hash = self._dummy_hash if stored is None else stored.password_hash
+        password_hash = (stored and stored.password_hash) or self._dummy_hash
         try:
             await run_argon2(
                 self._max_concurrency,
@@ -256,7 +256,13 @@ class LocalIdentityProvider:
             )
         except (InvalidHashError, VerificationError, VerifyMismatchError):
             return False
-        return stored is not None
+        return stored is not None and stored.password_hash is not None
+
+    def has_password(self, identity_id: IdentityId) -> bool:
+        """False only for a known identity that has no local credential."""
+
+        stored = self._store.find_by_id(identity_id)
+        return stored is None or stored.password_hash is not None
 
     def _require_policy(self, password: str) -> None:
         result = self.verify_password_policy(password)

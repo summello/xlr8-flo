@@ -24,12 +24,19 @@ def buckets(values: list[Decimal]) -> AggregateBuckets:
     )
 
 
-def live(alias: str) -> str:
-    """Not an abandoned Project Request project, which is reported apart (D-M2-22)."""
+def abandoned(alias: str) -> str:
+    """SQL: the project, or one above it, is abandoned (D-75, D-M2-22). Such projects are reported
+    apart and leave every total. One hashed set per statement; needs the `org_id` parameter."""
     return (
-        f"NOT ({alias}.status='abandoned' AND {alias}.source_requisition_id IS NOT NULL "
-        f"AND {alias}.generated_by_requisition_id IS NULL)"
+        f"({alias}.id IN (WITH RECURSIVE gone AS (SELECT id FROM project "
+        "WHERE org_id=%(org_id)s AND status='abandoned' UNION "
+        "SELECT child.id FROM project child JOIN gone ON child.parent_id=gone.id "
+        "WHERE child.org_id=%(org_id)s) SELECT id FROM gone))"
     )
+
+
+def live(alias: str) -> str:
+    return f"NOT {abandoned(alias)}"
 
 
 def aggregate_balance(
@@ -69,7 +76,7 @@ def aggregate_balance(
             LedgerRepository(conn, scope)
             .execute(
                 "WITH RECURSIVE tree AS (SELECT id,currency FROM project "
-                f"WHERE org_id=%(org_id)s AND id=%(id)s AND {live('project')} UNION ALL "
+                "WHERE org_id=%(org_id)s AND id=%(id)s UNION ALL "
                 "SELECT p.id,p.currency FROM project p JOIN tree t ON p.parent_id=t.id "
                 f"WHERE p.org_id=%(org_id)s AND {live('p')} AND p.status <> 'deleted' "
                 f"AND {granted_rows('p.id')}) SELECT t.currency, "

@@ -258,6 +258,43 @@ def test_foreign_tenant_every_collaboration_route(collaboration_db):
     asyncio.run(scenario())
 
 
+def test_an_upload_over_the_window_is_refused_before_its_body_is_read(
+    collaboration_db, monkeypatch
+):
+    """E30-S13 P3: the key's middleware reads the file, so the window comes before it."""
+    db, store, req, _, _ = collaboration_db
+    controlled(monkeypatch, UPLOADS, 1)
+    read = []
+
+    async def body():
+        read.append(True)
+        yield b"x" * 1024
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser)
+            url = document(req) + "/attachments"
+            first = await upload(browser, url)
+            assert first.status_code == 201, first.text
+            assert UPLOADS.windows[str(db[3])][1] == 1  # counted once, not again by the route
+            for path in (
+                url,
+                f"/api/v1/attachments/{first.json()['id']}/versions",
+                f"/api/v1/projects/{uuid4()}/budget/actuals",
+            ):
+                assert_refused(
+                    await browser.post(
+                        path,
+                        content=body(),
+                        headers=headers(browser, uuid4().hex)
+                        | {"Content-Type": "multipart/form-data; boundary=b"},
+                    )
+                )
+            assert read == [] and len(store.objects) == 1
+
+    asyncio.run(scenario())
+
+
 def test_uploads_are_throttled_and_a_refusal_claims_no_key(collaboration_db, monkeypatch):
     db, store, req, _, _ = collaboration_db
     now = controlled(monkeypatch, UPLOADS, 2)

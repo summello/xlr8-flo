@@ -55,12 +55,17 @@ EXEMPT: dict[str, str] = {
             "reset-request",
         )
     },
+    "POST /api/v1/auth/google/start": "pre-tenant, or the caller's own link; selects no tenant record",
+    "GET /api/v1/auth/google/callback": "the state and the browser cookie are the credential; off (404) here",
+    "POST /api/v1/auth/google/disconnect": "acts on the caller's own identity",
     "DELETE /api/v1/auth/mfa": "acts on the caller's own identity",
     "DELETE /api/v1/auth/sessions": "revokes the caller's own sessions",
     "PATCH /api/v1/auth/me": "edits the caller's own profile",
     "POST /api/v1/signup": "public, pre-tenant (E18-S02)",
     "POST /api/v1/signup/resend": "public, pre-tenant (E18-S02)",
     "POST /api/v1/signup/verify": "public, pre-tenant (E18-S02)",
+    "GET /api/v1/signup/google": "public, pre-tenant: the browser's own attempt (E30-S09)",
+    "POST /api/v1/signup/google": "public, pre-tenant: creates a new tenant (E30-S09)",
     "POST /api/v1/invitations/accept": "public: the invitation token is the credential",
     "POST /api/v1/webhooks/email": "provider webhook: signature is the credential, no session",
     **{
@@ -74,6 +79,7 @@ EXEMPT: dict[str, str] = {
             "notification-digest",
             "requisition-expiry",
             "tick",
+            "trials",
             "vendor-document-expiry",
         )
     },
@@ -84,6 +90,7 @@ NO_REFERENCE_WRITES: frozenset[str] = frozenset(
     {
         "POST /api/v1/admin/sending-domain/check",
         "POST /api/v1/admin/vendor-questionnaires",
+        "POST /api/v1/budget/pool/funding",
         "POST /api/v1/feedback",
         "POST /api/v1/fiscal/years/{fiscal_year}:generate",
         "POST /api/v1/imports",

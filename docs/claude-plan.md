@@ -97,6 +97,9 @@ Every row is a decision that was contested between the two prior plans, or an op
 | D-71 | Archive by default | A customer is **archived, never deleted**, for suspension or inactivity. Archiving is the existing suspension: read and export access for the grace period (D-69), then access ends and every record stays. Nothing deletes a customer automatically. The operator's deletion command (D-70) runs only on a verified written request from the customer or a legal order. Operator decision, 23 Dec 2026. |
 | D-72 | 30-day trials | Each trial gets its **own tenant** with one default business unit. Limits: **3 users, 10 projects, 100 MB, 100 emails a month**. A trial that does not convert is **deleted 90 days after it ends**, after a warning email: the one exception to D-71. D-70 still applies, so de-identified financial and audit rows remain. Operator decision, 24 Dec 2026 (E30-S09). |
 | D-73 | AI assistants (MCP) | An MCP server is planned after M5, **read-only** first. It is **off by default**; an organization's administrator switches it on, and every call is audited. It answers only what the connected person can already see. Preparing drafts is a later stage. Approving, awarding, issuing orders and changing users or settings stay out. Operator decision, 24 Dec 2026 (E30-S14, E30-S15). |
+| D-74 | Reversal after a cancelled order | Reversing a manual actual whose purchase order was since **cancelled** returns the amount to **available**, not to the commitment. Every other case follows D-42. Operator decision, 25 Dec 2026 (E30-S11). |
+| D-75 | Abandoned projects | **Every** abandoned project leaves the budget totals and is reported on the Abandoned line, as abandoned Project Requests already are (extends D-M2-22). Operator decision, 25 Dec 2026 (E30-S11). |
+| D-76 | Who made a change | For separation of duty, the people who made a change are its creator, its submitter and anyone who changed the content since the last approved version. A note or an attachment alone does not count. Operator decision, 25 Dec 2026 (E30-S17). |
 
 ### 1.1 Open decisions from `requirements.md` §14 — now closed
 
@@ -822,29 +825,31 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 0/17 done
+#### M7 — Future roadmap · 14/19 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
 | | Story | Epic | Kind | Size | Requirements | Depends on |
 |---|---|---|---|---|---|---|
-| ⬜ | **E30-S01** Organisation budget pool: allocations draw from an organisation-level pool instead of creating budget | E30 | ledger | L | BUD-007 | — |
-| ⬜ | **E30-S02** Release and re-reserve when an amendment or substitution changes a code or ledger account | E30 | ledger | M | REQ-012 | ~~E09-S18~~ |
-| ⬜ | **E30-S03** Bin: view and restore soft-deleted drafts | E30 | ui | M | DATA-002 | ~~E22-S02~~ |
-| ⬜ | **E30-S04** Withdrawn tenants can be de-identified and their stored exports are purged | E30 | security | M | TEN-009, PRIV-003 | ~~E18-S11~~ |
-| ⬜ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | ~~E18-S11~~ |
-| ⬜ | **E30-S06** flo.kernel.session imports in a fresh interpreter (session, identity import cycle) | E30 | engine | S | OPS-007 | ~~E19-S11~~ |
+| ✅ | **E30-S01** Organisation budget pool: allocations draw from an organisation-level pool instead of creating budget | E30 | ledger | L | BUD-007 | — |
+| ✅ | **E30-S02** Release and re-reserve when an amendment or substitution changes a code or ledger account | E30 | ledger | M | REQ-012 | ~~E09-S18~~ |
+| 👀 | **E30-S03** Bin: view and restore soft-deleted drafts | E30 | ui | M | DATA-002 | ~~E22-S02~~ |
+| ✅ | **E30-S04** Withdrawn tenants can be de-identified and their stored exports are purged | E30 | security | M | TEN-009, PRIV-003 | ~~E18-S11~~ |
+| ✅ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | ~~E18-S11~~ |
+| ✅ | **E30-S06** flo.kernel.session imports in a fresh interpreter (session, identity import cycle) | E30 | engine | S | OPS-007 | ~~E19-S11~~ |
 | ⬜ | **E30-S07** UI/UX review: every screen meets the impeccable and taste standards | E30 | ui | L | UX-001, UX-004, UX-005, UX-006, UX-008, A11Y-001 | ~~E19-S11~~ |
-| ⬜ | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, E30-S06 |
-| ⬜ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | E30-S08, ~~E18-S06~~ |
-| ⬜ | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | E30-S09 |
-| ⬜ | **E30-S11** Budget locks and balances: defects from the M5 money review | E30 | money | M | FIN-005, FIN-006 | ~~E18-S13~~ |
-| ⬜ | **E30-S12** Approvers see current vendor evidence; reassignment follows the step's rules | E30 | workflow | M | APR-009, APR-014, APR-016, APR-017 | ~~E18-S13~~ |
-| ⬜ | **E30-S13** Small operations, sign-in and screen leftovers from the M5 reviews | E30 | chore | M | PRIV-003, PRIV-006, SEC-010, OBS-003 | ~~E18-S13~~ |
-| ⬜ | **E30-S14** Connect an AI assistant: sign-in, consent, off switch | E30 | security | L | SEC-002, SEC-008, SEC-009, SEC-010, AUTH-010, AUD-001, AUD-006, ARCH-009 | ~~E18-S13~~ |
+| ✅ | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, ~~E30-S06~~ |
+| ✅ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | ~~E30-S08~~, ~~E18-S06~~ |
+| 🔨 | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | ~~E30-S09~~ |
+| ✅ | **E30-S11** Budget locks and balances: defects from the M5 money review | E30 | ledger | M | FIN-005, FIN-006 | ~~E18-S13~~ |
+| ✅ | **E30-S12** Approvers see current vendor evidence; reassignment follows the step's rules | E30 | engine | M | APR-009, APR-014, APR-016, APR-017 | ~~E18-S13~~ |
+| ✅ | **E30-S13** Small operations, sign-in and screen leftovers from the M5 reviews | E30 | chore | M | PRIV-003, PRIV-006, SEC-010, OBS-003 | ~~E18-S13~~ |
+| 👀 | **E30-S14** Connect an AI assistant: sign-in, consent, off switch | E30 | security | L | SEC-002, SEC-008, SEC-009, SEC-010, AUTH-010, AUD-001, AUD-006, ARCH-009 | ~~E18-S13~~ |
 | ⬜ | **E30-S15** Read-only MCP server for customers' AI assistants | E30 | security | L | SEC-008, SEC-010, SEC-011, ARCH-008, ARCH-009, AUD-002 | E30-S14 |
-| ⬜ | **E30-S16** Password reset screens | E30 | ui | S | AUTH-002, AUTH-008 | ~~E18-S14~~ |
-| ⬜ | **E30-S17** Nobody approves changes they made themselves | E30 | workflow | M | APR-014, APR-019, USR-007 | ~~E18-S14~~ |
+| ✅ | **E30-S16** Password reset screens | E30 | ui | S | AUTH-002, AUTH-008 | ~~E18-S14~~ |
+| ✅ | **E30-S17** Nobody approves changes they made themselves | E30 | engine | M | APR-014, APR-019, USR-007 | ~~E18-S14~~ |
+| ✅ | **E30-S18** The full export needs the right to see vendor bank and tax details | E30 | security | S | VEN-014, PRIV-005, COMP-005 | ~~E18-S14~~ |
+| ✅ | **E30-S19** An amendment cannot go below what awards already covered | E30 | ledger | S | FIN-006 | ~~E30-S11~~ |
 
 #### MT — Delivery tooling · 20/20 done
 

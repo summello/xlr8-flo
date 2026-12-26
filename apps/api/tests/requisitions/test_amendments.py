@@ -76,10 +76,10 @@ def submit(db, row, revision_no, version, note=None):
     )
 
 
-def amend(db, row, price, justification=None, note=None):
+def amend(db, row, price, justification=None, note=None, quantity="1"):
     draft = opened(db, row)
     draft = propose(
-        db, row, draft.revision_no, draft.version, price=price, justification=justification
+        db, row, draft.revision_no, draft.version, quantity, price, justification=justification
     )
     submit(db, row, draft.revision_no, draft.version, note)
     return draft.revision_no

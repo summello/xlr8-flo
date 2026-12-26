@@ -25,7 +25,13 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
 from flo.modules.approvals.schemas import OutcomeContext
-from flo.modules.approvals.service import require_workflow_for, start, withdraw
+from flo.modules.approvals.service import (
+    lock_instance,
+    record_contributor,
+    require_workflow_for,
+    start,
+    withdraw,
+)
 from flo.modules.budget.service import (
     commit,
     lock_balance,
@@ -499,6 +505,7 @@ class ChangeService:
                     "use_transfer",
                 )
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            self._lock_instance(po_id, number)
             self.po._row(po_id, lock=True)
             ch = self._read(po_id=po_id, number=number, lock=True)
             if ch.status != "draft":
@@ -524,6 +531,9 @@ class ChangeService:
             if body.add is not None:
                 draft["add"] = [x.model_dump(mode="json") for x in body.add]
             self._store(ch, draft, body.reason if "reason" in body.model_fields_set else ch.reason)
+            record_contributor(
+                self.connection, self.scope, "po_change", ch.id, cast(UUID, self.actor_id)
+            )
             after = self._read(id=ch.id)
             self._audit("update", after, {"diff": after.diff})
         return after
@@ -532,6 +542,7 @@ class ChangeService:
         """Material changes only (decision 208: a published `po_change` workflow, never auto)."""
         expected, actor = parse_if_match(if_match), cast(UUID, self.actor_id)
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            self._lock_instance(po_id, number)
             self._lock(po_id)  # award first, the PO last: the order of every writer
             ch = self._read(po_id=po_id, number=number, lock=True)
             if ch.status != "draft":
@@ -625,6 +636,11 @@ class ChangeService:
             return self._read(id=ch.id)
 
     # -- apply -----------------------------------------------------------------------------
+
+    def _lock_instance(self, po_id: UUID, number: int) -> None:
+        self.po._row(po_id)  # 404 before any lock
+        change = self._read(po_id=po_id, number=number)
+        lock_instance(self.connection, self.scope, "po_change", change.id)
 
     def _lock(self, po_id: UUID) -> None:
         """Award, project balances in id order, the requisition, then the PO row."""

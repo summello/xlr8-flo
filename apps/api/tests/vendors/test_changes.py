@@ -119,7 +119,12 @@ def status_of(db, id):
     return sql(db, "SELECT status FROM vendor WHERE id=%s", (id,))[0][0]
 
 
-def decide_change(db, reviewer, change_id, outcome="approve"):
+def shown_version(db, change_id):
+    """The version an approver opening this request now would decide on."""
+    return adapter_for("vendor").snapshot(db[0], Scope(db[1]), change_id).version
+
+
+def decide_change(db, reviewer, change_id, outcome="approve", version=None):
     instance = active_instance(db[0], Scope(db[1]), "vendor", change_id)
     extra = {"reject_mode": "permanent", "comment": "No."} if outcome == "reject" else {}
     decide(
@@ -127,7 +132,9 @@ def decide_change(db, reviewer, change_id, outcome="approve"):
         Scope(db[1]),
         task_id=instance.tasks[-1].id,
         actor_id=reviewer,
-        body=DecisionWrite(outcome=outcome, document_version=1, **extra),
+        body=DecisionWrite(
+            outcome=outcome, document_version=version or shown_version(db, change_id), **extra
+        ),
     )
 
 

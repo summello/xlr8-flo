@@ -40,6 +40,7 @@ BUSINESS_TABLES = (
     "stock_count",
     "budget_change_request",
     "approval_instance",
+    "pending_object",  # an upload whose object nothing could purge once the code row is gone
 )
 
 
@@ -141,6 +142,15 @@ def withdraw(conn: psycopg.Connection[tuple[object, ...]], *, org_code: str) -> 
                 "WHERE org_id = %s AND state IN ('pending','failed') AND locked_at IS NULL",
                 (org_id,),
             ).rowcount
+            # Kept for a later deletion (E30-S04): the code row and memberships go below.
+            conn.execute(
+                "INSERT INTO tenant_withdrawal (org_id, code, withdrawn_at, retention_years, "
+                "identity_ids) SELECT org_id, code, now(), retention_years, ARRAY("
+                "SELECT identity_id FROM identity_membership WHERE org_id = %(org)s "
+                "UNION SELECT user_id FROM user_role WHERE org_id = %(org)s ORDER BY 1) "
+                "FROM organization_code WHERE org_id = %(org)s",
+                {"org": org_id},
+            )
             # One by one: the service keeps the global privileged-role count the MFA gate reads.
             access = IdentityAuthorizationService.for_system(
                 cast(IdentityAuthorizationConnection, conn), scope, "tenant withdrawn"

@@ -55,6 +55,7 @@ password on the command line; the commands prompt for it.
 | `python -m flo.modules.org.suspension` | Suspend or resume a tenant (`suspend`, `resume`) |
 | `python -m flo.modules.org.features` | Turn a feature on or off for one tenant, or back to its default (`set`) |
 | `python -m flo.modules.org.provisioning` | Withdraw a tenant that has no business records |
+| `python -m flo.modules.org.trial` | Keep a trial on the free plan (`convert`; it does not start billing) or give it more days (`extend --days 1..90`) |
 | `python -m flo.modules.org.demo` | Create the demo tenant (`create`) |
 | `python -m flo.api.demo` | What `flo.modules.org.demo` runs |
 | `python -m flo.api.walkthrough_seed` | Seed the local walkthrough tenant; refuses non-local databases |

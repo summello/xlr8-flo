@@ -6,6 +6,10 @@
     python -m flo.modules.org.deletion delete --org-code X --confirm X --reason TEXT
     python -m flo.modules.org.deletion resume --org-id U
     python -m flo.modules.org.deletion certificate --org-code X [--org-id U]
+    python -m flo.modules.org.deletion adopt --org-id U
+
+A withdrawn organization has no code: `hold`, `release`, `set-retention` and `delete` take
+`--org-id U` instead of `--org-code X` (E30-S04). `adopt` records one withdrawn before that.
 
 Money, audit and approval history stays, de-identified; `ops/retention_map.py` says what happens
 to each table. Like the tenant export, this reaches other modules' tables by SQL scoped by
@@ -56,7 +60,9 @@ from flo.modules.ops.service import (
     RETAIN,
     RETENTION,
     Deidentify,
+    audit_tables,
 )
+from flo.modules.org.provisioning import BUSINESS_TABLES
 
 type Connection = psycopg.Connection[tuple[object, ...]]
 
@@ -112,42 +118,84 @@ def _audit(
     )
 
 
-def _change_code(
-    conn: Connection, org_code: str, column: str, value: object, action: str, reason: str | None
+def _lock_withdrawn(
+    conn: Connection, org_id: UUID
+) -> tuple[str, int, str | None, list[UUID], datetime, datetime]:
+    """Lock a withdrawn, not yet deleted organization: (code, years, hold, people, when, now)."""
+    row = conn.execute(
+        "SELECT code, retention_years, legal_hold_reason, identity_ids, withdrawn_at, now() "
+        "FROM tenant_withdrawal WHERE org_id = %s FOR UPDATE",
+        (org_id,),
+    ).fetchone()
+    if row is None:
+        raise Refused(f"no withdrawn organization has id {org_id}")
+    # Read after the lock, so a deletion that just committed is seen.
+    if _rows(conn, "SELECT 1 FROM tenant_deletion WHERE org_id = %s", (org_id,)):
+        raise Refused("the organization is already deleted")
+    return cast("tuple[str, int, str | None, list[UUID], datetime, datetime]", row)
+
+
+def _change_setting(
+    conn: Connection,
+    org_code: str | None,
+    org_id: UUID | None,
+    column: str,
+    value: object,
+    action: str,
+    reason: str | None,
 ) -> None:
-    """One column of one live `organization_code` row, locked and audited."""
-    code = org_code.upper()
-    with conn.transaction(), correlation_context(code):
-        row = conn.execute(
-            "SELECT org_id FROM organization_code WHERE code = %s FOR UPDATE", (code,)
-        ).fetchone()
-        if row is None:
-            raise Refused(f"no organization has code {code}")
-        scope = Scope(cast(UUID, row[0]))
+    """One column of a live organization's code row, or of a withdrawn one's record."""
+    code = None if org_code is None else org_code.upper()
+    with conn.transaction(), correlation_context(code or str(org_id)):
+        if code is None:
+            table = "tenant_withdrawal"
+            assert org_id is not None
+            people = _lock_withdrawn(conn, org_id)[3]
+            if action == "org.legal_hold_set":
+                # A deletion elsewhere locks a shared person, then looks for holds. Taking the same
+                # locks makes the two queue: it sees this hold, or this hold comes after it.
+                conn.execute(
+                    "SELECT 1 FROM identity WHERE id = ANY(%s) ORDER BY id FOR UPDATE", (people,)
+                )
+        else:
+            table = "organization_code"
+            row = conn.execute(
+                "SELECT org_id FROM organization_code WHERE code = %s FOR UPDATE", (code,)
+            ).fetchone()
+            if row is None:
+                raise Refused(f"no organization has code {code}")
+            org_id = cast(UUID, row[0])
+        scope = Scope(org_id)
         with tenant_transaction(cast(RlsSession, conn), scope):
             conn.execute(
-                sql.SQL("UPDATE organization_code SET {} = %s WHERE org_id = %s").format(
-                    sql.Identifier(column)
+                sql.SQL("UPDATE {} SET {} = %s WHERE org_id = %s").format(
+                    sql.Identifier(table), sql.Identifier(column)
                 ),
                 (value, scope.org_id),
             )
             _audit(conn, scope, action, reason=reason, after={column: value})
 
 
-def hold(conn: Connection, org_code: str, reason: str) -> None:
+def hold(conn: Connection, org_code: str | None, reason: str, org_id: UUID | None = None) -> None:
     if not reason.strip():
         raise Refused("a legal hold needs a reason")
-    _change_code(conn, org_code, "legal_hold_reason", reason, "org.legal_hold_set", reason)
+    _change_setting(
+        conn, org_code, org_id, "legal_hold_reason", reason, "org.legal_hold_set", reason
+    )
 
 
-def release(conn: Connection, org_code: str) -> None:
-    _change_code(conn, org_code, "legal_hold_reason", None, "org.legal_hold_released", None)
+def release(conn: Connection, org_code: str | None, org_id: UUID | None = None) -> None:
+    _change_setting(
+        conn, org_code, org_id, "legal_hold_reason", None, "org.legal_hold_released", None
+    )
 
 
-def set_retention(conn: Connection, org_code: str, years: int) -> None:
+def set_retention(
+    conn: Connection, org_code: str | None, years: int, org_id: UUID | None = None
+) -> None:
     if not 1 <= years <= 30:
         raise Refused("retention must be 1 to 30 years")
-    _change_code(conn, org_code, "retention_years", years, "org.retention_set", None)
+    _change_setting(conn, org_code, org_id, "retention_years", years, "org.retention_set", None)
 
 
 def _identities(conn: Connection, org_id: UUID) -> tuple[list[UUID], list[UUID]]:
@@ -162,14 +210,17 @@ def _identities(conn: Connection, org_id: UUID) -> tuple[list[UUID], list[UUID]]
             {"org": org_id},
         )
     ]
-    # Counted after the locks, so two tenants sharing a person see each other's result.
+    # Counted after the locks, so two tenants sharing a person see each other's result. Withdrawal
+    # removes the memberships, so a held withdrawn tenant keeps its people through its record.
     shared = {
         r[0]
         for r in _rows(
             conn,
             "SELECT identity_id FROM identity_membership "
-            "WHERE identity_id = ANY(%s) AND org_id <> %s",
-            (everyone, org_id),
+            "WHERE identity_id = ANY(%(people)s) AND org_id <> %(org)s "
+            "UNION SELECT unnest(identity_ids) FROM tenant_withdrawal "
+            "WHERE legal_hold_reason IS NOT NULL AND org_id <> %(org)s",
+            {"people": everyone, "org": org_id},
         )
     }
     return everyone, [i for i in everyone if i not in shared]
@@ -209,6 +260,11 @@ def _retire_identities(
     counts["deleted"]["mfa_factor"] = conn.execute(
         "DELETE FROM mfa_factor WHERE identity_id = ANY(%s)", (sole,)
     ).rowcount
+    for table in ("identity_external", "oidc_login"):
+        counts["deleted"][table] = conn.execute(
+            sql.SQL("DELETE FROM {} WHERE identity_id = ANY(%s)").format(sql.Identifier(table)),
+            (sole,),
+        ).rowcount
     for table in ("password_reset", "mfa_security_event", "session_security_event"):
         counts["retained"][table] = cast(
             int,
@@ -319,6 +375,11 @@ def _pending_objects(conn: Connection, org_id: UUID) -> tuple[list[dict[str, str
         {"kind": "import", "key": str(r[0])}
         for r in _rows(conn, "SELECT id FROM import_batch WHERE org_id = %s", (org_id,))
     ]
+    # Uploads cut off before their row was written (E30-S13 P1): nobody is left to purge them later.
+    pending += [
+        {"kind": "unfinished", "key": str(r[0])}
+        for r in _rows(conn, "SELECT storage_key FROM pending_object WHERE org_id = %s", (org_id,))
+    ]
     kept = len(_rows(conn, sql.SQL(cast(Any, versions.format(""))), params))
     return pending, kept
 
@@ -348,8 +409,84 @@ def _sweep(conn: Connection, org_id: UUID, counts: dict[str, dict[str, int]]) ->
             counts["deleted"][table] = cursor.rowcount
 
 
+def _audit_counts(conn: Connection, org_id: UUID) -> dict[str, int]:
+    """Audit rows that stay, by table: the log and each month detached from it (E30-S13 P2)."""
+    return {table: _count(conn, table, org_id) for table in audit_tables(conn)}
+
+
 def _backup_expiry(deleted_at: datetime) -> str:
     return (deleted_at + timedelta(days=max(BACKUP_RETENTION_DAYS.values()))).date().isoformat()
+
+
+def _delete(
+    conn: Connection, scope: Scope, code: str, years: int, now: datetime, reason: str
+) -> None:
+    """Everything after the preconditions, in the caller's tenant transaction."""
+    org_id = scope.org_id
+    # First: while these rows are locked no worker can claim a queued export part, so every
+    # stored object is listed below (E18-S13 P4). `_sweep` checks again.
+    jobs = _rows(
+        conn,
+        "SELECT state FROM job WHERE org_id = %s AND state IN ('queued', 'running') "
+        "ORDER BY id FOR UPDATE",
+        (org_id,),
+    )
+    if any(state == "running" for (state,) in jobs):
+        raise Refused("a job is running; retry in a few minutes")
+    everyone, sole = _identities(conn, org_id)
+    counts = _retire_identities(conn, scope, everyone, sole, reason)
+    pending, kept_objects = _pending_objects(conn, org_id)
+    _sweep(conn, org_id, counts)
+    conn.execute(
+        "UPDATE organization SET withdrawn_at = COALESCE(withdrawn_at, now()) WHERE id = %s",
+        (org_id,),
+    )
+    # Before the counts: the certificate counts the rows that stay, this one included.
+    _audit(conn, scope, "org.delete", reason=reason, after={"code": code})
+    # P20: nothing may have landed behind the sweep.
+    left = [
+        table
+        for table, rule in RETENTION.items()
+        if rule in (DELETE, BY_SERVICE) and _count(conn, table, org_id)
+    ]
+    if left:
+        raise Refused(f"rows appeared during the deletion: {', '.join(left)}")
+    for table, rule in RETENTION.items():
+        if (rule == RETAIN or isinstance(rule, Deidentify)) and table != "tenant_deletion":
+            counts["retained"][table] = _count(conn, table, org_id)
+    counts["retained"] |= _audit_counts(conn, org_id)
+    counts["retained"]["purchase_order.recipients"] = _count(
+        conn,
+        "purchase_order",
+        org_id,
+        f"{PO_ISSUED} AND jsonb_array_length(recipients) > 0",
+    )
+    retain_until = cast(
+        datetime,
+        _rows(conn, "SELECT now() + make_interval(years => %s)", (years,))[0][0],
+    )
+    certificate = {
+        "code": code,
+        "org_id": str(org_id),
+        "requested_at": _iso(now),
+        "completed_at": None,
+        "tables": counts,
+        "append_only_retained": list(APPEND_ONLY),
+        "objects": {
+            "pending": pending,
+            "deleted": {"attachment": 0, "export": 0, "import": 0, "unfinished": 0},
+            "retained": {"attachment": kept_objects},
+        },
+        "retention_years": years,
+        "retain_until": _iso(retain_until),
+        "backup_retention_days": dict(BACKUP_RETENTION_DAYS),
+        "backup_expiry_date": _backup_expiry(now),
+    }
+    conn.execute(
+        "INSERT INTO tenant_deletion (org_id, code, deleted_at, retain_until, "
+        "certificate, certificate_sha256) VALUES (%s, %s, %s, %s, %s, %s)",
+        (org_id, code, now, retain_until, Jsonb(certificate), digest(certificate)),
+    )
 
 
 def delete(conn: Connection, org_code: str, reason: str) -> UUID:
@@ -377,67 +514,90 @@ def delete(conn: Connection, org_code: str, reason: str) -> UUID:
             raise Refused(f"the grace period must have ended 10 minutes ago ({_iso(grace_end)})")
         scope = Scope(org_id)
         with tenant_transaction(cast(RlsSession, conn), scope):
-            # First: while these rows are locked no worker can claim a queued export part, so every
-            # stored object is listed below (E18-S13 P4). `_sweep` checks again.
-            jobs = _rows(
-                conn,
-                "SELECT state FROM job WHERE org_id = %s AND state IN ('queued', 'running') "
-                "ORDER BY id FOR UPDATE",
-                (org_id,),
-            )
-            if any(state == "running" for (state,) in jobs):
-                raise Refused("a job is running; retry in a few minutes")
-            everyone, sole = _identities(conn, org_id)
-            counts = _retire_identities(conn, scope, everyone, sole, reason)
-            pending, kept_objects = _pending_objects(conn, org_id)
-            _sweep(conn, org_id, counts)
-            conn.execute("UPDATE organization SET withdrawn_at = now() WHERE id = %s", (org_id,))
-            # Before the counts: the certificate counts the rows that stay, this one included.
-            _audit(conn, scope, "org.delete", reason=reason, after={"code": code})
-            # P20: nothing may have landed behind the sweep.
-            left = [
-                table
-                for table, rule in RETENTION.items()
-                if rule in (DELETE, BY_SERVICE) and _count(conn, table, org_id)
-            ]
-            if left:
-                raise Refused(f"rows appeared during the deletion: {', '.join(left)}")
-            for table, rule in RETENTION.items():
-                if (rule == RETAIN or isinstance(rule, Deidentify)) and table != "tenant_deletion":
-                    counts["retained"][table] = _count(conn, table, org_id)
-            counts["retained"]["purchase_order.recipients"] = _count(
-                conn,
-                "purchase_order",
-                org_id,
-                f"{PO_ISSUED} AND jsonb_array_length(recipients) > 0",
-            )
-            retain_until = cast(
-                datetime,
-                _rows(conn, "SELECT now() + make_interval(years => %s)", (years,))[0][0],
-            )
-            certificate = {
-                "code": code,
-                "org_id": str(org_id),
-                "requested_at": _iso(now),
-                "completed_at": None,
-                "tables": counts,
-                "append_only_retained": list(APPEND_ONLY),
-                "objects": {
-                    "pending": pending,
-                    "deleted": {"attachment": 0, "export": 0, "import": 0},
-                    "retained": {"attachment": kept_objects},
-                },
-                "retention_years": years,
-                "retain_until": _iso(retain_until),
-                "backup_retention_days": dict(BACKUP_RETENTION_DAYS),
-                "backup_expiry_date": _backup_expiry(now),
-            }
+            _delete(conn, scope, code, years, now, reason)
+    return org_id
+
+
+def delete_withdrawn(conn: Connection, org_id: UUID, reason: str) -> UUID:
+    """`delete` for an organization that was withdrawn and so has no code row (E30-S04)."""
+    if not reason.strip():
+        raise Refused("a deletion needs a reason")
+    with conn.transaction(), correlation_context(str(org_id)):
+        code, years, held, people, withdrawn_at, now = _lock_withdrawn(conn, org_id)
+        if held is not None:
+            raise Refused("a legal hold is in place")
+        if withdrawn_at + DRAIN_MARGIN > now:
+            raise Refused(f"the withdrawal must be 10 minutes old ({_iso(withdrawn_at)})")
+        scope = Scope(org_id)
+        with tenant_transaction(cast(RlsSession, conn), scope):
+            for table in BUSINESS_TABLES:
+                if _count(conn, table, org_id):
+                    raise Refused(f"the organization has business records: {table}")
+            # Put back so the live path finds its people; `_sweep` removes the rows again before
+            # the commit. Locked in id order first, so two deletions sharing a person queue.
             conn.execute(
-                "INSERT INTO tenant_deletion (org_id, code, deleted_at, retain_until, "
-                "certificate, certificate_sha256) VALUES (%s, %s, %s, %s, %s, %s)",
-                (org_id, code, now, retain_until, Jsonb(certificate), digest(certificate)),
+                "INSERT INTO identity_membership (identity_id, org_id) "
+                "SELECT id, %s FROM identity WHERE id = ANY(%s) ORDER BY id FOR UPDATE "
+                "ON CONFLICT DO NOTHING",
+                (org_id, people),
+            )
+            _delete(conn, scope, code, years, now, reason)
+            conn.execute(
+                "UPDATE tenant_withdrawal SET identity_ids = '{}' WHERE org_id = %s", (org_id,)
             )
     return org_id
+
+
+def adopt(conn: Connection, org_id: UUID) -> None:
+    """Record an organization withdrawn before `tenant_withdrawal` existed (E30-S04 P9)."""
+    scope = Scope(org_id)
+    params = {"org": org_id}
+    with conn.transaction(), correlation_context(str(org_id)):
+        with tenant_transaction(cast(RlsSession, conn), scope):
+            found = _rows(
+                conn,
+                "SELECT withdrawn_at FROM organization WHERE id = %(org)s FOR UPDATE",
+                params,
+            )
+            code = _rows(
+                conn,
+                "SELECT after->>'code' FROM audit_log WHERE org_id = %(org)s "
+                "AND action = 'org.withdraw' ORDER BY id DESC LIMIT 1",
+                params,
+            )
+            if not found or found[0][0] is None or not code:
+                raise Refused(f"no withdrawn organization has id {org_id}")
+            for table in ("tenant_withdrawal", "tenant_deletion"):
+                if _count(conn, table, org_id):
+                    raise Refused(f"the organization is already in {table}")
+            years = _rows(
+                conn,
+                "SELECT (after->>'retention_years')::int FROM audit_log WHERE org_id = %(org)s "
+                "AND action = 'org.retention_set' ORDER BY id DESC LIMIT 1",
+                params,
+            )
+            people = _rows(
+                conn,
+                "SELECT id FROM identity WHERE id IN ("
+                "SELECT user_id FROM user_role WHERE org_id = %(org)s "
+                "UNION SELECT actor_id FROM audit_log "
+                "WHERE org_id = %(org)s AND actor_kind = 'user' "
+                "UNION SELECT (before->>'user_id')::uuid FROM audit_log "
+                "WHERE org_id = %(org)s AND action = 'user_role.revoke') ORDER BY id",
+                params,
+            )
+            conn.execute(
+                "INSERT INTO tenant_withdrawal (org_id, code, withdrawn_at, retention_years, "
+                "identity_ids) VALUES (%s, %s, %s, %s, %s)",
+                (
+                    org_id,
+                    code[0][0],
+                    found[0][0],
+                    years[0][0] if years else 8,
+                    [r[0] for r in people],
+                ),
+            )
+            _audit(conn, scope, "org.withdrawal_adopted", after={"code": code[0][0]})
 
 
 def resume(conn: Connection, storage: Storage, org_id: UUID) -> dict[str, object]:
@@ -462,7 +622,7 @@ def resume(conn: Connection, storage: Storage, org_id: UUID) -> dict[str, object
                 cast(datetime, _rows(conn, "SELECT clock_timestamp()")[0][0])
             )
             _audit(conn, scope, "org.delete_completed", after={"objects": objects["deleted"]})
-            certificate["tables"]["retained"]["audit_log"] = _count(conn, "audit_log", org_id)
+            certificate["tables"]["retained"] |= _audit_counts(conn, org_id)
             conn.execute(
                 "UPDATE tenant_deletion SET certificate = %s, certificate_sha256 = %s "
                 "WHERE org_id = %s",
@@ -500,16 +660,27 @@ def main(argv: Sequence[str] | None = None, storage: Storage | None = None) -> i
     commands = parser.add_subparsers(dest="command", required=True)
     parsers = {
         name: commands.add_parser(name)
-        for name in ("hold", "release", "set-retention", "delete", "resume", "certificate")
+        for name in (
+            "hold",
+            "release",
+            "set-retention",
+            "delete",
+            "resume",
+            "certificate",
+            "adopt",
+        )
     }
-    for name, command in parsers.items():
-        if name != "resume":
-            command.add_argument("--org-code", required=True)
+    for name in ("hold", "release", "set-retention", "delete"):
+        address = parsers[name].add_mutually_exclusive_group(required=True)
+        address.add_argument("--org-code")
+        address.add_argument("--org-id", type=UUID)
+    parsers["certificate"].add_argument("--org-code", required=True)
     for name in ("hold", "delete"):
         parsers[name].add_argument("--reason", required=True)
     parsers["set-retention"].add_argument("--years", type=int, required=True)
     parsers["delete"].add_argument("--confirm", required=True)
-    parsers["resume"].add_argument("--org-id", type=UUID, required=True)
+    for name in ("resume", "adopt"):
+        parsers[name].add_argument("--org-id", type=UUID, required=True)
     parsers["certificate"].add_argument("--org-id", type=UUID)
     args = parser.parse_args(argv)
     settings = Settings()
@@ -520,11 +691,13 @@ def main(argv: Sequence[str] | None = None, storage: Storage | None = None) -> i
     try:
         with psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as conn:
             if args.command == "hold":
-                hold(conn, args.org_code, args.reason)
+                hold(conn, args.org_code, args.reason, args.org_id)
             elif args.command == "release":
-                release(conn, args.org_code)
+                release(conn, args.org_code, args.org_id)
             elif args.command == "set-retention":
-                set_retention(conn, args.org_code, args.years)
+                set_retention(conn, args.org_code, args.years, args.org_id)
+            elif args.command == "adopt":
+                adopt(conn, args.org_id)
             elif args.command == "certificate":
                 found, others = certificates(conn, args.org_code, args.org_id)
                 print(json.dumps(found))
@@ -532,17 +705,24 @@ def main(argv: Sequence[str] | None = None, storage: Storage | None = None) -> i
                     print(f"Also deleted under this code: {other}", file=sys.stderr)
             else:
                 if args.command == "delete":
-                    if args.confirm != args.org_code:
-                        raise Refused("--confirm must repeat --org-code exactly")
-                    row = conn.execute(
-                        "SELECT org_id FROM organization_code WHERE code = %s",
-                        (args.org_code.upper(),),
-                    ).fetchone()
-                    if row is not None:
-                        print(f"org_id: {row[0]}", file=sys.stderr)
+                    target = args.org_code or str(args.org_id)
+                    if args.confirm != target:
+                        flag = "--org-code" if args.org_code else "--org-id"
+                        raise Refused(f"--confirm must repeat {flag} exactly")
+                    if args.org_code:
+                        row = conn.execute(
+                            "SELECT org_id FROM organization_code WHERE code = %s",
+                            (args.org_code.upper(),),
+                        ).fetchone()
+                        if row is not None:
+                            print(f"org_id: {row[0]}", file=sys.stderr)
                     # Built first: bad storage settings must fail before anything is deleted.
                     storage = storage or create_storage(settings)
-                    deleted = org_id = delete(conn, args.org_code, args.reason)
+                    deleted = org_id = (
+                        delete(conn, args.org_code, args.reason)
+                        if args.org_code
+                        else delete_withdrawn(conn, args.org_id, args.reason)
+                    )
                 else:
                     org_id = args.org_id
                 certificate = resume(conn, storage or create_storage(settings), org_id)

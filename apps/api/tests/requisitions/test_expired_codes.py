@@ -18,9 +18,7 @@ from flo.modules.org.schemas import MasterCreate, MasterPatch
 from flo.modules.org.service import today
 from flo.modules.projects.service import ProjectService
 from flo.modules.requisitions import amendments, codes
-from flo.modules.requisitions.schemas import AmendmentHeaderPut, AmendmentPut
 from flo.modules.requisitions.service import assert_current_upstream
-from tests.requisitions.test_amendments import opened
 from tests.requisitions.test_approval_effects import approve, linked, reviewer
 from tests.requisitions.test_approval_effects import state as state
 from tests.requisitions.test_header import bootstrap_db as bootstrap_db
@@ -89,10 +87,8 @@ def test_approval_over_an_expired_code_needs_a_substitute(lifecycle_db):
     after = state(db, row.id)
     assert after.status == "sourcing_in_progress" and after.ledger_account_code == "L2"
     assert after.codes_expired is False
-    # The reservation stays on the code it was posted under; the sub-project takes the new one.
-    # The submit-time reservation and its release stay on L (the ledger is append-only); every
-    # entry written after the substitution (S16's transfer legs and the sub-project's
-    # reservation) carries L2.
+    # The submit-time reservation stays on L (the ledger is append-only); the substitution moves
+    # the money to L2 (E30-S02), and everything written after it carries L2.
     sub = sql(db, "SELECT id FROM project WHERE generated_by_requisition_id=%s", (row.id,))[0][0]
     entries = sql(
         db,
@@ -103,6 +99,8 @@ def test_approval_over_an_expired_code_needs_a_substitute(lifecycle_db):
     assert entries == [
         ("reservation", "reserved", p.id, Decimal("60.0000"), "L"),
         ("release", "reserved", p.id, Decimal("-60.0000"), "L"),
+        ("reservation", "reserved", p.id, Decimal("60.0000"), "L2"),
+        ("release", "reserved", p.id, Decimal("-60.0000"), "L2"),
         ("transfer", "allocated", p.id, Decimal("-60.0000"), "L2"),
         ("transfer", "allocated", sub, Decimal("60.0000"), "L2"),
         ("reservation", "reserved", sub, Decimal("60.0000"), "L2"),
@@ -206,29 +204,6 @@ def test_project_substitution_updates_the_requisition_and_refuses_usable_codes(l
     assert state(db, row.id).department_code == "D2"
 
 
-def test_amendment_cannot_change_a_code(lifecycle_db):
-    db, _ = lifecycle_db
-    p, row = pending(db)
-    approve(db, row)
-    row = state(db, row.id)
-    add_code(db, "department", "D2")
-    draft = opened(db, row)
-    for field in ("department_code", "ledger_account_code"):
-        error = problem(
-            lambda field=field: amendments.put(
-                db[0],
-                Scope(db[1]),
-                row.id,
-                draft.revision_no,
-                AmendmentPut(header=AmendmentHeaderPut(**{field: "D2"}), lines=[]),
-                str(draft.version),
-                db[3],
-            )
-        )
-        assert error.code == ErrorCode.VALIDATION_FAILED
-        assert error.checks["problem"] == "codes_change_blocked"
-
-
 def test_codes_routes_conceal_foreign_tenants_and_need_the_permission(lifecycle_db):
     db, _ = lifecycle_db
     from tests.requisitions.test_header import draft as create_draft
@@ -318,9 +293,11 @@ def test_inbox_row_carries_the_expired_code_state(lifecycle_db):
             view="pending",
             resolver=AuthorizationResolver(db[0], Scope(db[1])),
         )
-        return [r.codes_expired for r in page.rows if r.document_id == row.id]
+        return [
+            (r.codes_expired, r.can_substitute_codes) for r in page.rows if r.document_id == row.id
+        ]
 
-    assert codes_expired() == [True]
+    assert codes_expired() == [(True, True)]
 
 
 def test_substitution_needs_at_least_one_code(lifecycle_db):

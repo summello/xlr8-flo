@@ -212,6 +212,22 @@ def revision_row(
     return _revision(row)
 
 
+def pending_header(repo: RequisitionRepository, revision_id: object) -> Snapshot:
+    row = repo.execute(
+        "SELECT snapshot FROM requisition_revision WHERE org_id=%(org_id)s AND id=%(id)s",
+        {"id": revision_id},
+    ).fetchone()
+    assert row is not None
+    return cast(Snapshot, cast(Snapshot, row[0])["header"])
+
+
+def codes_changed(left: Snapshot, right: Snapshot) -> bool:
+    """Department is not in the material digest, yet a code change needs approval (E30-S02)."""
+    return any(
+        left["header"][k] != right["header"][k] for k in ("department_code", "ledger_account_code")
+    )
+
+
 def open_amendment(
     repo: RequisitionRepository, requisition_id: UUID, *, lock: bool = False
 ) -> dict[str, object] | None:
@@ -583,7 +599,9 @@ def _change_set(
     base = cast(Snapshot, base_row["snapshot"])
     rows = diff_rows(base, work, currency, project_label)
     same = unchanged(base, work)
-    material = snapshot_digest(work) != snapshot_digest(base)
+    material = snapshot_digest(work) != snapshot_digest(base) or (
+        to == "amendment" and codes_changed(work, live)
+    )
     instance = latest_instance(conn, scope, requisition_id)
     routing: str = "not_applicable"
     if not same:

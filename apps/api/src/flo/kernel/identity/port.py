@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import NewType, Protocol
-from uuid import UUID
+from typing import Protocol
 
-IdentityId = NewType("IdentityId", UUID)
+from flo.kernel.ids import IdentityId as IdentityId
 
 
 class AuthenticationStatus(StrEnum):
@@ -101,5 +100,7 @@ class IdentityProvider(Protocol):
         identity_id: IdentityId,
         password: str,
     ) -> bool: ...
+
+    def has_password(self, identity_id: IdentityId) -> bool: ...
 
     def verify_password_policy(self, password: str) -> PolicyResult: ...

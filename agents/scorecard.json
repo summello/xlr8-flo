@@ -14918,6 +14918,819 @@
         },
         "gate_s": 2
       }
+    },
+    {
+      "story": "E30-S18",
+      "kind": "security",
+      "size": "S",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Requesting a full tenant export or downloading a part now needs the permission to view vendor bank and tax details, as well as organization.admin and the second step. The export page tells a refused person which permission is missing.",
+      "title": "The full export needs the right to see vendor bank and tax details",
+      "durations": {
+        "wall_s": 10442,
+        "author_s": 1641,
+        "review_s": {
+          "opus": 1714
+        },
+        "gate_s": 2
+      }
+    },
+    {
+      "story": "E30-S06",
+      "kind": "engine",
+      "size": "S",
+      "tags": [
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "af54f6ee-6bc6-45f2-96d5-f7d3b9a1bc64",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S06",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Moved IdentityId to flo/kernel/ids.py so session imports first without the identity cycle. A test imports every flo.kernel module in its own interpreter.",
+      "title": "flo.kernel.session imports in a fresh interpreter (session, identity import cycle)",
+      "durations": {
+        "wall_s": 12443,
+        "author_s": 9910,
+        "review_s": {
+          "opus": 28
+        },
+        "gate_s": 494
+      }
+    },
+    {
+      "story": "E30-S05",
+      "kind": "engine",
+      "size": "S",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [
+        {
+          "from": "codex-a",
+          "to": "opus",
+          "reason": "codex-a at its usage limit and codex-b out of credits (25 Dec 2026); opus is the configured stand-in"
+        }
+      ],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "6f378d68-b153-4908-bbca-96d4f1da5f89",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S05",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Import source files now count toward the organization storage limit, and an upload that would pass it is refused with no batch row and no stored object.",
+      "title": "Import source files count toward the storage quota, or are deleted once the batch is finished",
+      "durations": {
+        "wall_s": 22544,
+        "author_s": 11705,
+        "review_s": {
+          "opus": 1471
+        },
+        "gate_s": 4966
+      }
+    },
+    {
+      "story": "E30-S04",
+      "kind": "security",
+      "size": "M",
+      "tags": [
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "42b598f7-ce7a-40ca-b8d9-b86365c1a5b5",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S04",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2ab77-79c6-7a03-b7c4-16dc1dff63e2",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "A withdrawn organization can now be held, given a retention period, deleted and certified by its org id, and `deletion adopt` records ones withdrawn earlier. No screen, job or automatic trigger.",
+      "title": "Withdrawn tenants can be de-identified and their stored exports are purged",
+      "durations": {
+        "wall_s": 34706,
+        "author_s": 13984,
+        "review_s": {
+          "codex-a": 39,
+          "opus": 981
+        },
+        "gate_s": 2152
+      }
+    },
+    {
+      "story": "E30-S16",
+      "kind": "ui",
+      "size": "S",
+      "tags": [],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2abc6-6a9d-7b33-84b1-3328b1e32733",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "People who forgot their password can reset it from the sign-in screen, using a link sent by email that works once.",
+      "title": "Password reset screens",
+      "durations": {
+        "wall_s": 16714,
+        "author_s": 7280,
+        "review_s": {
+          "codex-a": 44
+        },
+        "gate_s": 3279
+      }
+    },
+    {
+      "story": "E30-S11",
+      "kind": "ledger",
+      "size": "M",
+      "tags": [
+        "money",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 3,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2ad43-631a-7bd2-96da-928bcbdc4e5d",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Amendments, awards and cancelled orders now lock budget balances in one order and move only what changed, so two people acting at once cannot overspend a project or leave money held.",
+      "title": "Budget locks and balances: defects from the M5 money review",
+      "durations": {
+        "wall_s": 52268,
+        "author_s": 10306,
+        "review_s": {
+          "codex-a": 32,
+          "opus": 1287
+        },
+        "gate_s": 5831
+      }
+    },
+    {
+      "story": "E30-S12",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "security",
+        "concurrency",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 3
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 3,
+          "findings": 2,
+          "blockers": 2,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2adc9-254f-7521-816d-49e9745f6ad0",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "119ceee7-dc79-49e9-b3ed-0861249de034",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "A vendor change is approved on the evidence the approver actually saw: if a document or the change itself moves on, the decision is refused and they look again.",
+      "title": "Approvers see current vendor evidence; reassignment follows the step's rules",
+      "durations": {
+        "wall_s": 77015,
+        "author_s": 34830,
+        "review_s": {
+          "codex-a": 41,
+          "opus": 2797
+        },
+        "gate_s": 3779
+      }
+    },
+    {
+      "story": "E30-S13",
+      "kind": "chore",
+      "size": "M",
+      "tags": [
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 4
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 4,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2ae63-b198-76e3-a221-e35680b124c6",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Clears the small leftovers from the M5 release review: abandoned uploads are cleaned up, deletion certificates count audit rows, and alerts name the page that says what to do.",
+      "title": "Small operations, sign-in and screen leftovers from the M5 reviews",
+      "durations": {
+        "wall_s": 51998,
+        "author_s": 16989,
+        "review_s": {
+          "codex-a": 29,
+          "opus": 1909
+        },
+        "gate_s": 5394
+      }
+    },
+    {
+      "story": "E30-S19",
+      "kind": "ledger",
+      "size": "S",
+      "tags": [
+        "money",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2ae7e-eea8-7ce3-bcc2-09f648df2281",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "An amendment can no longer lower or remove a requisition line below what approved awards already covered, so the money still needed stays held.",
+      "title": "An amendment cannot go below what awards already covered",
+      "durations": {
+        "wall_s": 21760,
+        "author_s": 8548,
+        "review_s": {
+          "codex-a": 41,
+          "opus": 1660
+        },
+        "gate_s": 2765
+      }
+    },
+    {
+      "story": "E30-S17",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "security",
+        "concurrency",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b08e-142c-7471-a921-c6a07d96d74d",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Anyone who created, changed or submitted a document can no longer approve it, for requisitions, projects, awards, orders and their changes.",
+      "title": "Nobody approves changes they made themselves",
+      "durations": {
+        "wall_s": 87295,
+        "author_s": 28506,
+        "review_s": {
+          "codex-a": 35,
+          "opus": 1359
+        },
+        "gate_s": 9428
+      }
+    },
+    {
+      "story": "E30-S01",
+      "kind": "ledger",
+      "size": "L",
+      "tags": [
+        "money",
+        "migration",
+        "concurrency"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "7d98fc50-0e7c-4fdc-9247-88579f8b2af2",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S01",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b13e-92f9-7e31-93d0-8017cfe5197b",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "119ceee7-dc79-49e9-b3ed-0861249de034",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "Organizations can turn on a per-currency budget pool that direct allocations, adjustments and standalone approvals draw from. Off by default; API only.",
+      "title": "Organisation budget pool: allocations draw from an organisation-level pool instead of creating budget",
+      "durations": {
+        "wall_s": 55127,
+        "author_s": 29063,
+        "review_s": {
+          "codex-a": 75,
+          "opus": 1216
+        },
+        "gate_s": 2950
+      }
+    },
+    {
+      "story": "E30-S08",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "auth",
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "06dc9546-89dc-45a0-9f4d-8b44ccf5a0af",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S08",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b13e-93bf-74c3-a704-c19fba066257",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "119ceee7-dc79-49e9-b3ed-0861249de034",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "Google sign-in (off by default) added beside the password: link by Google's sub only, connect/disconnect from an own recent session, and password-less accounts can enrol MFA right after signing in.",
+      "title": "Sign in with Google: an external identity beside the password",
+      "durations": {
+        "wall_s": 47269,
+        "author_s": 24449,
+        "review_s": {
+          "codex-a": 171,
+          "opus": 1766
+        },
+        "gate_s": 1657
+      }
+    },
+    {
+      "story": "E30-S02",
+      "kind": "ledger",
+      "size": "M",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "ef9495de-84f6-491f-b20b-c740a12a9d99",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Changing a department or ledger account code now releases what is still reserved and reserves the same amount under the new code. Amendments can change codes (always through approval); substituting a code on a pending amendment is refused and the approver returns it instead.",
+      "title": "Release and re-reserve when an amendment or substitution changes a code or ledger account",
+      "durations": {
+        "wall_s": 18887,
+        "author_s": 10965,
+        "review_s": {
+          "opus": 2030
+        },
+        "gate_s": 3
+      }
+    },
+    {
+      "story": "E30-S09",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "auth",
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "ddb1077b-ef00-49c7-8f4b-fd989c8b4e07",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b2f2-df78-7840-89ef-4a87ecb6dd89",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "With FLO_TRIAL_ENABLED on, every self-serve sign-up (email or Google) makes a private 30-day trial; a daily job ends it, reminds, and deletes an unconverted one after a delivered warning. Off by default; no screens yet.",
+      "title": "30-day trial: a private tenant with one business unit, created on sign-up",
+      "durations": {
+        "wall_s": 22250,
+        "author_s": 10320,
+        "review_s": {
+          "codex-a": 19,
+          "opus": 1288
+        },
+        "gate_s": 2507
+      }
     }
   ]
 }

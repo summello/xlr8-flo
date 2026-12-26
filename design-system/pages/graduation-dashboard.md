@@ -11,7 +11,7 @@ Three summary cards (paying customers of 10, monthly active users of 200, trigge
 - Status words and steps: Within limit, Watch (60), Warning (80), Act now (90), Trigger met (100). Icon and word, never colour alone. `Not measured` is not zero.
 - The table is the accessible data table for the bars; the bars are `aria-hidden`.
 - One summary at the top when anything is at Warning or worse; danger tone once a trigger is met.
-- Loading, error (`Graduation figures could not be loaded. Nothing was changed. Try again.`), partial (some figures not measured), 375 (rows stack, every cell labelled), dark.
+- Loading, error (`Graduation figures could not be loaded. Nothing was changed. Try again.`; before the first figures, `This page could not be loaded. …` under a neutral heading, `Loading` or `Page Not Loaded`, because nobody has been told yet that the address exists), partial (some figures not measured), 375 (rows stack, every cell labelled), dark.
 
 ## Open
 Q3 (where the operator console lives), Q4 (the 150 h compute limit against the free plan's real quota), Q5 (CI minutes cannot be measured in-app). See DECISIONS 6q.

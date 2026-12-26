@@ -622,6 +622,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Google Status */
+        get: operations["google_status_api_v1_auth_google_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google Callback
+         * @description A person is looking: every outcome is a redirect to a fixed in-app path.
+         *
+         *     Parameters are read raw, so that no value can produce a validation problem document.
+         */
+        get: operations["google_callback_api_v1_auth_google_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Google Disconnect */
+        post: operations["google_disconnect_api_v1_auth_google_disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Google Start */
+        post: operations["google_start_api_v1_auth_google_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -737,7 +810,10 @@ export interface paths {
         put?: never;
         /**
          * Enroll Mfa
-         * @description Generate one inactive TOTP secret after current-password re-authentication.
+         * @description Generate one inactive TOTP secret after re-authentication.
+         *
+         *     A person without a password has none to give: a sign-in in the last 10 minutes stands in,
+         *     and only while no factor is active.
          */
         post: operations["enroll_mfa_api_v1_auth_mfa_enroll_post"];
         delete?: never;
@@ -933,6 +1009,40 @@ export interface paths {
         put?: never;
         /** Reverse Manual Actual Route */
         post: operations["reverse_manual_actual_route_api_v1_budget_manual_actuals__id__reversal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget/pool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Budget Pool */
+        get: operations["read_budget_pool_api_v1_budget_pool_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget/pool/funding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fund Budget Pool */
+        post: operations["fund_budget_pool_api_v1_budget_pool_funding_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3778,6 +3888,30 @@ export interface paths {
         get: operations["signup_config_api_v1_signup_config_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signup Google
+         * @description Who this browser's Google round trip says is signing up.
+         */
+        get: operations["signup_google_api_v1_signup_google_get"];
+        put?: never;
+        /**
+         * Complete Signup Google
+         * @description Create the trial and sign its administrator in; the second step is still to enrol.
+         */
+        post: operations["complete_signup_google_api_v1_signup_google_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8526,6 +8660,26 @@ export interface components {
             /** Newest Rate Date */
             newest_rate_date: string | null;
         };
+        /** GoogleStartRequest */
+        GoogleStartRequest: {
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "sign_in" | "link" | "trial";
+        };
+        /** GoogleStartResponse */
+        GoogleStartResponse: {
+            /** Authorization Url */
+            authorization_url: string;
+        };
+        /** GoogleStatusResponse */
+        GoogleStatusResponse: {
+            /** Connected */
+            connected: boolean | null;
+            /** Enabled */
+            enabled: boolean;
+        };
         /** GraduationRead */
         GraduationRead: {
             customers: components["schemas"]["BusinessFigure"];
@@ -8759,6 +8913,11 @@ export interface components {
         /** InboxRow */
         InboxRow: {
             amount: components["schemas"]["InboxMoney"] | null;
+            /**
+             * Can Substitute Codes
+             * @default false
+             */
+            can_substitute_codes?: boolean;
             codes?: components["schemas"]["CodesRead"] | null;
             /**
              * Codes Expired
@@ -8835,6 +8994,8 @@ export interface components {
         InstanceRead: {
             /** Current Node Id */
             current_node_id: string | null;
+            /** Current Version */
+            current_version: number;
             /**
              * Document Id
              * Format: uuid
@@ -9925,11 +10086,11 @@ export interface components {
         };
         /**
          * MfaEnrollRequest
-         * @description Current password required before generating standing MFA credentials.
+         * @description The current password, before generating standing MFA credentials.
          */
         MfaEnrollRequest: {
             /** Password */
-            password: string;
+            password?: string | null;
         };
         /**
          * MfaEnrollmentResponse
@@ -10426,6 +10587,7 @@ export interface components {
              */
             id: string;
             suspended: components["schemas"]["SuspensionNotice"] | null;
+            trial: components["schemas"]["TrialStatus"] | null;
         };
         /** OriginQuantity */
         OriginQuantity: {
@@ -11463,6 +11625,78 @@ export interface components {
             status: components["schemas"]["PoStatus"];
             /** Total */
             total: string;
+        };
+        /** PoolBalanceRead */
+        PoolBalanceRead: {
+            /** Available */
+            available: string;
+            /** Currency */
+            currency: string;
+            /** Drawn */
+            drawn: string;
+            /** Funded */
+            funded: string;
+        };
+        /** PoolEntryRead */
+        PoolEntryRead: {
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Evidence Ref */
+            evidence_ref: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "funding" | "draw" | "return";
+            /** Ledger Entry Id */
+            ledger_entry_id: number | null;
+            /**
+             * Posted At
+             * Format: date-time
+             */
+            posted_at: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PoolFundingCreate
+         * @description Money into the organization pool; a negative amount withdraws it.
+         */
+        PoolFundingCreate: {
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Evidence Ref */
+            evidence_ref?: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /** PoolRead */
+        PoolRead: {
+            /** Balances */
+            balances: components["schemas"]["PoolBalanceRead"][];
+            /** Entries */
+            entries: components["schemas"]["PoolEntryRead"][];
         };
         /** Position */
         Position: {
@@ -13465,6 +13699,27 @@ export interface components {
         SignupConfig: {
             /** Enabled */
             enabled: boolean;
+            trial?: components["schemas"]["TrialOffer"] | null;
+        };
+        /**
+         * SignupGoogle
+         * @description Who Google says is finishing a trial (E30-S09).
+         */
+        SignupGoogle: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+        };
+        /** SignupGoogleRequest */
+        SignupGoogleRequest: {
+            /** Accept Terms */
+            accept_terms?: boolean;
+            /**
+             * Company
+             * @default
+             */
+            company?: string;
         };
         /**
          * SignupRequest
@@ -14020,6 +14275,44 @@ export interface components {
             tree: components["schemas"]["TreeNode"];
             /** Truncated */
             truncated: boolean;
+        };
+        /** TrialLimits */
+        TrialLimits: {
+            /** Monthly Emails */
+            monthly_emails: number;
+            /** Projects */
+            projects: number;
+            /** Storage Bytes */
+            storage_bytes: number;
+            /** Users */
+            users: number;
+        };
+        /** TrialOffer */
+        TrialOffer: {
+            /** Days */
+            days: number;
+            /** Projects */
+            projects: number;
+            /** Storage Bytes */
+            storage_bytes: number;
+            /** Users */
+            users: number;
+        };
+        /** TrialStatus */
+        TrialStatus: {
+            /**
+             * Delete Not Before
+             * Format: date-time
+             */
+            delete_not_before: string;
+            /** Ended */
+            ended: boolean;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            limits: components["schemas"]["TrialLimits"];
         };
         /** TriggerRow */
         TriggerRow: {
@@ -16703,6 +16996,166 @@ export interface operations {
             };
         };
     };
+    google_status_api_v1_auth_google_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleStatusResponse"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    google_callback_api_v1_auth_google_callback_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    google_disconnect_api_v1_auth_google_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    google_start_api_v1_auth_google_start_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleStartResponse"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -17477,6 +17930,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManualActualRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_budget_pool_api_v1_budget_pool_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolRead"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    fund_budget_pool_api_v1_budget_pool_funding_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoolFundingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolEntryRead"];
                 };
             };
             /** @description Client error expressed as RFC 9457 problem details. */
@@ -26500,6 +27038,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SignupConfig"];
                 };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    signup_google_api_v1_signup_google_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupGoogle"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complete_signup_google_api_v1_signup_google_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupGoogleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client error expressed as RFC 9457 problem details. */
             "4XX": {

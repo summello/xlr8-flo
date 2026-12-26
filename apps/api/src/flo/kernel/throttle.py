@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import threading
 import time
 from collections.abc import Callable
 from hashlib import sha256
 
 from starlette.requests import Request
+from starlette.types import Scope
 
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.session.client_address import throttle_client_value
@@ -59,6 +61,14 @@ TENANT_EXPORTS = FixedWindow("tenant_exports", 10)
 UPLOADS = FixedWindow("uploads", 60)
 EMAIL_WEBHOOK = FixedWindow("email_webhook", 600)
 
+# The routes on the uploads window. They carry an Idempotency-Key, whose middleware reads the whole
+# file before any route dependency runs, so it asks `refuse_upload` first (E30-S13 P3).
+_UPLOAD_PATHS = re.compile(
+    r"^/api/v1/(?:documents/[^/]+/[^/]+/attachments|attachments/[^/]+/versions"
+    r"|projects/[^/]+/budget/actuals)/?$"
+)
+_COUNTED = "upload_counted"
+
 
 def _refuse(window: FixedWindow, key: str) -> None:
     wait = window.check(key)
@@ -69,10 +79,21 @@ def _refuse(window: FixedWindow, key: str) -> None:
     raise ProblemError(ErrorCode.TOO_MANY_REQUESTS, headers={"Retry-After": str(wait)})
 
 
+def refuse_upload(scope: Scope) -> None:
+    """Count an upload before its body is read; the route's own dependency then skips it."""
+    if scope.get("method") != "POST" or not _UPLOAD_PATHS.match(str(scope.get("path", ""))):
+        return
+    request = Request(scope)
+    per_identity(UPLOADS)(request)
+    setattr(request.state, _COUNTED, True)
+
+
 def per_identity(window: FixedWindow) -> Callable[[Request], None]:
     """Route-level dependency, so it runs before authorization and the body."""
 
     def enforce(request: Request) -> None:
+        if window is UPLOADS and getattr(request.state, _COUNTED, False):
+            return
         session = getattr(request.state, "session", None)
         if session is not None:  # without one the route's own authorization refuses
             _refuse(window, str(session.identity_id))

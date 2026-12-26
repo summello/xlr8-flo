@@ -9,6 +9,8 @@ type Match = { field: string; vendor_id: string; vendor_number: string; trading_
 
 const arr = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 const units = (list: unknown) => { const codes = arr<string>(list); return codes.length ? codes.join(", ") : "none"; };
+/** A count nobody could read is unknown, not zero. */
+const count = (value: unknown) => (typeof value === "number" ? String(value) : "Not available");
 
 export default function VendorEvidence({ evidence }: { evidence: Json }) {
   const kind = String(evidence.kind);
@@ -50,8 +52,8 @@ export default function VendorEvidence({ evidence }: { evidence: Json }) {
           <KeyValue label="Requested" help="availability_requested">{String(payload.availability)}, units: {units(evidence.new_units)}</KeyValue>
         </>}
         {kind !== "create" && <>
-          <KeyValue label="Open RFQs" help="open_rfqs">{String(evidence.open_rfqs ?? 0)}</KeyValue>
-          <KeyValue label="Issued purchase orders" help="issued_pos">{String(evidence.issued_purchase_orders ?? 0)}</KeyValue>
+          <KeyValue label="Open RFQs" help="open_rfqs">{count(evidence.open_rfqs)}</KeyValue>
+          <KeyValue label="Issued purchase orders" help="issued_pos">{count(evidence.issued_purchase_orders)}</KeyValue>
         </>}
       </dl>
       {kind === "create" && docs.length > 0 && (

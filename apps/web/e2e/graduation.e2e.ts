@@ -156,11 +156,11 @@ test("loading, then an error that Try Again recovers from", async ({ page }) => 
     await route.fallback();
   });
   await page.goto(URL);
-  await expect(page.getByRole("status", { name: "Loading graduation figures" })).toBeVisible();
+  await expect(page.getByRole("status", { name: "Loading" })).toBeVisible();
   await axe(page);
   release();
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Graduation figures could not be loaded. Nothing was changed. Try again.");
+  await expect(alert).toContainText("This page could not be loaded. Nothing was changed. Try again.");
   await expect(alert).toContainText("ref-123");
   await axe(page);
   status = 200;

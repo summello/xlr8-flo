@@ -21,6 +21,11 @@ from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals import conditions
+from flo.modules.approvals.contributors import (
+    clear_contributors,
+    contributors,
+    record_contributor,
+)
 from flo.modules.approvals.eligibility import EligibleSet, eligible_approvers
 from flo.modules.approvals.models import VERSION_FIELDS, WorkflowRepository
 from flo.modules.approvals.preview import walk
@@ -277,6 +282,12 @@ def current_members(
         cast(IdentityTarget, snapshot.target),
         cast(UUID | None, instance["requester_id"]),
         resolver,
+        creator_id=snapshot.creator_id,
+        contributors=contributors(
+            conn, scope, str(instance["document_type"]), cast(UUID, instance["document_id"])
+        )
+        # A preview only: whoever would submit now, and so join the contributors.
+        | ({cast(UUID, instance["submitter_id"])} if instance.get("submitter_id") else set()),
     )
     if not node.allow_repeat:
         earlier = {
@@ -366,6 +377,18 @@ def _step(
     )
 
 
+def _shortfall(step: RouteStep) -> str | None:
+    """Why a step cannot be met by the people it names, or None when it can."""
+    if not step.approver_emails:
+        return f"No eligible approver for {step.label}. Ask a workflow administrator."
+    if step.quorum is not None and len(step.approver_emails) < step.quorum:
+        return (
+            f"{step.label} needs {step.quorum} approvals, but only {len(step.approver_emails)} "
+            "of its approvers can decide. Ask a workflow administrator."
+        )
+    return None
+
+
 def _walk(
     graph: WorkflowGraph, from_node: str, snapshot: DocumentSnapshot, route: list[dict[str, object]]
 ) -> Node:
@@ -381,11 +404,8 @@ def _open(
 ) -> None:
     due = datetime.now(UTC) + timedelta(days=node.due_days) if node.due_days else None
     step = _step(repo, instance, node, snapshot, resolver, RouteStepState.OPEN, due)
-    if not step.approver_emails:
-        raise conflict(
-            "no_eligible_approver",
-            f"No eligible approver for {step.label}. Ask a workflow administrator.",
-        )
+    if shortfall := _shortfall(step):
+        raise conflict("no_eligible_approver", shortfall)
     assert node.approvers is not None
     repo.execute(
         "INSERT INTO approval_task(id,org_id,instance_id,node_id,name,approver_rule,mode,"
@@ -494,6 +514,7 @@ def _outcome(
         approved_material_digest=material_digest(snapshot),
     )
     _save(repo, instance)
+    clear_contributors(repo, str(instance["document_type"]), cast(UUID, instance["document_id"]))
     adapter.on_outcome(
         repo.connection, repo.scope, cast(UUID, instance["document_id"]), Outcome.APPROVED, context
     )
@@ -507,6 +528,7 @@ def preview_route(
     document_id: UUID,
     resolver: PermissionHoldersResolver,
     requester_id: UUID | None = None,
+    submitter_id: UUID | None = None,
     version: WorkflowVersionRead | None = None,
     synthetic_snapshot: DocumentSnapshot | None = None,
 ) -> RoutePreview:
@@ -541,6 +563,8 @@ def preview_route(
         route: list[dict[str, object]] = []
         instance = {
             "document_type": document_type,
+            "document_id": document_id,
+            "submitter_id": submitter_id,
             "requester_id": requester_id
             if synthetic_snapshot is not None
             else snapshot.requester_id,
@@ -572,13 +596,10 @@ def preview_route(
                     None,
                 )
                 result.steps.append(step)
-                if not step.approver_emails:
+                if shortfall := _shortfall(step):
                     result.problems.append(
                         RouteProblem(
-                            code="no_eligible_approver",
-                            step_label=step.label,
-                            message=f"No eligible approver for {step.label}. Ask a workflow "
-                            f"administrator.",
+                            code="no_eligible_approver", step_label=step.label, message=shortfall
                         )
                     )
                     break
@@ -701,6 +722,7 @@ def start(
                 snapshot,
                 route,
             )
+        record_contributor(conn, scope, document_type, document_id, actor_id)
         id = uuid4()
         try:
             with conn.transaction():
@@ -732,13 +754,11 @@ def start(
                 repo,
                 instance,
                 OutcomeContext(
-                    snapshot.requester_id,
+                    actor_id,
                     None,
                     None,
                     lambda permission, target: (
-                        resolver.check(
-                            IdentityId(snapshot.requester_id), permission, target
-                        ).allowed
+                        resolver.check(IdentityId(actor_id), permission, target).allowed
                     ),
                 ),
             )
@@ -907,6 +927,7 @@ def get_instance(
                 "requester_name": requester[1],
                 "route": route,
                 "tasks": read_tasks,
+                "current_version": snapshot.version,
                 "evidence": json.loads(snapshot.material["evidence"])
                 if "evidence" in snapshot.material
                 else None,

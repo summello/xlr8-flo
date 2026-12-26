@@ -9,6 +9,7 @@ import GraduationSummary from "../../components/operator/GraduationSummary";
 import GraduationTable from "../../components/operator/GraduationTable";
 import type { Graduation } from "../../components/operator/model";
 import { formatDateTime } from "../../lib/format";
+import { NOT_FOUND_TITLE, setPageTitle } from "../../lib/page-title";
 import "../../styles/operator.css";
 
 type Props = { navigate: (href: string) => void; notFound: ReactNode };
@@ -33,8 +34,9 @@ export default function GraduationPage({ navigate, notFound }: Props) {
       .then(({ data: read, error, response }) => {
         if (!active) return;
         // the API answers 404 to everyone but the operator: show the ordinary not-found view
-        if (response.status === 404) return setMissing(true);
+        if (response.status === 404) { setPageTitle(NOT_FOUND_TITLE); return setMissing(true); }
         if (!read) return failed(error?.correlation_id ?? null);
+        setPageTitle("Graduation Triggers");
         setData(read);
         setBusy(false);
         if (load > 0) setAnnounce("Figures updated.");
@@ -70,11 +72,12 @@ export default function GraduationPage({ navigate, notFound }: Props) {
       </header>
       <main className="grad-page">
         {signOutFailed && <p role="alert">Sign out did not complete. Try again.<ErrorReference /></p>}
-        <h1>Graduation Triggers</h1>
-        <p className="grad-note">Operator view across all tenants. Not shown to tenant users.</p>
+        {/* until the server has answered, nothing here may say what this address is */}
+        <h1>{data ? "Graduation Triggers" : problem ? "Page Not Loaded" : "Loading"}</h1>
+        {data && <p className="grad-note">Operator view across all tenants. Not shown to tenant users.</p>}
         <div className="grad-toolbar">
-          <span>Alerts at 60%, 80% and 90% of each limit</span>
-          <HelpTip term="graduation" />
+          {data && <span>Alerts at 60%, 80% and 90% of each limit</span>}
+          {data && <HelpTip term="graduation" />}
           {data && <span className="grad-note">{`Updated ${formatDateTime(data.generated_at)}`}</span>}
           {/* aria-busy, not disabled: a disabled button drops keyboard focus */}
           <button aria-busy={busy} onClick={reload} ref={refresh} type="button">Refresh</button>
@@ -82,14 +85,14 @@ export default function GraduationPage({ navigate, notFound }: Props) {
         <p className="visually-hidden" role="status">{announce}</p>
         {problem && (
           <div className="grad-error" role="alert">
-            <p>Graduation figures could not be loaded. Nothing was changed. Try again.</p>
+            <p>{data ? "Graduation figures" : "This page"} could not be loaded. Nothing was changed. Try again.</p>
             {/* this button unmounts: hand focus to Refresh, never the body (MASTER 8) */}
             <button onClick={() => { refresh.current?.focus(); reload(); }} type="button">Try Again</button>
             <ErrorReference reference={problem.reference} />
           </div>
         )}
         {!data && !problem && (
-          <div aria-label="Loading graduation figures" className="grad-loading" role="status">
+          <div aria-label="Loading" className="grad-loading" role="status">
             <div className="grad-cards">{[1, 2, 3].map(n => <span className="grad-skeleton is-card" key={n} />)}</div>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => <span className="grad-skeleton" key={n} />)}
           </div>

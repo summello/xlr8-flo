@@ -1,3 +1,7 @@
+/** While it is not known whether an address exists for this person. */
+export const NEUTRAL_TITLE = "XLR8 FLO";
+export const NOT_FOUND_TITLE = "Page Not Found";
+
 /** The one writer of `document.title`: a demo tenant's pages read `Demo · …` (DECISIONS 281). */
 let remembered = "";
 let demoTenant = false;

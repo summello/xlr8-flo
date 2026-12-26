@@ -46,7 +46,7 @@ class VendorChangeAdapter:
             VendorRepository(conn, scope)
             .execute(
                 "SELECT c.vendor_id, c.kind, c.payload, c.reason, c.requested_by, v.availability, "
-                "v.number, v.trading_name FROM vendor_change c JOIN vendor v "
+                "v.number, v.trading_name, c.revision FROM vendor_change c JOIN vendor v "
                 "ON v.org_id = c.org_id AND v.id = c.vendor_id "
                 "WHERE c.org_id = %(org_id)s AND c.id = %(id)s",
                 {"id": id},
@@ -81,7 +81,7 @@ class VendorChangeAdapter:
                 unit_id = cast(UUID, unit[0])
                 target = AuthorizationTarget(ScopeType.BU, unit_id, "org_unit", unit_id)
         return DocumentSnapshot(
-            1,
+            cast(int, row[8]),
             cast(UUID, row[4]),
             cast(TargetProtocol, target),
             {},
@@ -93,6 +93,16 @@ class VendorChangeAdapter:
                     VendorService(conn, scope).evidence(document_id), sort_keys=True, default=str
                 ),
             },
+        )
+
+    def lock_document(
+        self, conn: psycopg.Connection[tuple[object, ...]], scope: Scope, document_id: UUID
+    ) -> None:
+        """Hold the vendor row, so no evidence changes between the version check and the outcome."""
+        VendorRepository(conn, scope).execute(
+            "SELECT 1 FROM vendor v JOIN vendor_change c ON c.org_id = v.org_id "
+            "AND c.vendor_id = v.id WHERE c.org_id = %(org_id)s AND c.id = %(id)s FOR UPDATE OF v",
+            {"id": document_id},
         )
 
     def summaries(

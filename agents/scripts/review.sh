@@ -48,6 +48,18 @@ if [ -z "$RELEASE" ]; then
   done
 fi
 held() { echo $! > "$D/$S.$A.pid"; [ -z "$RELEASE" ] && echo $! > "$LOCK/pid"; LAUNCHED=1; }
+# Opus standing in for a capped Codex on an ungated story replaces its assigned reviewer: without
+# the record the gate still waits for Codex and the fleet launches this review again (E30-S05).
+if [ -z "$RELEASE" ] && [ "$A" = opus ]; then python3 - "$W/task.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+if not d.get("opus_final") and "opus" not in d["reviewers"]:
+    d.setdefault("substitutions", []).append(
+        {"from": ",".join(d["reviewers"]), "to": "opus", "reason": "assigned reviewer unavailable"})
+    d["reviewers"] = ["opus"]
+    json.dump(d, open(p, "w"), indent=2)
+PY
+fi
 # A second review by the same reviewer gets its own previous findings and the changes since the
 # commit it reviewed, not the whole story again (13 Oct: a full re-review re-planted everything).
 SHA="$D/$S.$A.sha"; PRIOR="$D/$S.$A.prior.json"; ARGS=""

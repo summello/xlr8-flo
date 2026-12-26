@@ -28,7 +28,7 @@ _BREAKDOWN = (
     "AND d.document_id = root.id AND d.group_id = %(group)s "
     "LEFT JOIN label_tag t ON t.org_id = p.org_id AND t.id = d.tag_id "
     "WHERE p.org_id = %(org_id)s AND p.status <> 'deleted' AND root.status <> 'deleted' "
-    f"AND {live('root')} AND {granted_rows('p.id')} "
+    f"AND {live('p')} AND {granted_rows('p.id')} "
     "AND (%(unit)s::uuid IS NULL OR root.bu_id = %(unit)s) "
     "GROUP BY t.id, p.currency) r ON true "
     "ORDER BY (r.id IS NULL), lower(r.name), r.id, r.currency"

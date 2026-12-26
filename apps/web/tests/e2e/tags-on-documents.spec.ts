@@ -299,3 +299,21 @@ test("E18-S14: access that ends while the sheet is open removes the tags and clo
   await expect(card(page)).not.toContainText("Risk Tier");
   await expect(card(page).getByRole("button", { name: "Edit Tags" })).toHaveCount(0);
 });
+
+test("E30-S13: refused tags stay forgotten when the next try fails for another reason", async ({ page }) => {
+  const tags = await openProject(page);
+  await card(page).getByRole("button", { name: "Edit Tags" }).click();
+  await sheet(page).getByRole("radio", { name: "Low" }).check();
+  tags.writeStatus = 403;
+  tags.writeBody = { checks: { problem: "tag_forbidden" } };
+  tags.readStatus = 403;
+  await sheet(page).getByRole("button", { name: "Save Tags" }).click();
+  await expect(sheet(page)).toBeHidden();
+  tags.readStatus = 500;
+  const again = page.waitForResponse((response) => response.url().includes("/tags/options") && response.status() === 500);
+  await card(page).getByRole("alert").getByRole("button", { name: "Try Again" }).click();
+  await again;
+  await expect(card(page).getByRole("alert")).toContainText("Tags could not be loaded.");
+  await expect(card(page)).not.toContainText("Risk Tier");
+  await expect(sheet(page)).toBeHidden();
+});

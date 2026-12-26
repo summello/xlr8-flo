@@ -67,6 +67,7 @@ for (const c of CASES) {
     await page.getByRole("button", { name: c.name, exact: true }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expect(page.getByRole("dialog")).not.toContainText("Open RFQs"); // no source here: never a made-up 0
     await dialog.getByRole("button", { name: c.confirm }).click();
     await expect(dialog.getByText("Give a reason.")).toBeVisible();
     expect(state.writes).toHaveLength(0);

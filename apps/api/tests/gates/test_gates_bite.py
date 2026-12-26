@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import textwrap
@@ -1186,6 +1187,55 @@ def test_run_check_points_pytest_at_local_postgres(
     assert expected.startswith(flo.LOCAL_POSTGRES + "flo_test_")
     assert observed_environment["DATABASE_URL"] == expected
     assert observed_environment["TEST_DATABASE_URL"] == expected
+
+
+def test_the_fast_test_server_is_used_only_while_it_answers() -> None:
+    flo = load_flo()
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        fast = f"postgresql://u:p@127.0.0.1:{server.getsockname()[1]}/"
+        assert flo.local_postgres(fast, "shared") == fast
+    assert flo.local_postgres(fast, "shared") == "shared"
+
+
+def test_story_pytest_runs_every_file_once_and_fails_on_any_red_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    flo = load_flo()
+    folder = tmp_path / "apps/api/tests/org"
+    folder.mkdir(parents=True)
+    names = [f"apps/api/tests/org/test_{n}.py" for n in "abcdef"]
+    for name in names:
+        (tmp_path / name).write_text("")
+    (folder / "helpers.py").write_text("")
+    ran: list[tuple[str, str]] = []
+    red: set[str] = set()
+
+    def record(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        assert cmd[:2] == ["pytest", "-q"]
+        env = kwargs["env"]
+        assert env["DATABASE_URL"] == env["TEST_DATABASE_URL"]
+        ran.append((cmd[2], env["DATABASE_URL"]))
+        return subprocess.CompletedProcess(cmd, int(cmd[2] in red), f"output of {cmd[2]}", "")
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(flo, "CHECKS", [])
+    # The folder and a file inside it: the file runs once, not twice.
+    monkeypatch.setattr(
+        flo,
+        "story_checks",
+        lambda cwd: [("story pytest", ["pytest", "-q", "apps/api/tests/org", names[0]])],
+    )
+    monkeypatch.setattr(flo, "fresh_test_database", lambda cwd, suffix: f"db{suffix}")
+    monkeypatch.setattr(flo.subprocess, "run", record)
+
+    assert flo.run_check(tmp_path, "light") is True
+    assert sorted(file for file, _ in ran) == names
+    assert {db for _, db in ran} <= {"db_w0", "db_w1", "db_w2", "db_w3"}
+
+    for name in names:
+        red.clear()
+        red.add(name)
+        assert flo.run_check(tmp_path, "light") is False
 
 
 def test_each_worktree_gets_its_own_test_database(tmp_path: Path) -> None:

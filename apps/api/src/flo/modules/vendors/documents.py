@@ -161,6 +161,8 @@ class DocumentsMixin:
         def _row(self, id: UUID) -> VendorRead: ...
 
         def can_write_draft(self, id: UUID) -> str: ...
+        def _lock(self, id: UUID) -> tuple[str, str, UUID]: ...
+        def _evidence_changed(self, vendor_id: UUID) -> None: ...
 
         def _audit(
             self,
@@ -372,7 +374,7 @@ class DocumentsMixin:
         self, vendor_id: UUID, id: UUID, verdict: str, reason: str | None = None
     ) -> DocState:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
-            self._row(vendor_id)
+            self._lock(vendor_id)
             before = self._document(vendor_id, id, lock=True)
             if before[8] != "unverified":
                 raise conflict(
@@ -391,6 +393,7 @@ class DocumentsMixin:
                 "WHERE org_id = %(org_id)s AND id = %(id)s",
                 {"id": id, "verdict": verdict, "actor": self.actor_id, "reason": reason},
             )
+            self._evidence_changed(vendor_id)
             after = self._document(vendor_id, id)
             action = "vendor.document.verify" if verdict == "verified" else "vendor.document.reject"
             self._doc_audit(action, vendor_id, before, after)

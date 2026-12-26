@@ -20,7 +20,7 @@ async function setup(page: Page) {
   state.evidence[state.pending[0]!.instance_id] = create;
   state.evidence[state.pending[1]!.instance_id] = { kind: "availability", reason: "Only here", payload: { availability: "restricted" }, current_availability: "global", current_units: [], new_units: ["BU1"], open_rfqs: 0, issued_purchase_orders: 0 };
   state.evidence[state.pending[2]!.instance_id] = { kind: "suspend", reason: "Audit finding", payload: {}, open_rfqs: 2, issued_purchase_orders: 1 };
-  state.evidence[state.pending[3]!.instance_id] = { kind: "reactivate", reason: "Cleared", payload: {}, open_rfqs: 0, issued_purchase_orders: 0 };
+  state.evidence[state.pending[3]!.instance_id] = { kind: "reactivate", reason: "Cleared", payload: {}, open_rfqs: null, issued_purchase_orders: 0 };
   await page.goto("/approvals");
   return state;
 }
@@ -89,6 +89,8 @@ test("availability, suspend and reactivate render their evidence", async ({ page
   await page.keyboard.press("Escape");
   evidence = await open(page, "reactivation");
   await expect(evidence).toContainText("Cleared");
+  await expect(evidence.getByText("Open RFQs").locator("..")).toContainText("Not available"); // plant: show 0
+  await expect(evidence.getByText("Issued purchase orders").locator("..")).toContainText("0");
 });
 
 test("a requisition task renders no evidence region", async ({ page }) => {
@@ -112,3 +114,41 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 }
+
+test("loading the new version shows its evidence before it can be approved", async ({ page }) => {
+  const state = await setup(page);
+  const row = state.pending[0]!;
+  const evidence = await open(page, "New vendor");
+  await expect(evidence.getByText("Missing, required")).toHaveCount(1);
+  state.decision = "stale";
+  state.evidence[row.instance_id] = { ...create, document_state: create.document_state.map((d) => ({ ...d, state: "missing", verification: undefined })) };
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("Not decided. This request changed.");
+
+  // the new version cannot be read: the old one stays, and so does what a decision would name
+  await page.route(`**/api/v1/approvals/instances/${row.instance_id}`, (route) => route.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
+  await alert.getByRole("button", { name: "Load Version 2" }).click();
+  await expect(alert).toContainText("Version 2 could not be loaded. Nothing was decided.");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect.poll(() => state.posts.at(-1)?.body.document_version).toBe(1);
+  await page.unroute(`**/api/v1/approvals/instances/${row.instance_id}`);
+
+  // it changed again between the two reads: neither the evidence nor the version may move alone
+  state.instanceVersion = 3;
+  await alert.getByRole("button", { name: "Load Version 2" }).click();
+  await expect(alert).toContainText("Not loaded. This request changed again. Nothing was decided.");
+  await expect(evidence.getByText("Missing, required")).toHaveCount(1); // plant: accept any version
+  const sent = state.posts.length;
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect.poll(() => state.posts.length).toBe(sent + 1);
+  expect(state.posts.at(-1)?.body.document_version).toBe(1);
+  state.instanceVersion = undefined;
+
+  await alert.getByRole("button", { name: "Load Version 2" }).click();
+  await expect(page.getByText("Loaded version 2.")).toBeVisible();
+  await expect(evidence.getByText("Missing, required")).toHaveCount(2); // plant: keep the evidence of version 1
+  state.decision = "ok";
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect.poll(() => state.posts.at(-1)?.body.document_version).toBe(2);
+});

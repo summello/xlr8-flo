@@ -189,9 +189,9 @@ def test_thirty_nodes_twelve_levels_performance():
         ]
         + graph["edges"][1:]
     )
-    started = time.perf_counter()
+    started = time.process_time()  # its own work, not a busy machine's queue
     assert report(graph, 12).errors == []
-    assert time.perf_counter() - started < 0.05
+    assert time.process_time() - started < 0.05
 
 
 @pytest.mark.parametrize(

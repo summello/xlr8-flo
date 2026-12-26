@@ -26,6 +26,7 @@ from flo.kernel.idempotency.store import (
 )
 from flo.kernel.tenancy.context import Scope, TenantScopeMissing, current_scope
 from flo.kernel.tenancy.rls import tenant_transaction
+from flo.kernel.throttle import refuse_upload
 
 IDEMPOTENCY_HEADER = "Idempotency-Key"
 TRANSACTION_CONNECTION_STATE_KEY = "transaction_connection"
@@ -46,10 +47,18 @@ IDEMPOTENCY_BYPASS_PATHS = frozenset(
         "/api/v1/auth/organization",
         # E19-S02: the response holds the TOTP seed and recovery codes; never store it.
         "/api/v1/auth/mfa/enroll",
+        # E30-S16: person-wide and single-use; a stored reply would sit under one organization.
+        "/api/v1/auth/reset",
+        "/api/v1/auth/reset-request",
         "/api/v1/invitations/accept",
         "/api/v1/signup",
         "/api/v1/signup/resend",
         "/api/v1/signup/verify",
+        # E30-S09: the attempt row makes the POST work once.
+        "/api/v1/signup/google",
+        # E30-S08: person-wide; the reply to `start` is single use and `disconnect` repeats safely.
+        "/api/v1/auth/google/start",
+        "/api/v1/auth/google/disconnect",
     }
 )
 
@@ -291,6 +300,7 @@ class IdempotencyMiddleware:
             await self._app(scope, receive, send)
             return
 
+        refuse_upload(scope)
         request_body = await _body(receive)
         # The caller is part of the request: a stored answer goes back only to who got it first.
         session = cast(dict[str, object], scope.get("state") or {}).get("session")

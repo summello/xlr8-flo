@@ -109,7 +109,8 @@ async function runScheduledWork(environment: WorkerEnvironment, scheduledTime: n
       : hour === 4 ? "/internal/jobs/vendor-document-expiry"
       : hour === 5 ? "/internal/jobs/email-domain-check"
       : hour === 6 ? "/internal/jobs/business-monitors"
-      : hour === 7 ? "/internal/jobs/approval-reminders" : null;
+      : hour === 7 ? "/internal/jobs/approval-reminders"
+      : hour === 8 ? "/internal/jobs/trials" : null;
     if (path) {
       work.push(fetch(internalJobRequest(path, origin, environment)).then(response => {
         if (!response.ok) throw new Error(`internal job failed with HTTP ${response.status}`);

@@ -37,11 +37,14 @@ export type ShellRoute = {
   title: string;
 };
 
+/** The modules switched off for this organization, or why that is not known yet. */
+export type Features = readonly string[] | "loading" | "failed";
+
 type AppShellProps = {
   children?: ReactNode;
   /** Owned by the root route, which also gates the screens; filled from /me here. */
   disabledFeatures?: readonly string[];
-  onDisabledFeatures?: (features: readonly string[]) => void;
+  onDisabledFeatures?: (features: Features) => void;
   navigate: (href: string) => void;
   route: ShellRoute;
 };
@@ -81,8 +84,10 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
 
   // ponytail: four list routes also fetch /me for their user id; share one query if the extra request shows.
   useEffect(() => {
+    let active = true; // an answer that arrives after sign-out belongs to the person who left
     void apiClient.GET("/api/v1/auth/me").then(({ data, response }) => {
-      if (!data) return;
+      if (!active) return;
+      if (!data) return onDisabledFeatures?.("failed");
       const isDemo = data.organization?.demo === true;
       setDemo(isDemo);
       setDemoTitle(isDemo);
@@ -95,14 +100,18 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
       if (data.onboarding_tour === "pending") {
         const run = tourRun.current;
         void apiClient.GET("/api/v1/me/onboarding-tour").then(({ data: tour }) => {
-          if (!tour || run !== tourRun.current) return;
+          if (!active || !tour || run !== tourRun.current) return;
           setTourSteps(tour.steps);
           setTourReturnFocus(null);
           tourWritable.current = true;
           setTourOpen(true);
         }).catch(() => { /* Offered again on the next load. */ });
       }
-    }).catch(() => { /* Browser defaults stay in force. */ });
+    }).catch(() => { if (active) onDisabledFeatures?.("failed"); }); // Browser defaults stay in force.
+    return () => {
+      active = false;
+      onDisabledFeatures?.("loading"); // the next person's organization may differ
+    };
   }, [onDisabledFeatures]);
 
   // Signing out leaves the shell; the sign-in screens are not a demo tenant's pages.

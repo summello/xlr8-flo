@@ -54,8 +54,9 @@ IDENTITY_COLUMNS: Final = {
 }
 
 _RETAINED = """
-approval_decision approval_delegation approval_instance approval_task
-attachment_version audit_log authorization_scope award award_line balance_drift_report
+approval_contributor approval_decision approval_delegation approval_instance approval_task
+attachment_version audit_log authorization_scope award award_line award_settlement
+balance_drift_report
 bid bid_line bid_requirement budget_change_request catalogue_event catalogue_item
 custom_field_definition custom_field_rule custom_field_value document_tag email_event
 fiscal_calendar fiscal_period fiscal_period_event fixed_asset label_group label_tag
@@ -63,7 +64,9 @@ ledger_entry ledger_evidence manual_actual master_record
 migration_0053_change migration_0062_grant migration_0066_grant migration_0070_grant
 migration_0088_grant migration_0108_grant migration_0115_grant migration_0116_grant
 migration_report_publish_grant note note_revision numbering_counter numbering_format
-org_address org_setting org_unit organization po_attachment_vendor_mark po_base_conversion po_change
+org_address org_pool_balance org_pool_entry org_setting org_unit organization
+po_attachment_vendor_mark
+po_base_conversion po_change
 po_line po_version project project_balance project_milestone project_phase project_risk
 project_sponsor project_status_event reconcile_run reporting_ledger_day
 reporting_summary_state requisition requisition_line requisition_revision
@@ -71,7 +74,7 @@ requisition_sponsor requisition_status_event rfq rfq_attachment_visibility rfq_c
 rfq_criterion rfq_evaluator rfq_evaluator_declaration rfq_invitee rfq_invitee_version
 rfq_line rfq_requirement rfq_score rfq_version role role_permission shared_view
 stock_assignment stock_balance stock_count stock_layer stock_movement stock_movement_layer
-tenant_deletion vendor vendor_change vendor_document vendor_local_disable
+tenant_deletion tenant_withdrawal vendor vendor_change vendor_document vendor_local_disable
 vendor_onboarding vendor_question vendor_questionnaire vendor_questionnaire_version
 vendor_score vendor_score_dispute vendor_unit warehouse warehouse_category
 warehouse_custodian warehouse_location workflow_definition workflow_version
@@ -81,7 +84,7 @@ warehouse_custodian warehouse_location workflow_definition workflow_version
 _DELETED = """
 import_row import_result import_batch custom_field_search invitation_token invitation
 notification notification_preference document_subscription feedback user_grid_preference
-report_export tenant_export_part tenant_export mau_day job outbox idempotency_key
+pending_object report_export tenant_export_part tenant_export mau_day job outbox idempotency_key
 email_message_route email_suppression vendor_identifier identity_membership organization_code
 """.split()
 
@@ -125,6 +128,9 @@ RETENTION: Final[Mapping[str, str | Deidentify]] = {
             "session_security_event",
             "signup_request",
             "signup_token",  # link hashes of a signup request; deleted with it by cascade
+            "identity_external",  # the Google account id of a person
+            "oidc_login",  # a sign-in in flight
+            "trial_claim",  # keyed hashes only; outlives the tenant (E30-S09 P3)
         ),
         IDENTITY,
     ),
@@ -148,6 +154,7 @@ APPEND_ONLY: Final = (
     "ledger_evidence",
     "mfa_security_event",
     "note_revision",
+    "org_pool_entry",
     "po_base_conversion",
     "po_line",
     "po_version",
@@ -170,6 +177,18 @@ APPEND_ONLY: Final = (
     "vendor_score_dispute",
     "workflow_version",
 )
+
+
+def audit_tables(connection: Any) -> list[str]:
+    """The audit log and each month detached from it: an ordinary table until it is archived."""
+    return ["audit_log"] + [
+        str(row[0])
+        for row in connection.execute(
+            "SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace "
+            "AND relkind = 'r' AND NOT relispartition "
+            r"AND relname ~ '^audit_log_\d{4}_\d{2}$' ORDER BY relname"
+        ).fetchall()
+    ]
 
 
 def unclassified(connection: Any) -> list[str]:

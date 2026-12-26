@@ -306,6 +306,8 @@ def test_resume_after_failed_object_deletion_and_two_tombstones_of_one_code(
             "size_bytes, sha256) VALUES (%s, %s, 1, 'data-1.zip', %s, 3, %s)",
             (first, export, export_key, "a" * 64),
         )
+    conn.execute("CREATE TABLE audit_log_2020_01 (LIKE audit_log INCLUDING DEFAULTS)")
+    conn.execute("INSERT INTO audit_log_2020_01 SELECT * FROM audit_log")
     suspend(conn, "FIRST")
 
     assert run(conn, monkeypatch, *delete_args(), storage=Broken()) == 1
@@ -316,6 +318,10 @@ def test_resume_after_failed_object_deletion_and_two_tombstones_of_one_code(
     counted = "SELECT certificate->'tables'->'retained'->'audit_log' FROM tenant_deletion"
     audited = "SELECT count(*) FROM audit_log WHERE org_id = %s"
     assert one(conn, counted) == one(conn, audited, first)
+    # So it does a month detached from the log, before anything is resumed (E30-S13 P2).
+    detached = "SELECT certificate->'tables'->'retained'->'audit_log_2020_01' FROM tenant_deletion"
+    months = one(conn, "SELECT count(*) FROM audit_log_2020_01 WHERE org_id = %s", first)
+    assert one(conn, detached) == months > 0
 
     # The code is free again, and resume reaches the old tombstone only.
     second = create(conn, "FIRST", "next@example.test").org_id
@@ -329,7 +335,7 @@ def test_resume_after_failed_object_deletion_and_two_tombstones_of_one_code(
     certificate = printed["certificate"]
     assert certificate["objects"] == {
         "pending": [],
-        "deleted": {"attachment": 0, "export": 1, "import": 0},
+        "deleted": {"attachment": 0, "export": 1, "import": 0, "unfinished": 0},
         "retained": {"attachment": 0},
     }
     assert certificate["org_id"] == str(first) and certificate["completed_at"]
@@ -421,24 +427,36 @@ def test_import_files_and_vendor_identifiers_go_and_resume_finishes(
     conn = bootstrap_db
     first = create(conn).org_id
     second = create(conn, "SECOND", "other@example.test").org_id
-    keys = {}
+    keys, unfinished = {}, {}
     for org, email in ((first, "admin@example.test"), (second, "other@example.test")):
         admin = one(conn, "SELECT id FROM identity WHERE email = %s", email)
         with tenant_transaction(conn, Scope(org)):
             keys[org] = import_batch(conn, org, admin)
+            unfinished[org] = str(uuid4())
+            conn.execute(
+                "INSERT INTO pending_object (storage_key, org_id) VALUES (%s, %s)",
+                (unfinished[org], org),
+            )
         vendor_identifier(conn, org)
     suspend(conn, "FIRST")
 
     assert run(conn, monkeypatch, *delete_args(), storage=Broken()) == 1
     pending = one(conn, "SELECT certificate->'objects'->'pending' FROM tenant_deletion")
-    assert pending == [{"kind": "import", "key": keys[first]}]
+    assert pending == [
+        {"kind": "import", "key": keys[first]},
+        {"kind": "unfinished", "key": unfinished[first]},
+    ]
+    assert [str(k) for (k,) in conn.execute("SELECT storage_key FROM pending_object")] == [
+        unfinished[second]
+    ]
     storage = MemoryStorage()
-    storage.objects |= {keys[first]: b"mine", keys[second]: b"theirs"}
+    storage.objects |= {keys[first]: b"mine", keys[second]: b"theirs", unfinished[first]: b"cut"}
     capsys.readouterr()
     assert run(conn, monkeypatch, "resume", "--org-id", str(first), storage=storage) == 0
     certificate = json.loads(capsys.readouterr().out)["certificate"]
     assert storage.objects == {keys[second]: b"theirs"}
     assert certificate["objects"]["deleted"]["import"] == 1
+    assert certificate["objects"]["deleted"]["unfinished"] == 1
     assert certificate["objects"]["pending"] == []
     assert certificate["tables"]["deleted"]["vendor_identifier"] == 1
     assert (identifiers(conn, first), identifiers(conn, second)) == (0, 1)
@@ -543,6 +561,16 @@ def test_deleting_a_full_tenant(migrated_template, monkeypatch):
         with correlation_context("t"):
             PasswordResetService(conn, settings(conn)).request_reset(A_EMAIL, DEVICE)
         assert one(conn, "SELECT count(*) FROM password_reset WHERE used_at IS NULL") == 1
+        conn.execute(
+            "INSERT INTO identity_external (id, identity_id, provider, subject) "
+            "VALUES (%s, %s, 'google', '1')",
+            (uuid4(), admin),
+        )
+        conn.execute(
+            "INSERT INTO oidc_login (state_hash, browser_hash, nonce, code_verifier, purpose, "
+            "identity_id, expires_at) VALUES ('s', 'b', 'n', 'v', 'link', %s, now())",
+            (admin,),
+        )
 
         emails = [
             r[0]
@@ -622,6 +650,7 @@ def test_deleting_a_full_tenant(migrated_template, monkeypatch):
             "attachment": len(gone) - 2,
             "export": 2,
             "import": imports,
+            "unfinished": 0,
         }
         assert certificate["objects"]["retained"] == {"attachment": len(kept)}
         assert kept and one(
@@ -658,7 +687,9 @@ def test_deleting_a_full_tenant(migrated_template, monkeypatch):
             "email LIKE 'deleted-%%@invalid', privileged_role_grants FROM identity WHERE id = %s",
             (admin,),
         ).fetchone() == ("deactivated", None, None, "system", "pending", True, 0)
-        assert one(conn, "SELECT count(*) FROM mfa_factor WHERE identity_id = %s", admin) == 0
+        for table in ("mfa_factor", "identity_external", "oidc_login"):
+            left = f"SELECT count(*) FROM {table} WHERE identity_id = %s"  # noqa: S608
+            assert one(conn, left, admin) == 0, table
         assert one(conn, "SELECT count(*) FROM password_reset WHERE used_at IS NULL") == 0
         assert one(conn, "SELECT count(*) FROM auth_session WHERE id = %s", loose) == 0
         assert one(conn, "SELECT revoked_at FROM auth_session WHERE id = %s", referenced)
@@ -919,3 +950,27 @@ def test_a_queued_job_cannot_be_claimed_once_deletion_reads_the_file_list(
     suspend(conn, "FIRST")
     assert run(conn, monkeypatch, *delete_args()) == 0
     assert claimed == [None]
+
+
+def test_the_certificate_counts_a_detached_audit_month_at_both_stages(
+    bootstrap_db, monkeypatch, capsys
+):
+    """E30-S13 P2: a month detached from the log is a table of its own, and its rows stay too."""
+    conn = bootstrap_db
+    first = create(conn).org_id
+    create(conn, "SECOND", "other@example.test")
+    conn.execute("CREATE TABLE audit_log_2020_01 (LIKE audit_log INCLUDING DEFAULTS)")
+    conn.execute(
+        "INSERT INTO audit_log_2020_01 SELECT * FROM audit_log WHERE action = 'org.bootstrap'"
+    )
+    months = one(conn, "SELECT count(*) FROM audit_log_2020_01 WHERE org_id = %s", first)
+    assert 0 < months < one(conn, "SELECT count(*) FROM audit_log_2020_01")
+    suspend(conn, "FIRST")
+
+    assert run(conn, monkeypatch, *delete_args()) == 0
+    certificate = json.loads(capsys.readouterr().out)["certificate"]
+    retained = certificate["tables"]["retained"]
+    assert certificate["completed_at"] and retained["audit_log_2020_01"] == months
+    assert retained["audit_log"] == one(
+        conn, "SELECT count(*) FROM audit_log WHERE org_id = %s", first
+    )

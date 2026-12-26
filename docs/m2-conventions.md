@@ -32,8 +32,9 @@ def register_document_type(adapter: DocumentAdapter) -> None   # idempotent per 
 
 `DocumentSnapshot` (in `approvals/schemas.py`) carries `version: int`, `requester_id: UUID`,
 `target: AuthorizationTarget` (the BU/OU or project used for approver eligibility),
-`attributes: dict[str, AttributeValue]` (for conditions, E10-S02) and `material: dict[str, str]`
-(a stable digest input for E10-S07). Adapters live in their own module (`requisitions/approval.py`)
+`attributes: dict[str, AttributeValue]` (for conditions, E10-S02), `material: dict[str, str]`
+(a stable digest input for E10-S07) and `creator_id: UUID | None`, set only where `requester_id` names
+someone other than the creator (a project's latest submitter, E30-S17). Adapters live in their own module (`requisitions/approval.py`)
 and are registered by one composition function, `apps/api/src/flo/api/document_types.py::register_document_types()`,
 called once from `api/health.py` at import time and from `_run_jobs_tick` in `api/internal.py`
 (the import-handler `register_builtin()` precedent, E08-S04).
@@ -42,6 +43,19 @@ called once from `api/health.py` at import time and from `_run_jobs_tick` in `ap
 `tenant_transaction` is a savepoint). The final approval, the requisition transition, the
 sub-project and the reservation commit together or not at all (WF-003). An exception in
 `on_outcome` rolls the decision back and is answered as the exception's problem.
+
+**A command that changes what an approver is asked to approve** (E30-S17) calls
+`approvals.service.lock_instance` before it locks a balance or the document, and
+`record_contributor` after. `tests/approvals/test_contributors.py` lists every function that writes one
+of these documents and fails on one that does not call `record_contributor` and is not explained there. It
+does not check `lock_instance`: a command that can meet a running approval needs a race test of its own.
+A correction made while approving passes `while_approving=True`: it counts from the next approval on.
+
+An adapter may also define `lock_document(conn, scope, document_id)` (E30-S12). `decide` calls it after it
+locks the instance and before it reads the snapshot. Use it when other commands change what the approver was
+shown: they take the same row, raise the version, and never lock the instance while holding it.
+A page that shows evidence decides on `InstanceRead.current_version`, the version that evidence was read from;
+`document_version` is the version the approval started on and does not move.
 
 ## I. Permissions added in M2 (seeded by the story that first needs them, in its migration)
 
@@ -110,7 +124,8 @@ after a reject-to-draft and resubmit, so it holds **at most one live reservation
 Each reservation starts a new round. Idempotency keys:
 
 - reserve: `req:<id>:reserve:<round>`
-- release: `req:<id>:release:<round>:<reason>`, reason ∈ `withdrawn | rejected | returned_to_draft | cancelled | expired | resubmit`
+- release: `req:<id>:release:<round>:<reason>`, reason ∈ `withdrawn | rejected | returned_to_draft | cancelled | expired | resubmit | recode`
+  (`recode`, E30-S02: a code substitution releases the remainder and reserves the same amount under the new codes, round + 1)
 - partial reduce: `req:<id>:release:<round>:reduce:<version>`
 
 A resubmit that changes the estimate releases the round's remaining reservation and reserves the new

@@ -630,6 +630,11 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/budget/pool"): "budget/test_pool.py::test_pool_is_invisible_to_another_tenant",
+    (
+        "POST",
+        "/api/v1/budget/pool/funding",
+    ): "budget/test_pool.py::test_pool_is_invisible_to_another_tenant",
     ("POST", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/organization/export/{id}/parts/{n}"): TENANT_EXPORT_ROUTES,
@@ -794,6 +799,23 @@ COVERED = {
         "/internal/jobs/fx-ingest",
     ): "org/test_fx.py::test_internal_fx_production_stack_repeats_failures_and_guards",
     ("GET", "/api/v1/auth/csrf"): "session/test_http.py::test_csrf_bootstrap_ignores_foreign_org",
+    (
+        "GET",
+        "/api/v1/auth/google",
+    ): (
+        "security/test_google_sign_in.py::"
+        "test_connect_and_disconnect_need_recent_auth_and_leave_one_audit_and_email_each"
+    ),
+    ("POST", "/api/v1/auth/google/start"): (
+        "security/test_google_sign_in.py::test_link_needs_a_complete_session_at_both_ends"
+    ),
+    ("GET", "/api/v1/auth/google/callback"): (
+        "security/test_google_sign_in.py::test_a_sub_of_someone_else_fails_the_link"
+    ),
+    (
+        "POST",
+        "/api/v1/auth/google/disconnect",
+    ): ("security/test_google_sign_in.py::test_disconnect_without_a_password_is_refused"),
     (
         "GET",
         "/api/v1/imports/templates",
@@ -1010,6 +1032,12 @@ COVERED = {
             ("POST", "/api/v1/signup/verify"),
         )
     },
+    ("GET", "/api/v1/signup/google"): (
+        "org/test_trial.py::test_the_company_step_answers_only_its_own_browser"
+    ),
+    ("POST", "/api/v1/signup/google"): (
+        "org/test_trial.py::test_two_trials_cannot_see_each_others_records"
+    ),
 }
 
 
@@ -1020,6 +1048,8 @@ NO_PATH_ID_ROUTES = {
     ("POST", "/api/v1/signup"),
     ("POST", "/api/v1/signup/resend"),
     ("POST", "/api/v1/signup/verify"),
+    ("GET", "/api/v1/signup/google"),  # pre-tenant: the browser's own Google attempt
+    ("POST", "/api/v1/signup/google"),
     ("GET", "/api/v1/operator/graduation"),  # platform totals; every tenant user gets 404
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),

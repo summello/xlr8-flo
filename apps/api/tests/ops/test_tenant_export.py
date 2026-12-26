@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import psycopg
+import pyotp
 import pytest
 
 from flo.api.health import app
@@ -26,6 +27,7 @@ from flo.modules.ops import tenant_export as te
 from flo.modules.org import deletion
 from tests.authz.conftest import ROOT, load_migration
 from tests.identity.test_demo_status import PERSON, member_of
+from tests.identity.test_shared_deactivation import grant as grant_role
 from tests.isolation.test_real_sessions import client, headers, login
 from tests.kernel.test_migrate import MIGRATIONS
 from tests.kernel.test_migrate import empty_database as empty_database  # noqa: F401
@@ -341,24 +343,8 @@ def test_only_an_mfa_verified_organization_administrator_may_export(header_db, s
 def test_a_custom_administrator_without_a_second_step_cannot_export(header_db, storage):  # noqa: F811
     """E18-S14 P2: organization.admin on a custom role does not make the account privileged."""
     db = header_db
-    member_of(db[0], db[1])
+    custom_person(db, "organization.admin", "vendor.sensitive.reveal")
     [(person,)] = db[0].execute("SELECT id FROM identity WHERE email = %s", (PERSON,)).fetchall()
-    role = uuid4()
-    with tenant_transaction(db[0], Scope(db[1])):
-        db[0].execute(
-            "INSERT INTO role (id, org_id, code, name) VALUES (%s, %s, 'exporter', 'Exporter')",
-            (role, db[1]),
-        )
-        db[0].execute(
-            "INSERT INTO role_permission (org_id, role_id, permission_code) "
-            "VALUES (%s, %s, 'organization.admin')",
-            (db[1], role),
-        )
-        db[0].execute(
-            "INSERT INTO user_role (id, org_id, user_id, role_id, scope_type, scope_id) "
-            "VALUES (%s, %s, %s, %s, 'org', %s)",
-            (uuid4(), db[1], person, role, db[1]),
-        )
 
     async def scenario():
         async with client(app) as admin, client(app) as custom:
@@ -378,6 +364,115 @@ def test_a_custom_administrator_without_a_second_step_cannot_export(header_db, s
     ).fetchone() == (0,)
     assert [r.status_code for r in refused] == [403, 403, 403]
     assert {r.headers["www-authenticate"] for r in refused} == {"mfa-enroll"}
+
+
+def grant(db, role, permission):
+    with tenant_transaction(db[0], Scope(db[1])):
+        db[0].execute(
+            "INSERT INTO role_permission (org_id, role_id, permission_code) VALUES (%s, %s, %s)",
+            (db[1], role, permission),
+        )
+
+
+def custom_person(db, *permissions):
+    """PERSON holding one custom role with exactly these permissions."""
+    member_of(db[0], db[1])
+    [(person,)] = db[0].execute("SELECT id FROM identity WHERE email = %s", (PERSON,)).fetchall()
+    role = uuid4()
+    with tenant_transaction(db[0], Scope(db[1])):
+        db[0].execute(
+            "INSERT INTO role (id, org_id, code, name) VALUES (%s, %s, 'exporter', 'Exporter')",
+            (role, db[1]),
+        )
+        db[0].execute(
+            "INSERT INTO user_role (id, org_id, user_id, role_id, scope_type, scope_id) "
+            "VALUES (%s, %s, %s, %s, 'org', %s)",
+            (uuid4(), db[1], person, role, db[1]),
+        )
+    for permission in permissions:
+        grant(db, role, permission)
+    return role
+
+
+async def login_with_second_step(browser):
+    """`login` enrolls only accounts the sign-in gate holds back, and a custom role is not one."""
+    await login(browser, PERSON, enroll=False)
+    enrolled = await browser.post(
+        "/api/v1/auth/mfa/enroll",
+        headers=headers(browser, "custom-enroll"),
+        json={"password": "disposable bootstrap test passphrase"},
+    )
+    assert enrolled.status_code == 200, enrolled.text
+    confirmed = await browser.post(
+        "/api/v1/auth/mfa/confirm",
+        headers=headers(browser, "custom-confirm"),
+        json={"code": pyotp.TOTP(enrolled.json()["secret"]).now()},
+    )
+    assert confirmed.status_code == 204, confirmed.text
+
+
+def open_work(db):
+    with tenant_transaction(db[0], Scope(db[1])):
+        exports = db[0].execute("SELECT count(*) FROM tenant_export").fetchone()[0]
+        jobs = db[0].execute("SELECT count(*) FROM job WHERE kind LIKE '%export%'").fetchone()[0]
+    return exports, jobs
+
+
+def test_the_export_needs_the_vendor_details_permission_at_request_and_at_download(
+    header_db,  # noqa: F811
+    storage,
+):
+    """VEN-014 (E30-S18): organization.admin alone does not reach what the vendor page masks."""
+    db = header_db
+    role = custom_person(db, "organization.admin")
+
+    async def scenario():
+        async with client(app) as admin, client(app) as custom:
+            await login(admin)
+            await login_with_second_step(custom)
+            before = open_work(db)
+            refused = await custom.post(EXPORT, headers=headers(custom, "same"))
+            assert refused.status_code == 403, refused.text  # plant: drop it from the POST
+            assert "www-authenticate" not in refused.headers
+            assert open_work(db) == before == (0, 0)
+            grant(db, role, "vendor.sensitive.reveal")
+            allowed = await custom.post(EXPORT, headers=headers(custom, "same"))
+            assert allowed.status_code == 202, allowed.text  # the refusal used no key
+            await asyncio.to_thread(drain, db, storage)
+            [export] = (await custom.get(EXPORT)).json()
+            part = f"{EXPORT}/{export['id']}/parts/1"
+            assert export["status"] == "done"
+            assert (await custom.get(part)).status_code == 200
+            # taken away between the request and the download
+            with tenant_transaction(db[0], Scope(db[1])):
+                db[0].execute(
+                    "DELETE FROM role_permission WHERE role_id = %s "
+                    "AND permission_code = 'vendor.sensitive.reveal'",
+                    (role,),
+                )
+            assert (await custom.get(part)).status_code == 403  # plant: drop it from the download
+            assert (await custom.get(EXPORT)).status_code == 200  # the list holds no vendor data
+            assert (await admin.get(part)).status_code == 200
+
+    asyncio.run(scenario())
+
+
+def test_the_vendor_details_permission_alone_reaches_no_export_route(header_db, storage):  # noqa: F811
+    db = header_db
+    custom_person(db, "vendor.sensitive.reveal")
+
+    async def scenario():
+        async with client(app) as admin, client(app) as custom:
+            await login(admin)
+            await login_with_second_step(custom)
+            export = await run_export(admin, db, storage)
+            return [
+                await custom.post(EXPORT, headers=headers(custom, "x")),
+                await custom.get(EXPORT),
+                await custom.get(f"{EXPORT}/{export['id']}/parts/1"),
+            ]
+
+    assert [r.status_code for r in asyncio.run(scenario())] == [403, 403, 403]
 
 
 def test_a_foreign_export_id_is_404_and_a_second_open_request_is_409(header_db, storage):  # noqa: F811
@@ -1018,3 +1113,51 @@ def test_a_late_purge_does_not_extend_the_download(header_db, storage):  # noqa:
     part, listed = asyncio.run(scenario())
     assert part.status_code == 404 and storage.objects  # still stored, no longer served
     assert listed["status"] == "expired" and listed["parts"] == []
+
+
+def test_a_removed_person_is_named_as_this_organization_last_knew_them(header_db, storage):  # noqa: F811
+    """E30-S13 P13: their profile now belongs to them and to their other organizations."""
+    db = header_db
+    member_of(db[0], db[1], db[2])
+    person = db[0].execute("SELECT id FROM identity WHERE email = %s", (PERSON,)).fetchone()[0]
+    grant_role(db, db[1], person, "requestor")
+
+    async def scenario():
+        async with client(app) as a:
+            await login(a)
+            gone = await a.post(
+                f"/api/v1/admin/users/{person}/deactivate", headers=headers(a, "remove")
+            )
+            assert gone.status_code == 204, gone.text
+            db[0].execute(
+                "UPDATE identity SET email = 'later@elsewhere.example', display_name = 'Later' "
+                "WHERE id = %s",
+                (person,),
+            )
+            first = await parts(a, await run_export(a, db, storage))
+            # The month is detached, then archived out of the database.
+            db[0].execute("CREATE TABLE audit_log_2020_01 (LIKE audit_log INCLUDING DEFAULTS)")
+            db[0].execute(
+                "INSERT INTO audit_log_2020_01 SELECT * FROM audit_log "
+                "WHERE action = 'identity.deactivate'"
+            )
+            db[0].execute("ALTER TABLE audit_log DISABLE TRIGGER USER")
+            db[0].execute("DELETE FROM audit_log WHERE action = 'identity.deactivate'")
+            detached = await parts(a, await run_export(a, db, storage, "two"))
+            db[0].execute("DROP TABLE audit_log_2020_01")
+            db[0].execute(
+                "INSERT INTO invitation (id, org_id, email, role_code, scope_type, invited_by, "
+                "sent_at, expires_at, used_at, used_by) "
+                "VALUES (%s, %s, 'old@x.example', 'r', 'org', %s, now(), now(), now(), %s)",
+                (uuid4(), db[1], db[3], person),
+            )
+            archived = await parts(a, await run_export(a, db, storage, "three"))
+            return first, detached, archived
+
+    row = {"id": str(person), "email": PERSON, "display_name": "", "status": "removed"}
+    first, detached, archived = asyncio.run(scenario())
+    for data, email in ((first, PERSON), (detached, PERSON), (archived, "")):
+        users = rows(data[0]["data/users.csv"])
+        assert [u for u in users if u["id"] == str(person)] == [row | {"email": email}]
+        assert len(users) == 2
+        assert b"elsewhere.example" not in b"".join(data[0].values())

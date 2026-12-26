@@ -614,8 +614,8 @@ A mistyped code is undone before first use with
 dead-letters queued work. Exit 3 means the tenant already has business records (a project, requisition,
 RFQ, purchase order, ledger entry, vendor, asset, import, stock movement or count, budget change or
 approval) or a legal hold (release it first); 4 unknown code; 5 work in progress, retry in a few minutes. Bootstrapping the freed code
-again with the same email re-attaches that administrator and keeps the old password. The app has
-no password-reset screen yet (E30-S16): only the back end exists.
+again with the same email re-attaches that administrator and keeps the old password; a forgotten one
+is reset at `/forgot-password`.
 
 ## Database logins
 
@@ -682,6 +682,53 @@ variable there. To change a limit, add it to `--set-env-vars` in `.github/workfl
 `_EMAIL_LIMIT`, `_VERIFY_IP_LIMIT`, `_RATE_WINDOW_SECONDS`, `_RESEND_SECONDS`, `_TOKEN_TTL_SECONDS`,
 `_TERMS_VERSION` (each prefixed `FLO_SIGNUP`). Refresh the disposable-domain list by replacing
 `kernel/identity/data/disposable_domains.txt` from the source named in its header.
+
+## Trials (E30-S09)
+
+Off by default; screens come later. With it on, **every** self-serve sign-up makes a 30-day trial
+(3 users, 10 projects, 100 MB of files, 100 notification emails a month). Before setting
+`FLO_TRIAL_ENABLED`, in this order:
+
+1. Create the Resend templates, from `apps/api/templates/email/trial_*.html`: `trial-ending-v1`
+   (variables `days_left`, `ends_on`, `link`), `trial-ended-v1` (`read_until`, `delete_on`, `link`)
+   and `trial-deletion-v1` (`delete_on`, `link`). Without them a notice fails like any missing
+   template, shows in the dead-mail monitor, and no trial is ever deleted.
+2. Publish the terms and set `FLO_SIGNUP_TERMS_VERSION`.
+3. Switch sign-up on (`FLO_SIGNUP_ENABLED`).
+4. Set the repository variable `FLO_TRIAL_ENABLED` to `true` and deploy.
+
+The API refuses to start with trials on while sign-up is off, the terms version ends in `-draft` or
+`MFA_ENCRYPTION_KEY` is missing. That key also keys the one-trial-per-person hashes: **changing it
+forgets every claim.**
+
+## Sign in with Google (E30-S08)
+
+Off by default. The web app has no button yet (E30-S10). Before turning it on:
+
+1. In the Google Cloud console, under "Google Auth Platform", configure the consent screen (External,
+   scopes `openid`, `email`, `profile` only) and create an OAuth client of type "Web application" with
+   the authorised redirect address `https://xlr8flo.summello.com/api/v1/auth/google/callback`.
+2. Store the client id and secret, never in the repository. `read -rs` keeps them out of the history:
+
+   ```sh
+   for name in flo-google-client-id flo-google-client-secret; do
+     gcloud secrets create "$name" --replication-policy=automatic
+     gcloud secrets add-iam-policy-binding "$name" \
+       --member="serviceAccount:flo-runtime@${GCP_PROJECT}.iam.gserviceaccount.com" \
+       --role=roles/secretmanager.secretAccessor
+     read -rs "value?$name: "; printf '%s' "$value" | gcloud secrets versions add "$name" --data-file=-
+   done
+   ```
+
+3. Create the `google-connected-v1` and `google-disconnected-v1` templates (variable `sign_in_url`) in
+   the Resend dashboard, from `apps/api/templates/email/google_*.html`.
+4. Set the repository variable `FLO_GOOGLE_SIGN_IN_ENABLED` to `true` and deploy. The deploy names the
+   two secrets only then; the API refuses to start with the setting on and either value empty.
+
+Switching it off again (set the variable to `false`, deploy) makes `start`, `callback` and `disconnect`
+answer 404. People without a password then use "Forgot your password?" to set one. Nothing is deleted,
+so switching it on again restores their link. Downgrading migration `20261226_0157` is refused while any
+account has no password.
 
 ## Create the demo tenant (E18-S09)
 
@@ -812,7 +859,7 @@ Restore production from a dump: download the key from `db/latest.json` (or a `db
 pg_restore --no-owner --no-acl -d "$NEW_BRANCH_URL"` into a new Neon branch. `--no-owner` leaves
 every object owned by the restoring login, so restore as `flo_app` and repeat the ownership step of
 "Database logins" (step 2, without `CREATE ROLE` if the branch already has `flo_api`). Then point
-`flo-database-url` and `flo-migrate-database-url` at the new branch and redeploy. The app deletes a stored object only on tenant deletion, so
+`flo-database-url` and `flo-migrate-database-url` at the new branch and redeploy. The app deletes a recorded file only on tenant deletion, so
 attachments are restored by copying `attachments/` back into `flo-attachments`; then re-run every
 deletion newer than the dump (`docs/ops/data-retention.md`). A tenant deletion that runs during a
 backup is accepted: its files were copied on earlier nights and that re-run removes them again.

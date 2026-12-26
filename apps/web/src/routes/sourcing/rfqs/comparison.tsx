@@ -11,9 +11,10 @@ import VendorSheet from "../../../components/sourcing/comparison/VendorSheet";
 import VerdictStrip from "../../../components/sourcing/comparison/VerdictStrip";
 import { isSealed, type AnyComparison, type BasisName, type Comparison, type Vendor } from "../../../components/sourcing/comparison/api";
 import { failure, formatDateTime, mutationHeaders, type Problem } from "../../../components/requisitions/api";
-import { useLoad } from "../../../components/requisitions/useLoad";
+import { LoadFailure, useLoad } from "../../../components/requisitions/useLoad";
 import type { Rfq } from "../../../components/sourcing/api";
 import ErrorReference from "../../../components/ui/ErrorReference";
+import { referenceOf } from "../../../lib/support";
 import "../../../styles/approvals.css";
 import "../../../styles/projects.css";
 import "../../../styles/requisitions.css";
@@ -28,12 +29,12 @@ const NARROW = 1000; // content width, not viewport (pages/rfq-comparison.md 5);
 export default function RfqComparison({ id, navigate }: { id: string; navigate: (href: string) => void }) {
   const rfq = useLoad(async (): Promise<Rfq> => {
     const { data, error, response } = await apiClient.GET("/api/v1/sourcing/rfqs/{id}", { params: { path: { id } } });
-    if (!data) throw new Error(response?.status === 404 ? "This RFQ does not exist or you cannot see it." : failure(error, "Loading the RFQ"));
+    if (!data) throw new LoadFailure(response?.status === 404 ? "This RFQ does not exist or you cannot see it." : failure(error, "Loading the RFQ"), referenceOf(error));
     return data;
   }, [id]);
   const comparison = useLoad(async (): Promise<AnyComparison> => {
     const { data, error } = await apiClient.GET("/api/v1/sourcing/rfqs/{id}/comparison", { params: { path: { id } } });
-    if (!data) throw new Error(failure(error, "Loading the comparison"));
+    if (!data) throw new LoadFailure(failure(error, "Loading the comparison"), referenceOf(error));
     return data;
   }, [id]);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("overview"), [basis, setBasis] = useState<BasisName>("lowest_cost_supplier");
@@ -60,7 +61,8 @@ export default function RfqComparison({ id, navigate }: { id: string; navigate: 
 
   const back = <a href={`/sourcing/rfqs/${id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}`); }}>Back to the RFQ</a>;
   const failed = rfq.error ?? comparison.error;
-  if (failed) return <section className="req-page cmp" aria-label="Bid comparison"><div role="alert"><p>{comparison.error ? "Could not load the comparison. Nothing was opened." : failed}</p>{comparison.error && <p className="req-sub">{failed}</p>}<button type="button" onClick={() => { rfq.reload(); comparison.reload(); }}>Try again</button><ErrorReference /></div>{back}</section>;
+  const reference = rfq.error ? rfq.reference : comparison.reference;
+  if (failed) return <section className="req-page cmp" aria-label="Bid comparison"><div role="alert"><p>{comparison.error ? "Could not load the comparison. Nothing was opened." : failed}</p>{comparison.error && <p className="req-sub">{failed}</p>}<button type="button" onClick={() => { rfq.reload(); comparison.reload(); }}>Try again</button><ErrorReference key={reference} reference={reference} /></div>{back}</section>;
   if (!rfq.data || !comparison.data) return <section className="req-page cmp" aria-label="Bid comparison" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading comparison" /></section>;
   const r = rfq.data, c = comparison.data;
   const head = <header className="cmp-head"><h2>{r.number} · {r.title}</h2>{back}</header>;

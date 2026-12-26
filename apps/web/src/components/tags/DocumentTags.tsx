@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { apiClient } from "../../api/client";
 import type { components } from "../../api/generated/schema";
-import { useLoad } from "../requisitions/useLoad";
+import { AccessEnded, useLoad } from "../requisitions/useLoad";
 import type { TagDocumentType } from "./types";
 
 /** One request for both the strip and the card. A failed refetch keeps what was loaded. */
@@ -12,7 +12,7 @@ export function useDocumentTags(documentType: TagDocumentType, documentId: strin
     const { data, error, response } = await apiClient.GET("/api/v1/documents/{document_type}/{document_id}/tags/options", { params: { path: { document_type: documentType, document_id: documentId } } });
     if (!data) {
       setRefusal({ status: response?.status, reference: (error as components["schemas"]["ProblemDetails"] | undefined)?.correlation_id });
-      throw new Error("Tags could not be loaded.");
+      throw new (response?.status === 403 ? AccessEnded : Error)("Tags could not be loaded.");
     }
     return data;
   }, [documentType, documentId, refresh]);

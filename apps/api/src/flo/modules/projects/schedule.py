@@ -10,6 +10,7 @@ from flo.kernel.audit import ActorKind, AuditActor, AuditWriter, Outcome
 from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.approvals.service import lock_instance, record_contributor
 from flo.modules.projects.models import ProjectRepository
 from flo.modules.projects.schemas import (
     MilestoneCreate,
@@ -176,6 +177,7 @@ class Schedule:
         kind = "phase" if isinstance(body, (PhaseCreate, PhasePatch)) else "milestone"
         fields = PHASE_FIELDS if kind == "phase" else MILESTONE_FIELDS
         with tenant_transaction(cast(RlsSession, self.repo.connection), self.repo.scope):
+            lock_instance(self.repo.connection, self.repo.scope, "project", project_id)
             project = self._project(project_id, True)
             before = self._row(kind, project_id, row_id, True) if row_id is not None else None
             changes = body.model_dump(exclude_unset=before is not None)
@@ -219,6 +221,13 @@ class Schedule:
                     else "sub_project_taken"
                 )
                 raise problem(label, conflict=True) from exc
+            record_contributor(
+                self.repo.connection,
+                self.repo.scope,
+                "project",
+                project_id,
+                cast(UUID, self.actor_id),
+            )
             after = self._row(kind, project_id, cast(UUID, row["id"]))
             audit_fields = tuple(
                 f

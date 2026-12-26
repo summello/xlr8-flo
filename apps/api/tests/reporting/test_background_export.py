@@ -238,6 +238,8 @@ def test_a_run_stores_the_sync_render_and_notifies_the_requester(tree, storage, 
     assert done.progress.message == "Ready"
     assert done.expires_at - done.finished_at == timedelta(days=7)
     [stored] = storage.objects.values()
+    # Left behind, the daily purge would delete the file of a finished export.
+    assert sql(w.db, "SELECT storage_key FROM pending_object") == []
     assert _stable(stored) == _stable(run(w, fmt="html").data)
     assert done.size_bytes == len(stored)
     node = service.organization(w.db[0], Scope(w.db[1]), None, 5000, granted=_grant(w))
@@ -445,6 +447,19 @@ def test_a_late_cancel_is_never_lost(tree, storage):
     tick(w, storage)
     assert row(w, queued.id)[0] == "cancelled"
     assert storage.objects == {} and notices(w, "report.export.ready") == []
+
+
+def test_a_cancelled_upload_that_will_not_delete_keeps_its_pending_key(tree, storage):
+    """E30-S13 P1: no row names the file, so the purge must still be able to find it."""
+    w = tree
+    grant_admin(w)
+    queued = request(w)
+    storage.on_put = lambda: cancel(w, queued.id)
+    storage.fail_delete = 1
+    tick(w, storage)
+    assert row(w, queued.id, "storage_key")[0] is None
+    [(key,)] = sql(w.db, "SELECT storage_key FROM pending_object")
+    assert list(storage.objects) == [str(key)]
 
 
 def test_finished_exports_cannot_be_cancelled(tree, storage):

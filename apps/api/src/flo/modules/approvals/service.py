@@ -31,6 +31,9 @@ from flo.modules.approvals.conditions import (
     register_document_type,
     registered_document_types,
 )
+from flo.modules.approvals.contributors import contributors as contributors
+from flo.modules.approvals.contributors import lock_instance as lock_instance
+from flo.modules.approvals.contributors import record_contributor as record_contributor
 
 # Frozen document-module entry points and the decision route's service boundary.
 from flo.modules.approvals.decisions import (
@@ -158,6 +161,9 @@ from flo.modules.identity.service import (
 from flo.modules.org.service import OrgService
 
 __all__ = [
+    "contributors",
+    "lock_instance",
+    "record_contributor",
     "InboxPage",
     "inbox",
     "create_delegation",

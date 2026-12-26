@@ -26,6 +26,7 @@ from flo.kernel.jobs.queue import Job, JobConnection, JobProgress, JobQueue
 from flo.kernel.jobs.runner import PermanentJobError, TransientJobError
 from flo.kernel.logging import correlation_context
 from flo.kernel.ports.storage import Storage, opaque_storage_key
+from flo.kernel.storage import put_pending, settle_pending
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.budget.service import bounds
@@ -422,7 +423,7 @@ def _run(
     _progress(conn, scope, job, export_id, 2, "Saving the file")
     storage = storage_factory()
     key = opaque_storage_key()
-    storage.put(key, file.data, content_type=file.media_type)
+    put_pending(conn, scope, storage, key, file.data, content_type=file.media_type)
     kept = False
     try:
         with _tx(conn, scope):
@@ -443,7 +444,8 @@ def _run(
                     "window": Jsonb({"window": list(file.window)}),
                 },
             )
-            if done is not None:
+            if done is not None:  # after a cancel no row names the file, so its key stays pending
+                settle_pending(conn, scope, key)
                 _notify(conn, scope, done, "ready")
         kept = done is not None
     finally:

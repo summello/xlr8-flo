@@ -33,6 +33,15 @@ vendor change or an award is refused with "No approval workflow is published".
 3. In the builder (`/admin/approval-workflows/{id}`), add steps and conditions, check the Route
    Preview, then Publish.
 
+Whoever created, changed or submitted a document cannot approve it, and cannot stand in for someone
+who can. That lasts until the document is approved; the creator never approves their own document.
+Notes, attachments and tags do not count as a change. An approver who replaces an expired code while
+approving keeps that approval, but cannot approve the document again if it comes back. An approval
+given before a small edit, such as a new title, still stands even when that approver made the edit:
+someone else decides the steps that are left. A change to the amount, the project, the ledger account,
+the catalogue item or the number of lines starts the approval again. If a step is left without an
+approver, reassign it to someone else. The organization setting `approval.separation_of_duty` turns the rule off.
+
 ## Organization units, fiscal periods and master data
 
 There is no screen. See Not yet available on screen, at the end.
@@ -51,7 +60,8 @@ attachments and 300 notification emails a month. See `docs/ops/plans.md` for exa
    submit it. The budget is allocated when the project is approved. A sub-project's budget moves
    from its main project.
 2. See totals by currency at `/budget`, and one project's figures and ledger at `/projects/{id}`
-   and `/projects/{id}/dashboard`.
+   and `/projects/{id}/dashboard`. An abandoned project, and everything under it, is listed apart
+   on `/budget` and is not in the totals.
 
 Allocating outside project approval and moving money between projects have no screen.
 
@@ -87,7 +97,9 @@ To be away, pass your approvals to a colleague at `/approvals/availability`.
 ## Exporting all of your data
 
 Organization administrators (two-step verified) can take everything the organization holds, with
-its attachments, at `/settings/data-export` (account menu, Data Export). Choose Request Export; it
+its attachments, at `/settings/data-export` (account menu, Data Export). Requesting an export and downloading a file also
+need the permission to reveal vendor bank and tax details (`vendor.sensitive.reveal`), because the export holds them in full. The
+built-in Organization Administrator has it; for a custom role, Support adds it. Choose Request Export; it
 starts within 15 minutes, you are notified when it is ready, and the files stay for 7 days. One
 export runs at a time, and it stays available while the organization is suspended within its grace
 period. The export is complete, including fields that only some roles can see, so keep the files
@@ -95,7 +107,8 @@ private. Every request and download is audited.
 
 - `data-1.zip`: `data/<table>.csv` for every table holding the organization's records (UTF-8, a
   header row, RFC 4180 quoting, times in ISO 8601 UTC, JSON columns as JSON text, money as stored),
-  `data/users.csv` (id, email, display name, status of each member) and `manifest.json`.
+  `data/users.csv` (id, email, display name and status of each member, and the id and last known email
+  of each person you removed, with the status `removed`) and `manifest.json`.
 - `files-1.zip`, `files-2.zip` ...: every attachment version, live or deleted, that has passed the
   upload scan, at `attachments/<attachment id>/<version>_<file name>`, up to 100 MB of files per
   archive. A version that is quarantined, rejected or still unscanned is not included: the manifest

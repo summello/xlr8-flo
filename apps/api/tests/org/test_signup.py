@@ -16,7 +16,9 @@ import pytest
 from psycopg import sql
 from psycopg.errors import UniqueViolation
 
+from flo.api import internal
 from flo.api import signup as signup_api
+from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity.local import LocalIdentityProvider
 from flo.kernel.identity.mfa import MfaAccessRequirement, MfaService
@@ -594,9 +596,9 @@ def test_two_concurrent_verifies_make_exactly_one_tenant(signup_db, monkeypatch)
     provisioned: list[str] = []
     original = signup.SignupService._provision
 
-    async def spy(self, company, email, password_hash):
+    async def spy(self, company, email, **how):
         provisioned.append(email)
-        return await original(self, company, email, password_hash)
+        return await original(self, company, email, **how)
 
     monkeypatch.setattr(signup.SignupService, "_provision", spy)
     signed_up(conn)
@@ -745,6 +747,39 @@ def test_housekeeping_removes_old_requests_only(signup_db):
     assert count(conn, "signup_request") == count(conn, "outbox") == 0
 
 
+def test_removed_requests_still_count_in_the_months_email_total(signup_db):
+    """E30-S13 P12: the mail went out, so the provider's monthly quota was used."""
+    conn = signup_db
+    for name in ("one", "two", "unsent"):
+        signed_up(conn, f"{name}@acme.example")
+    conn.execute(
+        "UPDATE outbox SET state = 'sent', provider_message_id = 'm', sent_at = now() "
+        "WHERE payload->>'to' <> 'unsent@acme.example'"
+    )
+    # one of the two went out just before the month began
+    conn.execute(
+        "UPDATE outbox SET sent_at = date_trunc('month', now() AT TIME ZONE 'UTC') "
+        "AT TIME ZONE 'UTC' - interval '1 second' WHERE payload->>'to' = 'two@acme.example'"
+    )
+    now = datetime.now(UTC)
+    settings = Settings(database_url=connection_url(conn))
+    assert asyncio.run(internal._email_sends_month(settings, now)) == 1
+
+    at(conn, 20 * 86400, lambda s: s.throttle("signup", "10.9.9.9"))
+    assert count(conn, "signup_request") == count(conn, "outbox") == 0
+    assert asyncio.run(internal._email_sends_month(settings, now)) == 1
+    before = now.replace(day=1) - timedelta(days=1)
+    assert rows(conn, "SELECT month, sent FROM email_sent_removed ORDER BY month") == [
+        (before.date().replace(day=1), 1),
+        (now.date().replace(day=1), 1),
+    ]
+    # a second sweep adds to the month
+    signed_up(conn, "three@acme.example")
+    conn.execute("UPDATE outbox SET state='sent', provider_message_id='m', sent_at=now()")
+    at(conn, 40 * 86400, lambda s: s.throttle("signup", "10.9.9.9"))
+    assert asyncio.run(internal._email_sends_month(settings, now)) == 2
+
+
 def test_flag_off_is_an_unknown_path(signup_db, monkeypatch):
     monkeypatch.setenv("FLO_SIGNUP_ENABLED", "false")
 
@@ -766,7 +801,10 @@ def test_flag_off_is_an_unknown_path(signup_db, monkeypatch):
             return await browser.get("/api/v1/signup/config")
 
     response = asyncio.run(config())
-    assert (response.status_code, response.json()) == (200, {"enabled": False})
+    assert (response.status_code, response.json()) == (
+        200,
+        {"enabled": False, "trial": None},
+    )
     assert count(signup_db, "signup_rate_limit") == 0
 
 

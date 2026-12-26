@@ -14,6 +14,7 @@ GLOBAL_TENANT_LINK_TABLES = {
     "organization_code": "Operator bootstrap resolves a global code before scope exists",
     "mau_day": "Session store records activity before tenant scope exists",
     "tenant_deletion": "Operator tombstone, read after a tenant is gone and before any new scope",
+    "tenant_withdrawal": "Operator record of a withdrawn tenant, read before its scope is set",
 }
 
 HTTP_METHODS = {"delete", "get", "head", "options", "patch", "post", "put", "trace"}
