@@ -4314,6 +4314,7 @@ epics:
           - A11Y-001
         dep:
           - E19-S11
+        released: true
         st: todo
       - id: E30-S08
         t: 'Sign in with Google: an external identity beside the password'
