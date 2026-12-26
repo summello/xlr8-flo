@@ -135,7 +135,7 @@
 .report-link { display: inline-flex; align-items: center; min-height: calc(var(--icon-inline) * 1.5); } /* E19-S09: WCAG 2.5.8, a 24 px target */
 
 /* trial.md section 6: the first-run card. */
-.first-run { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.first-run { margin-block-end: var(--space-5); display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .first-run-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
 .first-run h2 { font-size: var(--text-heading); font-weight: var(--weight-heading); }
 .first-run ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }

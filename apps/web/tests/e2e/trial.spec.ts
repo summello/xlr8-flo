@@ -115,6 +115,14 @@ test("an old Google sign-in on enrolment signs out, then offers Google again", a
   expect(sent.map((s) => s.key)).toContain("POST /auth/logout");
 });
 
+test("enrolment without a password that fails does not speak of a password", async ({ page }) => {
+  await stubTrial(page, { access: "enroll", google: { has_password: false }, answers: { "POST /auth/mfa/enroll": { status: 500 } } });
+  await page.goto("/sign-in/mfa/enroll");
+  await press(page, "Set up two-step verification");
+  await expect(alert(page)).toContainText("We could not start two-step verification");
+  await expect(alert(page)).not.toContainText("password");
+});
+
 test("enrolment asks for the password when the field cannot be read", async ({ page }) => {
   await stubTrial(page, { access: "enroll", answers: { "GET /auth/google": { status: 500 } } });
   await page.goto("/sign-in/mfa/enroll");
@@ -230,8 +238,13 @@ test("check your email is the same page for any address, and resend can be pause
   await expect(alert(page)).toContainText("Resend paused");
   await expect(alert(page)).toContainText("in 52 seconds. Links already sent still work");
   await expect(page.getByRole("button", { name: "Resend link" })).toBeDisabled();
+  await press(page, "Use a different email");
+  await expect(field(page, "full_name")).toHaveValue("Ada Fixture");
+  await expect(field(page, "company")).toHaveValue("Fixture Capital");
+  await expect(field(page, "email")).toHaveValue("");
   await page.reload();
   await expect(h1(page, "Create Your Account")).toBeVisible();
+  await expect(field(page, "full_name")).toHaveValue("");
 });
 
 test("the emailed link: every answer, the token out of the address, the password empty", async ({ page }) => {

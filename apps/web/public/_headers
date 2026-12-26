@@ -10,11 +10,11 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
 
+/verify
+  Referrer-Policy: no-referrer
+
 /invite/*
   Referrer-Policy: no-referrer
 
 /reset
-  Referrer-Policy: no-referrer
-
-/verify
   Referrer-Policy: no-referrer

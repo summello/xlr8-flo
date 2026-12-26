@@ -185,6 +185,8 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
                     setAgain(true);
                     setFailure({ title: 'Sign in with Google again to continue', body: 'For your security this step has 10 minutes.' });
                 }
+                else if (passwordless)
+                    setFailure({ title: 'We could not start two-step verification', body: 'Your setup was not changed. Try again.' });
                 else
                     setFailure({ title: 'We could not confirm your password', body: response.status === 401 ? 'That password is not correct.' : 'Your setup was not changed. Try again.' });
             }

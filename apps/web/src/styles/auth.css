@@ -41,6 +41,7 @@
 .auth-subline { margin-top: var(--space-2); }
 .auth-form { display: grid; gap: var(--space-5); margin-top: var(--space-5); animation: auth-enter var(--auth-swap) var(--ease-out); }
 .auth-root label { display: block; font-weight: var(--weight-label); }
+.auth-root .req-tag { margin-inline-start: var(--space-2); }
 .auth-root input:not([type=checkbox]), .auth-root button { min-height: var(--auth-control); border: var(--auth-hairline) solid var(--border-control); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); background: var(--surface); color: var(--fg); }
 .auth-root input:not([type=checkbox]) { width: 100%; margin-top: var(--space-1); font-size: var(--text-input-mobile); }
 .auth-root button { cursor: pointer; }

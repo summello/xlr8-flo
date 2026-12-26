@@ -23,8 +23,9 @@ const HINT = 'At least 15 characters. A passphrase works well; pasting from a pa
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const RESEND_SECONDS = 60;
 
-// Both live in memory only: a reload forgets them.
-let sentTo = '';
+// These live in memory only: a reload forgets them.
+let sent = { full_name: '', company: '', email: '' };
+let again: typeof sent | null = null;
 let token: string | null = null;
 function takeToken(): string | null {
     const query = new URLSearchParams(window.location.search);
@@ -72,7 +73,7 @@ function Text({ id, label, value, onChange, error, type = 'text', autoComplete }
 }
 
 function Create({ trial, navigate, onGone }: { trial: Offer | null; navigate: Props['navigate']; onGone: () => void }) {
-    const [draft, setDraft] = useState(readSignupDraft);
+    const [draft, setDraft] = useState(() => again ?? readSignupDraft());
     const [failure, setFailure] = useState<Failure | null>(() => {
         const answer = takeGoogleAnswer(SIGN_UP_GOOGLE);
         const typed = new URLSearchParams(window.location.search).get('google') === 'address' && readSignupDraft().email;
@@ -82,6 +83,7 @@ function Create({ trial, navigate, onGone }: { trial: Offer | null; navigate: Pr
     const [google, setGoogle] = useState<'on' | 'off' | 'gone'>('off');
     useEffect(() => {
         forgetSignupDraft();
+        again = null;
         if (new URLSearchParams(window.location.search).has('google'))
             window.history.replaceState(window.history.state, '', window.location.pathname);
     }, []);
@@ -123,7 +125,7 @@ function Create({ trial, navigate, onGone }: { trial: Offer | null; navigate: Pr
             await ensureCsrf();
             const { response, error } = await apiClient.POST('/api/v1/signup', { body: draft, headers: writeHeaders() });
             if (response.status === 202) {
-                sentTo = draft.email.trim();
+                sent = { ...draft, email: draft.email.trim() };
                 navigate('/sign-up/verify');
             }
             else if (response.status === 404)
@@ -157,7 +159,7 @@ function Create({ trial, navigate, onGone }: { trial: Offer | null; navigate: Pr
 }
 
 function CheckEmail({ navigate, onGone }: { navigate: Props['navigate']; onGone: () => void }) {
-    const [email] = useState(sentTo);
+    const [email] = useState(sent.email);
     const [failure, setFailure] = useState<Failure | null>(null);
     const [note, setNote] = useState('');
     const [busy, setBusy] = useState(false);
@@ -169,6 +171,10 @@ function CheckEmail({ navigate, onGone }: { navigate: Props['navigate']; onGone:
         const timer = window.setTimeout(() => setWait(0), wait * 1000);
         return () => window.clearTimeout(timer);
     }, [wait]);
+    function change() {
+        again = { ...sent, email: '' };
+        navigate('/sign-up');
+    }
     async function resend() {
         setBusy(true);
         setFailure(null);
@@ -202,7 +208,7 @@ function CheckEmail({ navigate, onGone }: { navigate: Props['navigate']; onGone:
         <div className="auth-form">
             <p className="invite-box">Nothing to do here once you click the link: it brings you back and finishes setup.</p>
             <button className="auth-primary" type="button" disabled={busy || wait > 0} onClick={() => void resend()}>Resend link</button>
-            <button type="button" onClick={() => navigate('/sign-up')}>Use a different email</button>
+            <button type="button" onClick={change}>Use a different email</button>
             <p>You can resend once a minute. Check your spam folder if it does not arrive.</p>
             <p role="status">{note}</p>
         </div>
