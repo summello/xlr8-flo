@@ -4247,7 +4247,7 @@ epics:
         dep:
           - E09-S18
         released: true
-        st: review
+        st: done
       - id: E30-S03
         t: 'Bin: view and restore soft-deleted drafts'
         k: ui
@@ -4430,7 +4430,7 @@ epics:
         dep:
           - E18-S13
         released: true
-        st: todo
+        st: in_progress
       - id: E30-S15
         t: 'Read-only MCP server for customers'' AI assistants'
         k: security

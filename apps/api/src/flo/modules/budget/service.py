@@ -535,7 +535,8 @@ def reservation_remaining(
         row = (
             LedgerRepository(conn, scope)
             .execute(
-                "SELECT e.project_id,e.amount,v.remaining,e.currency FROM ledger_entry e "
+                "SELECT e.project_id,e.amount,v.remaining,e.currency,e.department_code,"
+                "e.ledger_account_code FROM ledger_entry e "
                 "JOIN reservation_remaining v ON v.org_id=e.org_id AND v.reservation_entry_id=e.id "
                 "WHERE e.org_id=%(org_id)s AND e.id=%(id)s AND e.entry_type='reservation'",
                 {"id": reservation_entry_id},
@@ -545,5 +546,10 @@ def reservation_remaining(
         if row is None:
             raise ProblemError(ErrorCode.NOT_FOUND)
         return ReservationState(
-            cast(UUID, row[0]), cast(Decimal, row[1]), cast(Decimal, row[2]), str(row[3])
+            cast(UUID, row[0]),
+            cast(Decimal, row[1]),
+            cast(Decimal, row[2]),
+            str(row[3]),
+            str(row[4]),
+            str(row[5]),
         )

@@ -244,3 +244,5 @@ class ReservationState:
     amount: Decimal
     remaining: Decimal
     currency: str
+    department_code: str
+    ledger_account_code: str

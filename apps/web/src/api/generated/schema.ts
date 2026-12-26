@@ -9081,6 +9081,11 @@ export interface components {
         /** InboxRow */
         InboxRow: {
             amount: components["schemas"]["InboxMoney"] | null;
+            /**
+             * Can Substitute Codes
+             * @default false
+             */
+            can_substitute_codes?: boolean;
             codes?: components["schemas"]["CodesRead"] | null;
             /**
              * Codes Expired

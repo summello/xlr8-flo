@@ -216,7 +216,11 @@ class ProjectService:
             return self._read(self._get(project_id, lock=True))
 
     def substitute_codes(
-        self, project_id: UUID, changes: dict[str, str], reason: str
+        self,
+        project_id: UUID,
+        changes: dict[str, str],
+        reason: str,
+        action: str = "project.code_substitute",
     ) -> ProjectRead:
         """Replace master codes on a project (D-M2-25); the ledger keeps what it posted."""
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
@@ -233,7 +237,7 @@ class ProjectService:
             )
             keys = ("department_code", "ledger_account_code")
             self._audit(
-                "project.code_substitute",
+                action,
                 project_id,
                 {k: before[k] for k in keys},
                 {k: after[k] for k in keys} | {"reason": reason},

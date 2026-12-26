@@ -73,6 +73,7 @@ class InboxRow(Contract):
     href: str
     codes: CodesRead | None = None
     codes_expired: bool = False
+    can_substitute_codes: bool = False
 
 
 class InboxCounts(Contract):
@@ -368,6 +369,7 @@ def inbox(
                     href=s.href,
                     codes=s.codes,
                     codes_expired=s.codes is not None and s.codes.expired,
+                    can_substitute_codes=s.can_substitute_codes,
                 )
             )
         return InboxPage(
