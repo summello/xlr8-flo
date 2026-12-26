@@ -150,7 +150,7 @@ function Editor({ id, row, initial, navigate }: { id: string; row: Requisition; 
             <div className="req-field"><span className="t-label" id="amend-project-label">Project</span>
               <output aria-labelledby="amend-project-label" className="req-readonly">{row.project_name ? `${row.project_number} ${row.project_name}` : "Standalone request"}</output>
               <p className="field-help">The project cannot change in an amendment. Withdraw this requisition and raise a new one to move it.</p></div>
-            <ReqField id="req-department_code" label="Department" help="The department that bears the cost." error={err("req-department_code")}>
+            <ReqField id="req-department_code" label="Department" help="The department that bears the cost. Changing it sends the amendment for approval." error={err("req-department_code")}>
               {p => <select {...p} value={header.department_code} onChange={e => set({ department_code: e.target.value })}><option value="">Choose a department</option>
                 {withCurrent(departments.data, header.department_code).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}</ReqField>
             <ReqField id="req-ledger_account_code" label="Ledger account" help="Where the spend is booked. Changing it is a material change." error={err("req-ledger_account_code")}>

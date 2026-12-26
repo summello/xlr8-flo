@@ -65,6 +65,8 @@ export default function DecisionPanel({ row: opened, tab, next, onOpen, onClose,
   const needDepartment = row.codes ? unusable(row.codes.department) : codesRefused;
   const needLedger = row.codes ? unusable(row.codes.ledger_account) : codesRefused;
   const codesOpen = needDepartment || needLedger;
+  // The codes of an amendment are the requester's to change: the server refuses a substitute.
+  const amending = row.codes != null && !row.can_substitute_codes;
   const [refusal, setRefusal] = useState<Refusal>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -167,7 +169,7 @@ export default function DecisionPanel({ row: opened, tab, next, onOpen, onClose,
         const fresh = await refreshRow(row);
         setRefusal({ kind: "stale", text: "Not decided. This request changed.", fresh });
       }
-      else if (kind === "code_expired") { setCodesRefused(true); setRefusal({ kind: "codes", text: `Not approved. ${problem?.detail ?? "A master code has expired."} Enter a replacement below, or reject. Your comment is kept.` }); }
+      else if (kind === "code_expired") { setCodesRefused(true); setRefusal({ kind: "codes", text: `Not approved. ${problem?.detail ?? "A master code has expired."} ${amending ? "" : "Enter a replacement below, or reject. "}Your comment is kept.` }); }
       else if (kind === "code_usable" || kind === "code_unusable") setRefusal({ kind: "codes", text: `Not approved. ${problem?.errors?.[0]?.message ?? "Check the replacement code."} Your comment is kept.` });
       else if (kind === "task_closed" || kind === "already_decided") { setClosedByServer(true); setRefusal({ kind: "closed", text: "Already Decided. Someone else decided this first; nothing was recorded from you." }); }
       else if (response.response.status === 422 && problem?.errors?.some((e) => e.field === "comment")) setRefusal({ kind: "reason", text: "Not decided. A reason is needed." });
@@ -281,7 +283,9 @@ export default function DecisionPanel({ row: opened, tab, next, onOpen, onClose,
                     <label><input type="radio" name="appr-mode" checked={mode === "permanent"} onChange={() => { setMode("permanent"); setModeError(""); rotateKey(); }} /> Reject permanently</label>
                     {modeError && <p id="appr-mode-error" className="field-error"><WarningCircle aria-hidden="true" weight="regular" /><span>{modeError}</span></p>}
                   </fieldset>
-                  {codesOpen ? (
+                  {codesOpen && amending ? (
+                    <p className="field-help">This amendment uses a code that can no longer be used, so it cannot be approved. Return it so the requester can choose another code, or reject it.</p>
+                  ) : codesOpen ? (
                     <fieldset className="appr-assign">
                       <legend>Expired Code <span className="appr-tag">Replace to approve</span></legend>
                       {needDepartment && <>
@@ -292,7 +296,7 @@ export default function DecisionPanel({ row: opened, tab, next, onOpen, onClose,
                         <label htmlFor="appr-sub-ledger">Replacement ledger account code{row.codes ? ` for ${row.codes.ledger_account.code}` : ""}</label>
                         <input id="appr-sub-ledger" autoComplete="off" value={subLedger} onChange={(event) => { setSubLedger(event.target.value); rotateKey(); }} />
                       </>}
-                      <p className="appr-meta">The reservation stays on the original code. The substitution is audited. You can also reject without a substitute.</p>
+                      <p className="appr-meta">What is still reserved moves to the new code. Past ledger entries keep the original code. The substitution is audited. You can also reject without a substitute.</p>
                     </fieldset>
                   ) : null}
                   {canAssign && (

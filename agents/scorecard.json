@@ -15617,6 +15617,53 @@
         },
         "gate_s": 1657
       }
+    },
+    {
+      "story": "E30-S02",
+      "kind": "ledger",
+      "size": "M",
+      "tags": [
+        "money"
+      ],
+      "author": "sonnet",
+      "reviewers": [],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {},
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {},
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "ef9495de-84f6-491f-b20b-c740a12a9d99",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S02",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Changing a department or ledger account code now releases what is still reserved and reserves the same amount under the new code. Amendments can change codes (always through approval); substituting a code on a pending amendment is refused and the approver returns it instead.",
+      "title": "Release and re-reserve when an amendment or substitution changes a code or ledger account",
+      "durations": {
+        "wall_s": 18887,
+        "author_s": 10965,
+        "review_s": {
+          "opus": 2030
+        },
+        "gate_s": 3
+      }
     }
   ]
 }

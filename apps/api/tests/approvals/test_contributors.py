@@ -679,6 +679,7 @@ WRITERS = {
         "_approved": APPLIES,
     },
     "requisitions/codes.py": {"_write": HELPER, "prepare_approval": None},
+    "requisitions/funding.py": {"recode": STATUS},
     "requisitions/lifecycle.py": {"write_status": STATUS, "transition": None, "rereserve": STATUS},
     "requisitions/lines.py": {"write": None},
     "requisitions/revisions.py": {
