@@ -220,9 +220,15 @@ def assert_single_origin_release_policy(
     assert worker["triggers"] == {"crons": ["*/15 * * * *"]}
     assert worker["routes"] == [
         {
-            "pattern": "xlr8flo.summello.com/api/*",
+            "pattern": pattern,
             "zone_name": "summello.com",
         }
+        # E30-S14 P2: the API and exactly the two assistant discovery documents.
+        for pattern in (
+            "xlr8flo.summello.com/api/*",
+            "xlr8flo.summello.com/.well-known/oauth-authorization-server",
+            "xlr8flo.summello.com/.well-known/oauth-protected-resource/api/v1/mcp",
+        )
     ]
 
 
@@ -900,6 +906,7 @@ def test_registry_prune_workflow_rejects_a_missing_verification_input_and_then_p
         "missing-worker-secret",
         "missing-quota-cron",
         "wrong-route",
+        "wildcard-well-known",
     ),
 )
 def test_single_origin_release_policy_rejects_d17_violations_and_then_passes(
@@ -945,6 +952,11 @@ def test_single_origin_release_policy_rejects_d17_violations_and_then_passes(
             'crons = ["*/15 * * * *"]',
             "crons = []",
         )
+    elif violation == "wildcard-well-known":
+        planted_worker = worker_configuration.replace(
+            "/.well-known/oauth-authorization-server", "/.well-known/*"
+        )
+        assert planted_worker != worker_configuration
     else:
         planted_worker = worker_configuration.replace(
             "xlr8flo.summello.com/api/*",

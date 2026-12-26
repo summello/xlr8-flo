@@ -31,6 +31,10 @@ from tests.requisitions.test_lines import lines_db as lines_db  # noqa: F401
 
 # DECISIONS 317, held here as a second literal copy: the gate and this list must agree.
 GRACE_ALLOWED = {
+    # Cookieless (E30-S14 P7): no session, so no organization to refuse; a token's use is P9's.
+    ("POST", "/api/v1/oauth/token"),
+    ("POST", "/api/v1/oauth/revoke"),
+    ("DELETE", "/api/v1/auth/assistants/{id}"),  # E30-S14 P10
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/auth/organization"),
@@ -50,6 +54,10 @@ GRACE_ALLOWED = {
 }
 # P4 after grace, a second literal copy: sign-in, the chooser and the Access Ended screen.
 ENDED_ALLOWED = {
+    # Cookieless (E30-S14 P7): no session, so no organization to refuse; a token's use is P9's.
+    ("POST", "/api/v1/oauth/token"),
+    ("POST", "/api/v1/oauth/revoke"),
+    ("DELETE", "/api/v1/auth/assistants/{id}"),  # E30-S14 P10
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/auth/organization"),
