@@ -9281,11 +9281,23 @@
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "has_password": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Password"
           }
         },
         "required": [
           "enabled",
-          "connected"
+          "connected",
+          "has_password"
         ],
         "title": "GoogleStatusResponse",
         "type": "object"

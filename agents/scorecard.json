@@ -15797,6 +15797,72 @@
         },
         "gate_s": 4726
       }
+    },
+    {
+      "story": "E30-S10",
+      "kind": "ui",
+      "size": "L",
+      "tags": [
+        "ui",
+        "auth"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "1e07a796-9139-4b81-877d-631d8c731429",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S10",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b421-4f99-7e51-8e45-080272526ce8",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Trial screens are in: sign-up, emailed link, company step, Google button, Sign-In Methods, trial strip, Your Trial and Getting Started. The only API change is has_password on GET /api/v1/auth/google.",
+      "title": "Trial screens: sign-up, email verification, Continue with Google, days left",
+      "durations": {
+        "wall_s": 20092,
+        "author_s": 12595,
+        "review_s": {
+          "codex-a": 49,
+          "opus": 1484
+        },
+        "gate_s": 2
+      }
     }
   ]
 }

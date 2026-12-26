@@ -148,7 +148,6 @@ class LocalIdentityProvider:
         self,
         store: _IdentityStore,
         hasher: PasswordHasher,
-        dummy_hash: str,
         max_concurrency: int,
         *,
         policy: PasswordPolicy | None = None,
@@ -156,12 +155,26 @@ class LocalIdentityProvider:
         self._store = store
         self._policy = policy or PasswordPolicy()
         self._hasher = hasher
-        self._dummy_hash = dummy_hash
+        self._dummy_hash: str | None = None
         self._max_concurrency = max_concurrency
+
+    async def _dummy(self) -> str:
+        """What is verified when there is no credential.
+
+        Callers take it before the account lookup, whether or not they will need it: a hash
+        made only for an unknown account would make that account the slower one.
+        """
+
+        if self._dummy_hash is None:
+            self._dummy_hash = await run_argon2(
+                self._max_concurrency, self._hasher.hash, _DUMMY_PASSWORD
+            )
+        return self._dummy_hash
 
     async def authenticate(self, email: str, password: str) -> AuthResult:
         """Verify one credential hash without exposing the failure reason."""
 
+        dummy_hash = await self._dummy()
         # Take the permit before the account lookup. Branching first would let a
         # saturated server answer unknown accounts faster than known accounts.
         semaphore = argon2_semaphore(self._max_concurrency)
@@ -169,7 +182,7 @@ class LocalIdentityProvider:
         try:
             stored = self._store.find_by_email(_normalize_email(email))
             normalized = normalize_password(password)
-            password_hash = (stored and stored.password_hash) or self._dummy_hash
+            password_hash = (stored and stored.password_hash) or dummy_hash
             await asyncio.to_thread(self._hasher.verify, password_hash, normalized)
         except VerifyMismatchError:
             return AuthResult.invalid_credentials()
@@ -245,8 +258,9 @@ class LocalIdentityProvider:
     ) -> bool:
         """Verify a known identity's password for credential-management re-auth."""
 
+        dummy_hash = await self._dummy()
         stored = self._store.find_by_id(identity_id)
-        password_hash = (stored and stored.password_hash) or self._dummy_hash
+        password_hash = (stored and stored.password_hash) or dummy_hash
         try:
             await run_argon2(
                 self._max_concurrency,
@@ -276,15 +290,8 @@ async def build_local_identity_provider(
 ) -> IdentityProvider:
     """Build the Phase-1 adapter while returning only the provider port type."""
 
-    hasher = build_argon2_hasher(settings)
-    dummy_hash = await run_argon2(
-        settings.identity_argon2_max_concurrency,
-        hasher.hash,
-        _DUMMY_PASSWORD,
-    )
     return LocalIdentityProvider(
         _PostgresIdentityStore(connection),
-        hasher,
-        dummy_hash,
+        build_argon2_hasher(settings),
         settings.identity_argon2_max_concurrency,
     )

@@ -822,6 +822,7 @@ def update_me(
 class GoogleStatusResponse(BaseModel):
     enabled: bool
     connected: bool | None
+    has_password: bool | None
 
 
 class GoogleStartRequest(BaseModel):
@@ -872,16 +873,30 @@ async def _recently_authenticated(request: Request) -> None:
 
 @router.get("/google", response_model=GoogleStatusResponse)
 @public_route
-def google_status(
+async def google_status(
     request: Request,
+    connection: Annotated[psycopg.Connection[tuple[object, ...]], Depends(get_auth_connection)],
     settings: Annotated[Settings, Depends(get_auth_settings)],
     google: Annotated[GoogleSignIn, Depends(get_google_sign_in)],
     mfa: Annotated[MfaService, Depends(get_mfa_service)],
 ) -> GoogleStatusResponse:
     session = _complete_session(request, mfa)
+    # Enrolment needs to know whether to ask for a password (E30-S10 P9). A session that owes
+    # its second step learns nothing, so a stolen password does not either.
+    holder = getattr(request.state, "session", None)
+    knows = session is not None or (
+        isinstance(holder, SessionRecord)
+        and mfa.access_requirement(holder.identity_id) is MfaAccessRequirement.ENROLL
+    )
+    has_password = None
+    if knows:
+        assert isinstance(holder, SessionRecord)
+        provider = await get_identity_provider(connection, settings)
+        has_password = provider.has_password(holder.identity_id)
     return GoogleStatusResponse(
         enabled=settings.google_sign_in_enabled,
         connected=None if session is None else google.connected(session.identity_id),
+        has_password=has_password,
     )
 
 

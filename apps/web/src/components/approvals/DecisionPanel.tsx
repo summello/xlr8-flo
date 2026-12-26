@@ -1,4 +1,4 @@
-import { useReadOnly } from "../../lib/read-only";
+import { useBlockedReason, useReadOnly } from "../../lib/read-only";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Info, WarningCircle, X } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -44,6 +44,7 @@ type Props = {
 
 export default function DecisionPanel({ row: opened, tab, next, onOpen, onClose, onDecided, refreshRow }: Props) {
   const readOnly = useReadOnly();
+  const blocked = useBlockedReason();
   const [row, setRow] = useState(opened);
   const version = row.document_version;
   const [instance, setInstance] = useState<Instance>();
@@ -271,7 +272,7 @@ export default function DecisionPanel({ row: opened, tab, next, onOpen, onClose,
                 <ErrorReference /></div>
               )}
 
-              {readOnly && <p className="field-help">Read-only: no decision or comment can be recorded while the organization is suspended. The request stays where it is.</p>}
+              {readOnly && <p className="field-help">Read-only: no decision or comment can be recorded while {blocked}. The request stays where it is.</p>}
               {canDecide && (
                 <form className="appr-decide" noValidate onSubmit={(event) => event.preventDefault()}>
                   <label htmlFor="appr-comment">Comment or Reason <span className="appr-tag" data-done={comment.trim() !== "" || undefined}>{comment.trim() !== "" ? "Done" : "Needed to reject or return"}</span></label>

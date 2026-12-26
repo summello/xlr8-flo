@@ -8769,6 +8769,8 @@ export interface components {
             connected: boolean | null;
             /** Enabled */
             enabled: boolean;
+            /** Has Password */
+            has_password: boolean | null;
         };
         /** GraduationRead */
         GraduationRead: {

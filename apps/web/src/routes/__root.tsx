@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import Screens from "./sign-in";
 import Reset from "../features/auth/Reset";
+import SignUp from "../features/auth/SignUp";
+import NotFound from "../components/shell/NotFound";
 import InviteScreen from "./invite";
 import StatusPage from "./status";
 import LegalPage from "../features/legal/LegalPage";
@@ -82,7 +84,9 @@ type RouteDefinition = {
 };
 
 const RESET_PATHS: readonly string[] = ["/forgot-password", "/reset"];
-const AUTH_PATHS: readonly string[] = [...RESET_PATHS, "/invite", "/sign-in", "/sign-in/mfa", "/sign-in/mfa/enroll", "/sign-in/organization"];
+// E30-S10 P1: like /forgot-password, these need no session; the screen itself asks who is there.
+const SIGNUP_PATHS: readonly string[] = ["/sign-up", "/sign-up/verify", "/sign-up/company", "/verify"];
+const AUTH_PATHS: readonly string[] = [...RESET_PATHS, ...SIGNUP_PATHS, "/invite", "/sign-in", "/sign-in/mfa", "/sign-in/mfa/enroll", "/sign-in/organization"];
 
 const ORGANIZATION = ["/organization", "Northstar Capital"] as const;
 const BUSINESS_UNIT = ["/organization/infrastructure", "Infrastructure BU"] as const;
@@ -350,15 +354,6 @@ const WRITE_ROUTE = /\/(new|edit|resubmit|amend|amend\/review)$/;
 
 const DYNAMIC_PATHS = [WORKFLOW_PATH, PROJECT_PATH, DASHBOARD_PATH, REQUISITION_PATH, REQUISITION_EDIT_PATH, REQUISITION_RESUBMIT_PATH, REQUISITION_AMEND_PATH, REQUISITION_AMEND_REVIEW_PATH, VENDOR_PATH, VENDOR_EDIT_PATH, PO_PATH, PO_ISSUE_PATH, PO_VENDOR_COPY_PATH, PO_CHANGE_PATH, PO_EDIT_PATH, RFQ_PATH, RFQ_COMPARISON_PATH, RFQ_AWARD_PATH, RFQ_EVALUATION_PATH, RFQ_EDIT_PATH, RFQ_AMEND_PATH, REPORTING_UNIT_PATH, REPORTING_PROJECT_PATH, ADMIN_USER_PATH];
 
-/** SUP-001: a minimal 404 with a reference; the boards for 403/404/500 are not drawn yet. */
-function NotFound({ navigate }: { navigate: (href: string) => void }) {
-  return <section aria-labelledby="not-found-title">
-    <h2 id="not-found-title">We could not find that page</h2>
-    <p>The address may be wrong or the page may have moved. Nothing was changed.</p>
-    <p><a href="/" onClick={event => { event.preventDefault(); navigate("/"); }}>Go to Home</a></p>
-  </section>;
-}
-
 function routeFor(path: string): ShellRoute {
   if (WORKFLOW_PATH.test(path)) return { activeHref: "/administration", path, phase: "demand", title: "Approval Workflow", description: "Design and check approval routes.", breadcrumbs: [{ href: "/administration", label: "Administration" }, { href: path, label: "Approval Workflow" }] };
   if (PROJECT_PATH.test(path) || DASHBOARD_PATH.test(path)) return {
@@ -460,7 +455,7 @@ function routeFor(path: string): ShellRoute {
 const GATED_PATH = /^\/assets(\/|$)/;
 // Navigation offers a module that can be switched off only once /me confirms it is on.
 const UNCONFIRMED_FEATURES: readonly string[] = ["assets"];
-const isKnown = (path: string) => path in ROUTES || DYNAMIC_PATHS.some(pattern => pattern.test(path));
+const isKnown = (path: string) => path in ROUTES || SIGNUP_PATHS.includes(path) || DYNAMIC_PATHS.some(pattern => pattern.test(path));
 
 function activateRoute(path: string): ShellRoute {
   const route = routeFor(path);
@@ -509,7 +504,7 @@ export default function RootRoute() {
     if (GATED_PATH.test(route.path) && typeof disabledFeatures !== "string") setPageTitle(disabledFeatures.includes("assets") ? NOT_FOUND_TITLE : route.title);
   }, [disabledFeatures, route]);
   useEffect(() => {
-    if (route.path === "/status" || LEGAL_PATHS.includes(route.path) || RESET_PATHS.includes(route.path) || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
+    if (route.path === "/status" || LEGAL_PATHS.includes(route.path) || RESET_PATHS.includes(route.path) || SIGNUP_PATHS.includes(route.path) || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
     let active = true;
     void probe().then(access => {
       if (!active) return;
@@ -535,7 +530,8 @@ export default function RootRoute() {
   }, [route, navigate]);
   useEffect(() => {
     const ended = (response: Response) => {
-      if (verified.current && response.status === 401 && !AUTH_PATHS.includes(window.location.pathname)) {
+      // A 401 that carries Retry-After is a limit, not an ended session (E30-S10 P14).
+      if (verified.current && response.status === 401 && !response.headers.has("Retry-After") && !AUTH_PATHS.includes(window.location.pathname)) {
         navigate(`/sign-in?ended=1&return=${encodeURIComponent(safeReturn(window.location.pathname + window.location.search + window.location.hash))}`);
       }
     };
@@ -561,6 +557,7 @@ export default function RootRoute() {
   if (LEGAL_PATHS.includes(route.path)) return <LegalPage path={route.path as "/terms" | "/privacy" | "/subprocessors"} />;
   if (route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return <InviteScreen navigate={navigate} />;
   if (RESET_PATHS.includes(route.path)) return <Reset key={route.path} path={route.path} navigate={navigate} />;
+  if (SIGNUP_PATHS.includes(route.path)) return <SignUp key={route.path} path={route.path} navigate={navigate} />;
   if (AUTH_PATHS.includes(route.path)) return <Screens key={route.path} path={route.path} navigate={navigate} probeFailed={failed} />;
   if (failed) return <main><h1>We could not reach the server</h1><p>Your page is kept. Check your connection and try again.</p><ErrorReference /><button onClick={() => window.location.reload()}>Try again</button></main>;
   if (!allowed && !approvedRoute) return <main role="status">Checking your session</main>;

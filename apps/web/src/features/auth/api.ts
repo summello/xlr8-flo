@@ -37,6 +37,17 @@ export function writeHeaders() {
     const csrf = document.cookie.split('; ').find(value => value.startsWith('flo_csrf='))?.slice('flo_csrf='.length) ?? '';
     return { 'X-CSRF-Token': decodeURIComponent(csrf), 'Idempotency-Key': crypto.randomUUID() };
 }
+export type SignupConfig = components['schemas']['SignupConfig'];
+/** null when it cannot be read: an unreadable answer is never "switched on". */
+export async function loadSignupConfig(): Promise<SignupConfig | null> {
+    try {
+        const { data } = await apiClient.GET('/api/v1/signup/config');
+        return typeof data?.enabled === 'boolean' ? data : null;
+    }
+    catch {
+        return null;
+    }
+}
 export function destination(access: Access, back: string): string {
     return access === 'choose' ? '/sign-in/organization' : access === 'verified' ? back : access === 'verify' ? '/sign-in/mfa' : access === 'enroll' ? '/sign-in/mfa/enroll' : '/sign-in';
 }

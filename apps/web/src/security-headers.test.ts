@@ -22,6 +22,11 @@ describe("document security headers", () => {
     expect(headers.indexOf('/invite/*')).toBeGreaterThan(headers.indexOf('strict-origin-when-cross-origin'));
   });
 
+  it("sends no referrer from the sign-up link, which carries a token", () => {
+    expect(headers).toMatch(/^\/verify\n\s+Referrer-Policy: no-referrer(?:\n|$)/m);
+    expect(headers.indexOf("\n/verify\n")).toBeGreaterThan(headers.indexOf("strict-origin-when-cross-origin"));
+  });
+
   it("applies to every document path", () => {
     expect(headers).toMatch(/^\/\*$/m);
   });

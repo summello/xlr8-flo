@@ -23,11 +23,13 @@ from flo.api import auth
 from flo.api.health import app
 from flo.api.origin_auth import require_origin_secret
 from flo.kernel.config import Settings
+from flo.kernel.identity import local
 from flo.kernel.identity.google import (
     GoogleError,
     GoogleSignIn,
     google_is_authoritative,
 )
+from flo.kernel.identity.hashing import run_argon2
 from flo.kernel.identity.local import build_local_identity_provider
 from flo.modules.notifications import service as notifications
 from tests.isolation.test_real_sessions import client, headers, login
@@ -364,6 +366,7 @@ def test_connect_and_disconnect_need_recent_auth_and_leave_one_audit_and_email_e
             assert (await browser.get("/api/v1/auth/google")).json() == {
                 "enabled": True,
                 "connected": None,
+                "has_password": None,
             }
             await login(browser)
             app.state.recent_auth_clock = lambda: datetime.now(UTC) + timedelta(minutes=16)
@@ -480,6 +483,7 @@ def test_a_half_finished_session_can_still_use_google(world, owes):
             assert (await browser.get("/api/v1/auth/google")).json() == {
                 "enabled": True,
                 "connected": None,
+                "has_password": None,
             }
             assert await sign_in(browser, google) == "/"
 
@@ -616,6 +620,45 @@ def test_enrolment_without_a_password_needs_a_fresh_sign_in(world, minutes, expe
     run(scenario)
 
 
+@pytest.mark.parametrize("password", [True, False])
+def test_has_password_is_told_only_to_a_complete_or_enrolling_session(world, password, monkeypatch):
+    """E30-S10 P9, AUTH-007: nothing for no session or for one that owes its second step."""
+    conn, google, org = world
+    person(conn, org, sub=SUB, password=password)
+
+    hashed = []
+
+    async def counted(*args):
+        hashed.append(args)
+        return await run_argon2(*args)
+
+    monkeypatch.setattr(local, "run_argon2", counted)
+
+    async def has_password(browser):
+        before = len(hashed)
+        answer = (await browser.get("/api/v1/auth/google")).json()["has_password"]
+        assert len(hashed) == before  # every sign-in page load asks, so it hashes nothing
+        return answer
+
+    async def scenario():
+        async with client(app) as anonymous:
+            assert await has_password(anonymous) is None
+        async with client(app) as complete:
+            assert await sign_in(complete, google) == "/"
+            assert await has_password(complete) is password
+        async with client(app) as owes_enrolment:
+            await login(owes_enrolment, enroll=False)
+            assert await has_password(owes_enrolment) is True
+        async with client(app) as enrolled:
+            await login(enrolled)
+        async with client(app) as owes_code:
+            await login(owes_code, enroll=False)
+            assert await has_password(owes_code) is None
+
+    run(scenario)
+    assert hashed  # signing in with a password did
+
+
 def test_a_person_with_a_password_cannot_leave_it_out(world):
     conn, _, org = world
     person(conn, org)
@@ -644,6 +687,7 @@ def test_switched_off_the_routes_are_404_and_the_reset_email_sets_a_first_passwo
             assert (await browser.get("/api/v1/auth/google")).json() == {
                 "enabled": False,
                 "connected": None,
+                "has_password": None,
             }
             for method, path in (("post", "start"), ("post", "disconnect"), ("get", "callback")):
                 response = await browser.request(

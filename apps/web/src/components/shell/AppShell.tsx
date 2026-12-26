@@ -205,7 +205,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
           onOpenTour={openTour}
           routePath={route.path}
         />
-        {demo || tenant.readOnlyUntil ? <TenantStatusStrip administrator={tenant.administrator} demo={demo} readOnlyUntil={tenant.readOnlyUntil} /> : null}
+        <TenantStatusStrip administrator={tenant.administrator} demo={demo} readOnlyUntil={tenant.readOnlyUntil} trial={tenant.trial} />
         </div>
         <main aria-labelledby="page-title" id="main-content" ref={mainRef} tabIndex={-1}>
           <div className="page-heading">

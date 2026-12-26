@@ -1,0 +1,5 @@
+/* StepUp and Confirm (from E30-S14's assistants.css). Tokens only. */
+.assistant-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block-start: var(--space-4); }
+@media (max-width: 1023px) {
+  .assistant-dialog button, .refused-alert button { min-height: var(--touch-target); }
+}

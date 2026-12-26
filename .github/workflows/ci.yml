@@ -359,9 +359,11 @@ jobs:
           set -euo pipefail
           # Every colour syntax CSS accepts, not just the two we happened to think of:
           # a planted rgb() violation walked straight through the old pattern.
+          # google.css is exception E-5 (design-system/pages/trial.md section 1); its own test,
+          # google-colours.test.ts, refuses any colour there outside the button's block.
           if grep -rniE '#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(' apps/web/src \
                --include='*.tsx' --include='*.ts' --include='*.css' \
-               --exclude='tokens.css'; then
+               --exclude='tokens.css' --exclude='google.css'; then
             echo "::error::raw colour outside tokens.css - use a design token"; exit 1
           fi
 

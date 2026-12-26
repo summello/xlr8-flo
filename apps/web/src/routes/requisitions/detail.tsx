@@ -1,5 +1,5 @@
 import { ArrowRight, FileText, NotePencil, PencilSimple } from "@phosphor-icons/react";
-import { useReadOnly } from "../../lib/read-only";
+import { useBlockedReason, useReadOnly } from "../../lib/read-only";
 import { useState } from "react";
 import { apiClient } from "../../api/client";
 import Person, { personLabel } from "../../components/ui/Person";
@@ -28,6 +28,7 @@ async function unwrap<T>(result: Promise<{ data?: T; error?: unknown }>, action:
 
 export default function RequisitionDetail({ id, navigate, onLoaded }: { id: string; navigate: (href: string) => void; onLoaded?: (title: string) => void }) {
   const readOnly = useReadOnly();
+  const blocked = useBlockedReason();
   const main = useLoad(async () => {
     const row = await unwrap(apiClient.GET("/api/v1/requisitions/{id}", { params: { path: { id } } }), "Loading this requisition");
     onLoaded?.(row.title);
@@ -73,7 +74,7 @@ export default function RequisitionDetail({ id, navigate, onLoaded }: { id: stri
       <p>{row.number} · {row.project_name ?? "Project Request"} · requested by <Person name={row.requester_name} email={row.requester_email} /></p>
       <StatusPill docType="requisition" status={row.status as RequisitionStatus} />
       {row.codes_expired && <ExpiredCodeBadge />}
-      {readOnly ? <p className="field-help">Read-only: no decision or comment can be recorded while the organization is suspended. The request stays where it is.</p> : <div className="req-actions">
+      {readOnly ? <p className="field-help">Read-only: no decision or comment can be recorded while {blocked}. The request stays where it is.</p> : <div className="req-actions">
         {row.can_substitute_codes && row.codes && <SubstituteCodes target="requisition" id={id} codes={row.codes} onDone={main.reload} />}
         {row.status === "draft" && !returned && <a className="req-link-button" href={`/requisitions/${id}/edit`} onClick={e => { e.preventDefault(); navigate(`/requisitions/${id}/edit`); }}><PencilSimple aria-hidden="true" weight="regular" />Edit draft</a>}
         {row.status === "draft" && !held && row.can_edit && <DeleteDraftDialog kind={row.standalone ? "Project Request" : "Requisition"} reference={row.number} onDone={() => navigate("/requisitions")}

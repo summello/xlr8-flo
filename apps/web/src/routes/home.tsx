@@ -11,6 +11,7 @@ import { Link } from "../components/reporting/NodeTables";
 import PanelError from "../components/reporting/PanelError";
 import TrendChart from "../components/reporting/TrendChart";
 import { loadReportViews, reportViewHref, type ReportView } from "../components/reporting/views";
+import FirstRun from "../components/trial/FirstRun";
 import ReqField from "../components/requisitions/ReqField";
 import "../styles/projects.css";
 import "../styles/dashboard.css";
@@ -40,6 +41,14 @@ function Trend({ view, hidden, id, onSettled, onEmpty, navigate }: Report & { vi
 }
 
 export default function Home({ navigate }: { navigate: (href: string) => void }) {
+  // Above the dashboard whatever the dashboard does: loading, failed or not for this role (trial.md section 6).
+  return <>
+    <FirstRun navigate={navigate} />
+    <HomeDashboard navigate={navigate} />
+  </>;
+}
+
+function HomeDashboard({ navigate }: { navigate: (href: string) => void }) {
   // `undefined` while loading; `null` when it could not be loaded.
   const [page, setPage] = useState<{ cards: HomeCard[] | null; views: ReportView[] | null }>();
   const [attempt, setAttempt] = useState(0);

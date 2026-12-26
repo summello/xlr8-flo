@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { apiClient } from "../api/client";
+import type { components } from "../api/generated/schema";
 
 /** TEN-007: what /me says about the organization's suspension. Server-sourced; never URL, storage or build flag. */
 export type TenantStatus = {
@@ -12,9 +13,13 @@ export type TenantStatus = {
   refused: boolean;
   /** That refusal met a page opened while writable: keep its form and controls mounted, so nothing typed is lost. */
   keepForm: boolean;
+  /** The trial plan's facts from /me; null for any other plan. */
+  trial: Trial | null;
 };
 
-let status: TenantStatus = { accessEnded: false, administrator: false, readOnlyUntil: null, refused: false, keepForm: false };
+type Trial = components["schemas"]["TrialStatus"];
+
+let status: TenantStatus = { accessEnded: false, administrator: false, readOnlyUntil: null, refused: false, keepForm: false, trial: null };
 const listeners = new Set<() => void>();
 const set = (next: TenantStatus) => { status = next; listeners.forEach((listener) => listener()); };
 
@@ -30,7 +35,10 @@ export const useReadOnly = (): boolean => { const current = useTenantStatus(); r
 
 export const tenantStatus = (): TenantStatus => status;
 
-type Organization = { access_ended: boolean; administrator: boolean; suspended: { read_only_until: string } | null } | null | undefined;
+/** Why writing is off, for the sentences that name it (trial.md section 5). `ended` is true only when the trial caused it. */
+export const useBlockedReason = (): string => (useTenantStatus().trial?.ended ? "the trial has ended" : "the organization is suspended");
+
+type Organization = { access_ended: boolean; administrator: boolean; suspended: { read_only_until: string } | null; trial?: Trial | null } | null | undefined;
 
 export function applyOrganization(organization: Organization): void {
   set({
@@ -39,6 +47,7 @@ export function applyOrganization(organization: Organization): void {
     readOnlyUntil: organization?.suspended?.read_only_until ?? null,
     refused: status.refused,
     keepForm: status.keepForm,
+    trial: organization?.trial ?? null,
   });
 }
 

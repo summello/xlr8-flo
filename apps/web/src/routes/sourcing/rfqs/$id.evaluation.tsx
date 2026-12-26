@@ -1,5 +1,5 @@
 import Writable from "../../../components/shell/Writable";
-import { useReadOnly } from "../../../lib/read-only";
+import { useBlockedReason, useReadOnly } from "../../../lib/read-only";
 import { Prohibit } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../api/client";
@@ -28,6 +28,7 @@ export default function RfqEvaluation({ id, navigate }: { id: string; navigate: 
   const load = useLoad(() => loadEvaluation(id), [id]);
   const [notice, setNotice] = useState<string | null>(null);
   const readOnly = useReadOnly();
+  const blocked = useBlockedReason();
   useEffect(() => { setPageTitle("Evaluation"); }, []);
   const back = <a href={`/sourcing/rfqs/${id}`} onClick={e => { e.preventDefault(); navigate(`/sourcing/rfqs/${id}`); }}>Back to the RFQ</a>;
   const view = load.data;
@@ -37,7 +38,7 @@ export default function RfqEvaluation({ id, navigate }: { id: string; navigate: 
       : !view ? <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading evaluation" />
       : view === RECUSED ? <p className="rfq-banner" role="status"><Prohibit aria-hidden="true" weight="regular" /><span>You are recused from this RFQ. The RFQ owner can see your declaration.</span></p>
       : !view.me ? <p>You are not an evaluator on this RFQ</p>
-      : view.me.declaration === "none" ? readOnly ? <p className="field-help">Read-only: no declaration or score can be recorded while the organization is suspended.</p> : <Declaration id={id} onDone={() => changed("Declaration saved.")} />
+      : view.me.declaration === "none" ? readOnly ? <p className="field-help">Read-only: no declaration or score can be recorded while {blocked}.</p> : <Declaration id={id} onDone={() => changed("Declaration saved.")} />
       : <>
         {notice && <p role="status">{notice}</p>}
         {view.scoring_open ? <Scoring key={view.me.version} id={id} evaluation={view} me={view.me} onChanged={changed} />

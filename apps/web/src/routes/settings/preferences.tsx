@@ -6,6 +6,8 @@ import type { components } from "../../api/generated/schema";
 import KeyValue from "../../components/help/KeyValue";
 import HelpTip from "../../components/help/HelpTip";
 import { writeHeaders } from "../../features/auth/api";
+import SignInMethods from "../../features/auth/SignInMethods";
+import TrialCard from "../../components/trial/TrialCard";
 import { LOCALES, localeLabel } from "../../lib/locales";
 import { useReadOnly } from "../../lib/read-only";
 import { registerGuard } from "../../lib/navigation-guard";
@@ -44,6 +46,7 @@ export default function PreferencesPage() {
   const etag = useRef<string | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [edits, setEdits] = useState<Record<string, { in_app: boolean; email: boolean }>>({});
+  const [organization, setOrganization] = useState<components["schemas"]["OrganizationStatus"] | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [displayStatus, setDisplayStatus] = useState("");
@@ -67,6 +70,7 @@ export default function PreferencesPage() {
         const display = { theme: me.data.theme, locale: me.data.locale, timeZone: me.data.time_zone };
         etag.current = me.response.headers.get("ETag");
         setSaved(display);
+        setOrganization(me.data.organization);
         setZoneText(display.timeZone ?? DEFAULT_ZONE);
         setPending(display);
         setRows(prefs.data.items);
@@ -197,6 +201,7 @@ export default function PreferencesPage() {
 
   return (
     <div className="preferences">
+      {organization && <TrialCard organization={organization} />}
       <section aria-labelledby="display-heading" className="preferences-card" id="display">
         <h2 id="display-heading" ref={displayHeading} tabIndex={-1}>Display</h2>
         {summary(displayErrors, "Your choices were not saved", "display-summary")}
@@ -300,6 +305,7 @@ export default function PreferencesPage() {
           <span role="status" tabIndex={-1} ref={notifyLine}>{changedRows.length > 0 ? count(changedRows.length) : notifyErrors.length === 0 ? notifyStatus : ""}</span>
         </div>}
       </section>
+      <SignInMethods />
     </div>
   );
 }

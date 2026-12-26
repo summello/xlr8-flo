@@ -1842,6 +1842,8 @@ def test_colour_gate_rejects_every_css_colour_syntax_and_then_passes(
     styles = tmp_path / "apps" / "web" / "src" / "styles"
     styles.mkdir(parents=True)
     (styles / "tokens.css").write_text(":root { --canvas: oklch(0.988 0.004 258); }\n")
+    # Exception E-5: guarded by google-colours.test.ts instead.
+    (styles / "google.css").write_text(".google-button { --google-blue: #4285f4; }\n")
     planted = styles / "planted.css"
     planted.write_text(f".planted {{ color: {literal}; }}\n", encoding="utf-8")
 
