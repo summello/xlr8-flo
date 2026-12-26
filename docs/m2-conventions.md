@@ -124,7 +124,8 @@ after a reject-to-draft and resubmit, so it holds **at most one live reservation
 Each reservation starts a new round. Idempotency keys:
 
 - reserve: `req:<id>:reserve:<round>`
-- release: `req:<id>:release:<round>:<reason>`, reason ∈ `withdrawn | rejected | returned_to_draft | cancelled | expired | resubmit`
+- release: `req:<id>:release:<round>:<reason>`, reason ∈ `withdrawn | rejected | returned_to_draft | cancelled | expired | resubmit | recode`
+  (`recode`, E30-S02: a code substitution releases the remainder and reserves the same amount under the new codes, round + 1)
 - partial reduce: `req:<id>:release:<round>:reduce:<version>`
 
 A resubmit that changes the estimate releases the round's remaining reservation and reserves the new

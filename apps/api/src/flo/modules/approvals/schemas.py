@@ -410,6 +410,8 @@ class DocumentSummary:
     href: str
     note: str | None
     codes: CodesRead | None = None
+    # False while the codes shown belong to an amendment, which the approver returns instead.
+    can_substitute_codes: bool = False
 
 
 class DocumentAdapter(Protocol):

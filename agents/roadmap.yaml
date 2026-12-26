@@ -4247,7 +4247,7 @@ epics:
         dep:
           - E09-S18
         released: true
-        st: review
+        st: done
       - id: E30-S03
         t: 'Bin: view and restore soft-deleted drafts'
         k: ui

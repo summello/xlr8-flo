@@ -36,6 +36,7 @@ from flo.modules.projects.service import (
     apply_sponsors,
     create_generated_project,
     depth_of,
+    generated_for,
 )
 from flo.modules.requisitions import revisions
 from flo.modules.requisitions.funding import lock_funding, move_funds, release_live
@@ -93,9 +94,14 @@ class RequisitionAdapter:
         rows = (
             RequisitionRepository(conn, scope)
             .execute(
-                "SELECT id,number,title,estimate,currency,requester_id,department_code,"
-                "ledger_account_code FROM "
-                "requisition WHERE org_id=%(org_id)s AND id=ANY(%(ids)s)",
+                # With an amendment running, the codes an approver is shown are the proposal's.
+                "SELECT r.id,r.number,r.title,r.estimate,r.currency,r.requester_id,"
+                "COALESCE(v.snapshot->'header'->>'department_code',r.department_code),"
+                "COALESCE(v.snapshot->'header'->>'ledger_account_code',r.ledger_account_code),"
+                "r.pending_amendment_id IS NULL "
+                "FROM requisition r LEFT JOIN requisition_revision v ON v.org_id=r.org_id "
+                "AND v.id=r.pending_amendment_id "
+                "WHERE r.org_id=%(org_id)s AND r.id=ANY(%(ids)s)",
                 {"ids": list(document_ids)},
             )
             .fetchall()
@@ -120,6 +126,7 @@ class RequisitionAdapter:
                 f"/requisitions/{r[0]}",
                 cast(str | None, notes.get(r[0])),
                 codes_read(conn, scope, cast(str | None, r[6]), cast(str | None, r[7])),
+                bool(r[8]),
             )
             for r in rows
         }
@@ -259,8 +266,20 @@ def _amendment_outcome(
         # Only what is still to buy moves money: what an award returned to the main project, or an
         # order already committed, is neither held nor given back again (E30-S11 P3).
         delta = amendment_change(conn, scope, document_id, snap, apply=True)
-        if row["reservation_entry_id"] is not None and delta != 0:
-            held = reservation_remaining(conn, scope, cast(int, row["reservation_entry_id"]))
+        codes = {k: str(snap["header"][k]) for k in ("department_code", "ledger_account_code")}
+        changed = {k: v for k, v in codes.items() if v != row[k]}
+        row.update(codes)  # money posted from here on carries the new codes
+        held = (
+            reservation_remaining(conn, scope, cast(int, row["reservation_entry_id"]))
+            if row["reservation_entry_id"] is not None
+            else None
+        )
+        recoded = (
+            held is not None
+            and held.remaining > 0
+            and ((held.department_code, held.ledger_account_code) != tuple(codes.values()))
+        )
+        if held is not None and (delta != 0 or recoded):
             total = held.remaining + delta
             if total < 0:
                 raise conflict(
@@ -286,8 +305,8 @@ def _amendment_outcome(
                     source_id=document_id,
                     effective_date=today(),
                     actor_id=context.actor_id,
-                    department_code=str(snap["header"]["department_code"]),
-                    ledger_account_code=str(snap["header"]["ledger_account_code"]),
+                    department_code=codes["department_code"],
+                    ledger_account_code=codes["ledger_account_code"],
                     idempotency_key=f"req:{document_id}:reserve:{round_}",
                 ).id
             if sub_funded and delta < 0:
@@ -299,6 +318,14 @@ def _amendment_outcome(
             )
             row.update(funding_round=round_, reservation_entry_id=entry_id)
         revisions.apply_snapshot(conn, scope, document_id, snap)
+        sub = generated_for(conn, scope, document_id) if changed else None
+        if sub is not None:
+            ProjectService(conn, scope, context.actor_id).substitute_codes(
+                sub.id,
+                changed,
+                f"Requisition {row['number']} amended",
+                action="project.code_change",
+            )
     repo.execute(
         "UPDATE requisition SET pending_amendment_id=NULL WHERE org_id=%(org_id)s AND id=%(id)s",
         {"id": document_id},
