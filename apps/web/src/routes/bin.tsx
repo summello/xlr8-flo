@@ -32,7 +32,8 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
     if (!data) throw new Error(failure(error as Problem | undefined, "Loading the Bin"));
     return { ...data, type };
   }, [type, pages]);
-  const data = load.data;
+  // Another type's rows are not this filter's, not even while its own request fails.
+  const data = load.data?.type === type ? load.data : null;
 
   // The pressed button was disabled while it waited, which dropped the focus.
   useEffect(() => { if (refused) alert.current?.focus(); }, [refused]);
@@ -76,7 +77,7 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
     </div>
     {refused && <div ref={alert} tabIndex={-1} role="alert"><p>{refused}</p></div>}
     {load.error && <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try Again</button><ErrorReference /></div>}
-    {(!data || data.type !== type) && !load.error ? <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading the Bin" /></div>
+    {!data && !load.error ? <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading the Bin" /></div>
       : data && data.rows.length === 0 ? <p>{type ? "No deleted drafts of this type." : "The Bin is empty."}</p>
       : data && <table className="req-lines-table req-action-table">
         <caption className="visually-hidden">Deleted drafts</caption>

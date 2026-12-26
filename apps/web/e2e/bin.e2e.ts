@@ -117,3 +117,15 @@ for (const theme of ["light", "dark"] as const) {
     expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
   });
 }
+
+test("a filter whose request fails does not keep the other type's rows", async ({ page }) => {
+  await stub(page);
+  await page.route("**/api/v1/bin?type=project*", (route) => route.fulfill(json({ title: "x", status: 503 }, 503)));
+  await page.goto("/bin");
+  await expect(page.getByRole("row")).toHaveCount(3);
+  await page.getByLabel("Type filter").selectOption("project");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Restore / })).toHaveCount(0);
+  await page.getByLabel("Type filter").selectOption("requisition");
+  await expect(page.getByRole("button", { name: "Restore REQ-000007 Forklift" })).toBeVisible();
+});

@@ -92,7 +92,8 @@ class BinService:
             page = rows[:page_size]
             ids = [cast(UUID, r["deleted_by"]) for r in page if r["deleted_by"] is not None]
             conn = cast(IdentityAuthorizationConnection, self.connection)
-            people = {**emails_by_id(conn, ids), **names_by_id(conn, ids)}
+            named = {id: name for id, name in names_by_id(conn, ids).items() if name}
+            people = emails_by_id(conn, ids) | named
         next_cursor = None
         if len(rows) > page_size:
             at, kind, id, version = _key(page[-1])

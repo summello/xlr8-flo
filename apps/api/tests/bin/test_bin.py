@@ -161,6 +161,21 @@ def test_list_then_restore_each_type_keeps_numbers(header_db):
     workflow_svc(db).publish(workflow.id, 1, True)
 
 
+def test_the_deleter_is_named_or_else_shown_by_email(header_db):
+    db = header_db
+    deleted_one_of_each(db)
+
+    async def scenario(browser):
+        for name in ("Dana Reyes", None):
+            db[0].execute("UPDATE identity SET display_name=%s WHERE id=%s", (name, db[3]))
+            email = db[0].execute("SELECT email FROM identity WHERE id=%s", (db[3],)).fetchone()[0]
+            db[0].commit()
+            rows = (await listing(browser))["rows"]
+            assert {r["deleted_by_name"] for r in rows} == {name or email}
+
+    run(scenario)
+
+
 def test_paging_returns_every_row_once_including_unrecorded_times(header_db):
     db = header_db
     deleted_one_of_each(db)
