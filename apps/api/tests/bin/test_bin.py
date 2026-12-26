@@ -452,7 +452,7 @@ def test_deleted_version_still_refuses_a_graph_change(header_db):
 def test_bin_migration_down_and_up_keeps_rows(header_db):
     db = header_db
     requisition, _, plain, workflow = deleted_one_of_each(db)
-    migration = load_migration(ROOT / "migrations" / "20261226_0157_bin.py", "bin_migration")
+    migration = load_migration(ROOT / "migrations" / "20261226_0158_bin.py", "bin_migration")
     migration.downgrade(db[0])
     assert version_of(db, workflow.id) == ("deleted", 2)
     with (

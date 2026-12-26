@@ -9,9 +9,9 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 
 ## Authentication
 
-- **Assets:** passwords, TOTP seeds, recovery codes, session cookies, reset and invitation tokens.
+- **Assets:** passwords, TOTP seeds, recovery codes, session cookies, reset and invitation tokens, the Google client secret.
 - **Entry points:** `/api/v1/auth/login`, `/reset-request`, `/reset`, `/mfa/*`, `/api/v1/invitations/accept`,
-  `/api/v1/signup/*`.
+  `/api/v1/signup/*`, `/api/v1/auth/google/*` (off by default).
 - **Trust boundary:** unauthenticated internet to identity.
 
 | Threat | Existing control (path) | Residual | Rating |
@@ -21,6 +21,9 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 | S/E: session theft or fixation | Opaque 256-bit token, hash at rest, `__Host-` cookie, rotation on every privilege change (`apps/api/src/flo/kernel/session/store.py`) | A stolen live cookie works until idle (8 h) or absolute (12 h) expiry | low |
 | I: account enumeration | Identical answers and floor timing (`apps/api/src/flo/kernel/identity/local.py`, `apps/api/src/flo/api/signup.py`) | Timing differs for an unrehashed password after an Argon2 parameter change | low |
 | I: enrolment secrets copied into replay storage | `/auth/mfa/enroll` bypasses idempotency storage (`apps/api/src/flo/kernel/idempotency/middleware.py`), fixed in E19-S02 | Rows written before the fix expire with the 24 h idempotency cleanup | low |
+| S: account takeover through Google | Key is `sub`, never the email; an existing address is never linked automatically; `state`, `nonce`, PKCE, a single-use row bound to the browser cookie (`apps/api/src/flo/kernel/identity/google.py`) | ID token signature not checked: it is read only from Google's token endpoint over verified TLS | low |
+| S/E: a Google link added by someone holding the session | Recent authentication to connect or disconnect, audit row and security email (`apps/api/src/flo/api/auth.py`) | A password reset does not remove a link; the person disconnects it in settings | medium |
+| I: authorization code in logs | Callback query dropped from the access log; PKCE and the client secret make a logged code useless | Cloudflare and Cloud Run request logs may keep the URL | low |
 | T: cross-site request forgery | Double-submit token on every unsafe method (`apps/api/src/flo/kernel/session/csrf.py`), no CORS | CSRF cookie has no `__Host-` prefix (3.3.1) | low |
 
 ## Authorization

@@ -630,6 +630,11 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/budget/pool"): "budget/test_pool.py::test_pool_is_invisible_to_another_tenant",
+    (
+        "POST",
+        "/api/v1/budget/pool/funding",
+    ): "budget/test_pool.py::test_pool_is_invisible_to_another_tenant",
     ("POST", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/organization/export/{id}/parts/{n}"): TENANT_EXPORT_ROUTES,
@@ -794,6 +799,23 @@ COVERED = {
         "/internal/jobs/fx-ingest",
     ): "org/test_fx.py::test_internal_fx_production_stack_repeats_failures_and_guards",
     ("GET", "/api/v1/auth/csrf"): "session/test_http.py::test_csrf_bootstrap_ignores_foreign_org",
+    (
+        "GET",
+        "/api/v1/auth/google",
+    ): (
+        "security/test_google_sign_in.py::"
+        "test_connect_and_disconnect_need_recent_auth_and_leave_one_audit_and_email_each"
+    ),
+    ("POST", "/api/v1/auth/google/start"): (
+        "security/test_google_sign_in.py::test_link_needs_a_complete_session_at_both_ends"
+    ),
+    ("GET", "/api/v1/auth/google/callback"): (
+        "security/test_google_sign_in.py::test_a_sub_of_someone_else_fails_the_link"
+    ),
+    (
+        "POST",
+        "/api/v1/auth/google/disconnect",
+    ): ("security/test_google_sign_in.py::test_disconnect_without_a_password_is_refused"),
     (
         "GET",
         "/api/v1/imports/templates",

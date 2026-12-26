@@ -29,6 +29,7 @@ from tests.projects.conftest import body, service, unit
 from tests.projects.conftest import project_db as project_db
 
 SOFT_DELETE = load_migration(ROOT / "migrations/20261022_0075_soft_delete.py", "visible_delete")
+BIN = load_migration(ROOT / "migrations/20261226_0158_bin.py", "visible_bin")
 AMOUNTS = {"PA": 1, "SA": 10, "SAA": 100, "SB": 1000, "SBB": 10000}
 
 
@@ -180,6 +181,7 @@ def test_aggregate_covers_only_the_visible_tree(world, mode):
 def test_aggregate_does_not_count_a_deleted_child(world):
     w = world
     SOFT_DELETE.upgrade(w.db.connection)
+    BIN.upgrade(w.db.connection)
     try:
         gone = service(w.db).create(body(w.bu, parent_id=w.PA.id))
         viewer = reader(w, ("ledger.read", None))
@@ -188,6 +190,7 @@ def test_aggregate_does_not_count_a_deleted_child(world):
         assert ok(w, viewer, f"{w.PA.id}/balance/aggregate")["node_count"] == 5
     finally:
         w.db.connection.execute("UPDATE project SET status='draft' WHERE status='deleted'")
+        BIN.downgrade(w.db.connection)
         SOFT_DELETE.downgrade(w.db.connection)
 
 

@@ -54,6 +54,9 @@ IDEMPOTENCY_BYPASS_PATHS = frozenset(
         "/api/v1/signup",
         "/api/v1/signup/resend",
         "/api/v1/signup/verify",
+        # E30-S08: person-wide; the reply to `start` is single use and `disconnect` repeats safely.
+        "/api/v1/auth/google/start",
+        "/api/v1/auth/google/disconnect",
     }
 )
 

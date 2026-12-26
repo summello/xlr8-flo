@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal, cast
 from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, Depends, Header, Request, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from flo.kernel.authz import public_route
@@ -19,7 +21,9 @@ from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.identity import (
     IdentityConnection,
+    IdentityId,
     IdentityProvider,
+    MfaAccessRequirement,
     MfaConnection,
     MfaEnrollment,
     MfaService,
@@ -27,6 +31,13 @@ from flo.kernel.identity import (
     PasswordPolicyError,
     SecretCipher,
     build_local_identity_provider,
+)
+from flo.kernel.identity.google import (
+    LOGIN_TTL,
+    GoogleError,
+    GoogleSignIn,
+    TokenRequester,
+    post_form,
 )
 from flo.kernel.identity.hashing import build_argon2_hasher
 from flo.kernel.identity.reset import PasswordResetService, ResetConnection
@@ -36,6 +47,7 @@ from flo.kernel.session.csrf import CSRF_COOKIE_NAME, rotate_csrf_cookie
 from flo.kernel.session.middleware import clear_session_cookie, set_session_cookie
 from flo.kernel.session.stepup import requires_recent_auth
 from flo.kernel.session.store import (
+    RequestDevice,
     RotationReason,
     SessionConnection,
     SessionId,
@@ -62,6 +74,24 @@ from flo.modules.org.service import disabled_features, suspension_of
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 _RESET_REQUEST_MIN_SECONDS = 0.05
+_ENROLL_WITHOUT_PASSWORD = timedelta(minutes=10)
+_GOOGLE_COOKIE = "__Host-flo_google"
+_logger = logging.getLogger(__name__)
+
+
+class _HideCallbackQuery(logging.Filter):
+    """The access log would otherwise keep Google's code and our state (E30-S08 P10)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) == 5:
+            path = str(args[2]).partition("?")[0]
+            if path.startswith("/api/v1/auth/google/callback"):
+                record.args = (args[0], args[1], path, args[3], args[4])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_HideCallbackQuery())
 
 
 class LoginRequest(BaseModel):
@@ -102,11 +132,12 @@ class SessionResponse(BaseModel):
 
 
 class MfaEnrollRequest(BaseModel):
-    """Current password required before generating standing MFA credentials."""
+    """The current password, before generating standing MFA credentials."""
 
     model_config = ConfigDict(extra="forbid")
 
-    password: str = Field(min_length=1, max_length=256)
+    # Left out only by a person who has no password (E30-S08 P7).
+    password: str | None = Field(default=None, min_length=1, max_length=256)
 
 
 class MfaEnrollmentResponse(BaseModel):
@@ -410,23 +441,32 @@ async def login(
 
     throttle.record_success(body.email)
     device = request_device(request)
-    requires_mfa = mfa.access_requirement(result.identity_id).value != "none"
-    existing = getattr(request.state, "session", None)
     try:
-        if isinstance(existing, SessionRecord):
-            issued = store.rotate(
-                existing,
-                result.identity_id,
-                device,
-                RotationReason.LOGIN,
-                mfa_verified=not requires_mfa,
-            )
-        else:
-            issued = store.issue(result.identity_id, device, mfa_verified=not requires_mfa)
+        return _signed_in(
+            request, result.identity_id, device, store, mfa, Response(status_code=204)
+        )
     except SessionIssueDenied as exc:
         raise ProblemError(ErrorCode.UNAUTHORIZED) from exc
 
-    response = Response(status_code=204)
+
+def _signed_in(
+    request: Request,
+    identity_id: IdentityId,
+    device: RequestDevice,
+    store: SessionStore,
+    mfa: MfaService,
+    response: Response,
+) -> Response:
+    """The one sign-in: password and Google both rotate into the same session."""
+
+    requires_mfa = mfa.access_requirement(identity_id) is not MfaAccessRequirement.NONE
+    existing = getattr(request.state, "session", None)
+    if isinstance(existing, SessionRecord):
+        issued = store.rotate(
+            existing, identity_id, device, RotationReason.LOGIN, mfa_verified=not requires_mfa
+        )
+    else:
+        issued = store.issue(identity_id, device, mfa_verified=not requires_mfa)
     set_session_cookie(response, issued.cookie_value())
     rotate_csrf_cookie(response)
     return response
@@ -461,13 +501,27 @@ def _mfa_completion_response(
 @public_route
 async def enroll_mfa(
     body: MfaEnrollRequest,
+    request: Request,
     session: Annotated[SessionRecord, Depends(current_session)],
     provider: Annotated[IdentityProvider, Depends(get_identity_provider)],
     mfa: Annotated[MfaService, Depends(get_mfa_service)],
 ) -> MfaEnrollmentResponse:
-    """Generate one inactive TOTP secret after current-password re-authentication."""
+    """Generate one inactive TOTP secret after re-authentication.
 
-    if not await provider.verify_current_password(session.identity_id, body.password):
+    A person without a password has none to give: a sign-in in the last 10 minutes stands in,
+    and only while no factor is active.
+    """
+
+    if body.password is None:
+        clock = getattr(request.app.state, "recent_auth_clock", lambda: datetime.now(UTC))
+        proven = (
+            not provider.has_password(session.identity_id)
+            and mfa.access_requirement(session.identity_id) is not MfaAccessRequirement.VERIFY
+            and clock() - session.last_auth_at <= _ENROLL_WITHOUT_PASSWORD
+        )
+    else:
+        proven = await provider.verify_current_password(session.identity_id, body.password)
+    if not proven:
         raise ProblemError(ErrorCode.UNAUTHORIZED)
     enrollment: MfaEnrollment = await mfa.enroll(session.identity_id)
     return MfaEnrollmentResponse(
@@ -751,3 +805,206 @@ def update_me(
         if_match,
     )
     return _current_identity(session, profile, response, connection)
+
+
+class GoogleStatusResponse(BaseModel):
+    enabled: bool
+    connected: bool | None
+
+
+class GoogleStartRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    purpose: Literal["sign_in", "link"]  # "trial" arrives with E30-S09
+
+
+class GoogleStartResponse(BaseModel):
+    authorization_url: str
+
+
+def get_google_requester() -> TokenRequester:
+    return post_form
+
+
+def get_google_sign_in(
+    connection: Annotated[psycopg.Connection[tuple[object, ...]], Depends(get_auth_connection)],
+    settings: Annotated[Settings, Depends(get_auth_settings)],
+    requester: Annotated[TokenRequester, Depends(get_google_requester)],
+) -> GoogleSignIn:
+    return GoogleSignIn(cast(ResetConnection, connection), settings, requester=requester)
+
+
+def require_google(settings: Annotated[Settings, Depends(get_auth_settings)]) -> None:
+    if not settings.google_sign_in_enabled:
+        raise ProblemError(ErrorCode.NOT_FOUND)
+
+
+def _complete_session(request: Request, mfa: MfaService) -> SessionRecord | None:
+    """The session, unless its second step or organization choice is still open."""
+
+    session = getattr(request.state, "session", None)
+    if not isinstance(session, SessionRecord) or session.org_selection_required:
+        return None
+    requirement = mfa.access_requirement(session.identity_id)
+    if requirement is MfaAccessRequirement.ENROLL or (
+        requirement is MfaAccessRequirement.VERIFY and session.mfa_verified_at is None
+    ):
+        return None
+    return session
+
+
+@requires_recent_auth(max_age=timedelta(minutes=15))
+async def _recently_authenticated(request: Request) -> None:
+    """Carries the step-up check to both ends of a link; signing in needs none."""
+
+
+@router.get("/google", response_model=GoogleStatusResponse)
+@public_route
+def google_status(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_auth_settings)],
+    google: Annotated[GoogleSignIn, Depends(get_google_sign_in)],
+    mfa: Annotated[MfaService, Depends(get_mfa_service)],
+) -> GoogleStatusResponse:
+    session = _complete_session(request, mfa)
+    return GoogleStatusResponse(
+        enabled=settings.google_sign_in_enabled,
+        connected=None if session is None else google.connected(session.identity_id),
+    )
+
+
+@router.post(
+    "/google/start", response_model=GoogleStartResponse, dependencies=[Depends(require_google)]
+)
+@public_route
+async def google_start(
+    body: GoogleStartRequest,
+    request: Request,
+    response: Response,
+    settings: Annotated[Settings, Depends(get_auth_settings)],
+    google: Annotated[GoogleSignIn, Depends(get_google_sign_in)],
+    mfa: Annotated[MfaService, Depends(get_mfa_service)],
+    throttle: Annotated[LoginThrottle, Depends(get_login_throttle)],
+) -> GoogleStartResponse:
+    if throttle.check_client(throttle_client_value(request)):
+        _logger.warning("auth.google_failed check=throttled")
+        await throttle.jitter()
+        raise ProblemError(
+            ErrorCode.UNAUTHORIZED, headers={"Retry-After": str(settings.login_window_seconds)}
+        )
+    identity_id = None
+    if body.purpose == "link":
+        session = _complete_session(request, mfa)
+        if session is None:
+            raise ProblemError(ErrorCode.UNAUTHORIZED)
+        await _recently_authenticated(request)
+        identity_id = session.identity_id
+    url, browser = google.start(body.purpose, identity_id)
+    response.set_cookie(
+        _GOOGLE_COOKIE,
+        browser,
+        max_age=int(LOGIN_TTL.total_seconds()),
+        secure=True,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return GoogleStartResponse(authorization_url=url)
+
+
+@router.get(
+    "/google/callback",
+    status_code=303,
+    response_class=RedirectResponse,
+    dependencies=[Depends(require_google)],
+)
+@public_route
+async def google_callback(
+    request: Request,
+    google: Annotated[GoogleSignIn, Depends(get_google_sign_in)],
+    store: Annotated[SessionStore, Depends(get_session_store)],
+    mfa: Annotated[MfaService, Depends(get_mfa_service)],
+    throttle: Annotated[LoginThrottle, Depends(get_login_throttle)],
+) -> Response:
+    """A person is looking: every outcome is a redirect to a fixed in-app path.
+
+    Parameters are read raw, so that no value can produce a validation problem document.
+    """
+
+    client_value = throttle_client_value(request)
+    target = "/sign-in?google=failed"
+    check = None
+    try:
+        if throttle.check_client(client_value):
+            check = "throttled"
+        else:
+            attempt = google.consume(
+                request.query_params.get("state", ""),
+                request.cookies.get(_GOOGLE_COOKIE, ""),
+            )
+            if attempt.purpose == "link":
+                target = "/settings/preferences?google=failed"
+            if "error" in request.query_params:
+                raise GoogleError("google_error")
+            # A blocking call of up to 10 s: off the event loop, which every request shares.
+            claims = await asyncio.to_thread(
+                google.exchange, request.query_params.get("code", ""), attempt
+            )
+            if attempt.purpose == "link":
+                session = _complete_session(request, mfa)
+                if (
+                    session is None
+                    or session.org_id is None
+                    or session.identity_id != attempt.identity_id
+                ):
+                    raise GoogleError("session")
+                try:  # again: the proof `start` saw can be ten minutes older by now
+                    await _recently_authenticated(request)
+                except ProblemError:
+                    raise GoogleError("recent_auth") from None
+                google.link(session.identity_id, session.org_id, claims.subject)
+                target = "/settings/preferences?google=connected"
+            elif (identity_id := google.identity_for(claims.subject)) is not None:
+                response = _signed_in(
+                    request,
+                    identity_id,
+                    request_device(request),
+                    store,
+                    mfa,
+                    RedirectResponse("/", status_code=303),
+                )
+                return _without_google_cookie(response)
+            elif claims.authoritative and google.address_in_use(claims.email):
+                check, target = "password_account", "/sign-in?google=password"
+            else:
+                check, target = "no_account", "/sign-in?google=no_account"
+    except GoogleError as error:
+        check = error.check
+    except Exception as error:
+        # The class name only: driver and library messages can quote an address or a `sub`.
+        check = f"unexpected_{type(error).__name__}"
+    if check is not None:
+        _logger.warning("auth.google_failed check=%s", check)
+        if check != "throttled":  # a refused caller must not extend their own window
+            throttle.record_client_failure(client_value)
+        await throttle.jitter()
+    return _without_google_cookie(RedirectResponse(target, status_code=303))
+
+
+def _without_google_cookie(response: Response) -> Response:
+    response.delete_cookie(_GOOGLE_COOKIE, secure=True, httponly=True, samesite="lax", path="/")
+    return response
+
+
+@router.post("/google/disconnect", status_code=204, dependencies=[Depends(require_google)])
+@public_route
+@requires_recent_auth(max_age=timedelta(minutes=15))
+async def google_disconnect(
+    request: Request,
+    session: Annotated[SessionRecord, Depends(current_session)],
+    google: Annotated[GoogleSignIn, Depends(get_google_sign_in)],
+) -> Response:
+    if session.org_id is None:
+        raise ProblemError(ErrorCode.BAD_REQUEST, detail="Select an organization first.")
+    google.disconnect(session.identity_id, session.org_id)
+    return Response(status_code=204)

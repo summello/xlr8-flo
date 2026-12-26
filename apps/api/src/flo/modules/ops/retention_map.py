@@ -64,7 +64,9 @@ ledger_entry ledger_evidence manual_actual master_record
 migration_0053_change migration_0062_grant migration_0066_grant migration_0070_grant
 migration_0088_grant migration_0108_grant migration_0115_grant migration_0116_grant
 migration_report_publish_grant note note_revision numbering_counter numbering_format
-org_address org_setting org_unit organization po_attachment_vendor_mark po_base_conversion po_change
+org_address org_pool_balance org_pool_entry org_setting org_unit organization
+po_attachment_vendor_mark
+po_base_conversion po_change
 po_line po_version project project_balance project_milestone project_phase project_risk
 project_sponsor project_status_event reconcile_run reporting_ledger_day
 reporting_summary_state requisition requisition_line requisition_revision
@@ -126,6 +128,8 @@ RETENTION: Final[Mapping[str, str | Deidentify]] = {
             "session_security_event",
             "signup_request",
             "signup_token",  # link hashes of a signup request; deleted with it by cascade
+            "identity_external",  # the Google account id of a person
+            "oidc_login",  # a sign-in in flight
         ),
         IDENTITY,
     ),
@@ -149,6 +153,7 @@ APPEND_ONLY: Final = (
     "ledger_evidence",
     "mfa_security_event",
     "note_revision",
+    "org_pool_entry",
     "po_base_conversion",
     "po_line",
     "po_version",

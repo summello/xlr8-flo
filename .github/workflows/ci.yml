@@ -550,6 +550,7 @@ jobs:
       OPERATOR_EMAILS: ${{ vars.OPERATOR_EMAILS }}
       FLO_SIGNUP_ENABLED: ${{ vars.FLO_SIGNUP_ENABLED || 'false' }}
       FLO_SIGNUP_TERMS_VERSION: ${{ vars.FLO_SIGNUP_TERMS_VERSION || '2026-12-draft' }}
+      FLO_GOOGLE_SIGN_IN_ENABLED: ${{ vars.FLO_GOOGLE_SIGN_IN_ENABLED || 'false' }}
     steps:
       - uses: actions/checkout@v5
       - uses: google-github-actions/auth@v2
@@ -664,13 +665,18 @@ jobs:
           # --service-account is not optional. Without it the revision runs as the
           # default compute service account, which holds no secretmanager.secretAccessor,
           # so the DATABASE_URL mount below fails at startup.
+          # The Google secrets may not exist yet: name them only when the feature is on (E30-S08).
+          google_secrets=""
+          if [ "$FLO_GOOGLE_SIGN_IN_ENABLED" = "true" ]; then
+            google_secrets=",GOOGLE_CLIENT_ID=flo-google-client-id:latest,GOOGLE_CLIENT_SECRET=flo-google-client-secret:latest"
+          fi
           gcloud run deploy flo-api --region us-central1 \
             --image "${{ steps.push.outputs.digest }}" \
             --min-instances 0 --concurrency 80 --memory 1Gi --cpu 2 \
             --ingress all \
             --service-account "flo-runtime@${GCP_PROJECT}.iam.gserviceaccount.com" \
-            --set-secrets DATABASE_URL=flo-database-url:latest,ORIGIN_SHARED_SECRET=flo-origin-shared-secret:latest,S3_ACCESS_KEY_ID=flo-r2-access-key-id:latest,S3_SECRET_ACCESS_KEY=flo-r2-secret-access-key:latest,RESEND_API_KEY=flo-resend-api-key:latest,MFA_ENCRYPTION_KEY=flo-mfa-encryption-key:latest,RESEND_WEBHOOK_SECRET=flo-resend-webhook-secret:latest,RESEND_DOMAIN_API_KEY=flo-resend-domain-api-key:latest,NEON_API_KEY=flo-neon-api-key:latest \
-            --set-env-vars "STORAGE_PROVIDER=r2,S3_ENDPOINT_URL=${R2_ENDPOINT_URL},S3_BUCKET=flo-attachments,S3_REGION=auto,GCP_PROJECT=${GCP_PROJECT},CLOUD_RUN_SERVICE=flo-api,ARTIFACT_REGISTRY_LOCATION=us-central1,ARTIFACT_REGISTRY_REPOSITORY=flo,EMAIL_PROVIDER=resend,EMAIL_FROM=notifications@mail.summello.com,RESEND_DOMAIN_ID=f71820d9-2fda-486d-8bcd-48c1390a009e,READINESS_TIMEOUT_SECONDS=4,NEON_PROJECT_ID=${NEON_PROJECT_ID},OPERATOR_EMAILS=${OPERATOR_EMAILS},FLO_SIGNUP_ENABLED=${FLO_SIGNUP_ENABLED},FLO_SIGNUP_TERMS_VERSION=${FLO_SIGNUP_TERMS_VERSION}"
+            --set-secrets DATABASE_URL=flo-database-url:latest,ORIGIN_SHARED_SECRET=flo-origin-shared-secret:latest,S3_ACCESS_KEY_ID=flo-r2-access-key-id:latest,S3_SECRET_ACCESS_KEY=flo-r2-secret-access-key:latest,RESEND_API_KEY=flo-resend-api-key:latest,MFA_ENCRYPTION_KEY=flo-mfa-encryption-key:latest,RESEND_WEBHOOK_SECRET=flo-resend-webhook-secret:latest,RESEND_DOMAIN_API_KEY=flo-resend-domain-api-key:latest,NEON_API_KEY=flo-neon-api-key:latest"${google_secrets}" \
+            --set-env-vars "STORAGE_PROVIDER=r2,S3_ENDPOINT_URL=${R2_ENDPOINT_URL},S3_BUCKET=flo-attachments,S3_REGION=auto,GCP_PROJECT=${GCP_PROJECT},CLOUD_RUN_SERVICE=flo-api,ARTIFACT_REGISTRY_LOCATION=us-central1,ARTIFACT_REGISTRY_REPOSITORY=flo,EMAIL_PROVIDER=resend,EMAIL_FROM=notifications@mail.summello.com,RESEND_DOMAIN_ID=f71820d9-2fda-486d-8bcd-48c1390a009e,READINESS_TIMEOUT_SECONDS=4,NEON_PROJECT_ID=${NEON_PROJECT_ID},OPERATOR_EMAILS=${OPERATOR_EMAILS},FLO_SIGNUP_ENABLED=${FLO_SIGNUP_ENABLED},FLO_SIGNUP_TERMS_VERSION=${FLO_SIGNUP_TERMS_VERSION},FLO_GOOGLE_SIGN_IN_ENABLED=${FLO_GOOGLE_SIGN_IN_ENABLED}"
 
       - name: Prune registry to 3 images (Artifact Registry free tier is 0.5 GB)
         run: >-

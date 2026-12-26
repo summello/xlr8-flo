@@ -561,6 +561,16 @@ def test_deleting_a_full_tenant(migrated_template, monkeypatch):
         with correlation_context("t"):
             PasswordResetService(conn, settings(conn)).request_reset(A_EMAIL, DEVICE)
         assert one(conn, "SELECT count(*) FROM password_reset WHERE used_at IS NULL") == 1
+        conn.execute(
+            "INSERT INTO identity_external (id, identity_id, provider, subject) "
+            "VALUES (%s, %s, 'google', '1')",
+            (uuid4(), admin),
+        )
+        conn.execute(
+            "INSERT INTO oidc_login (state_hash, browser_hash, nonce, code_verifier, purpose, "
+            "identity_id, expires_at) VALUES ('s', 'b', 'n', 'v', 'link', %s, now())",
+            (admin,),
+        )
 
         emails = [
             r[0]
@@ -677,7 +687,9 @@ def test_deleting_a_full_tenant(migrated_template, monkeypatch):
             "email LIKE 'deleted-%%@invalid', privileged_role_grants FROM identity WHERE id = %s",
             (admin,),
         ).fetchone() == ("deactivated", None, None, "system", "pending", True, 0)
-        assert one(conn, "SELECT count(*) FROM mfa_factor WHERE identity_id = %s", admin) == 0
+        for table in ("mfa_factor", "identity_external", "oidc_login"):
+            left = f"SELECT count(*) FROM {table} WHERE identity_id = %s"  # noqa: S608
+            assert one(conn, left, admin) == 0, table
         assert one(conn, "SELECT count(*) FROM password_reset WHERE used_at IS NULL") == 0
         assert one(conn, "SELECT count(*) FROM auth_session WHERE id = %s", loose) == 0
         assert one(conn, "SELECT revoked_at FROM auth_session WHERE id = %s", referenced)
