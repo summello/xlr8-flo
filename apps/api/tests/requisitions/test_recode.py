@@ -26,6 +26,7 @@ from flo.modules.org.service import today
 from flo.modules.requisitions import amendments, codes
 from flo.modules.requisitions.funding import reduce_to
 from flo.modules.requisitions.lifecycle import rereserve, transition
+from flo.modules.requisitions.revisions import change_set
 from flo.modules.requisitions.schemas import (
     AmendmentHeaderPut,
     AmendmentPut,
@@ -286,8 +287,12 @@ def test_an_approved_amendment_makes_exactly_one_new_round(lifecycle_db, price, 
     project_id = held_project(db, row.id)[0]
     rounds = sql(db, "SELECT funding_round FROM requisition WHERE id=%s", (row.id,))[0][0]
     start = max_entry(db)
-    propose_and_submit(db, row, price, **header)
-    # A department is not in the material digest, yet changing it still needs approval.
+    revision = proposal(db, row, price, **header)
+    # A department is not in the material digest, yet changing it still needs approval, and the
+    # comparison says so before the requester submits.
+    shown = change_set(db[0], Scope(db[1]), row.id, None, lambda project_id: True)
+    assert (shown.material, shown.routing) == (True, "restarts")
+    submit(db, row, revision.revision_no, revision.version)
     assert state(db, row.id).amendment.status == "pending"
     assert new_entries(db, start) == []
     approve(db, row)
