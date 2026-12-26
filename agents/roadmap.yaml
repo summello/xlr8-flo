@@ -4365,6 +4365,7 @@ epics:
           - A11Y-001
         dep:
           - E30-S09
+        released: true
         st: todo
       - id: E30-S11
         t: 'Budget locks and balances: defects from the M5 money review'
