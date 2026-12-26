@@ -28,9 +28,17 @@ Below them, one sentence: `Only connect an assistant you started connecting your
 
 When the redirect address is on another host than the client: `After you agree, you go to {redirect host}.` When it is a loopback address, the warning callout: `This assistant runs on your computer, so we cannot confirm who made it. Continue only if you just started this from an app you trust.`
 
-Buttons: `Connect` (primary) and `Cancel`. Both return to the assistant. `Cancel` works at once. For `Connect`, a sign-in older than 15 minutes shows the existing Confirm Your Identity step and comes back here.
+Buttons: `Connect` (primary) and `Cancel`. Both return to the assistant. `Cancel` works at once. For `Connect`, a sign-in older than 15 minutes shows the callout of section 1a.
 
 A person in several organizations sees `Not the right organization? Switch organization first.` with a link to the existing chooser.
+
+## 1a. An old sign-in
+
+Shown in place of the action when the API answers `STEP_UP_REQUIRED`, here and in section 3. The app has no step that renews a sign-in in place for everybody, so there is one path: sign out, sign in, come back.
+
+- The existing callout: `Sign in again to continue`. `This needs a sign-in from the last 15 minutes. Nothing has changed yet.`
+- Button `Sign In Again`: `POST /api/v1/auth/logout`, then `/sign-in?return=` with this page's full address, as the app already does when a session ends. If signing out fails, the page stays and says so.
+- On section 1, when Google sign-in is offered: `If you use Google, start again from your assistant after you sign in.` Google's sign-in ends on the home page and does not carry an address back; the sign-in is then recent, so the second try goes through.
 
 ## 2. Your Preferences: Connected Assistants
 
@@ -44,7 +52,7 @@ A card after the existing ones. It is absent while the product switch is off (`4
 
 For organization administrators, reached from the card in section 2. Same page layout as Data Export, and the same refusal text for anybody else.
 
-- **Switch.** The existing checkbox field: `Let people connect AI assistants`. Help: `People can connect their own assistant to read what they can already see here. It cannot change anything.` Turning it on asks for a recent sign-in. Turning it off asks first: `Switch off AI assistants?` `{n} connections end now. People will have to connect again if you switch it back on.`
+- **Switch.** The existing checkbox field: `Let people connect AI assistants`. Help: `People can connect their own assistant to read what they can already see here. It cannot change anything.` Both directions need a recent sign-in (section 1a). Turning it off also asks first: `Switch off AI assistants?` `{n} connections end now. People will have to connect again if you switch it back on.`
 - **Connections.** The existing table: Person, Assistant, Website, Connected, Last Used, `Disconnect`. The existing list layout at the narrowest breakpoint (MASTER §5). Empty: `Nobody has connected an assistant.`
 
 ## 4. Errors
@@ -53,4 +61,4 @@ Every failure says what happened, that nothing was connected or changed, and wha
 
 ## 5. Tests
 
-The four states of section 1, both warnings, and `Cancel`; the untrusted name shown as text (a name holding markup and one of 300 characters); disconnect in both places with focus; the switch in both directions, for an administrator and for somebody else; keyboard-only; axe in both themes; MASTER §8's widths with no sideways scroll.
+The four states of section 1, both warnings, and `Cancel`; section 1a from both pages, with the full address in `return`, and a sign-out that fails; the untrusted name shown as text (a name holding markup and one of 300 characters); disconnect in both places with focus; the switch in both directions, for an administrator and for somebody else; keyboard-only; axe in both themes; MASTER §8's widths with no sideways scroll.
