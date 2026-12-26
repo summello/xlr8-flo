@@ -231,6 +231,26 @@ test("UX-003: a dirty form asks before in-app navigation; beforeunload exists on
   expect(await beforeUnloadPrevented()).toBe(false);
 });
 
+test("leaving a list does not write the list's query onto the next page's address", async ({ page }) => {
+  const state = await stubRequisitions(page);
+  state.list = [requisition()];
+  const gate = () => { let open = () => {}; const wait = new Promise<void>(resolve => { open = resolve; }); return { open: () => open(), wait }; };
+  // The grid mounts once the person is known, here only after they have already left for the form.
+  const me = gate(), access = gate();
+  await page.route("**/api/v1/auth/me", async route => { await me.wait; await route.fallback(); });
+  await page.goto("/requisitions");
+  const link = page.getByRole("link", { name: "New requisition" });
+  await expect(link).toBeVisible();
+  await page.route("**/api/v1/auth/sessions", async route => { await access.wait; await route.fallback(); });
+  await link.click();
+  me.open();
+  await expect(page.getByRole("table", { name: "Requisitions data grid" })).toBeVisible();
+  await expect(page).toHaveURL(/\/requisitions\/new$/);
+  access.open();
+  await expect(page.locator("#req-title")).toBeVisible();
+  await expect(page).toHaveURL(/\/requisitions\/new$/);
+});
+
 async function editedNewRequisition(page: Page) {
   const state = await stubRequisitions(page);
   state.list = [requisition()];

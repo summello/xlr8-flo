@@ -13,6 +13,7 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -22,6 +23,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { LeavingPage } from "../../lib/leaving";
 import {
   GRID_PAGE_SIZE,
   gridRequestUrl,
@@ -299,8 +301,13 @@ export default function DataGrid<TData extends RowData>({
     window.history[replace ? "replaceState" : "pushState"](null, "", href);
   }, []);
 
+  // The next page's address is not this grid's to write on.
+  const leaving = useContext(LeavingPage);
   useEffect(() => {
-    commitUrl(query, true);
+    if (!leaving) commitUrl(query, true);
+  }, [commitUrl, endpoint, leaving, loadPage, query]);
+
+  useEffect(() => {
     const controller = new AbortController();
     setLoading(loadMode === "replace" ? "initial" : "partial");
     setError(null);
@@ -317,7 +324,7 @@ export default function DataGrid<TData extends RowData>({
         setError(reason instanceof Error ? reason.message : "The request failed unexpectedly.");
       });
     return () => controller.abort();
-  }, [commitUrl, endpoint, loadMode, loadPage, parseRow, query]);
+  }, [endpoint, loadMode, loadPage, parseRow, query]);
 
   const extraKey = JSON.stringify([viewExtra?.group_by, viewExtra?.status, viewExtra?.bu_id, viewExtra?.cf ?? null]);
   const previousExtraKey = useRef(extraKey);
