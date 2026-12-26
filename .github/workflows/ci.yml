@@ -206,7 +206,8 @@ jobs:
             echo "::notice::isolation suite not built yet - it lands with the first tenant-scoped endpoint"
             exit 0
           fi
-          pytest -q apps/api/tests/isolation
+          # Takes 3 minutes. Hung for six hours on 25 Dec: print the stuck stack, then fail, as in backend-shard.
+          timeout 20m pytest -q apps/api/tests/isolation -o faulthandler_timeout=300
 
       - name: Tenancy OpenAPI and migration guards
         run: python apps/api/scripts/check_tenancy.py
