@@ -239,10 +239,13 @@ def stuck_approval_count(
     return cast(int, row[0]) if row else 0
 
 
-def conflict(problem: str) -> ProblemError:
+def conflict(
+    problem: str,
+    detail: str = "The workflow cannot accept this change. Reload its versions and retry.",
+) -> ProblemError:
     return ProblemError(
         ErrorCode.CONFLICT,
-        detail="The workflow cannot accept this change. Reload its versions and retry.",
+        detail=detail,
         checks={"problem": problem},
     )
 
@@ -501,9 +504,9 @@ class WorkflowService:
             if before["status"] != "deleted":
                 raise ProblemError(ErrorCode.NOT_FOUND)
             taken = self.repo.execute(
-                "SELECT 1 FROM workflow_version WHERE org_id=%(org_id)s "
+                "SELECT 'draft' FROM workflow_version WHERE org_id=%(org_id)s "
                 "AND definition_id=%(id)s AND status='draft' "
-                "UNION ALL SELECT 1 FROM workflow_definition WHERE org_id=%(org_id)s "
+                "UNION ALL SELECT 'scope' FROM workflow_definition WHERE org_id=%(org_id)s "
                 "AND id<>%(id)s AND retired_at IS NULL AND document_type=%(document_type)s "
                 "AND scope_type=%(scope_type)s AND scope_id=%(scope_id)s LIMIT 1",
                 {
@@ -514,7 +517,14 @@ class WorkflowService:
                 },
             ).fetchone()
             if taken is not None:
-                raise conflict("scope_in_use")
+                raise conflict(
+                    "scope_in_use",
+                    "This workflow already has a draft. Publish or delete that draft, "
+                    "then restore this one."
+                    if taken[0] == "draft"
+                    else "Another active workflow already covers the same documents and scope. "
+                    "Retire that workflow, then restore this draft.",
+                )
             try:
                 with self.connection.transaction():
                     # Only the retirement this delete made: both stamps came from one now().
@@ -532,7 +542,10 @@ class WorkflowService:
                         {"id": id, "version": version},
                     )
             except psycopg.errors.UniqueViolation as exc:
-                raise conflict("scope_in_use") from exc
+                raise conflict(
+                    "scope_in_use",
+                    "Another draft or workflow took this place just now. Reload the Bin and retry.",
+                ) from exc
             retired = self._definition(id)["retired_at"] is not None
             self._audit(
                 "workflow.version.restore",

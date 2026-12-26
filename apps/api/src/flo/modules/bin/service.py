@@ -3,7 +3,7 @@
 import base64
 import json
 from datetime import UTC, datetime
-from typing import Protocol, cast
+from typing import Protocol, cast, get_args
 from uuid import UUID
 
 import psycopg
@@ -49,8 +49,12 @@ def _decode(cursor: str) -> tuple[str, str, UUID, int]:
     try:
         at, kind, id, version = json.loads(base64.urlsafe_b64decode(cursor).decode())
         if at != "-infinity":
-            datetime.fromisoformat(at)
-        return at, str(kind), UUID(id), int(version)
+            at = datetime.fromisoformat(at).isoformat()
+        if kind not in get_args(BinType) or type(version) is not int:
+            raise ValueError("not a Bin cursor")
+        if not 0 <= version <= 2_147_483_647:
+            raise ValueError("version out of range")
+        return at, kind, UUID(id), version
     except (ValueError, TypeError, AttributeError) as exc:
         raise _invalid("cursor", "Invalid cursor. Restart paging.") from exc
 

@@ -69,6 +69,30 @@ test("keyboard only: restore a workflow draft that stays retired", async ({ page
   expect(sent[0]).toMatchObject({ match: "3", body: { workflow_version: 2 } });
 });
 
+test("a refused restore keeps the reason and the keyboard, and asks for the list again", async ({ page }) => {
+  await stub(page);
+  let lists = 0;
+  page.on("request", (request) => { if (request.method() === "GET" && new URL(request.url()).pathname === "/api/v1/bin") lists += 1; });
+  await page.route("**/api/v1/bin/**", (route) => route.fulfill(json({ title: "Conflict", status: 409, detail: "Its project is deleted. Restore the project first, then this draft." }, 409)));
+  await page.goto("/bin");
+  await keyboardFocus(page, page.getByRole("button", { name: "Restore REQ-000007 Forklift" }));
+  const before = lists;
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Restore the project first");
+  await expect(page.getByRole("alert")).toBeFocused();
+  await expect.poll(() => lists).toBe(before + 1);
+  await expect(page.getByRole("alert")).toContainText("Restore the project first");
+  await expect(page.getByRole("row")).toHaveCount(3);
+});
+
+test("the Restore button fits its label at 1280px", async ({ page }) => {
+  await stub(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/bin");
+  const box = (await page.getByRole("button", { name: "Restore REQ-000007 Forklift" }).boundingBox())!;
+  expect(box.width).toBeGreaterThan(box.height);
+});
+
 test("an error keeps a way back", async ({ page }) => {
   let status = 503;
   await stub(page);

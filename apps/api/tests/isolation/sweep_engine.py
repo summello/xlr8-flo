@@ -120,6 +120,23 @@ DOCUMENT_FAMILY = {
     "rfq": "rfq",
 }
 
+# The Bin's {type} value -> family of its id
+BIN_FAMILY = {
+    "requisition": "requisition",
+    "project": "project",
+    "workflow_version": "workflow_definition",
+}
+
+
+def variants(route: Route) -> list[str] | list[None]:
+    """The document types a route is swept once for, or [None]."""
+    if "document_type" in route.params:
+        return list(DOCUMENT_FAMILY)
+    if route.path.startswith("/api/v1/bin/{type}"):
+        return list(BIN_FAMILY)
+    return [None]
+
+
 # Body and query fields that carry one of A's ids. Anything else uuid-shaped gets a random id.
 REFERENCE_FAMILY: dict[str, str] = {
     "bu_id": "org_unit",
@@ -504,8 +521,9 @@ def path_values(
 ) -> dict[str, str | int] | str:
     """Concrete path parameters, or the reason this route cannot be built.
 
-    `document` picks the document_type of a /documents route; `own` puts B's own record
-    (`world.own`) in place of the random id, where B has one of that family."""
+    `document` picks the document_type of a /documents route or the type of a Bin route;
+    `own` puts B's own record (`world.own`) in place of the random id, where B
+    has one of that family."""
     values: dict[str, str | int] = {}
     document = document or str(SELECTORS["document_type"])
     for name in route.params:
@@ -528,7 +546,12 @@ def path_values(
         if name == "document_type":
             values[name] = document
             continue
-        if name == "document_id":
+        if name == "type" and route.path.startswith("/api/v1/bin/"):
+            values[name] = document
+            continue
+        if name == "id" and route.path.startswith("/api/v1/bin/{type}"):
+            family = BIN_FAMILY[document]
+        elif name == "document_id":
             family = DOCUMENT_FAMILY[str(document)]
         elif name == "did":
             family = "vendor_document" if "/documents/" in route.path else "vendor_score_dispute"

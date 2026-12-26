@@ -1,6 +1,8 @@
 """E30-S03: the Bin, through production middleware and Postgres."""
 
 import asyncio
+import base64
+import json
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -268,6 +270,46 @@ def test_project_refusals_leave_it_deleted(header_db):
     assert row_of(db, "project", parent.id)[0] == "deleted"
 
 
+def test_a_stale_version_is_refused_and_restores_nothing(header_db):
+    db = header_db
+    requisition, _, plain, workflow = deleted_one_of_each(db)
+
+    async def scenario(browser):
+        for row in (await listing(browser))["rows"]:
+            answer = await restore(
+                browser, row["type"], row["id"], row["lock_version"] - 1, row["workflow_version"]
+            )
+            assert problem(answer) == "stale_version", row["type"]
+
+    run(scenario)
+    assert row_of(db, "requisition", requisition.id)[0] == "deleted"
+    assert row_of(db, "project", plain.id)[0] == "deleted"
+    assert version_of(db, workflow.id) == ("deleted", 2)
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ["2026-12-20T10:00:00+00:00", "vendor", str(uuid4()), 0],
+        ["2026-12-20T10:00:00+00:00", "project", str(uuid4()), 2**31],
+        ["2026-12-20T10:00:00+00:00", "project", str(uuid4()), -1],
+        ["2026-12-20T10:00:00+00:00", "project", str(uuid4()), float("inf")],
+        ["tomorrow", "project", str(uuid4()), 0],
+        ["2026-12-20T10:00:00+00:00", "project", "x", 0],
+        ["2026-12-20T10:00:00+00:00", "project"],
+        7,
+    ],
+)
+def test_a_made_up_cursor_is_422(header_db, parts):
+    cursor = base64.urlsafe_b64encode(json.dumps(parts).encode()).decode()
+
+    async def scenario(browser):
+        answer = await browser.get("/api/v1/bin", params={"cursor": cursor})
+        assert answer.status_code == 422, answer.text
+
+    run(scenario)
+
+
 def test_workflow_refusals_and_retirement(header_db):
     db = header_db
     first = definition(db)
@@ -280,6 +322,7 @@ def test_workflow_refusals_and_retirement(header_db):
     with pytest.raises(ProblemError) as taken:
         workflow_svc(db).restore(first.id, 1, 2)
     assert taken.value.checks["problem"] == "scope_in_use"
+    assert "Another active workflow" in (taken.value.detail or "")
     assert version_of(db, first.id) == ("deleted", 2) and retired_at(db, first.id) is not None
 
     # Another draft of the same definition.
@@ -289,6 +332,7 @@ def test_workflow_refusals_and_retirement(header_db):
     with pytest.raises(ProblemError) as two:
         workflow_svc(db).restore(second.id, 1, 2)
     assert two.value.checks["problem"] == "scope_in_use"
+    assert "already has a draft" in (two.value.detail or "")
     assert version_of(db, second.id) == ("deleted", 2)
 
     # Retired by hand: the draft comes back, the workflow stays retired.

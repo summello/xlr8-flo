@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../api/client";
 import type { components } from "../api/generated/schema";
 import { failure, formatDate, type Problem } from "../components/requisitions/api";
@@ -25,6 +25,7 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
   const [restored, setRestored] = useState<{ href: string; name: string; retired: boolean } | null>(null);
   const [refused, setRefused] = useState("");
   const toast = useRef<HTMLDivElement>(null);
+  const alert = useRef<HTMLDivElement>(null);
   const index = pages.length - 1;
   const load = useLoad<Page & { type: string }>(async () => {
     const { data, error } = await apiClient.GET("/api/v1/bin", { params: { query: { ...(type ? { type } : {}), cursor: pages[index] ?? undefined } } });
@@ -32,6 +33,9 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
     return { ...data, type };
   }, [type, pages]);
   const data = load.data;
+
+  // The pressed button was disabled while it waited, which dropped the focus.
+  useEffect(() => { if (refused) alert.current?.focus(); }, [refused]);
 
   async function restore(row: Item) {
     setBusy(`${row.id}:${row.workflow_version ?? ""}`); setRefused(""); setRestored(null);
@@ -41,7 +45,11 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
         body: { workflow_version: row.workflow_version },
         headers: { ...writeHeaders(), "If-Match": String(row.lock_version) },
       });
-      if (!done) return setRefused(failure(error as Problem | undefined, "Restoring this draft"));
+      if (!done) {
+        setRefused(failure(error as Problem | undefined, "Restoring this draft"));
+        load.reload(); // the row is stale, or already gone
+        return;
+      }
       setRestored({ href: `${HREF[row.type]}${row.id}`, name: named(row), retired: done.workflow_retired });
       // The same first page has the same key, so it has to be asked for again.
       if (index === 0) load.reload(); else setPages([null]);
@@ -66,11 +74,11 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
         {restored.retired && " This workflow is still retired."}
       </p>}
     </div>
-    {refused && <div role="alert"><p>{refused}</p></div>}
+    {refused && <div ref={alert} tabIndex={-1} role="alert"><p>{refused}</p></div>}
     {load.error && <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try Again</button><ErrorReference /></div>}
     {(!data || data.type !== type) && !load.error ? <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading the Bin" /></div>
       : data && data.rows.length === 0 ? <p>{type ? "No deleted drafts of this type." : "The Bin is empty."}</p>
-      : data && <table className="req-lines-table">
+      : data && <table className="req-lines-table req-action-table">
         <caption className="visually-hidden">Deleted drafts</caption>
         <thead><tr>{["Name", "Type", "Deleted by", "Deleted", "Restore"].map(head => <th key={head} scope="col">{head}</th>)}</tr></thead>
         <tbody>{data.rows.map(row => <tr key={`${row.id}:${row.workflow_version ?? ""}`}>
