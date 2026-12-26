@@ -335,6 +335,14 @@ def _sweep(connection: Connection, now: datetime) -> None:
         "WHERE connected_at IS NULL AND created_at < %s LIMIT 100 FOR UPDATE SKIP LOCKED)",
         (now - UNCONNECTED_TTL,),
     )
+    # 30 days unused ends a connection (P6): no token left that could still act.
+    connection.execute(
+        "DELETE FROM assistant_connection WHERE id IN (SELECT c.id FROM assistant_connection c "
+        "WHERE c.connected_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM assistant_token t "
+        "WHERE t.connection_id = c.id AND t.used_at IS NULL AND t.expires_at > %s) "
+        "LIMIT 100 FOR UPDATE SKIP LOCKED)",
+        (now,),
+    )
     connection.execute(
         "DELETE FROM assistant_token WHERE token_hash IN (SELECT token_hash FROM assistant_token "
         "WHERE created_at < %s AND (used_at IS NOT NULL OR expires_at < %s) "
@@ -426,8 +434,8 @@ def live_access(connection: Connection, token: str) -> AssistantAccess | None:
             access.last_used_at is None or now - access.last_used_at >= timedelta(hours=1)
         ):
             connection.execute(
-                "UPDATE assistant_connection SET last_used_at = %s WHERE id = %s",
-                (now, access.connection_id),
+                "UPDATE assistant_connection SET last_used_at = %s WHERE org_id = %s AND id = %s",
+                (now, access.org_id, access.connection_id),
             )
     return access
 
@@ -447,8 +455,9 @@ def _proves(verifier: str, challenge: str) -> bool:
 def _connected(connection: Connection, access: AssistantAccess, now: datetime) -> None:
     """First use of the code: the connection now exists, is audited and is emailed about."""
     row = connection.execute(
-        "UPDATE assistant_connection SET connected_at = %s WHERE id = %s RETURNING client_name",
-        (now, access.connection_id),
+        "UPDATE assistant_connection SET connected_at = %s WHERE org_id = %s AND id = %s "
+        "RETURNING client_name",
+        (now, access.org_id, access.connection_id),
     ).fetchone()
     name = cast(str, row[0])
     host = urlsplit(access.client_id).hostname or ""

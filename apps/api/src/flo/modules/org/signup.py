@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hmac
 import logging
 import math
 import re
@@ -24,10 +25,13 @@ from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.identity import (
     IdentityAlreadyExistsError,
     IdentityConnection,
+    IdentityId,
     PolicyViolation,
     build_local_identity_provider,
 )
+from flo.kernel.identity.google import GoogleSignIn
 from flo.kernel.identity.policy import PASSWORD_MAXIMUM, is_disposable_domain
+from flo.kernel.identity.reset import ResetConnection
 from flo.kernel.outbox import IdentityOutboxStore, SignupOutboxStore
 from flo.kernel.outbox.store import IdentityInactive, OutboxConnection
 from flo.kernel.session.store import hash_session_token
@@ -36,7 +40,12 @@ from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.identity.service import set_initial_display_name
 from flo.modules.notifications.service import subject_for
 from flo.modules.org.bootstrap import BootstrapConflict, OrgCodeTaken, bootstrap
-from flo.modules.org.schemas import SignupRequest, SignupVerifyRequest
+from flo.modules.org.schemas import (
+    SignupGoogleRequest,
+    SignupRequest,
+    SignupVerifyRequest,
+)
+from flo.modules.org.trial import TRIAL_DAYS
 
 VERIFY_TEMPLATE = "signup-verify-v1"
 EXISTING_TEMPLATE = "signup-existing-v1"
@@ -103,6 +112,42 @@ def _suffix() -> str:
     return "".join(secrets.choice(_BASE32) for _ in range(4))
 
 
+def google_name(name: str, email: str) -> str:
+    """Google's name when it is usable, else the part of the address before the `@`."""
+
+    return _name(name) or email.partition("@")[0][:120]
+
+
+def _claim_hashes(settings: Settings, email: str, subject: str | None) -> tuple[str, str | None]:
+    key = settings.mfa_encryption_key
+    if key is None or not key.get_secret_value():
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE)
+    secret = key.get_secret_value().encode()
+
+    def keyed(value: str) -> str:
+        return hmac.new(secret, value.encode(errors="surrogatepass"), sha256).hexdigest()
+
+    return (
+        keyed(f"trial-claim:email:{email}"),
+        None if subject is None else keyed(f"trial-claim:google:{subject}"),
+    )
+
+
+def trial_claimed(
+    connection: Connection, settings: Settings, email: str, subject: str | None
+) -> bool:
+    """Whether this address or Google account has had its trial. `email` is normalized."""
+
+    email_hash, subject_hash = _claim_hashes(settings, email, subject)
+    return (
+        connection.execute(
+            "SELECT 1 FROM trial_claim WHERE email_hash = %s OR subject_hash = %s",
+            (email_hash, subject_hash),
+        ).fetchone()
+        is not None
+    )
+
+
 def organization_code(company: str) -> str:
     """A readable, random-suffixed code satisfying bootstrap's pattern."""
 
@@ -123,6 +168,19 @@ class _Refused(Exception):
     """The address is already registered: keep nothing, burn the link."""
 
 
+class _Used(Exception):
+    """This person has had a trial: keep nothing, burn the attempt."""
+
+
+_TRIAL_REFUSALS = {
+    "account_exists": "An account with this email address already exists. Sign in instead.",
+    "trial_already_used": (
+        "A trial has already been used for this Google account or email address. "
+        "Nothing was created."
+    ),
+}
+
+
 class SignupService:
     def __init__(
         self,
@@ -135,6 +193,7 @@ class SignupService:
         self._settings = settings
         self._clock = clock
         self._ttl = timedelta(seconds=settings.signup_token_ttl_seconds)
+        self.google = GoogleSignIn(cast(ResetConnection, connection), settings, clock=clock)
 
     def throttle(self, kind: Kind, client: str, email: object = None) -> bool:
         """Count this request. Raise for a network limit; True means silently drop it."""
@@ -316,27 +375,19 @@ class SignupService:
                 request_id, email, full_name, company, terms, accepted_at = cast(
                     tuple[UUID, str, str, str, str, datetime], row
                 )
-                org_id = await self._provision(company, email, password_hash)
-                identity = conn.execute(
-                    "SELECT id FROM identity WHERE email = %s", (email,)
-                ).fetchone()
-                assert identity is not None
-                set_initial_display_name(conn, cast(UUID, identity[0]), full_name)
-                scope = Scope(org_id)
-                with tenant_transaction(cast(RlsSession, conn), scope):
-                    audit_event(
-                        cast(AuditConnection, conn),
-                        scope,
-                        actor=AuditActor(ActorKind.SYSTEM),
-                        action="org.self_serve_signup",
-                        target_type="organization",
-                        target_id=org_id,
-                        after={
-                            "terms_version": terms,
-                            "accepted_at": accepted_at.isoformat(),
-                            "signup_id": str(request_id),
-                        },
-                    )
+                org_id = await self._provision(company, email, password_hash=password_hash)
+                if self._settings.trial_enabled and not self._claim(email, None, now):
+                    raise _Refused
+                self._record_signup(
+                    org_id,
+                    email,
+                    full_name,
+                    {
+                        "terms_version": terms,
+                        "accepted_at": accepted_at.isoformat(),
+                        "signup_id": str(request_id),
+                    },
+                )
         except _Refused:
             # The provisioning rolled back; mark the request used so it cannot loop.
             with conn.transaction():
@@ -348,7 +399,109 @@ class SignupService:
             raise link_invalid() from None
         _logger.info("signup.verified org_id=%s", org_id)
 
-    async def _provision(self, company: str, email: str, password_hash: str) -> UUID:
+    async def complete_google(self, browser: str, body: SignupGoogleRequest) -> IdentityId:
+        """Create the trial for a person Google vouched for, once the terms are accepted (P2)."""
+
+        company = _name(body.company)
+        errors: list[tuple[str, str]] = []
+        if company is None:
+            errors.append(("company", "Enter your company name."))
+        if body.accept_terms is not True:
+            errors.append(("accept_terms", "Agree to continue."))
+        if errors or company is None:
+            raise _invalid(*errors)
+
+        conn = self._connection
+        try:
+            with conn.transaction():
+                # Again under the row lock: a second request for this attempt finds nothing.
+                attempt = self.google.verified_trial(browser, lock=True)
+                if attempt is None:
+                    raise ProblemError(ErrorCode.NOT_FOUND)
+                email, subject = attempt.email, attempt.subject
+                self._lock_email(email)
+                if (
+                    conn.execute(
+                        "SELECT 1 FROM identity WHERE lower(email) = %s UNION ALL "
+                        "SELECT 1 FROM identity_external "
+                        "WHERE provider = 'google' AND subject = %s",
+                        (email, subject),
+                    ).fetchone()
+                    is not None
+                ):
+                    raise _Refused
+                if trial_claimed(conn, self._settings, email, subject):
+                    raise _Used
+                now = self._clock()
+                org_id = await self._provision(company, email, subject=subject)
+                if not self._claim(email, subject, now):
+                    raise _Used
+                identity_id = self._record_signup(
+                    org_id,
+                    email,
+                    attempt.full_name,
+                    {
+                        "terms_version": self._settings.signup_terms_version,
+                        "accepted_at": now.isoformat(),
+                    },
+                )
+                self.google.finish_trial(attempt.state_hash)
+        except (_Refused, _Used) as refused:
+            problem = "trial_already_used" if isinstance(refused, _Used) else "account_exists"
+            assert attempt is not None  # both are raised only after the row is locked
+            self.google.finish_trial(attempt.state_hash)
+            raise ProblemError(
+                ErrorCode.CONFLICT,
+                detail=_TRIAL_REFUSALS[problem],
+                checks={"problem": problem},
+            ) from None
+        _logger.info("signup.verified org_id=%s", org_id)
+        return identity_id
+
+    def _claim(self, email: str, subject: str | None, now: datetime) -> bool:
+        """One trial per person: either unique constraint refuses."""
+
+        return (
+            self._connection.execute(
+                "INSERT INTO trial_claim (id, email_hash, subject_hash, created_at) "
+                "VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING RETURNING id",
+                (uuid4(), *_claim_hashes(self._settings, email, subject), now),
+            ).fetchone()
+            is not None
+        )
+
+    def _record_signup(
+        self, org_id: UUID, email: str, full_name: str, accepted: dict[str, object]
+    ) -> IdentityId:
+        conn = self._connection
+        identity = conn.execute("SELECT id FROM identity WHERE email = %s", (email,)).fetchone()
+        assert identity is not None
+        identity_id = IdentityId(cast(UUID, identity[0]))
+        set_initial_display_name(conn, identity_id, full_name)
+        scope = Scope(org_id)
+        with tenant_transaction(cast(RlsSession, conn), scope):
+            audit_event(
+                cast(AuditConnection, conn),
+                scope,
+                actor=AuditActor(ActorKind.SYSTEM),
+                action="org.self_serve_signup",
+                target_type="organization",
+                target_id=org_id,
+                after=accepted,
+            )
+        return identity_id
+
+    async def _provision(
+        self,
+        company: str,
+        email: str,
+        *,
+        password_hash: str | None = None,
+        subject: str | None = None,
+    ) -> UUID:
+        ends_at = (
+            self._clock() + timedelta(days=TRIAL_DAYS) if self._settings.trial_enabled else None
+        )
         for _ in range(_CODE_ATTEMPTS):
             try:
                 result = await bootstrap(
@@ -357,6 +510,8 @@ class SignupService:
                     org_code=organization_code(company),
                     admin_email=email,
                     password_hash=password_hash,
+                    external_subject=subject,
+                    trial_ends_at=ends_at,
                     settings=self._settings,
                 )
             except OrgCodeTaken:

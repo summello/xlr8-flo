@@ -60,6 +60,7 @@ def test_organizations_and_me_report_only_the_session_organizations_flag(bootstr
                 "suspended": None,
                 "access_ended": False,
                 "administrator": False,
+                "trial": None,
             }
             await browser.post(
                 "/api/v1/auth/organization",
@@ -74,6 +75,7 @@ def test_organizations_and_me_report_only_the_session_organizations_flag(bootstr
                 "suspended": None,
                 "access_ended": False,
                 "administrator": False,
+                "trial": None,
             }
             patched = await browser.patch(
                 "/api/v1/auth/me",
@@ -87,6 +89,7 @@ def test_organizations_and_me_report_only_the_session_organizations_flag(bootstr
                 "suspended": None,
                 "access_ended": False,
                 "administrator": False,
+                "trial": None,
             }
 
     asyncio.run(scenario())

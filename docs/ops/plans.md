@@ -1,6 +1,7 @@
 # Plan limits (TEN-004, D-68)
 
-Every organization is on the one plan, `free`:
+An organization is on `free`, or on `trial` while it is a 30-day trial (3 users, 10 projects,
+100,000,000 bytes, 100 notification emails a month; see "Trials" below). `free`:
 
 | Limit | Free | What counts |
 |---|---|---|
@@ -91,3 +92,17 @@ graduation dashboard.
 - **Means:** one or more organizations reached the monthly email limit; their mail stays queued.
 - **Check:** `orgs` and `held` in the log line; which organizations have used their 300 emails this month.
 - **Do:** tell them, or raise the limit with `set-limit --limit emails` (above). Otherwise mail sends next month.
+
+## Trials (E30-S09)
+
+The daily `trials` job suspends a trial at its end date, sends a reminder 7 days and 1 day before
+and one when it ends, warns from day 76 and deletes it from day 90, at least 14 days after the
+warning was delivered. A converted, operator-suspended or legally held tenant is never deleted.
+
+```sh
+python -m flo.modules.org.trial convert --org-code ACME            # free plan, data kept
+python -m flo.modules.org.trial extend --org-code ACME --days 14   # 1 to 90
+```
+
+Both lift only the trial's own suspension. Exit 2: unknown code. Exit 3: not on the trial plan.
+`suspension resume` refuses a trial's suspension; `suspension suspend` on top of one makes it yours.

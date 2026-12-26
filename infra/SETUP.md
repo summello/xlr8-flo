@@ -683,6 +683,24 @@ variable there. To change a limit, add it to `--set-env-vars` in `.github/workfl
 `_TERMS_VERSION` (each prefixed `FLO_SIGNUP`). Refresh the disposable-domain list by replacing
 `kernel/identity/data/disposable_domains.txt` from the source named in its header.
 
+## Trials (E30-S09)
+
+Off by default; screens come later. With it on, **every** self-serve sign-up makes a 30-day trial
+(3 users, 10 projects, 100 MB of files, 100 notification emails a month). Before setting
+`FLO_TRIAL_ENABLED`, in this order:
+
+1. Create the Resend templates, from `apps/api/templates/email/trial_*.html`: `trial-ending-v1`
+   (variables `days_left`, `ends_on`, `link`), `trial-ended-v1` (`read_until`, `delete_on`, `link`)
+   and `trial-deletion-v1` (`delete_on`, `link`). Without them a notice fails like any missing
+   template, shows in the dead-mail monitor, and no trial is ever deleted.
+2. Publish the terms and set `FLO_SIGNUP_TERMS_VERSION`.
+3. Switch sign-up on (`FLO_SIGNUP_ENABLED`).
+4. Set the repository variable `FLO_TRIAL_ENABLED` to `true` and deploy.
+
+The API refuses to start with trials on while sign-up is off, the terms version ends in `-draft` or
+`MFA_ENCRYPTION_KEY` is missing. That key also keys the one-trial-per-person hashes: **changing it
+forgets every claim.**
+
 ## Sign in with Google (E30-S08)
 
 Off by default. The web app has no button yet (E30-S10). Before turning it on:

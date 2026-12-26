@@ -64,7 +64,18 @@ EXEMPT: dict[str, str] = {
     "POST /api/v1/signup": "public, pre-tenant (E18-S02)",
     "POST /api/v1/signup/resend": "public, pre-tenant (E18-S02)",
     "POST /api/v1/signup/verify": "public, pre-tenant (E18-S02)",
+    "GET /api/v1/signup/google": "public, pre-tenant: the browser's own attempt (E30-S09)",
+    "POST /api/v1/signup/google": "public, pre-tenant: creates a new tenant (E30-S09)",
     "POST /api/v1/invitations/accept": "public: the invitation token is the credential",
+    **{
+        f"POST /api/v1/oauth/{name}": "public: the code or token sent is the credential (E30-S14)"
+        for name in ("token", "revoke")
+    },
+    **{
+        f"POST /api/v1/oauth/{name}": "a query about an outside client; it writes for the caller's "
+        "own session and names no record (E30-S14)"
+        for name in ("request", "consent")
+    },
     "POST /api/v1/webhooks/email": "provider webhook: signature is the credential, no session",
     **{
         f"POST /internal/jobs/{name}": "cron route behind the origin and job secrets, no session"
@@ -77,6 +88,7 @@ EXEMPT: dict[str, str] = {
             "notification-digest",
             "requisition-expiry",
             "tick",
+            "trials",
             "vendor-document-expiry",
         )
     },
@@ -100,6 +112,7 @@ NO_REFERENCE_WRITES: frozenset[str] = frozenset(
         "PUT /api/v1/me/notification-preferences/{event}",
         "PUT /api/v1/org/base-currency",
         "PUT /api/v1/org/tenant-label",
+        "PUT /api/v1/organization/ai-assistants",
     }
 )
 

@@ -129,8 +129,8 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 |---|---|---|---|
 | S: stolen token | Hashed at rest; access 1 h; refresh single-use, reuse deletes the connection; ended with sessions, second-factor reset and switch-off; person and administrator can disconnect (`apps/api/src/flo/kernel/session/assistants.py`) | A stolen access token reads for up to an hour | medium |
 | S: look-alike client | The verified website is shown beside the untrusted name; loopback clients get a warning (`apps/web/src/features/assistants/ConnectAssistant.tsx`) | A person can still agree to a convincing host | medium |
-| S: redirect abuse | The redirect address must match the client's document exactly (any port on loopback); an unverified client gets no address; PKCE `S256` | Low | low |
-| I: server-side request forgery through the client document | HTTPS only, every resolved address must be public, the connection is pinned to it, no redirects, 5 s and 64 KB limits (`apps/api/src/flo/kernel/client_metadata.py`) | Low | low |
+| S: redirect abuse | The redirect address must match the client's document exactly (any port on loopback); an unverified client gets no address; a faulty request leaves our site only when the person presses the button that names the host (RFC 9700 4.11.2); PKCE `S256` | Low | low |
+| I: server-side request forgery through the client document | HTTPS only, every resolved address must be public, the connection is pinned to it, no redirects, 64 KB, one 5 s deadline over lookup, connection and body, at most 8 lookups under way (`apps/api/src/flo/kernel/client_metadata.py`) | Low | low |
 | E: consent for the wrong organization | The session's organization is shown; recent sign-in; CSRF; the connection is bound to it | Low | low |
 | T: hostile content in records steering the assistant | Read-only scope; the tools mark record text as data (E30-S15) | The assistant is outside our control | medium |
 

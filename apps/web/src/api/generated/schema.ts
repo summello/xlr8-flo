@@ -4034,6 +4034,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/signup/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signup Google
+         * @description Who this browser's Google round trip says is signing up.
+         */
+        get: operations["signup_google_api_v1_signup_google_get"];
+        put?: never;
+        /**
+         * Complete Signup Google
+         * @description Create the trial and sign its administrator in; the second step is still to enrol.
+         */
+        post: operations["complete_signup_google_api_v1_signup_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/signup/resend": {
         parameters: {
             query?: never;
@@ -8834,7 +8858,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "sign_in" | "link";
+            purpose: "sign_in" | "link" | "trial";
         };
         /** GoogleStartResponse */
         GoogleStartResponse: {
@@ -10783,6 +10807,7 @@ export interface components {
              */
             id: string;
             suspended: components["schemas"]["SuspensionNotice"] | null;
+            trial: components["schemas"]["TrialStatus"] | null;
         };
         /** OriginQuantity */
         OriginQuantity: {
@@ -13903,6 +13928,27 @@ export interface components {
         SignupConfig: {
             /** Enabled */
             enabled: boolean;
+            trial?: components["schemas"]["TrialOffer"] | null;
+        };
+        /**
+         * SignupGoogle
+         * @description Who Google says is finishing a trial (E30-S09).
+         */
+        SignupGoogle: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+        };
+        /** SignupGoogleRequest */
+        SignupGoogleRequest: {
+            /** Accept Terms */
+            accept_terms?: boolean;
+            /**
+             * Company
+             * @default
+             */
+            company?: string;
         };
         /**
          * SignupRequest
@@ -14458,6 +14504,44 @@ export interface components {
             tree: components["schemas"]["TreeNode"];
             /** Truncated */
             truncated: boolean;
+        };
+        /** TrialLimits */
+        TrialLimits: {
+            /** Monthly Emails */
+            monthly_emails: number;
+            /** Projects */
+            projects: number;
+            /** Storage Bytes */
+            storage_bytes: number;
+            /** Users */
+            users: number;
+        };
+        /** TrialOffer */
+        TrialOffer: {
+            /** Days */
+            days: number;
+            /** Projects */
+            projects: number;
+            /** Storage Bytes */
+            storage_bytes: number;
+            /** Users */
+            users: number;
+        };
+        /** TrialStatus */
+        TrialStatus: {
+            /**
+             * Delete Not Before
+             * Format: date-time
+             */
+            delete_not_before: string;
+            /** Ended */
+            ended: boolean;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            limits: components["schemas"]["TrialLimits"];
         };
         /** TriggerRow */
         TriggerRow: {
@@ -27555,6 +27639,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SignupConfig"];
                 };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    signup_google_api_v1_signup_google_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupGoogle"];
+                };
+            };
+            /** @description Client error expressed as RFC 9457 problem details. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Server error expressed as RFC 9457 problem details. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complete_signup_google_api_v1_signup_google_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-FLO-Origin-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupGoogleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client error expressed as RFC 9457 problem details. */
             "4XX": {

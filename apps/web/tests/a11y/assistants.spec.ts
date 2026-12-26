@@ -4,7 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { CALLBACK, connection, preview, QUERY, refusal, stepUp, stubAssistants } from "./assistants-fixture";
 
 const h1 = (page: Page, name: string) => expect(page.getByRole("heading", { level: 1, name })).toBeFocused();
-const axe = async (page: Page) => expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+const axe = async (page: Page) => {
+  // The card fades in; contrast is measured once it has.
+  await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity));
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+};
 const noSideScroll = async (page: Page) => {
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -51,6 +55,17 @@ test("Cancel returns to the assistant with access_denied", async ({ page }) => {
   await expect(page).toHaveURL(`${CALLBACK}?error=access_denied&state=xyz`);
 });
 
+test("a faulty request leaves for the assistant only when the person says so", async ({ page }) => {
+  await stubAssistants(page, { request: refusal({ problem: "invalid_scope", redirect_to: `${CALLBACK}?error=invalid_scope&state=xyz` }, 400) });
+  await page.goto(`/connect-assistant${QUERY}`);
+  await h1(page, "We Could Not Check This Request");
+  await expect(page).toHaveURL(url => url.pathname === "/connect-assistant");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Go back to assistant.example" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${CALLBACK}?error=invalid_scope&state=xyz`);
+});
+
 test("a name holding markup, 300 characters long, is shown as text and does not overflow", async ({ page }) => {
   const name = `<img src=x onerror=alert(1)>${"A".repeat(272)}`;
   await stubAssistants(page, { request: { body: preview({ client_name: name }) } });
@@ -64,6 +79,7 @@ for (const [state, answer, heading] of [
   ["unverified", refusal({ problem: "client_not_verified" }), "We Could Not Verify This Assistant"],
   ["off", refusal({ problem: "assistants_off" }, 403), "AI Assistants Are Off"],
   ["failed", { status: 500 }, "We Could Not Check This Request"],
+  ["faulty", refusal({ problem: "invalid_scope", redirect_to: `${CALLBACK}?error=invalid_scope&state=xyz` }, 400), "We Could Not Check This Request"],
 ] as const) {
   test(`the ${state} state has no Connect and passes axe`, async ({ page }) => {
     await stubAssistants(page, { request: answer });

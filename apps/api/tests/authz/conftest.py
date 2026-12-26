@@ -76,6 +76,7 @@ def drop_objects(connection: psycopg.Connection[tuple[object, ...]]) -> None:
     # so a failing assertion used to leak it — and because it carries a foreign key to identity,
     # the leak broke the NEXT test's setup rather than its own. Teardown owns it now.
     connection.execute("DROP TABLE IF EXISTS historical_record")
+    connection.execute("DROP TABLE IF EXISTS assistant_connection")
     connection.execute("DROP TABLE IF EXISTS organization_code")
     connection.execute("DROP TABLE IF EXISTS plan")
     connection.execute("DROP TABLE IF EXISTS identity_membership")
@@ -117,6 +118,8 @@ def authorization_database() -> Iterator[AuthorizationDatabase]:
     )
     session_migration.upgrade(connection)
     connection.execute("ALTER TABLE auth_session ADD COLUMN org_id uuid")
+    # Revoking sessions ends AI assistant connections (E30-S14); its migration needs `organization`.
+    connection.execute("CREATE TABLE assistant_connection (identity_id uuid, org_id uuid)")
     audit_migration.upgrade(connection)
     rbac_migration.upgrade(connection)
     load_migration(

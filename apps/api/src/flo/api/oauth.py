@@ -203,7 +203,8 @@ async def _form(request: Request, *required: str) -> dict[str, str]:
         )
     except ValueError:
         raise assistants.TokenError("invalid_request") from None
-    if any(len(found) != 1 for found in values.values()):
+    # No field of ours holds a control character, and Postgres refuses to compare a NUL.
+    if any(len(found) != 1 or not found[0].isprintable() for found in values.values()):
         raise assistants.TokenError("invalid_request")
     form = {name: found[0] for name, found in values.items()}
     if any(not form.get(name) for name in required):

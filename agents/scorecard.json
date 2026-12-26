@@ -15664,6 +15664,73 @@
         },
         "gate_s": 3
       }
+    },
+    {
+      "story": "E30-S09",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "auth",
+        "security",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "ddb1077b-ef00-49c7-8f4b-fd989c8b4e07",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S09",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b2f2-df78-7840-89ef-4a87ecb6dd89",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "With FLO_TRIAL_ENABLED on, every self-serve sign-up (email or Google) makes a private 30-day trial; a daily job ends it, reminds, and deletes an unconverted one after a delivered warning. Off by default; no screens yet.",
+      "title": "30-day trial: a private tenant with one business unit, created on sign-up",
+      "durations": {
+        "wall_s": 22250,
+        "author_s": 10320,
+        "review_s": {
+          "codex-a": 19,
+          "opus": 1288
+        },
+        "gate_s": 2507
+      }
     }
   ]
 }

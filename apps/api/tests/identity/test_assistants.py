@@ -376,6 +376,8 @@ def test_token_route_errors_are_oauth_json(world):
                     content=b"grant_type=authorization_code&grant_type=refresh_token&client_id=x",
                 )
             assert repeated.json() == {"error": "invalid_request"}
+            for call in (await token(**refresh_form("a\0b")), await revoke("x", "\0")):
+                assert (call.status_code, call.json()) == (400, {"error": "invalid_request"})
 
     run(scenario)
 
@@ -412,6 +414,10 @@ def test_a_code_and_a_token_expire_and_reuse_ends_the_connection(world):
             idle = await token(**refresh_form(tokens["refresh_token"]))
             assert idle.json()["error"] == "invalid_grant"
             assert (await browser.get(OWN)).json()["connections"] == []
+            # The next exchange also deletes it: nothing listed, nothing left in the export.
+            live = await connect(browser)
+            assert connections(conn) == 1
+            assert (await use(live["access_token"])).status_code == 200
 
             # The exchange clears rows nobody can use any more.
             conn.execute("UPDATE assistant_connection SET connected_at = NULL")
@@ -868,7 +874,7 @@ def test_the_limits(world, monkeypatch):
 
 
 def test_migration_down_and_up_keeps_the_organization(empty_database):
-    path = ROOT / "migrations/20261226_0158_assistant_connections.py"
+    path = ROOT / "migrations/20261226_0159_assistant_connections.py"
     spec = importlib.util.spec_from_file_location("assistants_migration", path)
     revision = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(revision)

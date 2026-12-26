@@ -1,7 +1,11 @@
 """E30-S14 P3: the client document fetch refuses anything that could reach inside. No network."""
 
+import contextlib
+import http.client
 import json
 import socket
+import threading
+import time
 
 import pytest
 
@@ -21,7 +25,7 @@ class FakeConnection:
     body = json.dumps(DOCUMENT).encode()
     made: list[tuple[str, str]] = []
 
-    def __init__(self, host, address):
+    def __init__(self, host, address, ends_at):
         self.made.append((host, address))
         self.sock = None
 
@@ -140,8 +144,94 @@ def test_the_socket_goes_to_the_checked_address(monkeypatch):
 
     monkeypatch.setattr(module.socket, "create_connection", create_connection)
     with pytest.raises(OSError):
-        module._Pinned("assistant.example", "93.184.215.14").connect()
-    assert dialled == [(("93.184.215.14", 443), 5.0)]
+        module._Pinned("assistant.example", "93.184.215.14", time.monotonic() + 5).connect()
+    ((address, timeout),) = dialled
+    assert address == ("93.184.215.14", 443) and 4 < timeout <= 5
+
+
+def test_a_slow_name_lookup_ends_at_the_deadline_and_slow_ones_do_not_pile_up(net, monkeypatch):
+    answers = threading.Event()
+    started = []
+
+    def getaddrinfo(*_, **__):
+        started.append(1)
+        answers.wait(30)
+        return []
+
+    monkeypatch.setattr(module.socket, "getaddrinfo", getaddrinfo)
+    monkeypatch.setattr(module, "TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(module, "_LOOKUPS", threading.BoundedSemaphore(2))
+    began = time.monotonic()
+    try:
+        for _ in range(5):
+            refused()
+        assert time.monotonic() - began < 2
+        assert len(started) == 2  # the rest were refused without another thread
+    finally:
+        answers.set()
+    assert FakeConnection.made == []
+
+
+@pytest.mark.parametrize("greeting", [b"", b"\x16\x03\x03\x40\x00"])
+def test_a_slow_connection_and_a_slow_handshake_share_one_deadline(monkeypatch, greeting):
+    """Then the other end says nothing, or sends its first message one byte at a time."""
+    ours, theirs = socket.socketpair()
+    stop = threading.Event()
+
+    def drip():
+        with contextlib.suppress(OSError):
+            theirs.sendall(greeting)
+            while greeting and not stop.wait(0.02):
+                theirs.sendall(b"\0")
+
+    def create_connection(address, timeout):
+        time.sleep(0.8)
+        ours.settimeout(timeout)
+        return ours
+
+    monkeypatch.setattr(module.socket, "create_connection", create_connection)
+    server = threading.Thread(target=drip)
+    server.start()
+    began = time.monotonic()
+    try:
+        with pytest.raises(OSError):
+            module._download("assistant.example", "93.184.215.14", "/c", began + 1)
+        assert time.monotonic() - began < 1.6
+    finally:
+        stop.set()
+        server.join()
+        theirs.close()
+
+
+def test_a_slow_body_ends_at_the_deadline(monkeypatch):
+    """After the handshake: a body that drips past the deadline is refused, not returned."""
+    ours, theirs = socket.socketpair()
+    stop = threading.Event()
+
+    class Plain(module._Pinned):
+        def connect(self):
+            ours.settimeout(5)
+            self.sock = ours
+
+    def drip():
+        with contextlib.suppress(OSError):
+            theirs.recv(4096)
+            theirs.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n")
+            while not stop.wait(0.02):
+                theirs.sendall(b" ")
+
+    monkeypatch.setattr(module, "_Pinned", Plain)
+    server = threading.Thread(target=drip)
+    server.start()
+    began = time.monotonic()
+    try:
+        with pytest.raises((OSError, http.client.HTTPException)):
+            module._download("assistant.example", "93.184.215.14", "/c", began + 0.3)
+        assert time.monotonic() - began < 2
+    finally:
+        stop.set()
+        server.join()
+        theirs.close()
 
 
 def test_the_cache_holds_no_more_than_its_size(net, monkeypatch):

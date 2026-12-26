@@ -1,7 +1,7 @@
 """AI assistant connections and the organization's switch for them (E30-S14 P1, P6).
 
-Revision ID: 20261226_0158
-Revises: 20261226_0157
+Revision ID: 20261226_0159
+Revises: 20261226_0158
 
 Downgrade drops every connection and the switch; assistants have to connect again.
 """
@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from flo.kernel.migrate import MigrationConnection
 
-revision = "20261226_0158"
-down_revision = "20261226_0157"
+revision = "20261226_0159"
+down_revision = "20261226_0158"
 
 # Both tables are pre-tenant, like auth_session: the token is what names the tenant. No RLS.
 UPGRADE_SQL = """

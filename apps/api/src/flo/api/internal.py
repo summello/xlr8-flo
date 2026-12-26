@@ -64,6 +64,7 @@ from flo.modules.ops.graduation import (
     NEON_COMPUTE_TRIGGER_SECONDS,
     paying_customers,
 )
+from flo.modules.org import trial
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
 from flo.modules.org.mau import mau_report
 from flo.modules.org.schemas import FxIngestReport, MauReport
@@ -930,6 +931,36 @@ async def business_monitors(
 ) -> BusinessMonitorReport:
     """Require origin secret and Idempotency-Key; never replayed: it only reads and logs."""
     return await asyncio.to_thread(_run_business_monitors, settings)
+
+
+class TrialJobReport(BaseModel):
+    organizations: int
+    deleted: int
+
+
+def _run_trials(settings: Settings) -> TrialJobReport:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    # autocommit: each tenant is handled in its own transaction.
+    with psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as connection:
+        report = trial.run(connection, datetime.now(UTC), trial.production_storage(settings))
+    if report.failures:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE)
+    return TrialJobReport(organizations=report.organizations, deleted=report.deleted)
+
+
+@router.post("/internal/jobs/trials", response_model=TrialJobReport, include_in_schema=False)
+@public_route
+async def trials(
+    settings: Annotated[Settings, Depends(get_internal_settings)],
+) -> TrialJobReport:
+    """Require origin secret and Idempotency-Key; never replayed.
+
+    Replay contract: each tenant is read again under its row lock, an ended trial is not
+    suspended again, each notice is recorded per person and end date, and a deletion needs a
+    warning delivered 14 days earlier. Runs with trials switched off too: those given must end.
+    """
+    return await asyncio.to_thread(_run_trials, settings)
 
 
 def _run_approval_reminders(settings: Settings) -> ReminderReport:

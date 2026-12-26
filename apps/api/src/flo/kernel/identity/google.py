@@ -57,6 +57,7 @@ class LoginAttempt:
     identity_id: IdentityId | None
     nonce: str
     code_verifier: str
+    state_hash: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +65,44 @@ class GoogleClaims:
     subject: str
     email: str
     authoritative: bool
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedTrial:
+    """A Google person waiting at the company step of a trial (E30-S09 P2)."""
+
+    state_hash: str
+    subject: str
+    email: str
+    full_name: str
+
+
+def sweep_expired(connection: ResetConnection, now: datetime) -> None:
+    """Drop expired attempts, and with them the name, address and `sub` of an abandoned trial."""
+
+    # ponytail: 100 rows a call; add a per-client start window if the table grows.
+    connection.execute(
+        "DELETE FROM oidc_login WHERE state_hash IN (SELECT state_hash FROM oidc_login "
+        "WHERE expires_at < %s LIMIT 100 FOR UPDATE SKIP LOCKED)",
+        (now,),
+    )
+
+
+def create_google_identity(connection: ResetConnection, email: str, subject: str) -> IdentityId:
+    """A new person with no password whose only way in is this `sub` (E30-S09 P1)."""
+
+    identity_id = IdentityId(uuid4())
+    connection.execute(
+        "INSERT INTO identity (id, email, password_hash) VALUES (%s, %s, NULL)",
+        (identity_id, email.casefold()),
+    )
+    connection.execute(
+        "INSERT INTO identity_external (id, identity_id, provider, subject) "
+        "VALUES (%s, %s, 'google', %s)",
+        (uuid4(), identity_id, subject),
+    )
+    return identity_id
 
 
 def google_is_authoritative(email: str, email_verified: object, hd: object) -> bool:
@@ -126,13 +165,9 @@ class GoogleSignIn:
         verifier = secrets.token_urlsafe(48)
         now = self._clock()
         with self._connection.transaction():
-            # ponytail: rows are swept by later starts, and starts are limited only by failures
-            # (P11); add a per-client start window if the table grows.
-            self._connection.execute(
-                "DELETE FROM oidc_login WHERE state_hash IN (SELECT state_hash FROM oidc_login "
-                "WHERE expires_at < %s LIMIT 100 FOR UPDATE SKIP LOCKED)",
-                (now,),
-            )
+            # Rows are swept by later starts and the daily trial job; starts are limited only by
+            # failures (E30-S08 P11).
+            sweep_expired(self._connection, now)
             self._connection.execute(
                 "INSERT INTO oidc_login (state_hash, browser_hash, nonce, code_verifier, "
                 "purpose, identity_id, expires_at) VALUES (%s, %s, %s, %s, %s, %s, %s)",
@@ -179,6 +214,40 @@ class GoogleSignIn:
             None if row[1] is None else IdentityId(cast(UUID, row[1])),
             cast(str, row[2]),
             cast(str, row[3]),
+            _digest(state),
+        )
+
+    def hold_for_company(
+        self, attempt: LoginAttempt, subject: str, email: str, full_name: str
+    ) -> None:
+        """Keep who Google says this is, for ten minutes, until the company is named."""
+
+        now = self._clock()
+        self._connection.execute(
+            "UPDATE oidc_login SET subject = %s, email = %s, full_name = %s, verified_at = %s, "
+            "expires_at = %s WHERE state_hash = %s",
+            (subject, email, full_name, now, now + LOGIN_TTL, attempt.state_hash),
+        )
+
+    def verified_trial(self, browser: str, *, lock: bool = False) -> VerifiedTrial | None:
+        """This browser's live, verified, unfinished trial attempt. `lock` holds it to commit."""
+
+        row = self._connection.execute(
+            "SELECT state_hash, subject, email, full_name FROM oidc_login "
+            "WHERE browser_hash = %s AND purpose = 'trial' AND verified_at IS NOT NULL "
+            "AND completed_at IS NULL AND expires_at > %s ORDER BY verified_at DESC LIMIT 1"
+            + (" FOR UPDATE" if lock else ""),
+            (_digest(browser), self._clock()),
+        ).fetchone()
+        return None if row is None else VerifiedTrial(*cast(tuple[str, str, str, str], tuple(row)))
+
+    def finish_trial(self, state_hash: str) -> None:
+        """Use the attempt up and forget the person on it."""
+
+        self._connection.execute(
+            "UPDATE oidc_login SET completed_at = %s, subject = NULL, email = NULL, "
+            "full_name = NULL WHERE state_hash = %s",
+            (self._clock(), state_hash),
         )
 
     def exchange(self, code: str, attempt: LoginAttempt) -> GoogleClaims:
@@ -236,10 +305,12 @@ class GoogleSignIn:
         if not isinstance(subject, str) or not 0 < len(subject) <= 255:
             raise GoogleError("sub")
         address = email if isinstance(email, str) else ""
+        name = claims.get("name")
         return GoogleClaims(
             subject,
             address,
             google_is_authoritative(address, claims.get("email_verified"), claims.get("hd")),
+            name if isinstance(name, str) else "",
         )
 
     def identity_for(self, subject: str) -> IdentityId | None:
@@ -256,6 +327,16 @@ class GoogleSignIn:
             self._connection.execute(
                 "SELECT 1 FROM identity WHERE email = %s AND status = 'active'",
                 (email.casefold(),),
+            ).fetchone()
+            is not None
+        )
+
+    def address_known(self, email: str) -> bool:
+        """Any identity, active or not (E30-S09 P2)."""
+
+        return (
+            self._connection.execute(
+                "SELECT 1 FROM identity WHERE lower(email) = %s", (email,)
             ).fetchone()
             is not None
         )

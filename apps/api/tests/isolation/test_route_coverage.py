@@ -1066,6 +1066,12 @@ COVERED = {
             ("POST", "/api/v1/signup/verify"),
         )
     },
+    ("GET", "/api/v1/signup/google"): (
+        "org/test_trial.py::test_the_company_step_answers_only_its_own_browser"
+    ),
+    ("POST", "/api/v1/signup/google"): (
+        "org/test_trial.py::test_two_trials_cannot_see_each_others_records"
+    ),
 }
 
 
@@ -1076,6 +1082,8 @@ NO_PATH_ID_ROUTES = {
     ("POST", "/api/v1/signup"),
     ("POST", "/api/v1/signup/resend"),
     ("POST", "/api/v1/signup/verify"),
+    ("GET", "/api/v1/signup/google"),  # pre-tenant: the browser's own Google attempt
+    ("POST", "/api/v1/signup/google"),
     ("GET", "/api/v1/operator/graduation"),  # platform totals; every tenant user gets 404
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),

@@ -8,9 +8,9 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 | | |
 |---|---|
 | Milestone | **M7 — Future roadmap** |
-| Stories | 311 / 317 done |
+| Stories | 312 / 317 done |
 | Branch | milestone/M7-future |
-| In flight | E30-S03, E30-S09, E30-S14 |
+| In flight | E30-S03, E30-S14 |
 | Blocked | — |
 <!-- STATE:END -->
 

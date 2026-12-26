@@ -9178,7 +9178,8 @@
           "purpose": {
             "enum": [
               "sign_in",
-              "link"
+              "link",
+              "trial"
             ],
             "title": "Purpose",
             "type": "string"
@@ -14736,6 +14737,16 @@
                 "type": "null"
               }
             ]
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -14744,7 +14755,8 @@
           "disabled_features",
           "suspended",
           "access_ended",
-          "administrator"
+          "administrator",
+          "trial"
         ],
         "title": "OrganizationStatus",
         "type": "object"
@@ -23846,12 +23858,57 @@
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialOffer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "enabled"
         ],
         "title": "SignupConfig",
+        "type": "object"
+      },
+      "SignupGoogle": {
+        "description": "Who Google says is finishing a trial (E30-S09).",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "full_name"
+        ],
+        "title": "SignupGoogle",
+        "type": "object"
+      },
+      "SignupGoogleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_terms": {
+            "title": "Accept Terms",
+            "type": "boolean"
+          },
+          "company": {
+            "default": "",
+            "title": "Company",
+            "type": "string"
+          }
+        },
+        "title": "SignupGoogleRequest",
         "type": "object"
       },
       "SignupRequest": {
@@ -25410,6 +25467,91 @@
           "truncated"
         ],
         "title": "TreeRead",
+        "type": "object"
+      },
+      "TrialLimits": {
+        "properties": {
+          "monthly_emails": {
+            "title": "Monthly Emails",
+            "type": "integer"
+          },
+          "projects": {
+            "title": "Projects",
+            "type": "integer"
+          },
+          "storage_bytes": {
+            "title": "Storage Bytes",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users",
+          "projects",
+          "storage_bytes",
+          "monthly_emails"
+        ],
+        "title": "TrialLimits",
+        "type": "object"
+      },
+      "TrialOffer": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "projects": {
+            "title": "Projects",
+            "type": "integer"
+          },
+          "storage_bytes": {
+            "title": "Storage Bytes",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "users",
+          "projects",
+          "storage_bytes"
+        ],
+        "title": "TrialOffer",
+        "type": "object"
+      },
+      "TrialStatus": {
+        "properties": {
+          "delete_not_before": {
+            "format": "date-time",
+            "title": "Delete Not Before",
+            "type": "string"
+          },
+          "ended": {
+            "title": "Ended",
+            "type": "boolean"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/TrialLimits"
+          }
+        },
+        "required": [
+          "ends_at",
+          "ended",
+          "delete_not_before",
+          "limits"
+        ],
+        "title": "TrialStatus",
         "type": "object"
       },
       "TriggerRow": {
@@ -51545,6 +51687,127 @@
           }
         },
         "summary": "Signup Config",
+        "tags": [
+          "signup"
+        ]
+      }
+    },
+    "/api/v1/signup/google": {
+      "get": {
+        "description": "Who this browser's Google round trip says is signing up.",
+        "operationId": "signup_google_api_v1_signup_google_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupGoogle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Signup Google",
+        "tags": [
+          "signup"
+        ]
+      },
+      "post": {
+        "description": "Create the trial and sign its administrator in; the second step is still to enrol.",
+        "operationId": "complete_signup_google_api_v1_signup_google_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-FLO-Origin-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Flo-Origin-Secret"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupGoogleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Client error expressed as RFC 9457 problem details."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Server error expressed as RFC 9457 problem details."
+          }
+        },
+        "summary": "Complete Signup Google",
         "tags": [
           "signup"
         ]

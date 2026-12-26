@@ -28,6 +28,7 @@ _ENROLLMENT_PATHS = frozenset(
         "/api/v1/signup/config",
         "/api/v1/signup/resend",
         "/api/v1/signup/verify",
+        "/api/v1/signup/google",
     }
 )
 _VERIFICATION_PATHS = frozenset(
@@ -43,6 +44,7 @@ _VERIFICATION_PATHS = frozenset(
         "/api/v1/signup/config",
         "/api/v1/signup/resend",
         "/api/v1/signup/verify",
+        "/api/v1/signup/google",
     }
 )
 

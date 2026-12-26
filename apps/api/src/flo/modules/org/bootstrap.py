@@ -10,6 +10,7 @@ import re
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import cast
 from uuid import UUID, uuid4
 
@@ -26,6 +27,8 @@ from flo.kernel.identity import (
     PasswordPolicyError,
     build_local_identity_provider,
 )
+from flo.kernel.identity.google import create_google_identity
+from flo.kernel.identity.reset import ResetConnection
 from flo.kernel.logging import correlation_context
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
@@ -37,7 +40,13 @@ from flo.modules.identity.service import (
     add_identity_membership,
     role_code,
 )
-from flo.modules.org.service import create_organization, seed_master_data, validate_tenant_label
+from flo.modules.org.schemas import OrgUnitCreate
+from flo.modules.org.service import (
+    OrgService,
+    create_organization,
+    seed_master_data,
+    validate_tenant_label,
+)
 
 
 class BootstrapConflict(Exception):
@@ -81,14 +90,16 @@ async def bootstrap(
     admin_email: str,
     password: str | None = None,
     password_hash: str | None = None,
+    external_subject: str | None = None,
+    trial_ends_at: datetime | None = None,
     settings: Settings,
     base_currency: str | None = None,
     tenant_label: str | None = None,
     is_demo: bool = False,
 ) -> BootstrapResult:
     """Commit all bootstrap state together; the code primary key arbitrates races."""
-    if (password is None) == (password_hash is None):
-        raise ValueError("Supply exactly one of password or password_hash.")
+    if sum(value is not None for value in (password, password_hash, external_subject)) != 1:
+        raise ValueError("Supply exactly one of password, password_hash or external_subject.")
     tenant_label = validate_tenant_label(tenant_label)
     code = org_code.upper()
     email = admin_email.casefold()
@@ -114,6 +125,12 @@ async def bootstrap(
                 f"VALUES (%s, %s, %s, %s{value})",
                 (code, org_id, org_name.strip(), tenant_label),
             )
+            if trial_ends_at is not None:
+                conn.execute(
+                    "UPDATE organization_code SET plan_code = 'trial', trial_ends_at = %s "
+                    "WHERE org_id = %s",
+                    (trial_ends_at, org_id),
+                )
             # P4: a withdrawn tenant's administrator (active, no membership) is re-attached.
             # The row lock serializes concurrent bootstraps for the same email.
             known = conn.execute(
@@ -128,6 +145,10 @@ async def bootstrap(
                 if known[1] != "active" or taken is not None:
                     raise BootstrapConflict
                 admin_id = IdentityId(cast(UUID, known[0]))
+            elif external_subject is not None:
+                admin_id = create_google_identity(
+                    cast(ResetConnection, conn), email, external_subject
+                )
             else:
                 provider = await build_local_identity_provider(
                     cast(IdentityConnection, conn), settings
@@ -160,6 +181,11 @@ async def bootstrap(
                     after_fields=("admin_email", "code"),
                 )
             seed_master_data(conn, scope)
+            if trial_ends_at is not None:
+                # The new administrator asked for the company, so their name is on the unit.
+                OrgService(conn, scope, admin_id).create_unit(
+                    OrgUnitCreate(code="MAIN", name=org_name.strip(), kind="bu")
+                )
             return BootstrapResult(org_id, email, True, reused)
     except UniqueViolation as exc:
         with conn.transaction():

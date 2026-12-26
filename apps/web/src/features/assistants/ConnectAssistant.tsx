@@ -19,6 +19,7 @@ type State =
   | { name: "ready"; preview: Preview }
   | { name: "unverified" }
   | { name: "off"; administrator: boolean }
+  | { name: "faulty"; back: string }
   | { name: "failed"; message: string };
 
 const UNVERIFIED = ["client_not_verified", "redirect_not_allowed"];
@@ -36,7 +37,7 @@ export default function ConnectAssistant({ navigate }: { navigate: (href: string
   const title = state.name === "ready" ? `Connect ${state.preview.client_name}?`
     : state.name === "unverified" ? "We Could Not Verify This Assistant"
     : state.name === "off" ? "AI Assistants Are Off"
-    : state.name === "failed" ? "We Could Not Check This Request"
+    : state.name === "failed" || state.name === "faulty" ? "We Could Not Check This Request"
     : "Checking the Request";
 
   useEffect(() => setPageTitle(state.name === "ready" ? "Connect an AI Assistant" : title), [state.name, title]);
@@ -49,7 +50,7 @@ export default function ConnectAssistant({ navigate }: { navigate: (href: string
     else if (cause === "assistants_off") {
       const { data } = await apiClient.GET("/api/v1/auth/assistants");
       setState({ name: "off", administrator: data?.can_manage ?? false });
-    } else if (problem?.checks?.redirect_to) window.location.assign(problem.checks.redirect_to);
+    } else if (problem?.checks?.redirect_to) setState({ name: "faulty", back: problem.checks.redirect_to });
     else return false;
     return true;
   }, []);
@@ -95,6 +96,12 @@ export default function ConnectAssistant({ navigate }: { navigate: (href: string
     {state.name === "off" && <div className="auth-form">
       <p>Your organization administrator can switch them on.</p>
       {state.administrator && <a className="auth-link auth-footer-link" href="/settings/ai-assistants" onClick={event => { event.preventDefault(); navigate("/settings/ai-assistants"); }}>Open AI Assistants</a>}
+    </div>}
+    {/* Anyone can write such a request: the person decides whether to leave for the address in it. */}
+    {state.name === "faulty" && <div className="auth-form">
+      <p>Nothing was connected. The assistant sent a request we cannot use. Go back to it and try again.</p>
+      <button type="button" onClick={() => window.location.assign(state.back)}>Go back to {new URL(state.back).host}</button>
+      <ErrorReference />
     </div>}
     {state.name === "failed" && <div className="auth-form" role="alert">
       <p>Nothing was connected. {state.message}</p>
