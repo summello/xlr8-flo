@@ -119,11 +119,27 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 | S: operator route used by a tenant user | Operator allow-list from configuration (`apps/api/src/flo/api/operator.py`) | Depends on the configured addresses | low |
 | T: a vulnerable or unreviewed build deployed | Image scan, immutable digest, federated CI identity (`.github/workflows/ci.yml`) | No written remediation time frames (15.1.1) | low |
 
+## AI assistant connection
+
+- **Assets:** access and refresh tokens, authorization codes, everything the consenting person can read.
+- **Entry points:** `/.well-known/oauth-*`, `/api/v1/oauth/*`, `/connect-assistant`, the assistant's bearer token.
+- **Trust boundary:** a client nobody registered, described only by a document it hosts.
+
+| Threat | Existing control (path) | Residual | Rating |
+|---|---|---|---|
+| S: stolen token | Hashed at rest; access 1 h; refresh single-use, reuse deletes the connection; ended with sessions, second-factor reset and switch-off; person and administrator can disconnect (`apps/api/src/flo/kernel/session/assistants.py`) | A stolen access token reads for up to an hour | medium |
+| S: look-alike client | The verified website is shown beside the untrusted name; loopback clients get a warning (`apps/web/src/features/assistants/ConnectAssistant.tsx`) | A person can still agree to a convincing host | medium |
+| S: redirect abuse | The redirect address must match the client's document exactly (any port on loopback); an unverified client gets no address; PKCE `S256` | Low | low |
+| I: server-side request forgery through the client document | HTTPS only, every resolved address must be public, the connection is pinned to it, no redirects, 5 s and 64 KB limits (`apps/api/src/flo/kernel/client_metadata.py`) | Low | low |
+| E: consent for the wrong organization | The session's organization is shown; recent sign-in; CSRF; the connection is bound to it | Low | low |
+| T: hostile content in records steering the assistant | Read-only scope; the tools mark record text as data (E30-S15) | The assistant is outside our control | medium |
+
 ## Security facts relied on by the assessment
 
 **Sign-in pathways** (6.1.3): password plus optional TOTP (`/auth/login`, `/auth/mfa/verify`, recovery code);
 invitation acceptance, which issues a session for a new identity and still requires MFA where the role does; signup
-verification and password reset, neither of which signs the user in. There is no SSO and no API key.
+verification and password reset, neither of which signs the user in. An AI assistant gets a read-only
+bearer token through OAuth, only after a signed-in person agrees; it is not a session. There is no enterprise SSO and no API key.
 
 **Throttling** (6.1.1): sign-in, 10 failures per email and 30 per client in 15 minutes
 (`login_identity_max_failures`, `login_client_max_failures`, `login_window_seconds`); MFA, 5 failures in 5 minutes

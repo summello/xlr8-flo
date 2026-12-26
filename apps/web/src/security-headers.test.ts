@@ -22,6 +22,11 @@ describe("document security headers", () => {
     expect(headers.indexOf('/invite/*')).toBeGreaterThan(headers.indexOf('strict-origin-when-cross-origin'));
   });
 
+  // E30-S14 P10: these addresses carry an assistant's state and challenge, or a `return` holding them.
+  it.each(["/connect-assistant", "/sign-in", "/sign-in/*"])("sends no referrer from %s", (path) => {
+    expect(headers).toContain(`\n${path}\n  Referrer-Policy: no-referrer\n`);
+  });
+
   it("applies to every document path", () => {
     expect(headers).toMatch(/^\/\*$/m);
   });

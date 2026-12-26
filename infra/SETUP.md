@@ -712,6 +712,18 @@ answer 404. People without a password then use "Forgot your password?" to set on
 so switching it on again restores their link. Downgrading migration `20261226_0157` is refused while any
 account has no password.
 
+## AI assistants (E30-S14)
+
+Off by default. Before turning it on:
+
+1. Create the `assistant-connected-v1` template in the Resend dashboard (variables `client_name`,
+   `client_host`, `sign_in_url`), from `apps/api/templates/email/assistant_connected.html`.
+2. Set the repository variable `FLO_AI_ASSISTANTS_ENABLED` to `true` and deploy. The deploy also needs
+   the Worker routes for the two `/.well-known/` paths (`infra/cloudflare/wrangler.toml`).
+
+Setting it back to `false` and deploying makes every assistant route answer 404 and stops existing
+tokens. Each organization still has to switch it on for itself.
+
 ## Create the demo tenant (E18-S09)
 
 Run once against the deployment's pooled `DATABASE_URL` (and its storage settings), from `apps/api`:

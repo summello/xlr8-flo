@@ -22,6 +22,7 @@ from flo.api.invitations import router as invitations_router
 from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
 from flo.api.notifications import router as notifications_router
+from flo.api.oauth import router as oauth_router
 from flo.api.org import router as org_router
 from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
@@ -131,6 +132,39 @@ SUBSCRIPTION_ROUTES = (
 )
 TAG_ROUTES = "customfields/test_document_tag_routes.py::test_tag_routes_foreign_tenant_is_404"
 COVERED = {
+    ("GET", "/.well-known/oauth-authorization-server"): (
+        "identity/test_assistants.py::test_discovery_documents"
+    ),
+    ("GET", "/.well-known/oauth-protected-resource/api/v1/mcp"): (
+        "identity/test_assistants.py::test_discovery_documents"
+    ),
+    ("POST", "/api/v1/oauth/request"): (
+        "identity/test_assistants.py::test_the_organization_switch"
+    ),
+    ("POST", "/api/v1/oauth/consent"): (
+        "identity/test_assistants.py::test_access_ends_with_the_person"
+    ),
+    ("POST", "/api/v1/oauth/token"): (
+        "identity/test_assistants.py::test_access_ends_with_the_person"
+    ),
+    ("POST", "/api/v1/oauth/revoke"): (
+        "identity/test_assistants.py::test_connect_refresh_use_and_disconnect"
+    ),
+    ("GET", "/api/v1/auth/assistants"): (
+        "identity/test_assistants.py::test_disconnect_your_own_and_an_administrators"
+    ),
+    ("DELETE", "/api/v1/auth/assistants/{id}"): (
+        "identity/test_assistants.py::test_disconnect_your_own_and_an_administrators"
+    ),
+    ("GET", "/api/v1/organization/ai-assistants"): (
+        "identity/test_assistants.py::test_disconnect_your_own_and_an_administrators"
+    ),
+    ("PUT", "/api/v1/organization/ai-assistants"): (
+        "identity/test_assistants.py::test_the_organization_switch"
+    ),
+    ("DELETE", "/api/v1/organization/ai-assistants/{id}"): (
+        "identity/test_assistants.py::test_disconnect_your_own_and_an_administrators"
+    ),
     ("GET", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
     ("PUT", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
     (
@@ -1091,6 +1125,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 budget_router,
                 imports_router,
                 invitations_router,
+                oauth_router,
                 approvals_router,
                 workflows_router,
                 requisitions_router,

@@ -84,7 +84,8 @@ warehouse_custodian warehouse_location workflow_definition workflow_version
 _DELETED = """
 import_row import_result import_batch custom_field_search invitation_token invitation
 notification notification_preference document_subscription feedback user_grid_preference
-pending_object report_export tenant_export_part tenant_export mau_day job outbox idempotency_key
+pending_object assistant_connection report_export tenant_export_part tenant_export mau_day job
+outbox idempotency_key
 email_message_route email_suppression vendor_identifier identity_membership organization_code
 """.split()
 

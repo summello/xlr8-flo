@@ -28,6 +28,7 @@ export const ROUTE_PATHS = [
   "/notifications",
   "/settings/preferences",
   "/settings/data-export",
+  "/settings/ai-assistants",
   "/help/keyboard",
   "/views/archive",
   "/_dev/status-gallery",

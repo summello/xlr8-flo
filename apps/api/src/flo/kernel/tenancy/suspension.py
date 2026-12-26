@@ -34,6 +34,8 @@ GRACE_WRITES = re.compile(
     r"|reporting/exports|reporting/exports/[^/]+/cancel|organization/export)$"
 )
 _GRACE_DELETE = "/api/v1/auth/mfa"
+# E30-S14 P10: disconnecting one's own assistant works, as disconnecting Google does.
+_OWN_ASSISTANT = re.compile(r"^/api/v1/auth/assistants/[^/]+$")
 # After grace: only what sign-in, the organization chooser and the Access Ended screen need.
 ENDED_ANY = frozenset(
     {
@@ -82,6 +84,8 @@ def _utc_now() -> datetime:
 
 def _refused(state: AccessState, method: str, path: str) -> bool:
     path = path.rstrip("/") or "/"
+    if method == "DELETE" and _OWN_ASSISTANT.match(path):
+        return False
     if state == "ended":
         return path not in ENDED_ANY and not (method in _SAFE and path in ENDED_READS)
     if method in _SAFE:

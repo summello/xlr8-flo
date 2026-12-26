@@ -43,6 +43,8 @@ def fresh_throttle_windows() -> None:
         throttle.TENANT_EXPORTS,
         throttle.UPLOADS,
         throttle.EMAIL_WEBHOOK,
+        throttle.ASSISTANT_CONSENT,
+        throttle.ASSISTANT_TOKEN,
     ):
         window.windows.clear()
 

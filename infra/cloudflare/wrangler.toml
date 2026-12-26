@@ -17,3 +17,12 @@ crons = ["*/15 * * * *"]
 [[routes]]
 pattern = "xlr8flo.summello.com/api/*"
 zone_name = "summello.com"
+
+# E30-S14: OAuth discovery for AI assistants, two exact paths.
+[[routes]]
+pattern = "xlr8flo.summello.com/.well-known/oauth-authorization-server"
+zone_name = "summello.com"
+
+[[routes]]
+pattern = "xlr8flo.summello.com/.well-known/oauth-protected-resource/api/v1/mcp"
+zone_name = "summello.com"

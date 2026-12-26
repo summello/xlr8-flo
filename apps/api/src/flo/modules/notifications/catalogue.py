@@ -148,6 +148,15 @@ CATALOGUE: tuple[Event, ...] = (
         template="google-disconnected-v1",
         context_keys=frozenset({"sign_in_url"}),
     ),
+    Event(
+        "security.assistant_connected",
+        "security",
+        "AI Assistant Connected",
+        EMAIL,
+        locked=True,
+        template="assistant-connected-v1",
+        context_keys=frozenset({"client_name", "client_host", "sign_in_url"}),
+    ),
 )
 BY_NAME: dict[str, Event] = {e.name: e for e in CATALOGUE}
 

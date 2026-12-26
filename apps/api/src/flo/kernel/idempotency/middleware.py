@@ -57,6 +57,12 @@ IDEMPOTENCY_BYPASS_PATHS = frozenset(
         # E30-S08: person-wide; the reply to `start` is single use and `disconnect` repeats safely.
         "/api/v1/auth/google/start",
         "/api/v1/auth/google/disconnect",
+        # E30-S14 P7: codes and refresh tokens work once, and a stored reply would keep a code.
+        "/api/v1/oauth/request",
+        "/api/v1/oauth/consent",
+        "/api/v1/oauth/token",
+        "/api/v1/oauth/revoke",
+        "/api/v1/mcp",
     }
 )
 

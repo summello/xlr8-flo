@@ -43,6 +43,9 @@ import VendorList from "./vendors/list";
 import SearchPage from "./search";
 import NotificationsPage from "./notifications";
 import DataExport from "./settings/data-export";
+import AiAssistants from "./settings/ai-assistants";
+import AssistantsCard from "../features/assistants/AssistantsCard";
+import ConnectAssistant from "../features/assistants/ConnectAssistant";
 import PreferencesPage from "./settings/preferences";
 import VendorDetail from "./vendors/detail";
 import NewVendor from "./vendors/new";
@@ -284,6 +287,13 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
     hierarchy: [ORGANIZATION, ["/settings/preferences", "Your Preferences"]],
     phase: "foundation",
     title: "Your Preferences",
+  },
+  "/settings/ai-assistants": {
+    activeHref: "/settings/preferences",
+    description: "Who may connect an AI assistant, and which ones are connected.",
+    hierarchy: [ORGANIZATION, ["/settings/ai-assistants", "AI Assistants"]],
+    phase: "foundation",
+    title: "AI Assistants",
   },
   "/settings/data-export": {
     activeHref: "/settings/data-export",
@@ -555,6 +565,8 @@ export default function RootRoute() {
   if (AUTH_PATHS.includes(route.path)) return <Screens key={route.path} path={route.path} navigate={navigate} probeFailed={failed} />;
   if (failed) return <main><h1>We could not reach the server</h1><p>Your page is kept. Check your connection and try again.</p><ErrorReference /><button onClick={() => window.location.reload()}>Try again</button></main>;
   if (!allowed && !approvedRoute) return <main role="status">Checking your session</main>;
+  // Reached from the assistant, not from a menu: signed in first, then the authentication layout.
+  if (route.path === "/connect-assistant") return allowed ? <ConnectAssistant navigate={navigate} /> : <main role="status">Checking your session</main>;
   // Keep the last authorized shell mounted during the probe; no new route is rendered early.
   const shellRoute = allowed ? route : approvedRoute!;
   if (shellRoute.path === "/operator/graduation") return <GraduationPage navigate={navigate} notFound={<NotFound navigate={navigate} />} />;
@@ -600,7 +612,8 @@ export default function RootRoute() {
       {notFound ? <NotFound navigate={navigate} /> : undefined}
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
       {shellRoute.path === "/notifications" ? <NotificationsPage navigate={navigate} /> : undefined}
-      {shellRoute.path === "/settings/preferences" ? <PreferencesPage /> : undefined}
+      {shellRoute.path === "/settings/preferences" ? <><PreferencesPage /><AssistantsCard navigate={navigate} /></> : undefined}
+      {shellRoute.path === "/settings/ai-assistants" ? <AiAssistants /> : undefined}
       {shellRoute.path === "/settings/data-export" ? <DataExport /> : undefined}
       {shellRoute.path === "/search" ? <SearchPage navigate={navigate} visit={shellRoute} /> : undefined}
       {shellRoute.path === "/vendors" ? <VendorList key={window.location.search} navigate={navigate} /> : undefined}

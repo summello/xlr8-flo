@@ -4,6 +4,11 @@ const API_PREFIX = "/api";
 const ORIGIN_SECRET_HEADER = "X-FLO-Origin-Secret";
 const EMAIL_WEBHOOK_PATH = "/api/v1/webhooks/email";
 const HEALTH_PATHS = new Set(["/healthz", "/readyz"]);
+// E30-S14: the two OAuth discovery documents, the only paths outside /api that reach the API.
+const DISCOVERY_PATHS = new Set([
+  "/.well-known/oauth-authorization-server",
+  "/.well-known/oauth-protected-resource/api/v1/mcp",
+]);
 
 export interface WorkerEnvironment {
   CLOUD_RUN_ORIGIN: string;
@@ -39,7 +44,8 @@ function parseCloudRunOrigin(value: string): URL {
 
 export function cloudRunRequest(request: Request, environment: WorkerEnvironment): Request {
   const incoming = new URL(request.url);
-  if (incoming.pathname !== API_PREFIX && !incoming.pathname.startsWith(`${API_PREFIX}/`)) {
+  const discovery = DISCOVERY_PATHS.has(incoming.pathname);
+  if (!discovery && incoming.pathname !== API_PREFIX && !incoming.pathname.startsWith(`${API_PREFIX}/`)) {
     throw new TypeError("request is outside the API route");
   }
 
@@ -50,7 +56,7 @@ export function cloudRunRequest(request: Request, environment: WorkerEnvironment
   // The API's routes live under /api/v1 (the dev proxy forwards /api unchanged); only the
   // health probes sit at the root of the Cloud Run service, so only they lose the prefix.
   // Stripping every path sent /api/v1/... to /v1/... and 404'd the whole app in production.
-  const unprefixed = incoming.pathname.slice(API_PREFIX.length) || "/";
+  const unprefixed = discovery ? incoming.pathname : incoming.pathname.slice(API_PREFIX.length) || "/";
   incoming.pathname = HEALTH_PATHS.has(unprefixed) ? unprefixed : incoming.pathname;
   if (
     unprefixed === "/internal" ||

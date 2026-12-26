@@ -132,6 +132,7 @@ def withdraw(conn: psycopg.Connection[tuple[object, ...]], *, org_code: str) -> 
                 (org_id,),
             )
             conn.execute("DELETE FROM invitation_token WHERE org_id = %s", (org_id,))
+            conn.execute("DELETE FROM assistant_connection WHERE org_id = %s", (org_id,))
             dead_jobs = conn.execute(
                 "UPDATE job SET state = 'dead', last_error = 'tenant withdrawn', "
                 "finished_at = now() WHERE org_id = %s AND state = 'queued'",

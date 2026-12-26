@@ -20,6 +20,7 @@ export async function stubPreferences(page: Page, opts: { me?: Record<string, un
   let conflict = opts.conflictOnce ?? false;
   const json = (body: unknown, status = 200, etag?: string) => ({ status, contentType: "application/json", headers: etag ? { ETag: etag } as Record<string, string> : {} as Record<string, string>, body: JSON.stringify(body) });
   await page.route("**/api/v1/auth/sessions", (r) => r.fulfill(json([])));
+  await page.route("**/api/v1/auth/assistants", (r) => r.fulfill(json({ title: "Not found" }, 404)));
   await page.route("**/api/v1/auth/organizations", (r) => r.fulfill(json({ items: [], current_org_id: "x" })));
   await page.route("**/api/v1/auth/me", (r) => {
     if (r.request().method() === "PATCH") {

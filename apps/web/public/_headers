@@ -15,3 +15,13 @@
 
 /reset
   Referrer-Policy: no-referrer
+
+# Their addresses carry an assistant's `state` and challenge, or a `return` that holds them.
+/connect-assistant
+  Referrer-Policy: no-referrer
+
+/sign-in
+  Referrer-Policy: no-referrer
+
+/sign-in/*
+  Referrer-Policy: no-referrer

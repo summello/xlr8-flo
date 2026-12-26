@@ -24,6 +24,10 @@ _logger = logging.getLogger(__name__)
 SessionId = NewType("SessionId", UUID)
 Clock = Callable[[], datetime]
 
+# E30-S14 P7: a bearer token or nothing. The session middleware ignores the cookie here, and CSRF
+# (which protects the cookie) does not ask for its token.
+COOKIELESS_PATHS = frozenset({"/api/v1/oauth/token", "/api/v1/oauth/revoke", "/api/v1/mcp"})
+
 
 class RotationReason(StrEnum):
     """Privilege changes that must replace, rather than reuse, a session."""
@@ -118,7 +122,9 @@ def revoke_all_sessions(
     org_id: UUID | None = None,
 ) -> int:
     """Revoke an identity's sessions (one organization's when `org_id` is given) inside the
-    caller's active transaction."""
+    caller's active transaction. Its AI assistant connections end with them (E30-S14 P9)."""
+
+    delete_assistant_connections(connection, identity_id, org_id)
 
     result = connection.execute(
         """
@@ -130,6 +136,20 @@ def revoke_all_sessions(
         (revoked_at, identity_id, org_id, org_id),
     )
     return result.rowcount
+
+
+def delete_assistant_connections(
+    connection: SessionConnection, identity_id: IdentityId, org_id: UUID | None = None
+) -> None:
+    """End one person's connections, in every organization unless `org_id` is given."""
+
+    connection.execute(
+        """
+        DELETE FROM assistant_connection
+         WHERE identity_id = %s AND (%s::uuid IS NULL OR org_id = %s)
+        """,
+        (identity_id, org_id, org_id),
+    )
 
 
 def _ip_prefix(address: str | None) -> str | None:
