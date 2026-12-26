@@ -1,0 +1,56 @@
+# Page spec: AI assistants
+
+**Story:** E30-S14 (E30-S15 adds no screen). **Read first:** `design-system/MASTER.md`, then `sign-in.md` (the authentication layout) and `tenant-status.md`. Everything here is built from components the app already has. No new colour, size, icon style or motion, and no boards (planner decision 54, 26 Dec 2026).
+
+The words for the feature are **AI assistant** and **connection**. "MCP", "OAuth", "token" and "scope" never appear on a screen.
+
+## 1. Connect an assistant (`/connect-assistant`)
+
+Reached from the assistant, not from a menu. Authentication layout. A person who is signed out signs in first and comes back with the address intact.
+
+| State | Heading | Content |
+|---|---|---|
+| Checking | `Checking the Request` | `role=status` |
+| Ready | `Connect {client name}?` | The facts, then two buttons |
+| Not verified | `We Could Not Verify This Assistant` | `Nothing was connected. Go back to the assistant and try again. If it happens again, do not use it with XLR8 FLO.` No link to the assistant. |
+| Switched off | `AI Assistants Are Off` | `Your organization administrator can switch them on.` An administrator gets a link, `Open AI Assistants`. |
+| Connecting | (as Ready) | The button says `Connecting`, disabled, `aria-busy` |
+
+Facts, as the existing key and value list:
+
+- **Assistant** `{client name}`
+- **Website** `{client host}`
+- **Organization** `{organization name}`
+- **It can read** `Projects, budgets, requisitions, purchase orders and approvals that you can see`
+- **It cannot** `Create, change or approve anything, or see bank and tax details`
+
+Below them, one sentence: `Only connect an assistant you started connecting yourself. You can disconnect it in Your Preferences.`
+
+When the redirect address is on another host than the client: `After you agree, you go to {redirect host}.` When it is a loopback address, the warning callout: `This assistant runs on your computer, so we cannot confirm who made it. Continue only if you just started this from an app you trust.`
+
+Buttons: `Connect` (primary) and `Cancel`. Both return to the assistant. A sign-in older than 15 minutes shows the existing Confirm Your Identity step and comes back here.
+
+A person in several organizations sees `Not the right organization? Switch organization first.` with a link to the existing chooser.
+
+## 2. Your Preferences: Connected Assistants
+
+A card after the existing ones, only when the organization's switch is on or the person still has a connection.
+
+- One row for each: name, website, `Connected {date}`, `Last used {date and time}` or `Not used yet`, and `Disconnect`.
+- `Disconnect` asks with the existing confirmation dialog: `Disconnect {name}?` `It can no longer read anything from XLR8 FLO.` Then a `role=status` line: `{name} disconnected.` Focus goes to the card's heading.
+- Empty: `No assistants connected. Start from your AI assistant and enter this address:` followed by the address with the existing copy control.
+
+## 3. AI Assistants (`/settings/ai-assistants`)
+
+For organization administrators, in the account menu beside Data Export, same page layout and same refusal text for anybody else.
+
+- **Switch.** The existing checkbox field: `Let people connect AI assistants`. Help: `People can connect their own assistant to read what they can already see here. It cannot change anything.` Turning it on asks for a recent sign-in. Turning it off asks first: `Switch off AI assistants?` `{n} connections end now. People will have to connect again if you switch it back on.`
+- **Connections.** The existing table: Person, Assistant, Website, Connected, Last Used, `Disconnect`. The list layout at 375 px. Empty: `Nobody has connected an assistant.`
+
+## 4. Errors
+
+Every failure says what happened, that nothing was connected or changed, and what to do next (UX-005), with the error reference. A dropped connection keeps the page as it was and offers `Try again`.
+
+## 5. Tests
+
+The four states of section 1, both warnings, and `Cancel`; the untrusted name shown as text (a name holding markup and one of 300 characters); disconnect in both places with focus; the switch in both directions, for an administrator and for somebody else; keyboard-only; axe in both themes; no sideways scroll at 375 px.
