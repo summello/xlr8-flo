@@ -29,7 +29,13 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
 from flo.modules.approvals.schemas import OutcomeContext
-from flo.modules.approvals.service import require_workflow_for, start, withdraw
+from flo.modules.approvals.service import (
+    lock_instance,
+    record_contributor,
+    require_workflow_for,
+    start,
+    withdraw,
+)
 from flo.modules.budget.service import CONSUMED_BY_ACTUAL, get_balance
 from flo.modules.customfields.service import DocumentKey, permits_at, propagate, require_tags
 from flo.modules.identity.service import (
@@ -1091,8 +1097,10 @@ class PurchaseOrderService:
             raise conflict("stale_version", "The purchase order changed. Reload it and retry.")
 
     def _draft(self, id: UUID, if_match: str | None) -> dict[str, object]:
-        """Lock the award, then the PO row, in the create order; require a current draft."""
+        """Lock the approval instance, the award, then the PO row, in the create order; require a
+        current draft."""
         award_id = cast(UUID, self._row(id)["award_id"])
+        lock_instance(self.connection, self.scope, "po", id)
         lock_award(self.connection, self.scope, award_id)
         row = self._row(id, lock=True)
         if row["status"] in ("issued", "superseded"):
@@ -1298,6 +1306,7 @@ class PurchaseOrderService:
                 params,
             )
             follow_lines(self.connection, self.scope, id)
+            record_contributor(self.connection, self.scope, "po", id, cast(UUID, self.actor_id))
             self._audit("purchase_order.update", id, before, after)
         return self.get(id)
 
@@ -1346,6 +1355,7 @@ class PurchaseOrderService:
         nothing."""
         actor = cast(UUID, self.actor_id)
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_instance(self.connection, self.scope, "po", id)
             h = self._row(id, lock=True)
             self._creator_only(id)
             if h["status"] != "draft":

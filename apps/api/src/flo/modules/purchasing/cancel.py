@@ -17,7 +17,7 @@ from flo.kernel.config import Settings
 from flo.kernel.errors import conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.approvals.service import withdraw
+from flo.modules.approvals.service import lock_instance, withdraw
 from flo.modules.budget.service import lock_balance, release_commitment, reservation_remaining
 from flo.modules.projects.service import ProjectService
 from flo.modules.purchasing import transmission
@@ -70,6 +70,7 @@ def cancel(
     with tenant_transaction(cast(RlsSession, conn), scope):
         h = service._row(po_id)  # 404 before any lock or version talk
         award_id, requisition_id = cast(UUID, h["award_id"]), cast(UUID, h["requisition_id"])
+        lock_instance(conn, scope, "po", po_id)
         lock_award(conn, scope, award_id)  # 409 invalid_transition when the award is not approved
         lines = service.repo.execute(
             "SELECT line_no, rfq_line_id, vendor_id, requisition_line_id, quantity, project_id "
@@ -94,7 +95,7 @@ def cancel(
             if expected != pending["version"]:
                 raise conflict("stale_version", "The purchase order changed. Reload it and retry.")
             service._creator_only(po_id)
-            # the instance before the PO, as `decide` takes them; a closed instance is 409
+            # the instance was locked first, as `decide` takes them; a closed instance is 409
             # `task_closed` and rolls everything back
             withdraw(
                 conn, scope, document_type="po", document_id=po_id, actor_id=actor_id,

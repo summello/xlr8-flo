@@ -20,7 +20,7 @@ from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, confli
 from flo.kernel.money import currency_exponent, quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.approvals.service import require_workflow
+from flo.modules.approvals.service import lock_instance, record_contributor, require_workflow
 from flo.modules.customfields.service import (
     DocumentKey,
     FieldFilter,
@@ -262,6 +262,7 @@ class ProjectService:
                 ErrorCode.BAD_REQUEST, detail="If-Match must contain an integer version."
             ) from exc
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_instance(self.connection, self.scope, "project", project_id)
             lifecycle = Lifecycle(self.repo, self.actor_id)
             before, blocked = lifecycle.snapshot(project_id, for_update=True)
             # A competing submit loses by state after waiting for the document lock.
@@ -1017,6 +1018,7 @@ class ProjectService:
                 ErrorCode.BAD_REQUEST, detail="If-Match must contain an integer version."
             ) from exc
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_instance(self.connection, self.scope, "project", project_id)
             before = self._get(project_id, lock=True)
             if before["version"] != expected:
                 raise ProblemError(
@@ -1123,6 +1125,9 @@ class ProjectService:
                     creating=False,
                     frozen=frozen,
                 )
+            record_contributor(
+                self.connection, self.scope, "project", project_id, cast(UUID, self.actor_id)
+            )
             after = self._get(project_id)
             self._audit("project.update", project_id, before, after)
             return self._read(after)

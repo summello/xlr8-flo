@@ -22,6 +22,7 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals import conditions, engine
 from flo.modules.approvals.conditions import approve_permission
+from flo.modules.approvals.contributors import contributors
 from flo.modules.approvals.eligibility import PickerPage, PickerRow, eligible_approvers
 from flo.modules.approvals.models import WorkflowRepository
 from flo.modules.approvals.schemas import (
@@ -144,6 +145,10 @@ def _active_delegates(
             cast(AuthorizationTarget, snap.target),
             cast(UUID, instance["requester_id"]),
             resolver,
+            creator_id=snap.creator_id,
+            contributors=contributors(
+                conn, scope, str(instance["document_type"]), cast(UUID, instance["document_id"])
+            ),
         ).members
     }
     earlier: set[UUID] = set()
@@ -488,7 +493,9 @@ def reassign_task(
             )
         if set(body.user_ids) - eligible:
             raise decision_invalid(
-                "user_ids", "Choose people who may approve this document and are not its requester."
+                "user_ids",
+                "Choose people who may approve this document and did not create, change "
+                "or submit it.",
             )
         needed = node.mode.quorum if isinstance(node.mode, Quorum) else 1
         if len(eligible) < needed:

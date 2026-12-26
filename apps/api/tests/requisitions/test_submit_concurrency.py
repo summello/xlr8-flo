@@ -190,7 +190,9 @@ def test_final_approve_withdraw_forced_orders_twenty_runs(lifecycle_db, monkeypa
             (row.id,),
         )[0][0]
         if first_action == "approve":
-            assert results["approve"] == "success" and results["withdraw"] in loser
+            # A withdrawal takes the approval lock before it reads the request (E30-S17), so it sees
+            # the approved version and is told the request changed.
+            assert results == {"approve": "success", "withdraw": "stale_version"}
             assert after.status == "sourcing_in_progress"
             assert after.reservation.remaining == "60.0000"
             assert (generated, releases) == (1, 0)

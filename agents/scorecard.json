@@ -15421,6 +15421,68 @@
         },
         "gate_s": 2765
       }
+    },
+    {
+      "story": "E30-S17",
+      "kind": "engine",
+      "size": "M",
+      "tags": [
+        "security",
+        "concurrency",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": null,
+          "source": "unavailable: no detector for sonnet"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b08e-142c-7471-a921-c6a07d96d74d",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "Anyone who created, changed or submitted a document can no longer approve it, for requisitions, projects, awards, orders and their changes.",
+      "title": "Nobody approves changes they made themselves",
+      "durations": {
+        "wall_s": 87295,
+        "author_s": 28506,
+        "review_s": {
+          "codex-a": 35,
+          "opus": 1359
+        },
+        "gate_s": 9428
+      }
     }
   ]
 }

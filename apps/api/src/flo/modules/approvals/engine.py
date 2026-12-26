@@ -21,6 +21,11 @@ from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals import conditions
+from flo.modules.approvals.contributors import (
+    clear_contributors,
+    contributors,
+    record_contributor,
+)
 from flo.modules.approvals.eligibility import EligibleSet, eligible_approvers
 from flo.modules.approvals.models import VERSION_FIELDS, WorkflowRepository
 from flo.modules.approvals.preview import walk
@@ -277,6 +282,12 @@ def current_members(
         cast(IdentityTarget, snapshot.target),
         cast(UUID | None, instance["requester_id"]),
         resolver,
+        creator_id=snapshot.creator_id,
+        contributors=contributors(
+            conn, scope, str(instance["document_type"]), cast(UUID, instance["document_id"])
+        )
+        # A preview only: whoever would submit now, and so join the contributors.
+        | ({cast(UUID, instance["submitter_id"])} if instance.get("submitter_id") else set()),
     )
     if not node.allow_repeat:
         earlier = {
@@ -503,6 +514,7 @@ def _outcome(
         approved_material_digest=material_digest(snapshot),
     )
     _save(repo, instance)
+    clear_contributors(repo, str(instance["document_type"]), cast(UUID, instance["document_id"]))
     adapter.on_outcome(
         repo.connection, repo.scope, cast(UUID, instance["document_id"]), Outcome.APPROVED, context
     )
@@ -516,6 +528,7 @@ def preview_route(
     document_id: UUID,
     resolver: PermissionHoldersResolver,
     requester_id: UUID | None = None,
+    submitter_id: UUID | None = None,
     version: WorkflowVersionRead | None = None,
     synthetic_snapshot: DocumentSnapshot | None = None,
 ) -> RoutePreview:
@@ -550,6 +563,8 @@ def preview_route(
         route: list[dict[str, object]] = []
         instance = {
             "document_type": document_type,
+            "document_id": document_id,
+            "submitter_id": submitter_id,
             "requester_id": requester_id
             if synthetic_snapshot is not None
             else snapshot.requester_id,
@@ -707,6 +722,7 @@ def start(
                 snapshot,
                 route,
             )
+        record_contributor(conn, scope, document_type, document_id, actor_id)
         id = uuid4()
         try:
             with conn.transaction():
@@ -738,13 +754,11 @@ def start(
                 repo,
                 instance,
                 OutcomeContext(
-                    snapshot.requester_id,
+                    actor_id,
                     None,
                     None,
                     lambda permission, target: (
-                        resolver.check(
-                            IdentityId(snapshot.requester_id), permission, target
-                        ).allowed
+                        resolver.check(IdentityId(actor_id), permission, target).allowed
                     ),
                 ),
             )

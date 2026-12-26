@@ -123,7 +123,7 @@ def eligibility_tree(workflow_db, monkeypatch):
     return db, targets, users
 
 
-def eligible(tree, rule=None, target="a", requester=None):
+def eligible(tree, rule=None, target="a", requester=None, creator=None, contributors=()):
     db, targets, users = tree
     conn, org, _, _ = db
     scope = Scope(org)
@@ -136,6 +136,8 @@ def eligible(tree, rule=None, target="a", requester=None):
             targets[target],
             requester or uuid4(),
             AuthorizationResolver(conn, scope),
+            creator_id=creator,
+            contributors=contributors,
         )
 
 
@@ -436,6 +438,8 @@ def test_role_eligibility_uses_injected_resolver(eligibility_tree):
         targets["a"],
         uuid4(),
         Resolver(),
+        creator_id=None,
+        contributors=(),
     )
     assert not result.members
 

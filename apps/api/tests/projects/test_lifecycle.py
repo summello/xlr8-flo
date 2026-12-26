@@ -13,9 +13,12 @@ import pytest
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.logging import correlation_context
 from flo.kernel.tenancy.context import Scope
+from flo.modules.approvals.service import record_contributor
 from flo.modules.budget.models import LedgerBucket, LedgerType
 from flo.modules.budget.schemas import TransferCreate
 from flo.modules.budget.service import post_entry, transfer
+from flo.modules.org.schemas import SettingPut
+from flo.modules.org.service import OrgService
 from flo.modules.projects.schemas import ProjectStatus, TransitionCreate
 from flo.modules.projects.service import ProjectService
 from tests.authz.conftest import ROOT, load_migration
@@ -70,7 +73,12 @@ def test_all_36_state_pairs(project_db, start, target):
             transition(project_db, row, target, reason="Explained transition")
         assert error.value.checks == {"problem": "workflow_not_set_up"}
     elif (start, target) in VALID:
-        result = transition(project_db, row, target, reason="Explained transition")
+        # Whoever created a project may not approve it (E30-S17), so someone else moves it here.
+        mover = ProjectService(
+            project_db.connection, Scope(project_db.org_a), insert_identity(project_db, "mover")
+        )
+        move = TransitionCreate(to=target, reason="Explained transition")
+        result = mover.transition(row.id, move, "1", lambda p: True)
         assert result.status == target and result.version == 2
     else:
         with pytest.raises(ProblemError) as error:
@@ -110,6 +118,39 @@ def test_submitter_cannot_approve_and_other_actor_can(project_db):
         viewer=other,
     )
     assert result.status_code == 200, result.text
+
+
+@pytest.mark.parametrize("separation", [True, False])
+@pytest.mark.parametrize("who", ["creator", "submitter", "contributor", "third person"])
+def test_who_may_approve_a_project_that_predates_workflows(project_db, who, separation):
+    db = project_db
+    row = project(db, "approval_pending")
+    people = {"creator": db.actor_id} | {
+        name: insert_identity(db, name.replace(" ", "-"))
+        for name in ("submitter", "contributor", "third person")
+    }
+    db.connection.execute(
+        "INSERT INTO project_status_event(org_id,project_id,from_status,to_status,actor_id) "
+        "VALUES(%s,%s,'draft','approval_pending',%s)",
+        (db.org_a, row.id, people["submitter"]),
+    )
+    scope = Scope(db.org_a)
+    record_contributor(db.connection, scope, "project", row.id, people["contributor"])
+    OrgService(db.connection, scope, db.actor_id).set_setting(
+        "approval.separation_of_duty", SettingPut(value=separation)
+    )
+
+    def approve():
+        return ProjectService(db.connection, scope, people[who]).transition(
+            row.id, TransitionCreate(to="active"), "1", lambda p: True
+        )
+
+    if separation and who != "third person":
+        with pytest.raises(ProblemError) as error:
+            approve()
+        assert error.value.code == ErrorCode.FORBIDDEN
+    else:
+        assert approve().status == "active"
 
 
 @pytest.mark.parametrize(

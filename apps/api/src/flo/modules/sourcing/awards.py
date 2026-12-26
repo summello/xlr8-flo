@@ -26,7 +26,12 @@ from flo.kernel.money import Money, quantize, share_of
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import OutcomeContext
-from flo.modules.approvals.service import require_workflow_for, start
+from flo.modules.approvals.service import (
+    lock_instance,
+    record_contributor,
+    require_workflow_for,
+    start,
+)
 from flo.modules.identity.service import AuthorizationConnection, AuthorizationResolver
 from flo.modules.org.service import NumberingService, OrgService, today
 from flo.modules.projects.service import generated_for
@@ -758,10 +763,16 @@ class AwardService(ComparisonService):
                 (self.scope.org_id, award["id"], *row),
             )
 
+    def _lock_award(self, rfq_id: UUID) -> dict[str, Any]:
+        """The award's approval instance, the RFQ, then the award (E30-S17)."""
+        self._rfq(rfq_id)  # 404 before any lock
+        lock_instance(self.connection, self.scope, "award", self._award(rfq_id)["id"])
+        self._rfq(rfq_id, lock=True)
+        return self._award(rfq_id, lock=True)
+
     def put_lines(self, rfq_id: UUID, body: AwardLinesPut, if_match: str | None) -> AwardRead:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
-            self._rfq(rfq_id, lock=True)
-            award = self._award(rfq_id, lock=True)
+            award = self._lock_award(rfq_id)
             self._check_edit_revision(award["version"], if_match)
             if award["status"] != "draft":
                 raise conflict("not_draft", "Only a draft award can change. Reload it and retry.")
@@ -773,8 +784,7 @@ class AwardService(ComparisonService):
 
     def patch(self, rfq_id: UUID, body: AwardPatch, if_match: str | None) -> AwardRead:
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
-            self._rfq(rfq_id, lock=True)
-            award = self._award(rfq_id, lock=True)
+            award = self._lock_award(rfq_id)
             self._check_edit_revision(award["version"], if_match)
             if award["status"] != "draft":
                 raise conflict("not_draft", "Only a draft award can change. Reload it and retry.")
@@ -791,12 +801,15 @@ class AwardService(ComparisonService):
             "UPDATE award SET version = version + 1 WHERE org_id = %(org_id)s AND id = %(id)s",
             {"id": award_id},
         )
+        record_contributor(
+            self.connection, self.scope, "award", award_id, cast(UUID, self.actor_id)
+        )
 
     def submit(self, rfq_id: UUID) -> AwardRead:
         """Decision 204: a workflow is required, never auto-approved; a 409 writes nothing."""
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
-            status, unit_id, ccy, _ = self._rfq(rfq_id, lock=True)
-            award = self._award(rfq_id, lock=True)
+            award = self._lock_award(rfq_id)
+            status, unit_id, ccy, _ = self._rfq(rfq_id)
             if status != "under_evaluation" or award["status"] != "draft":
                 raise conflict(
                     "invalid_transition",

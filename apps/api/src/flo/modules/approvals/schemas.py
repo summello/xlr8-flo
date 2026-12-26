@@ -397,6 +397,8 @@ class DocumentSnapshot:
     target: AuthorizationTarget
     attributes: dict[str, AttributeValue]
     material: dict[str, str]
+    # Only where `requester_id` is not the person who created the document (a project's submitter).
+    creator_id: UUID | None = None
 
 
 @dataclass(frozen=True)
