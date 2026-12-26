@@ -64,6 +64,8 @@ EXEMPT: dict[str, str] = {
     "POST /api/v1/signup": "public, pre-tenant (E18-S02)",
     "POST /api/v1/signup/resend": "public, pre-tenant (E18-S02)",
     "POST /api/v1/signup/verify": "public, pre-tenant (E18-S02)",
+    "GET /api/v1/signup/google": "public, pre-tenant: the browser's own attempt (E30-S09)",
+    "POST /api/v1/signup/google": "public, pre-tenant: creates a new tenant (E30-S09)",
     "POST /api/v1/invitations/accept": "public: the invitation token is the credential",
     "POST /api/v1/webhooks/email": "provider webhook: signature is the credential, no session",
     **{
@@ -77,6 +79,7 @@ EXEMPT: dict[str, str] = {
             "notification-digest",
             "requisition-expiry",
             "tick",
+            "trials",
             "vendor-document-expiry",
         )
     },

@@ -536,7 +536,7 @@ def test_link_needs_a_complete_session_at_both_ends(world):
             trial = await browser.post(
                 "/api/v1/auth/google/start", json={"purpose": "trial"}, headers=headers(browser)
             )
-            assert trial.status_code == 422
+            assert trial.status_code == 404  # trials are off here
         async with client(app) as browser:
             await login(browser)
             query = await start(browser, google, "link")

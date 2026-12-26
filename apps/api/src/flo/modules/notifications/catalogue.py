@@ -148,6 +148,33 @@ CATALOGUE: tuple[Event, ...] = (
         template="google-disconnected-v1",
         context_keys=frozenset({"sign_in_url"}),
     ),
+    Event(
+        "account.trial_ending",
+        "account",
+        "Your Trial Is Ending",
+        EMAIL,
+        locked=True,
+        template="trial-ending-v1",
+        context_keys=frozenset({"days_left", "ends_on"}),
+    ),
+    Event(
+        "account.trial_ended",
+        "account",
+        "Your Trial Has Ended",
+        EMAIL,
+        locked=True,
+        template="trial-ended-v1",
+        context_keys=frozenset({"read_until", "delete_on"}),
+    ),
+    Event(
+        "account.trial_deletion",
+        "account",
+        "Your Trial Data Will Be Deleted",
+        EMAIL,
+        locked=True,
+        template="trial-deletion-v1",
+        context_keys=frozenset({"delete_on"}),
+    ),
 )
 BY_NAME: dict[str, Event] = {e.name: e for e in CATALOGUE}
 

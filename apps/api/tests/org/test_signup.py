@@ -596,9 +596,9 @@ def test_two_concurrent_verifies_make_exactly_one_tenant(signup_db, monkeypatch)
     provisioned: list[str] = []
     original = signup.SignupService._provision
 
-    async def spy(self, company, email, password_hash):
+    async def spy(self, company, email, **how):
         provisioned.append(email)
-        return await original(self, company, email, password_hash)
+        return await original(self, company, email, **how)
 
     monkeypatch.setattr(signup.SignupService, "_provision", spy)
     signed_up(conn)
@@ -801,7 +801,10 @@ def test_flag_off_is_an_unknown_path(signup_db, monkeypatch):
             return await browser.get("/api/v1/signup/config")
 
     response = asyncio.run(config())
-    assert (response.status_code, response.json()) == (200, {"enabled": False})
+    assert (response.status_code, response.json()) == (
+        200,
+        {"enabled": False, "trial": None},
+    )
     assert count(signup_db, "signup_rate_limit") == 0
 
 

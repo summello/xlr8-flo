@@ -150,6 +150,9 @@ NOT_A_PERSON = {
     # `email` is the email-channel on/off flag of a notification preference, not an address
     "flo.modules.notifications.schemas.PreferenceWrite.email",
     "flo.modules.notifications.schemas.PreferenceRead.email",
+    # someone signing up, not yet a member; full_name is beside it
+    "flo.modules.org.schemas.SignupGoogle.email",
+    "flo.modules.org.schemas.TrialLimits.monthly_emails",  # a count
 }
 
 

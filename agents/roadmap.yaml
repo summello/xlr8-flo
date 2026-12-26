@@ -4260,7 +4260,7 @@ epics:
         dep:
           - E22-S02
         released: true
-        st: in_progress
+        st: review
       - id: E30-S04
         t: Withdrawn tenants can be de-identified and their stored exports are purged
         k: security
@@ -4351,7 +4351,7 @@ epics:
           - E30-S08
           - E18-S06
         released: true
-        st: in_progress
+        st: done
       - id: E30-S10
         t: 'Trial screens: sign-up, email verification, Continue with Google, days left'
         k: ui
@@ -4430,7 +4430,7 @@ epics:
         dep:
           - E18-S13
         released: true
-        st: in_progress
+        st: review
       - id: E30-S15
         t: 'Read-only MCP server for customers'' AI assistants'
         k: security

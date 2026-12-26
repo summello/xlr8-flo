@@ -160,6 +160,7 @@ def test_auth_me_unauthenticated_and_session_identity_isolation(multi):
                     "suspended": None,
                     "access_ended": False,
                     "administrator": True,
+                    "trial": None,
                 },
             }
             await select(browser, b.org_id)

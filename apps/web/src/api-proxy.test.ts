@@ -260,6 +260,7 @@ it.each([
   [6, 30, "/internal/jobs/business-monitors"],
   [6, 15, null],
   [7, 30, "/internal/jobs/approval-reminders"],
+  [8, 30, "/internal/jobs/trials"],
   [4, 0, null],
   [3, 0, null],
   [3, 31, null],

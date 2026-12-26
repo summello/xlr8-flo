@@ -70,12 +70,22 @@ from flo.modules.identity.service import (
     select_identity_organization,
     update_profile,
 )
+from flo.modules.org.schemas import TrialStatus
 from flo.modules.org.service import disabled_features, suspension_of
+from flo.modules.org.signup import google_name, normalize_email, trial_claimed
+from flo.modules.org.trial import status as trial_status
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 _RESET_REQUEST_MIN_SECONDS = 0.05
 _ENROLL_WITHOUT_PASSWORD = timedelta(minutes=10)
 _GOOGLE_COOKIE = "__Host-flo_google"
+# What a failed trial round trip shows on /sign-up (E30-S09 P2); the rest is `failed`.
+_TRIAL_FAILURES = {
+    "cancelled": "cancelled",
+    "token_request": "down",
+    "token_status": "down",
+    "code": "expired",
+}
 _logger = logging.getLogger(__name__)
 
 
@@ -722,6 +732,7 @@ class OrganizationStatus(BaseModel):
     suspended: SuspensionNotice | None
     access_ended: bool
     administrator: bool
+    trial: TrialStatus | None
 
 
 class CurrentIdentityResponse(BaseModel):
@@ -764,6 +775,7 @@ def _current_identity(
             if suspension is None or suspension[0] is None or state == "active"
             else SuspensionNotice(read_only_until=read_only_until(suspension[0], suspension[1])),
             access_ended=state == "ended",
+            trial=trial_status(connection, session.org_id),
             administrator=is_organization_administrator(
                 cast(IdentityAuthorizationConnection, connection),
                 session.org_id,
@@ -815,7 +827,7 @@ class GoogleStatusResponse(BaseModel):
 class GoogleStartRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    purpose: Literal["sign_in", "link"]  # "trial" arrives with E30-S09
+    purpose: Literal["sign_in", "link", "trial"]
 
 
 class GoogleStartResponse(BaseModel):
@@ -892,6 +904,8 @@ async def google_start(
         raise ProblemError(
             ErrorCode.UNAUTHORIZED, headers={"Retry-After": str(settings.login_window_seconds)}
         )
+    if body.purpose == "trial" and not settings.trial_enabled:
+        raise ProblemError(ErrorCode.NOT_FOUND)
     identity_id = None
     if body.purpose == "link":
         session = _complete_session(request, mfa)
@@ -900,15 +914,7 @@ async def google_start(
         await _recently_authenticated(request)
         identity_id = session.identity_id
     url, browser = google.start(body.purpose, identity_id)
-    response.set_cookie(
-        _GOOGLE_COOKIE,
-        browser,
-        max_age=int(LOGIN_TTL.total_seconds()),
-        secure=True,
-        httponly=True,
-        samesite="lax",
-        path="/",
-    )
+    _with_google_cookie(response, browser)
     return GoogleStartResponse(authorization_url=url)
 
 
@@ -921,6 +927,8 @@ async def google_start(
 @public_route
 async def google_callback(
     request: Request,
+    settings: Annotated[Settings, Depends(get_auth_settings)],
+    connection: Annotated[psycopg.Connection[tuple[object, ...]], Depends(get_auth_connection)],
     google: Annotated[GoogleSignIn, Depends(get_google_sign_in)],
     store: Annotated[SessionStore, Depends(get_session_store)],
     mfa: Annotated[MfaService, Depends(get_mfa_service)],
@@ -934,6 +942,7 @@ async def google_callback(
     client_value = throttle_client_value(request)
     target = "/sign-in?google=failed"
     check = None
+    trial = False
     try:
         if throttle.check_client(client_value):
             check = "throttled"
@@ -944,8 +953,12 @@ async def google_callback(
             )
             if attempt.purpose == "link":
                 target = "/settings/preferences?google=failed"
+            trial = attempt.purpose == "trial"
+            if trial and not settings.trial_enabled:
+                raise GoogleError("trial_off")
             if "error" in request.query_params:
-                raise GoogleError("google_error")
+                denied = request.query_params.get("error") == "access_denied"
+                raise GoogleError("cancelled" if trial and denied else "google_error")
             # A blocking call of up to 10 s: off the event loop, which every request shares.
             claims = await asyncio.to_thread(
                 google.exchange, request.query_params.get("code", ""), attempt
@@ -974,21 +987,55 @@ async def google_callback(
                     RedirectResponse("/", status_code=303),
                 )
                 return _without_google_cookie(response)
+            elif attempt.purpose == "trial":
+                email = normalize_email(claims.email)
+                if not claims.authoritative:
+                    check, target = "address", "/sign-up?google=address"
+                elif email is None:
+                    raise GoogleError("email")
+                elif google.address_known(email):
+                    check, target = "password_account", "/sign-in?google=password"
+                elif trial_claimed(connection, settings, email, claims.subject):
+                    check, target = "trial_used", "/sign-in?google=trial_used"
+                else:
+                    google.hold_for_company(
+                        attempt, claims.subject, email, google_name(claims.name, email)
+                    )
+                    held = RedirectResponse("/sign-up/company", status_code=303)
+                    # The same secret, for another ten minutes: the company step needs it.
+                    return _with_google_cookie(held, request.cookies[_GOOGLE_COOKIE])
             elif claims.authoritative and google.address_in_use(claims.email):
                 check, target = "password_account", "/sign-in?google=password"
             else:
                 check, target = "no_account", "/sign-in?google=no_account"
     except GoogleError as error:
         check = error.check
+        if trial:
+            target = f"/sign-up?google={_TRIAL_FAILURES.get(check, 'failed')}"
     except Exception as error:
         # The class name only: driver and library messages can quote an address or a `sub`.
         check = f"unexpected_{type(error).__name__}"
+        if trial:
+            target = "/sign-up?google=failed"
     if check is not None:
         _logger.warning("auth.google_failed check=%s", check)
         if check != "throttled":  # a refused caller must not extend their own window
             throttle.record_client_failure(client_value)
         await throttle.jitter()
     return _without_google_cookie(RedirectResponse(target, status_code=303))
+
+
+def _with_google_cookie(response: Response, browser: str) -> Response:
+    response.set_cookie(
+        _GOOGLE_COOKIE,
+        browser,
+        max_age=int(LOGIN_TTL.total_seconds()),
+        secure=True,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return response
 
 
 def _without_google_cookie(response: Response) -> Response:

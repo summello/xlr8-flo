@@ -30,6 +30,7 @@ _PREFIX = "/api/v1"
 GRACE_WRITES = re.compile(
     r"^/api/v1/(?:auth/(?:login|logout|organization|reset|reset-request"
     r"|mfa/enroll|mfa/confirm|mfa/verify|google/start|google/disconnect)"
+    r"|signup/google"
     r"|notifications/read-all|notifications/[^/]+/read"
     r"|reporting/exports|reporting/exports/[^/]+/cancel|organization/export)$"
 )
@@ -49,6 +50,8 @@ ENDED_ANY = frozenset(
         f"{_PREFIX}/auth/google/start",
         f"{_PREFIX}/auth/google/callback",
         f"{_PREFIX}/auth/google/disconnect",
+        # E30-S09: a browser still signed in to a suspended tenant may start as somebody else.
+        f"{_PREFIX}/signup/google",
     }
 )
 ENDED_READS = frozenset(

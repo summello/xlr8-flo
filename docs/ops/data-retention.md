@@ -30,6 +30,14 @@ A customer is archived, never deleted, for suspension or inactivity. Archiving i
 customer can read and export for the grace period (30 days by default), then access ends and every
 record stays. `python -m flo.modules.org.suspension` has the commands. No job deletes a customer.
 
+**One exception (D-72): an unconverted 30-day trial.** It is deleted 90 days after it ended by the
+daily `trials` job, only while it is still on the trial plan, suspended by the trial itself and not
+under legal hold, and only when the warning email sent from day 76 was delivered at least 14 days
+before. What deletion leaves is the same as for any tenant (D-70 below).
+
+`trial_claim` also stays: a keyed hash of the address and of the Google account id of everyone who
+has had a trial, so that one person gets one. It holds no `org_id` and no plain text.
+
 Archived data has no end date today. Counsel must confirm that this is acceptable for personal data
 before the legal pages take effect.
 

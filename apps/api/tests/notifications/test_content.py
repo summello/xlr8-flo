@@ -171,6 +171,9 @@ VARIABLES = {
     "import_failed": BY_NAME["import.failed"].context_keys | {"link"},
     "password_reset": BY_NAME["security.password_reset"].context_keys | {"link"},
     "vendor_document_expiry": BY_NAME["vendor_document.expiry"].context_keys | {"link"},
+    "trial_ending": BY_NAME["account.trial_ending"].context_keys | {"link"},
+    "trial_ended": BY_NAME["account.trial_ended"].context_keys | {"link"},
+    "trial_deletion": BY_NAME["account.trial_deletion"].context_keys | {"link"},
     "notification_digest": frozenset({"items", "more", "home_link"}),
 }
 
