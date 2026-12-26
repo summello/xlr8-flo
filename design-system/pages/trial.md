@@ -4,6 +4,8 @@
 
 **Drawings:** the `Tr*` boards on Common Screens in `design-system/canvas-2/project/`. Layout and copy only: values come from MASTER and `tokens.css`. Decisions: `canvas/DECISIONS.md` 6s. Built from existing components; the one new thing is the Google button.
 
+**Corrected 26 Dec 2026 against the shipped API** (E30-S08, E30-S09). Where a board differs, this page wins: the password and terms are on the emailed link, not the first form; the Google address is not shown; there is no "Confirm Your Identity" step.
+
 Dates and names in the drawings are samples. Every date uses the person's own format and time zone.
 
 ## 1. Google button
@@ -30,18 +32,21 @@ Logo: `#4285F4`, `#34A853`, `#FBBC05`, `#EA4335`. Hover underlines the label; th
 
 Under the form on both: `After 30 days your organization becomes read-only for another 30. If you do not continue, we delete its data 90 days after the trial ends and email you first. Financial and audit records stay, with names removed.` (D-70, D-72; for the lawyer to confirm.)
 
+**The email form asks for name, company and work email only.** The password and the terms checkbox are on the emailed link (section 3).
+
 Opening `/sign-up/company` without a live Google attempt goes to `/sign-up`. After it succeeds the person goes to the existing two-step enrolment, then Home.
 
 ## 3. The emailed link (`/verify?token=…`)
 
 | State | Board | Heading and way forward |
 |---|---|---|
-| Checking | `TrLinkChecking` | `Confirming Your Email`; `role=status` |
+| Opened | none; `sign-in.md` form patterns | `Finish Setting Up`, `Choose a password to confirm your email.` Password (hint as `sign-up.md` section 2) and the terms checkbox; button `Confirm email`. The server checks the token only when the form is sent. Field errors stay on this form. |
+| Checking | `TrLinkChecking` | `Confirming Your Email`; `role=status`, while the form is being sent |
 | Confirmed | `TrLinkDone` | `Email Confirmed`; `Go to sign in`. No session is issued and no organization name is shown. |
 | Unknown, used or expired | `TrLinkBad` | `This Link No Longer Works`; `Go to sign in`, `Sign up again`. One screen for all of them (AUTH-007). |
-| Server unreachable | `TrLinkDown` | `Email Not Confirmed Yet`; `Try again` with the same token |
+| Server unreachable | `TrLinkDown` | `Email Not Confirmed Yet`; `Try again` returns to the form with the same token; the password is asked for again |
 
-Remove the token from the address bar as soon as it is read.
+Remove the token from the address bar as soon as it is read. It stays in memory only, so a reload shows `This Link No Longer Works`, whose text says the link in the email can be opened again.
 
 ## 4. When Google does not work out
 
@@ -52,12 +57,14 @@ A summary above the button, `role=alert`, focused. **Typed name, company and ema
 | Cancelled | `TrGCancelled` | sign up | `You left Google before finishing`. `Nothing was created. Continue with Google again, or use your work email below.` |
 | Attempt older than 10 minutes, or already used | `TrGExpired` | sign up | `Your Google sign-in took too long`. `For your security it lasts 10 minutes. Nothing was created. Continue with Google to start again.` |
 | Google unavailable | `TrGDown` | sign up | `We could not reach Google`. `Nothing was created. Try again in a few minutes, or use your work email below.` |
-| Address Google cannot vouch for (E30-S08 P6) | `TrGAddress` | sign up | `We need to verify this email ourselves`. `Google could not confirm it for us. Nothing was created. Fill in the form and we will send you a link.` Name and email filled in. |
-| Address already has an account | `TrGRegistered` | sign in | `This email already has an account`. `You confirmed it with Google, but the account was made with a password. Sign in with the password once, then connect Google in Your Preferences.` Email filled in. |
+| Address Google cannot vouch for (E30-S08 P6) | `TrGAddress` | sign up | `We need to verify this email ourselves`. `Google could not confirm it for us. Nothing was created. Fill in the form and we will send you a link.` What was typed before leaving is filled in. |
+| Address already has an account | `TrGRegistered` | sign in | `This email already has an account`. `You confirmed it with Google, but the account was made with a password. Sign in with the password once, then connect Google in Your Preferences.` |
 | Trial already used | `TrGUsed` | sign in | `You have already had a trial`. `Nothing new was created. If that trial is still open, sign in to use it. To keep using XLR8 FLO after a trial, contact XLR8 FLO support.` |
+| No account, from sign in (`no_account`) | none | sign in | `No account uses this Google address`. `Nothing was changed. Sign in with your work email, or ask your organization administrator for an invitation.` |
+| The trial was made but the sign-in after it failed (`trial_ready`) | none | sign in | `Your trial is ready`. `Continue with Google to open it.` |
 | Limit reached | `SignInSignupLimited` | either | As `sign-up.md` section 4 |
 
-From sign in, the first three show the same text on sign in, with `Nothing was changed.` for `Nothing was created.` The registered and already-used messages appear **only after Google has proved the person controls the address**. The email path never shows them.
+On sign in the server gives one answer, `failed`, for every other failure: `Google sign-in did not finish`. `Nothing was changed. Continue with Google again, or use your work email and password.` On sign up, `failed` shows the text for an attempt that took too long. The server sends no address back, so fields hold only what was typed. The registered and already-used messages appear **only after Google has proved the person controls the address**. The email path never shows them.
 
 ## 5. Status strip (extends `tenant-status.md`)
 
@@ -82,10 +89,10 @@ Role ending: administrator `To continue, contact XLR8 FLO support.`; anyone else
 ## 7. Your Preferences
 
 - **Your Trial** (`TrPreferences`), first card, trial tenants only, everyone: end date and days left, what is included, what happens afterwards, how to continue. Never says how much is used: no endpoint reports that.
-- **Sign-In Methods**, when Google sign-in is on: password `Set` or `Not set`; Google `Connected as {address}` or `Not connected`. `Connect Google` (`TrConnect`), `Disconnect Google` (`TrBoth`). With no password the button is absent and a sentence says why and what to do (`TrPreferences`).
-- Disconnecting asks for confirmation with the existing dialog, then the recent-sign-in check.
+- **Sign-In Methods**, when Google sign-in is on: password `Set` or `Not set`; Google `Connected` or `Not connected`; the address is not stored, so it is not shown. `Connect Google` (`TrConnect`), `Disconnect Google` (`TrBoth`). With no password the button is absent and a sentence says why and what to do (`TrPreferences`).
+- Disconnecting asks for confirmation with the existing dialog, then the recent-sign-in check: an old sign-in shows `Sign in again to continue`, as `ai-assistants.md` section 1a.
 
-**Confirm Your Identity** (`TrReauth`, `TrReauthWrong`): replaces the password confirmation for a person who has no password, wherever one is asked. A different Google account changes nothing and names the right one.
+**Confirm Your Identity** (`TrReauth`, `TrReauthWrong`) is **not built**: Google gives no way to prove who is at the keyboard (E30-S08 P7).
 
 ## 8. States and widths
 

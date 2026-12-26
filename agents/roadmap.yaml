@@ -4358,6 +4358,7 @@ epics:
         s: L
         tags:
           - ui
+          - auth
         reqs:
           - UX-005
           - AUTH-007
