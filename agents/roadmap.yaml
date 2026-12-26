@@ -4429,6 +4429,7 @@ epics:
           - ARCH-009
         dep:
           - E18-S13
+        released: true
         st: todo
       - id: E30-S15
         t: 'Read-only MCP server for customers'' AI assistants'
