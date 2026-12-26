@@ -470,6 +470,22 @@ def test_a_flag_switched_off_mid_way_stops_a_live_attempt(world, monkeypatch, fl
     run(scenario)
 
 
+def test_trials_switched_off_before_google_answers_keep_no_person(world, monkeypatch):
+    conn, google = world
+
+    async def scenario():
+        async with client(app) as browser:
+            state = (await start(browser, google, "trial"))["state"]
+            monkeypatch.setenv("FLO_TRIAL_ENABLED", "false")
+            assert await finish(browser, state) == "/sign-up?google=failed"
+
+    run(scenario)
+    assert conn.execute("SELECT subject, email, full_name FROM oidc_login").fetchall() == [
+        (None, None, None)
+    ]
+    assert tenants(conn) == (0, 0, 0, 0)
+
+
 def test_the_offer_and_the_signed_in_view_show_the_limits(world):
     conn, google = world
 
@@ -820,6 +836,49 @@ def test_other_tenants_are_never_deleted(world, case):
     ):
         assert trial._tenant(own, org_id, datetime.now(UTC), True) is False
     assert alive(conn, org_id)
+
+
+def test_a_held_trial_gets_no_deletion_warning(world):
+    conn, google = world
+    org_id = ended_trial(conn, google, 75)
+    deletion.hold(conn, org_row(conn)[1], "case 42")
+    move(conn, org_id, days=80)
+    assert job(conn).failures == 0
+    assert notices(conn, "trial-deletion-v1") == 0
+
+
+def test_a_run_deletes_only_so_many_and_the_rest_wait(world, monkeypatch):
+    conn, google = world
+    first = ended_trial(conn, google, 90)
+    make_google_trial(google, sub="second", email="second@gmail.com")
+    second = org_row(conn, "second@gmail.com")[0]
+    for _ in range(2):  # suspended by the job, then warned by it
+        move(conn, second, days=90)
+        assert job(conn).failures == 0
+    deliver_warning(conn)
+    monkeypatch.setattr(trial, "_PER_RUN", 1)
+    assert job(conn).deleted == 1
+    assert [alive(conn, first), alive(conn, second)].count(True) == 1
+    assert job(conn).deleted == 1
+
+
+def test_a_failing_tenant_leaves_no_address_in_the_log(world, monkeypatch, caplog):
+    conn, google = world
+    make_google_trial(google)
+    move(conn, org_row(conn)[0], days=1)
+    conn.execute(
+        "ALTER TABLE outbox ADD CONSTRAINT planted CHECK (payload->>'to' IS NULL) NOT VALID"
+    )
+    assert job(conn).failures == 1
+
+    def resume(connection, storage, org_id):
+        raise RuntimeError(PERSON)
+
+    monkeypatch.setattr(trial, "_unfinished", lambda connection, now: [uuid4()])
+    monkeypatch.setattr(trial.deletion, "resume", resume)
+    assert job(conn).failures == 2
+    assert "trial.job_failed" in caplog.text and "trial.deletion_unfinished" in caplog.text
+    assert PERSON not in caplog.text
 
 
 def test_an_unfinished_deletion_is_finished_after_an_hour(world):

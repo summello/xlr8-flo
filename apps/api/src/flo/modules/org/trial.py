@@ -337,9 +337,9 @@ def run(connection: Connection, now: datetime, storage: Callable[[], Storage]) -
                 if _tenant(connection, org_id, now, report.deleted < _PER_RUN):
                     report.deleted += 1
                     deletion.resume(connection, storage(), org_id)
-        except Exception:
+        except Exception as error:  # its text can hold a row, and so an email address
             report.failures += 1
-            _logger.exception("trial.job_failed org_id=%s", org_id)
+            _logger.error("trial.job_failed org_id=%s error=%s", org_id, type(error).__name__)
     finished = 0  # successes, so deletions that keep failing never keep newer ones waiting
     for org_id in unfinished:
         if finished == _PER_RUN:
@@ -347,9 +347,11 @@ def run(connection: Connection, now: datetime, storage: Callable[[], Storage]) -
         try:
             deletion.resume(connection, storage(), org_id)
             finished += 1
-        except Exception:
+        except Exception as error:
             report.failures += 1
-            _logger.exception("trial.deletion_unfinished org_id=%s", org_id)
+            _logger.error(
+                "trial.deletion_unfinished org_id=%s error=%s", org_id, type(error).__name__
+            )
     return report
 
 
