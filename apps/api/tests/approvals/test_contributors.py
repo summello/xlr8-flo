@@ -650,6 +650,7 @@ WRITERS = {
         "apply_sponsors": HELPER,
         "substitute_codes": HELPER,
         "delete": REMOVES,
+        "restore": STATUS,
         "_insert_project": CREATES,
         "update": None,
     },
@@ -688,6 +689,7 @@ WRITERS = {
     },
     "requisitions/service.py": {
         "delete": REMOVES,
+        "restore": STATUS,
         "_set_sponsors": HELPER,
         "create": CREATES,
         "update": None,

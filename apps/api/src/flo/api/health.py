@@ -27,6 +27,7 @@ from flo.api.auth import (
 )
 from flo.api.auth import router as auth_router
 from flo.api.authz_factory import production_authorization_resolver
+from flo.api.bin import router as bin_router
 from flo.api.budget import router as budget_router
 from flo.api.catalogue import router as catalogue_router
 from flo.api.collaboration import router as collaboration_router
@@ -151,6 +152,7 @@ app.include_router(collaboration_router)
 app.include_router(notifications_router)
 app.include_router(feedback_router)
 app.include_router(requisitions_router)
+app.include_router(bin_router)
 app.include_router(vendors_router)
 app.include_router(vendor_questionnaires_router)
 app.include_router(sourcing_router)

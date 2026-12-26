@@ -15731,6 +15731,72 @@
         },
         "gate_s": 2507
       }
+    },
+    {
+      "story": "E30-S03",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui",
+        "migration"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "bb2a5cd5-6255-4b09-a11e-7e1eb11ae7cc",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S03",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b340-3a3b-7eb2-bafc-e885af93e37d",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": "119ceee7-dc79-49e9-b3ed-0861249de034",
+          "source": "env:CLAUDE_CODE_SESSION_ID"
+        }
+      },
+      "recap": "Deleted draft requisitions, projects and approval workflow versions are listed at /bin (account menu) for whoever could delete them, and can be restored. Restoring moves no money.",
+      "title": "Bin: view and restore soft-deleted drafts",
+      "durations": {
+        "wall_s": 78014,
+        "author_s": 57713,
+        "review_s": {
+          "codex-a": 32,
+          "opus": 1199
+        },
+        "gate_s": 4726
+      }
     }
   ]
 }

@@ -101,6 +101,8 @@
 .req-lines-table input, .req-lines-table select { width: 100%; min-width: 0; }
 .req-page .numeric, .req-lines-table .numeric { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: end; }
 .req-lines-table td:last-child, .req-lines-table th:last-child { inline-size: calc(var(--touch-target) + var(--space-2)); }
+/* A last column that holds a text button, not an icon */
+@container (min-width: 660px) { .req-action-table td:last-child, .req-action-table th:last-child { inline-size: calc(3 * var(--touch-target)); } }
 .req-cell-error { display: block; color: var(--status-danger); font-size: var(--text-caption); }
 .req-icon-button { padding: var(--space-2); min-width: var(--touch-target); min-height: var(--touch-target); justify-content: center; }
 .req-tag-type { font-weight: var(--weight-heading); }
