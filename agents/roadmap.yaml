@@ -4366,7 +4366,7 @@ epics:
         dep:
           - E30-S09
         released: true
-        st: todo
+        st: in_progress
       - id: E30-S11
         t: 'Budget locks and balances: defects from the M5 money review'
         k: ledger
