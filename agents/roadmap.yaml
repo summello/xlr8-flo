@@ -4259,7 +4259,7 @@ epics:
         dep:
           - E22-S02
         released: true
-        st: todo
+        st: in_progress
       - id: E30-S04
         t: Withdrawn tenants can be de-identified and their stored exports are purged
         k: security
