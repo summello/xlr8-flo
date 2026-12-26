@@ -603,7 +603,7 @@ export default function RootRoute() {
   const notFound = shellHidden || !isKnown(shellRoute.path);
   const shownRoute = unsettled ? { ...routeFor("/organization"), description: "", path: shellRoute.path, title: unsettled === "failed" ? "Page Not Loaded" : "Loading" } : shellHidden ? { ...routeFor("/"), path: shellRoute.path } : titledRoute;
   return (
-    <LeavingPage value={shellRoute !== route}>
+    <LeavingPage value={shellRoute.path !== route.path}>
     <AppShell disabledFeatures={typeof disabledFeatures === "string" ? UNCONFIRMED_FEATURES : disabledFeatures} onDisabledFeatures={setDisabledFeatures} navigate={navigate} route={{ ...shownRoute, breadcrumbs: shownRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
       {readOnly && WRITE_ROUTE.test(shellRoute.path) ? <ReadOnlyOrganization navigate={navigate} /> : <>
       {unsettled === "failed" ? <div role="alert"><p>This page could not be loaded. Nothing was changed. Try again.</p><button onClick={() => window.location.reload()} type="button">Try Again</button><ErrorReference /></div> : undefined}
