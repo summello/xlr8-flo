@@ -1,5 +1,4 @@
 /* AI assistant connections (E30-S14). Tokens only. */
-.assistant-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block-start: var(--space-4); }
 .assistant-card { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); display: grid; gap: var(--space-3); margin-block-start: var(--space-4); min-width: 0; }
 .assistant-card h2 { font-size: var(--text-heading); line-height: var(--leading-heading); font-weight: var(--weight-heading); }
 .assistant-card p { margin: 0; }
@@ -14,7 +13,7 @@
 .assistant-facts dd { text-align: end; }
 .auth-form .invite-box p { margin-block: var(--space-2); }
 @media (max-width: 1023px) {
-  .assistant-card button, .assistant-card a, .assistant-dialog button { min-height: var(--touch-target); }
+  .assistant-card button, .assistant-card a { min-height: var(--touch-target); }
   .assistant-card a { display: inline-flex; align-items: center; }
   .assistant-card input[type="checkbox"] { min-width: var(--space-5); min-height: var(--space-5); }
   .assistant-card label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); }

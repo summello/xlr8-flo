@@ -4,7 +4,7 @@ export const QUERY = "?client_id=https%3A%2F%2Fassistant.example%2Fclient.json&s
 export const CALLBACK = "https://assistant.example/callback";
 
 export const preview = (over: Record<string, unknown> = {}) => ({
-  client_name: "Example Assistant", client_host: "assistant.example", organization_name: "Acme",
+  client_name: "Example Assistant", client_host: "assistant.example", organization_id: "00000000-0000-4000-8000-0000000000a1", organization_name: "Acme",
   redirect_host: "assistant.example", loopback: false, cancel_to: `${CALLBACK}?error=access_denied&state=xyz`, ...over,
 });
 

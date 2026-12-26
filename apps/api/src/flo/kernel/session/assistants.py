@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from typing import Any, cast
-from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 from uuid import UUID, uuid4
 
 from flo.kernel.audit.writer import ActorKind, AuditActor, audit_event
@@ -91,12 +91,13 @@ class AuthorizationRequest:
 
 def _answer(redirect_uri: str, state: str | None, values: Mapping[str, str]) -> str:
     parts = urlsplit(redirect_uri)
-    query = parse_qsl(parts.query, keep_blank_values=True)
-    query += list(values.items())
+    added = dict(values)
     if state is not None:
-        query.append(("state", state))
-    query.append(("iss", ISSUER))
-    return urlunsplit(parts._replace(query=urlencode(query)))
+        added["state"] = state
+    added["iss"] = ISSUER
+    # The address's own query stays exactly as registered (RFC 6749 3.1.2).
+    query = f"{parts.query}&{urlencode(added)}" if parts.query else urlencode(added)
+    return urlunsplit(parts._replace(query=query))
 
 
 def _allowed_redirect(uri: str) -> bool:
@@ -372,6 +373,14 @@ def exchange_code(
         _sweep(connection, now)
     issued = None
     with connection.transaction():
+        # The person before the connection, the order in which deactivating a person takes them:
+        # the email written below locks the person too, and the other order can deadlock.
+        connection.execute(
+            "SELECT 1 FROM identity WHERE id = (SELECT c.identity_id FROM assistant_token t "
+            "JOIN assistant_connection c ON c.id = t.connection_id "
+            "WHERE t.token_hash = %s AND t.kind = 'code') FOR KEY SHARE",
+            (token_hash,),
+        )
         row = _token(connection, token_hash, "code")
         if row is None:
             raise _invalid_grant()

@@ -2091,6 +2091,28 @@
         "title": "AuthorizationAnswer",
         "type": "object"
       },
+      "AuthorizationConsent": {
+        "additionalProperties": false,
+        "description": "`expected_organization_id` is the one the page showed. It is only compared: the\norganization itself always comes from the session.",
+        "properties": {
+          "expected_organization_id": {
+            "format": "uuid",
+            "title": "Expected Organization Id",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 8192,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "expected_organization_id"
+        ],
+        "title": "AuthorizationConsent",
+        "type": "object"
+      },
       "AuthorizationPreview": {
         "properties": {
           "cancel_to": {
@@ -2109,6 +2131,11 @@
             "title": "Loopback",
             "type": "boolean"
           },
+          "organization_id": {
+            "format": "uuid",
+            "title": "Organization Id",
+            "type": "string"
+          },
           "organization_name": {
             "title": "Organization Name",
             "type": "string"
@@ -2123,6 +2150,7 @@
           "client_host",
           "redirect_host",
           "loopback",
+          "organization_id",
           "organization_name",
           "cancel_to"
         ],
@@ -39410,7 +39438,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthorizationQuery"
+                "$ref": "#/components/schemas/AuthorizationConsent"
               }
             }
           },

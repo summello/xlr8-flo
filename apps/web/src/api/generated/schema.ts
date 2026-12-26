@@ -6411,6 +6411,20 @@ export interface components {
             /** Redirect To */
             redirect_to: string;
         };
+        /**
+         * AuthorizationConsent
+         * @description `expected_organization_id` is the one the page showed. It is only compared: the
+         *     organization itself always comes from the session.
+         */
+        AuthorizationConsent: {
+            /**
+             * Expected Organization Id
+             * Format: uuid
+             */
+            expected_organization_id: string;
+            /** Query */
+            query: string;
+        };
         /** AuthorizationPreview */
         AuthorizationPreview: {
             /** Cancel To */
@@ -6421,6 +6435,11 @@ export interface components {
             client_name: string;
             /** Loopback */
             loopback: boolean;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
             /** Organization Name */
             organization_name: string;
             /** Redirect Host */
@@ -21670,7 +21689,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AuthorizationQuery"];
+                "application/json": components["schemas"]["AuthorizationConsent"];
             };
         };
         responses: {

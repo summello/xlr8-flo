@@ -117,11 +117,19 @@ class AuthorizationQuery(BaseModel):
     query: str = Field(max_length=8192)
 
 
+class AuthorizationConsent(AuthorizationQuery):
+    """`expected_organization_id` is the one the page showed. It is only compared: the
+    organization itself always comes from the session."""
+
+    expected_organization_id: UUID
+
+
 class AuthorizationPreview(BaseModel):
     client_name: str
     client_host: str
     redirect_host: str
     loopback: bool
+    organization_id: UUID
     organization_name: str
     cancel_to: str
 
@@ -150,6 +158,7 @@ async def authorization_request(
         client_host=checked.client_host,
         redirect_host=checked.redirect_host,
         loopback=checked.loopback,
+        organization_id=_org(session),
         organization_name=name,
         cancel_to=checked.answer(error="access_denied"),
     )
@@ -162,12 +171,20 @@ async def authorization_request(
 @requires_recent_auth(max_age=timedelta(minutes=15))
 async def authorization_consent(
     request: Request,
-    body: AuthorizationQuery,
+    body: AuthorizationConsent,
     session: Member,
     connection: Connection,
     clients: Clients,
     response: Response,
 ) -> AuthorizationAnswer:
+    if body.expected_organization_id != _org(session):
+        # Another tab switched organization after the page named this one.
+        raise ProblemError(
+            ErrorCode.CONFLICT,
+            detail="Your organization changed. Nothing was connected.",
+            checks={"problem": "organization_changed"},
+            headers=_NO_STORE,
+        )
     assistants.switched_on(connection, _org(session))
     checked = await asyncio.to_thread(assistants.check_request, body.query, clients)
     response.headers.update(_NO_STORE)

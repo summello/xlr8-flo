@@ -31,7 +31,7 @@ When the redirect address is on another host than the client: `After you agree, 
 
 Buttons: `Connect` (primary) and `Cancel`. Both return to the assistant. `Cancel` works at once. For `Connect`, a sign-in older than 15 minutes shows the callout of section 1a.
 
-A person in several organizations sees `Not the right organization? Switch organization first.` with a link to the existing chooser.
+A person in several organizations sees `Not the right organization? Switch organization first.` with a link to the existing chooser. When another tab switched organization after this page named one, `Connect` connects nothing: the page shows the current organization and says `Nothing was connected. Your organization changed in another tab. Check the organization above, then connect.`
 
 ## 1a. An old sign-in
 

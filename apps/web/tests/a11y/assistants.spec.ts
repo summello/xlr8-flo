@@ -48,6 +48,32 @@ test("the consent screen shows both warnings; keyboard reaches Connect and retur
   await expect(page).toHaveURL(`${CALLBACK}?code=one&state=xyz`);
 });
 
+test("an organization switched in another tab is shown before anything connects", async ({ page }) => {
+  await stubAssistants(page, { organizations: 2 });
+  let current = preview();
+  const sent: unknown[] = [];
+  await page.route("**/api/v1/oauth/request", route => route.fulfill({ json: current }));
+  await page.route("**/api/v1/oauth/consent", route => {
+    const expected = route.request().postDataJSON().expected_organization_id;
+    sent.push(expected);
+    return expected === current.organization_id
+      ? route.fulfill({ json: { redirect_to: `${CALLBACK}?code=one&state=xyz` } })
+      : route.fulfill({ status: 409, json: { status: 409, title: "Conflict", type: "about:blank", correlation_id: "fixture", checks: { problem: "organization_changed" } } });
+  });
+  await page.goto(`/connect-assistant${QUERY}`);
+  await expect(page.getByText("Acme", { exact: true })).toBeVisible();
+  const first = current.organization_id;
+  current = preview({ organization_id: "00000000-0000-4000-8000-0000000000b2", organization_name: "Borealis" });
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByRole("alert")).toContainText("Nothing was connected. Your organization changed in another tab.");
+  await expect(page.getByText("Borealis", { exact: true })).toBeVisible();
+  await expect(page.getByText("Acme", { exact: true })).toHaveCount(0);
+  await axe(page);
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page).toHaveURL(`${CALLBACK}?code=one&state=xyz`);
+  expect(sent).toEqual([first, current.organization_id]);
+});
+
 test("the page has its own title while the session is still being checked", async ({ page }) => {
   await stubAssistants(page);
   let answer = () => {};

@@ -7,7 +7,8 @@ import { useLoad } from "../../components/requisitions/useLoad";
 import ErrorReference from "../../components/ui/ErrorReference";
 import { formatDate, formatDateTime } from "../../lib/format";
 import { writeHeaders } from "../auth/api";
-import { Confirm } from "./shared";
+import { Confirm } from "../../components/ui/StepUp";
+import "./assistants.css";
 
 type Own = components["schemas"]["OwnAssistants"];
 type Row = Own["connections"][number];

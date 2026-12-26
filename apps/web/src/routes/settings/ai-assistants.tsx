@@ -6,7 +6,8 @@ import { failure, type Problem } from "../../components/requisitions/api";
 import { useLoad } from "../../components/requisitions/useLoad";
 import ErrorReference from "../../components/ui/ErrorReference";
 import { writeHeaders } from "../../features/auth/api";
-import { Confirm, needsStepUp, StepUp } from "../../features/assistants/shared";
+import { Confirm, needsStepUp, StepUp } from "../../components/ui/StepUp";
+import "../../features/assistants/assistants.css";
 import { formatDate, formatDateTime } from "../../lib/format";
 import "../../components/admin/email/sending-domain.css";
 

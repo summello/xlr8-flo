@@ -9,7 +9,8 @@ import ErrorReference from "../../components/ui/ErrorReference";
 import { setPageTitle } from "../../lib/page-title";
 import { AuthLayout } from "../auth/Screens";
 import { ensureCsrf, writeHeaders } from "../auth/api";
-import { needsStepUp, StepUp } from "./shared";
+import { needsStepUp, StepUp } from "../../components/ui/StepUp";
+import "./assistants.css";
 import "../../styles/auth.css";
 import "../../styles/projects.css";
 
@@ -22,6 +23,7 @@ type State =
   | { name: "faulty"; back: string }
   | { name: "failed"; message: string };
 
+const HINT = "If you use Google, start again from your assistant after you sign in.";
 const UNVERIFIED = ["client_not_verified", "redirect_not_allowed"];
 
 export default function ConnectAssistant({ navigate }: { navigate: (href: string) => void }) {
@@ -74,13 +76,17 @@ export default function ConnectAssistant({ navigate }: { navigate: (href: string
     void apiClient.GET("/api/v1/auth/google").then(({ data }) => setGoogle(data?.enabled ?? false), () => {});
   }, [check]);
 
-  async function connect() {
+  async function connect(shown: Preview) {
     setBusy(true); setError("");
     const nothing = "Nothing was connected.";
     try {
-      const { data, response, error: problem } = await apiClient.POST("/api/v1/oauth/consent", { body: { query }, headers: writeHeaders() });
+      const { data, response, error: problem } = await apiClient.POST("/api/v1/oauth/consent", { body: { query, expected_organization_id: shown.organization_id }, headers: writeHeaders() });
       if (data) { window.location.assign(data.redirect_to); return; }
       if (needsStepUp(response)) setStale(true);
+      else if ((problem as Problem | undefined)?.checks?.problem === "organization_changed") {
+        await check();
+        setError(`${nothing} Your organization changed in another tab. Check the organization above, then connect.`);
+      }
       else if (!await settle(problem as Problem | undefined)) setError(`${nothing} ${failure(problem as Problem | undefined, "Connecting")}`);
     } catch {
       setError(`${nothing} ${failure(undefined, "Connecting")}`);
@@ -119,7 +125,7 @@ export default function ConnectAssistant({ navigate }: { navigate: (href: string
       <p>Only connect an assistant you started connecting yourself. You can disconnect it in Your Preferences.</p>
       {state.preview.redirect_host !== state.preview.client_host && <p>After you agree, you go to {state.preview.redirect_host}.</p>}
       {state.preview.loopback && <div className="invite-box"><Warning aria-hidden="true" />This assistant runs on your computer, so we cannot confirm who made it. Continue only if you just started this from an app you trust.</div>}
-      {stale ? <StepUp className="invite-box" google={google} /> : <button type="button" className="auth-primary" disabled={busy} aria-busy={busy} onClick={() => void connect()}>
+      {stale ? <StepUp className="invite-box" googleHint={google ? HINT : undefined} /> : <button type="button" className="auth-primary" disabled={busy} aria-busy={busy} onClick={() => void connect(state.preview)}>
         {busy && <CircleNotch className="auth-spinner" aria-hidden="true" />}{busy ? "Connecting" : "Connect"}
       </button>}
       <button type="button" onClick={() => window.location.assign(state.preview.cancel_to)}>Cancel</button>

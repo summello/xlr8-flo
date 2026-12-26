@@ -94,10 +94,18 @@ def answer(url):
     return {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
 
 
-async def consent(browser, text=None):
-    return await browser.post(
-        "/api/v1/oauth/consent", json={"query": text or query()}, headers=headers(browser)
-    )
+async def shown(browser):
+    """The organization the consent page would name now."""
+    current = await browser.get("/api/v1/auth/organizations")
+    return current.json()["current_org_id"]
+
+
+async def consent(browser, text=None, organization=None):
+    body = {
+        "query": text or query(),
+        "expected_organization_id": organization or await shown(browser),
+    }
+    return await browser.post("/api/v1/oauth/consent", json=body, headers=headers(browser))
 
 
 async def code_for(browser, text=None):

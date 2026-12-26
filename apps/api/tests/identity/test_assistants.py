@@ -133,6 +133,7 @@ def test_connect_refresh_use_and_disconnect(world, caplog):
             assert body["client_host"] == "assistant.example"
             assert body["redirect_host"] == "127.0.0.1:33418" and body["loopback"] is True
             assert body["organization_name"] == "First tenant"
+            assert body["organization_id"] == str(org.org_id)
             assert answer(body["cancel_to"]) == {
                 "error": "access_denied",
                 "state": STATE,
@@ -273,7 +274,10 @@ def test_a_faulty_request_is_refused(world, monkeypatch):
     monkeypatch.setattr(ASSISTANT_CONSENT, "limit", 1000)
 
     async def ask(browser, text, path="/api/v1/oauth/request"):
-        response = await browser.post(path, json={"query": text}, headers=headers(browser))
+        if path.endswith("consent"):
+            response = await consent(browser, text)
+        else:
+            response = await browser.post(path, json={"query": text}, headers=headers(browser))
         assert response.status_code == 400, response.text
         assert response.headers["cache-control"] == "no-store"
         return response.json()["checks"]
@@ -319,6 +323,56 @@ def test_a_faulty_request_is_refused(world, monkeypatch):
                 headers=headers(browser),
             )
             assert moved.status_code == 200, moved.text
+
+    run(scenario)
+
+
+def test_the_redirect_address_keeps_its_own_query():
+    request = assistants.AuthorizationRequest(
+        CLIENT_ID, "x", "x", "https://a.example/cb?flag&x=%FF&y=a%20b", CHALLENGE, "s 1"
+    )
+    assert request.answer(code="c") == (
+        "https://a.example/cb?flag&x=%FF&y=a%20b&code=c&state=s+1"
+        "&iss=https%3A%2F%2Fxlr8flo.summello.com"
+    )
+
+
+def test_consent_is_only_for_the_organization_the_page_named(world):
+    """Another tab can switch organization between the page naming one and Connect."""
+    conn, org, person, clients = world
+    second = create(conn, "SECOND", "second@example.test")
+    switch(conn, second)
+    join(conn, person, second)
+
+    async def choose(browser, chosen, key):
+        response = await browser.post(
+            "/api/v1/auth/organization",
+            json={"org_id": str(chosen.org_id)},
+            headers=headers(browser, key),
+        )
+        assert response.status_code == 204, response.text
+
+    async def scenario():
+        async with client(app) as browser:
+            await signed_in(browser)
+            await choose(browser, org, "first")
+            named = await browser.post(
+                "/api/v1/oauth/request", json={"query": query()}, headers=headers(browser)
+            )
+            assert named.json()["organization_name"] == "First tenant"
+            await choose(browser, second, "second")
+            clients.fetched.clear()
+            refused = await consent(browser, organization=named.json()["organization_id"])
+            assert refused.status_code == 409, refused.text
+            assert refused.json()["checks"] == {"problem": "organization_changed"}
+            assert connections(conn) == 0 and clients.fetched == []
+            missing = await browser.post(
+                "/api/v1/oauth/consent", json={"query": query()}, headers=headers(browser)
+            )
+            assert missing.status_code == 422
+            # Naming the current one binds the session's organization, as before.
+            assert (await consent(browser)).status_code == 200
+            assert count(conn, "SELECT org_id FROM assistant_connection") == second.org_id
 
     run(scenario)
 
@@ -523,8 +577,11 @@ def test_the_organization_switch(world):
         async with client(app) as person, client(app) as admin:
             await signed_in(person)
             await login(admin, ADMIN)
-            for path in ("/api/v1/oauth/request", "/api/v1/oauth/consent"):
-                refused = await person.post(path, json={"query": query()}, headers=headers(person))
+            named = {"query": query(), "expected_organization_id": str(org.org_id)}
+            for path, body in (("request", {"query": query()}), ("consent", named)):
+                refused = await person.post(
+                    f"/api/v1/oauth/{path}", json=body, headers=headers(person)
+                )
                 assert refused.status_code == 403
                 assert refused.json()["checks"] == {"problem": "assistants_off"}
             assert (await person.get(OWN)).json() == {
@@ -723,6 +780,57 @@ def test_access_ends_with_the_person(world):
         assert connections(conn) == 0
 
     run(scenario)
+
+
+def test_an_exchange_and_a_deactivation_do_not_deadlock(world, monkeypatch):
+    """Both need the person and the connection; each takes the person first."""
+    conn, org, person, _ = world
+
+    async def scenario():
+        async with client(app) as browser:
+            await signed_in(browser)
+            return await code_for(browser)
+
+    code = asyncio.run(scenario())
+    held, go = threading.Event(), threading.Event()
+    connected = assistants._connected
+
+    def paused(*args):
+        held.set()
+        assert go.wait(timeout=30)
+        connected(*args)
+
+    monkeypatch.setattr(assistants, "_connected", paused)
+    results = {}
+
+    def attempt(name, action):
+        try:
+            with (
+                correlation_context("race"),
+                psycopg.connect(connection_url(conn), autocommit=True) as other,
+            ):
+                action(other)
+            results[name] = "done"
+        except Exception as error:  # noqa: BLE001 - the test names whatever went wrong
+            results[name] = repr(error)
+
+    def exchange(other):
+        assistants.exchange_code(other, code, CLIENT_ID, REDIRECT, VERIFIER)
+
+    first = threading.Thread(target=attempt, args=("exchange", exchange))
+    second = threading.Thread(
+        target=attempt, args=("deactivation", lambda other: deactivate(other, org, person))
+    )
+    first.start()
+    assert held.wait(timeout=30)
+    second.start()
+    second.join(timeout=0.5)  # long enough to reach the lock the exchange holds
+    assert second.is_alive()
+    go.set()
+    for thread in (first, second):
+        thread.join(timeout=30)
+    assert results == {"exchange": "done", "deactivation": "done"}
+    assert connections(conn) == 0
 
 
 def test_a_password_reset_and_switching_mfa_off_delete_connections(world):

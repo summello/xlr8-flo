@@ -1,4 +1,3 @@
-// Copied from E30-S14 (features/assistants/shared.tsx) for E30-S10 P8; whichever merges second drops the duplicate.
 import * as Dialog from "@radix-ui/react-dialog";
 import { Info } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
