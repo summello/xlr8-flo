@@ -29,7 +29,7 @@ _PREFIX = "/api/v1"
 # and ids as one segment; no prefix matches.
 GRACE_WRITES = re.compile(
     r"^/api/v1/(?:auth/(?:login|logout|organization|reset|reset-request"
-    r"|mfa/enroll|mfa/confirm|mfa/verify|google/start)"
+    r"|mfa/enroll|mfa/confirm|mfa/verify|google/start|google/disconnect)"
     r"|notifications/read-all|notifications/[^/]+/read"
     r"|reporting/exports|reporting/exports/[^/]+/cancel|organization/export)$"
 )
@@ -48,6 +48,7 @@ ENDED_ANY = frozenset(
         f"{_PREFIX}/auth/mfa",
         f"{_PREFIX}/auth/google/start",
         f"{_PREFIX}/auth/google/callback",
+        f"{_PREFIX}/auth/google/disconnect",
     }
 )
 ENDED_READS = frozenset(

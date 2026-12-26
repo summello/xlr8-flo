@@ -502,6 +502,22 @@ def test_a_sub_of_someone_else_fails_the_link(world):
     assert count(conn, "SELECT count(*) FROM audit_log WHERE action LIKE 'identity.google%%'") == 0
 
 
+def test_a_link_started_by_one_person_is_not_finished_by_another(world):
+    conn, google, org = world
+    person(conn, org)
+    person(conn, org, "other@gmail.com")
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser, PERSON, enroll=False)
+            query = await start(browser, google, "link")
+            await login(browser, "other@gmail.com", enroll=False)  # the same browser
+            assert await finish(browser, query["state"]) == "/settings/preferences?google=failed"
+
+    run(scenario)
+    assert count(conn, "SELECT count(*) FROM identity_external") == 0
+
+
 def test_link_needs_a_complete_session_at_both_ends(world):
     conn, google, org = world
 
@@ -724,7 +740,7 @@ def test_the_access_log_drops_the_callback_query():
 
 
 @pytest.mark.parametrize("days_ago", [1, 60], ids=["suspended", "ended"])
-def test_a_session_of_a_suspended_or_ended_organization_can_still_sign_in(world, days_ago):
+def test_a_member_of_a_suspended_or_ended_organization_can_sign_in_and_disconnect(world, days_ago):
     conn, google, org = world
     person(conn, org, sub=SUB)
 
@@ -738,8 +754,11 @@ def test_a_session_of_a_suspended_or_ended_organization_can_still_sign_in(world,
             )
             assert (await browser.get("/api/v1/auth/google")).status_code == 200
             assert await sign_in(browser, google) == "/"
+            gone = await browser.post("/api/v1/auth/google/disconnect", headers=headers(browser))
+            assert gone.status_code == 204, gone.text
 
     run(scenario)
+    assert count(conn, "SELECT count(*) FROM identity_external") == 0
 
 
 def test_the_app_refuses_to_start_without_credentials(monkeypatch):
