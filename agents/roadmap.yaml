@@ -4246,6 +4246,7 @@ epics:
           - REQ-012
         dep:
           - E09-S18
+        released: true
         st: todo
       - id: E30-S03
         t: 'Bin: view and restore soft-deleted drafts'
