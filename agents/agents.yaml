@@ -129,7 +129,8 @@ agents:
       (flo account), resumed for review rounds and red story CI. Skill: xlr8flo-worker.
 
   # 7 Nov 2026, operator: two Codex logins, each its own CODEX_HOME and usage cap.
-  # codex-a (~/.codex-a) reviews; codex-b (~/.codex-b) is the overflow author. A bare `codex` in an
+  # codex-a (~/.codex-a) reviews; codex-b (~/.codex-b) is the overflow author and, since 27 Dec 2026
+  # (operator), also runs reviews when it has more room (codex_pick in env.sh). A bare `codex` in an
   # old record or command means codex-a.
   codex-a:
     home: ~/.codex-a

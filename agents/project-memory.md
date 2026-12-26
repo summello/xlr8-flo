@@ -250,6 +250,8 @@ Pre-flights stay on Codex; `FLO_PREFLIGHT_DRAFT=1 preflight.sh` runs one early w
 qwen or deepseek M5 release review ever started, and it will not be topped up. `release_reviewers` is now `[codex-a, opus]`:
 Codex at `gpt-6.3-astra` (`release_model`, high effort), then Opus 5.6 on account B. Story reviews keep their model.
 
+**27 Dec 2026 — both Codex logins review. Operator.** Codex A's five-hour window emptied on 26 Dec while codex-b stood at 100%. `codex_pick` (`agents/scripts/env.sh`) runs each review and pre-flight on the login with more room, never the story's author. The slot and verdict files stay `codex-a`; `codex-usage.jsonl` `profile` names the login. Release reviews stay on codex-a. The supervisor (`omnissiah/bin/flo-fleet`) hands reviews to Opus only when both are out.
+
 **Merge authority:** the operator has delegated GitHub merges for M0 to Opus, with the
 instruction to space them out so the repository does not read as bot-driven. Outside M0 the
 standing rule holds: push, never merge.

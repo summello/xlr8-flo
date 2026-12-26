@@ -103,11 +103,16 @@ if [ "$A" = opus ]; then
   exit 0
 fi
 case "$A" in codex|codex-a)
-  P_="$(codex_agent "$A")"; CH="$(codex_home "$P_")"
+  # The reviewer slot and its files stay codex-a; the login that runs it is the one with more room
+  # (27 Dec 2026, operator), recorded as "profile" in codex-usage.jsonl. Release reviews stay on
+  # codex-a: a milestone can hold stories codex-b wrote.
+  if [ -n "$RELEASE" ]; then P_=codex-a; else
+    P_="$(codex_pick "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("author") or "")' "$W/task.json")")"; fi
+  CH="$(codex_home "$P_")"
   VPY="$W/apps/api/.venv/bin/python"; [ -n "$RELEASE" ] && VPY="$R/apps/api/.venv/bin/python"   # the release checkout has no venv
   # Model and effort come from agents.yaml and are pinned on the command line: an inherited
   # ~/.codex/config.toml silently ran reviews at `low` on 12 Oct.
-  set -- $("$VPY" -c 'import sys,yaml; c=yaml.safe_load(open(sys.argv[1]))["agents"][sys.argv[2]]; r=sys.argv[3]; print(c["release_model"] if r else c["model"], c["release_reasoning"] if r else c["review_reasoning"])' "$R/agents/agents.yaml" "$P_" "$RELEASE")
+  set -- $("$VPY" -c 'import sys,yaml; c=yaml.safe_load(open(sys.argv[1]))["agents"][sys.argv[2]]; r=sys.argv[3]; print(c["release_model"] if r else c["model"], c["release_reasoning"] if r else c["review_reasoning"])' "$R/agents/agents.yaml" codex-a "$RELEASE")
   T0="$(date +%Y-%m-%dT%H:%M:%S%z)"
   # Hard stop: the packet's budget is advisory to the model, this is not. Gated 30 min, else 20
   # (27 Oct 2026: doubled; Codex 0.164.0's code-mode host negotiation adds ~30-100 s to every shell
@@ -133,7 +138,7 @@ case "$A" in codex|codex-a)
     mv -n '$AS/'*.json reviews/ 2>/dev/null; rmdir '$AS'; rm -rf '$LOCK'; \
     CODEX_HOME='$CH' '$VPY' '$R/agents/scripts/flo' codex-usage '$S' '$T0' '$P_' '$A' > /dev/null" > /dev/null 2>&1 &
   held
-  echo "review launched: $S by $A ($1, $2)${ARGS:+, re-review}"
+  echo "review launched: $S by $A on login $P_ ($1, $2)${ARGS:+, re-review}"
   exit 0
   ;;
 esac
