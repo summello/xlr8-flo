@@ -28,7 +28,7 @@ Below them, one sentence: `Only connect an assistant you started connecting your
 
 When the redirect address is on another host than the client: `After you agree, you go to {redirect host}.` When it is a loopback address, the warning callout: `This assistant runs on your computer, so we cannot confirm who made it. Continue only if you just started this from an app you trust.`
 
-Buttons: `Connect` (primary) and `Cancel`. Both return to the assistant. A sign-in older than 15 minutes shows the existing Confirm Your Identity step and comes back here.
+Buttons: `Connect` (primary) and `Cancel`. Both return to the assistant. `Cancel` works at once. For `Connect`, a sign-in older than 15 minutes shows the existing Confirm Your Identity step and comes back here.
 
 A person in several organizations sees `Not the right organization? Switch organization first.` with a link to the existing chooser.
 
