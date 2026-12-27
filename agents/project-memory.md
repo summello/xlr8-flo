@@ -265,6 +265,21 @@ standing rule holds: push, never merge.
 
 M1 (32/32) merged to `main` as `e51bea9` (PR #15, merge commit); migrations 0027 to 0036 ran in the deploy job. The first deploy migrated and shipped the API, then stopped at the SPA upload: the bundle guard's bare `sk-` grep matched `/risk-indicators`. PR #17 tightened it to a key shape (`sk-` at a word start plus 20 key characters, or a PEM header) with a planted test, and the re-run deployed the SPA and Worker (smoke: `/readyz` 200, bundle served). Lesson: a deploy guard that greps source text needs a test that plants both a true and a false positive, and a story that adds an API path should be checked against it. Not done before merge, by the operator's call: the Neon staging rehearsal of 0027 to 0036; the 19 decisions in `docs/m1-decisions-to-confirm.md` are still unconfirmed (reversible by follow-up story). Still open on M1: two minors carried (ratio rounding outside `kernel/money.py`; five `_audit` wrappers, which M2 approvals would make six); the fleet re-route from `agents/SCORECARD.md` owed at milestone end (claude.md section 5).
 
+## M7 ready for the operator (27 Dec 2026)
+
+M7 (E30, 20/20) is PR #32: migrations 0149 to 0160, all additive. Off until configured: Google sign-in, trials, AI assistants, and
+per organization the budget pool. Decisions 1 to 77 in `docs/m7-planner-decisions.md`. What the epic and release reviews taught:
+
+- **Lock order everywhere:** approval instance, award, organization, pool, project balances in id order, requisition, document row.
+  Figures read before the balance locks must be read again under them (`awards.figures`).
+- **Who may approve:** every edit path of an approvable document records a contributor; `tests/approvals/test_contributors.py` fails
+  when a new writer does not. Vendor drafts carry theirs to the request.
+- **`award_settlement.used` can be NULL** (awards older than 0150). `_record_used` fills it before shares are rebased.
+- **Tests that build a partial schema** (`tests/session`, `tests/authz` conftest) hold stub tables. A change in `kernel/session` needs
+  those two folders run; the light check does not run them. Nor does it run CI's raw-colour grep.
+- **Browser tests:** never wait for `getAnimations().length === 0` (it stalls on CI), and before pressing keys wait for the focus the
+  page itself moves.
+
 ## Latest handoff
 
 **M2 design pass (10 Oct 2026): all 25 packets are written** (`design/E09-S01..S12.md`, `design/E10-S01..S13.md`, on `docs/m2-design` until merged into `milestone/M2-governed-demand`). Two Opus sessions split the pass by epic. Before authoring or reviewing any M2 story:

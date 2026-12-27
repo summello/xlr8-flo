@@ -1,10 +1,11 @@
 """Cancel or reduce a purchase order: release the unused commitment exactly once (E13-S07, PO-013).
 
-Cancel lock order, one transaction: the PO read unlocked, the award, project balances (id order),
-the requisition, the approval instance (only for a PO pending approval), the PO row. That is
-`ChangeService._lock`'s order with the main project and the instance added. Reduce is a
-quantities-only change order through E13-S06, so there is one release path. The vendor's
-cancellation notice is E13-S24's: `transmission.enqueue_cancellation`, in the cancel transaction.
+Cancel lock order, one transaction: the PO read unlocked, the approval instance (for every PO, and
+before everything else: `approvals/contributors.py`), the award, project balances (id order), the
+requisition, the PO row. After the instance that is `ChangeService._lock`'s order, with the main
+project added. Reduce is a quantities-only change order through E13-S06, so there is one release
+path. The vendor's cancellation notice is E13-S24's: `transmission.enqueue_cancellation`, in the
+cancel transaction.
 """
 
 from decimal import Decimal
