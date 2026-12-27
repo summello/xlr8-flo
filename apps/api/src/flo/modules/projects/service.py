@@ -1333,6 +1333,10 @@ class ProjectService:
             ).fetchall()
             fields = (*FIELDS, "bu_name", "allocated", "available", "sponsors")
             dicts = [dict(zip(fields, row, strict=True)) for row in rows[:page_size]]
+            # One query each for the whole page, never one per row.
+            conn = cast(IdentityAuthorizationConnection, self.connection)
+            owners = [cast(UUID, d["owner_id"]) for d in dicts]
+            emails, names = emails_by_id(conn, owners), names_by_id(conn, owners)
             records = [
                 self._with_codes(
                     ProjectRead.model_validate(
@@ -1342,7 +1346,9 @@ class ProjectService:
                                 # Sponsors ride in the page query; a project that predates
                                 # sponsor lists falls back to its `sponsor_id`.
                                 "sponsor_ids": d["sponsors"]
-                                or ([d["sponsor_id"]] if d["sponsor_id"] else [])
+                                or ([d["sponsor_id"]] if d["sponsor_id"] else []),
+                                "owner_name": names.get(cast(UUID, d["owner_id"])),
+                                "owner_email": emails.get(cast(UUID, d["owner_id"])),
                             }
                         )
                     )

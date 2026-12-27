@@ -56,7 +56,8 @@ export default function PurchaseOrderList({ navigate }: { navigate: (href: strin
     } }),
     helper.accessor("status", { header: "Status", meta: { label: "Status", help: "status" }, enableSorting: false, cell: ({ getValue }) => <StatusPill docType="purchase_order" status={getValue() as "draft"} /> }),
     helper.display({ id: "version", header: "Version", meta: { label: "Version", help: "version" }, cell: ({ row }) => <span className="numeric">v{row.original.revision + 1}</span> }),
-    helper.display({ id: "sent", header: "Sent", meta: { label: "Sent", help: "sent" }, cell: ({ row }) => { const s = row.original.sent; if (!s) return "—"; const { tone, label } = sentSignal(s); return <Signal tone={tone} label={label} />; } }),
+    // E-6 (pages/purchase-orders.md): a width the reader set still wins.
+    helper.display({ id: "sent", size: 260, header: "Sent", meta: { label: "Sent", help: "sent" }, cell: ({ row }) => { const s = row.original.sent; if (!s) return "—"; const { tone, label } = sentSignal(s); return <Signal tone={tone} label={label} />; } }),
     helper.accessor("total", { header: "Total", meta: { label: "Total", help: "total" }, enableSorting: false, cell: ({ row }) => <span className="po-total"><Money zero="value" value={row.original.total} currency={row.original.currency} /></span> }),
   ]), [open]);
   const loadPage = useCallback(async (query: GridQuery, signal: AbortSignal): Promise<GridPage<PoRow>> => {

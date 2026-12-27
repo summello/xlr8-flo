@@ -7,10 +7,10 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 
 | | |
 |---|---|
-| Milestone | **M7 — Future roadmap** |
-| Stories | 317 / 318 done |
-| Branch | milestone/M7-future |
-| In flight | E30-S20 |
+| Milestone | **MT — Delivery tooling** |
+| Stories | 318 / 318 done |
+| Branch | main |
+| In flight | — |
 | Blocked | — |
 <!-- STATE:END -->
 

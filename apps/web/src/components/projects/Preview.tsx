@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "@phosphor-icons/react";
 import StatusPill from "../status/StatusPill";
 import Money from "../ui/Money";
+import Person from "../ui/Person";
 import { label, type Project, type ProjectStatus } from "./api";
 import KeyValue from "../help/KeyValue";
 
@@ -16,8 +17,8 @@ export default function ProjectPreview({ project, close, open, origin }: {
         {project && <><dl className="project-facts">
           <KeyValue label="Number" help={null}>{project.number}</KeyValue>
           <KeyValue label="Status" help="status"><StatusPill docType="project" status={project.status as ProjectStatus} /></KeyValue>
-          <KeyValue label="Business unit" help="business_unit">{project.bu_name ?? project.bu_id}</KeyValue>
-          <KeyValue label="Owner" help="owner">{project.owner_id}</KeyValue>
+          <KeyValue label="Business unit" help="business_unit">{project.bu_name ?? "Not available"}</KeyValue>
+          <KeyValue label="Owner" help="owner">{project.owner_email ? <Person name={project.owner_name} email={project.owner_email} /> : "Not available"}</KeyValue>
           <KeyValue label="Health" help="health">{label(project.health)}</KeyValue>
           <KeyValue label="Available" help="available"><Money value={project.available ?? null} currency={project.currency} /></KeyValue>
         </dl><button onClick={() => open(project.id)}>Open project</button></>}

@@ -16055,6 +16055,65 @@
         },
         "gate_s": 0
       }
+    },
+    {
+      "story": "E30-S20",
+      "kind": "ui",
+      "size": "M",
+      "tags": [
+        "ui"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 1,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 1
+      },
+      "gate_failures": 0,
+      "opus_final": false,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 1,
+          "findings": 0,
+          "blockers": 0,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "c0eede9f-0508-464f-b0b6-0dd64cb7db36",
+          "source": "launch:--session-id",
+          "account": "A",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S20",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b7dd-7337-7503-b2d0-3f23b42b0264",
+          "source": "codex rollout matched on cwd"
+        }
+      },
+      "recap": "The PO list shows the whole send result, projects show owners by name and email, theme radios sit beside their words, the phone vendor copy labels every number, and Amend formats its estimate.",
+      "title": "Four screens that hide or garble what they show",
+      "durations": {
+        "wall_s": 18879,
+        "author_s": 18159,
+        "review_s": {
+          "codex-a": 19
+        },
+        "gate_s": 0
+      }
     }
   ]
 }

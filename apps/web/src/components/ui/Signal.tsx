@@ -34,6 +34,7 @@ export default function Signal({
     <div
       className={["sig", CLASS[tone], className].filter(Boolean).join(" ")}
       role={role}
+      title={label}
     >
       <Icon aria-hidden="true" weight="regular" />
       <span>{label}</span>

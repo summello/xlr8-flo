@@ -8,6 +8,7 @@ import LinesCard from "../LinesCard";
 import ReqField from "../ReqField";
 import SubmitSummary from "../SubmitSummary";
 import { failure, lookup, mutationHeaders, type LookupOption, type Problem, type Requisition } from "../api";
+import Money from "../../ui/Money";
 import { estimateOf, lineBody, localToday, problemFromError, type DraftLine, type SummaryProblem } from "../model";
 import { useLoad } from "../useLoad";
 import type { components } from "../../../api/generated/schema";
@@ -169,7 +170,7 @@ function Editor({ id, row, initial, navigate }: { id: string; row: Requisition; 
       </div>
       <aside className="req-side">
         <section className="req-card" aria-labelledby="amend-total-title"><header className="req-card-head"><h2 id="amend-total-title">Estimate</h2></header>
-          <p>Estimated total in {initial.currency}: {estimate}. The funding effect is shown on the next screen, from the server.</p></section>
+          <p>Estimated total: <Money zero="value" value={estimate} currency={initial.currency} />. The funding effect is shown on the next screen, from the server.</p></section>
       </aside>
     </div>
     <div className="req-action-bar">

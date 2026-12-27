@@ -45,7 +45,7 @@
     color: var(--status-danger);
   }
 
-  .form-field input,
+  .form-field input:where(:not([type="radio"], [type="checkbox"])),
   .form-field select {
     display: block;
     width: 100%;
@@ -58,7 +58,7 @@
     color: var(--fg);
   }
 
-  .form-field[data-invalid="true"] input,
+  .form-field[data-invalid="true"] input:where(:not([type="radio"], [type="checkbox"])),
   .form-field[data-invalid="true"] select {
     border-color: var(--status-danger);
   }
@@ -183,7 +183,7 @@
     padding: var(--space-4);
   }
 
-  .form-field input,
+  .form-field input:where(:not([type="radio"], [type="checkbox"])),
   .form-field select {
     min-height: var(--touch-target);
     font-size: var(--text-input-mobile);

@@ -11,3 +11,10 @@
 .person > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .person-name { color: var(--fg); }
 .person-email { color: var(--fg-secondary); }
+/* E30-S20: beside a label there is room for more lines, so a long name wraps instead of widening the page. */
+dd .person > span { white-space: normal; overflow-wrap: anywhere; }
+/* E30-S20: a grid row has one fixed height, so these stay on one line; the title holds the rest. Cards below 768px wrap. */
+@media (min-width: 768px) {
+  .data-grid .sig, .data-grid .person { flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
+  .data-grid .sig > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

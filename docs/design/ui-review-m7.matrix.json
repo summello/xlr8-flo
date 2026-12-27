@@ -8,8 +8,8 @@
     "dark": ["small", "small", "ok", "ok"]
    },
    "normal": {
-    "light": ["small", "small", "ok", "ok"],
-    "dark": ["small", "small", "ok", "ok"]
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
    },
    "loading": {
     "light": ["ok", "ok", "ok", "ok"],
@@ -238,6 +238,10 @@
     "dark": ["small", "small", "ok", "ok"]
    },
    "dialog: Press brake 5": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "busy": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
@@ -575,6 +579,10 @@
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
    "dialog: Command menu": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
@@ -609,15 +617,11 @@
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "busy": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
    "dialog: Abandoned": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "dialog: Plant renewal": {
+   "busy": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
@@ -742,15 +746,15 @@
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
    "dialog: Cancel PO-0007": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
    "dialog: Reduce PO-0007": {
-    "light": ["small", "small", "ok", "ok"],
-    "dark": ["small", "small", "ok", "ok"]
-   },
-   "busy": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
@@ -815,15 +819,19 @@
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
-   "alert": {
-    "light": ["small", "small", "ok", "ok"],
-    "dark": ["small", "small", "ok", "ok"]
-   },
    "loading": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
    "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "busy": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
@@ -865,10 +873,6 @@
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "busy": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
    "alert": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
@@ -887,19 +891,15 @@
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "alert": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
-   "busy": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
    "error": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
    "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
@@ -986,10 +986,6 @@
     "dark": ["ok", "ok", "ok", "ok"]
    },
    "read-only": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
-   "busy": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
@@ -1108,10 +1104,6 @@
     "dark": ["small", "small", "ok", "ok"]
    },
    "read-only": {
-    "light": ["small", "small", "ok", "ok"],
-    "dark": ["small", "small", "ok", "ok"]
-   },
-   "busy": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
@@ -1235,10 +1227,6 @@
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
-   "busy": {
-    "light": ["small", "small", "ok", "ok"],
-    "dark": ["small", "small", "ok", "ok"]
-   },
    "normal": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
@@ -1246,6 +1234,10 @@
    "loading": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
    },
    "empty": {
     "light": ["small", "small", "ok", "ok"],
@@ -1333,10 +1325,6 @@
    }
   },
   "/reset": {
-   "busy": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
    "normal": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
@@ -1434,8 +1422,8 @@
   },
   "/settings/preferences": {
    "alert": {
-    "light": ["small", "small", "ok", "ok"],
-    "dark": ["small", "small", "ok", "ok"]
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
    },
    "dialog: Send Feedback": {
     "light": ["small", "small", "ok", "ok"],
@@ -1450,12 +1438,12 @@
     "dark": ["ok", "ok", "ok", "ok"]
    },
    "empty": {
-    "light": ["small", "small", "ok", "ok"],
-    "dark": ["small", "small", "ok", "ok"]
+    "light": ["ok", "small", "ok", "ok"],
+    "dark": ["ok", "small", "ok", "ok"]
    },
    "error": {
-    "light": ["small", "small", "ok", "ok"],
-    "dark": ["small", "small", "ok", "ok"]
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
    },
    "partial": {
     "light": ["small", "small", "ok", "ok"],
@@ -1471,15 +1459,15 @@
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "alert": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
    "error": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
    "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
@@ -1686,15 +1674,15 @@
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "busy": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
    "read-only": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
    "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
@@ -1724,11 +1712,11 @@
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "alert": {
+   "loading": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "loading": {
+   "alert": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
@@ -1815,11 +1803,11 @@
    }
   },
   "/sourcing/rfqs/:id/edit": {
-   "alert": {
+   "normal": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
-   "normal": {
+   "alert": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
    },
@@ -1862,6 +1850,10 @@
     "dark": ["ok", "ok", "ok", "ok"]
    },
    "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
@@ -1997,14 +1989,6 @@
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
-   "alert": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
-   "dialog: Enable Here": {
-    "light": ["ok", "ok", "ok", "ok"],
-    "dark": ["ok", "ok", "ok", "ok"]
-   },
    "dialog: Change Availability": {
     "light": ["small", "small", "ok", "ok"],
     "dark": ["small", "small", "ok", "ok"]
@@ -2021,11 +2005,19 @@
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
+   "dialog: Enable Here": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
    "dialog: INS": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    },
    "dialog: TAX": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
     "light": ["ok", "ok", "ok", "ok"],
     "dark": ["ok", "ok", "ok", "ok"]
    }

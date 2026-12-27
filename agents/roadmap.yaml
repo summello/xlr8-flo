@@ -4514,4 +4514,4 @@ epics:
         dep:
           - E30-S07
         released: true
-        st: in_progress
+        st: done

@@ -384,7 +384,8 @@ test("initial overview skeleton reserves fact row dimensions without layout shif
   const ready = new Promise<void>(resolve => { release = resolve; });
   await page.route(`**/api/v1/projects/${projectId}`, async route => {
     await ready;
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(project) });
+    // The skeleton reserves one line a fact; the shared fixture's owner is long on purpose.
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...project, owner_name: "Maker Person", owner_email: "maker@example.test" }) });
   });
   await page.addInitScript(() => {
     (window as unknown as { projectShifts: number[] }).projectShifts = [];

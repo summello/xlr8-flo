@@ -101,7 +101,7 @@ export default function PreferencesPage() {
 
   if (failed) {
     return (
-      <div role="alert">
+      <div className="preferences-failed" role="alert">
         <p>Your preferences could not be loaded. Nothing was changed. Try again.</p>
         <button onClick={() => { setFailed(false); setRetry((n) => n + 1); }} type="button">Try Again</button>
       <ErrorReference /></div>

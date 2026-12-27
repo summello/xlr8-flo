@@ -928,6 +928,8 @@
 }
 
 @media (max-width: 1023px) {
+  /* E30-S20: the longer selector beats .preferences-choice, which comes later. */
+  .preferences .preferences-choice { min-height: var(--touch-target); }
   .search-field input,
   .search-hit {
     min-height: var(--touch-target);
@@ -1036,4 +1038,5 @@ button.notification-row { width: 100%; border: 0; background: transparent; color
 .preferences-amount { font-variant-numeric: tabular-nums; }
 .preferences-amount [data-part="strong"] { font-weight: var(--weight-heading); }
 .preferences-amount [data-part="light"] { color: var(--fg-secondary); font-weight: var(--weight-body); }
-  #sign-in-methods button:not(.google-button) { min-height: var(--touch-target); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); color: var(--fg); cursor: pointer; }
+  #sign-in-methods button:not(.google-button), .preferences-actions button, .preferences-failed button { min-height: var(--touch-target); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface); color: var(--fg); cursor: pointer; }
+.preferences-actions button:disabled { color: var(--fg-muted); cursor: not-allowed; }

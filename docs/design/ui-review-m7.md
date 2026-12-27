@@ -22,7 +22,7 @@ Reviewed 27 Dec 2026 against `design-system/MASTER.md`, with the `impeccable` (a
 | `/admin/approval-workflows` | normal, loading, empty, error, read-only, 2 dialogs | 17/20 (4 3 4 3 3) | 29/40 | P2: R11, R23 | Pass |
 | `/admin/vendor-questionnaires` | normal, loading, error, read-only | 17/20 (4 3 4 3 3) | 31/40 | P2: R23 | Pass |
 | `/admin/sending-domain` | normal, loading, empty, error, partial, read-only | 17/20 (4 3 4 3 3) | 31/40 | P3: O5 | Pass |
-| `/projects` | normal, loading, empty, error, partial, read-only, 1 dialog | 16/20 (3 3 4 3 3) | 27/40 | P1: R4 | Fix story F-PB |
+| `/projects` | normal, loading, empty, error, partial, read-only, 1 dialog | 16/20 (3 3 4 3 3) | 27/40 | none | Pass |
 | `/projects/new` | normal, loading, empty, error, partial, read-only | 17/20 (4 3 4 3 3) | 30/40 | P3: O5 | Pass |
 | `/budget` | normal, loading, empty, error, partial, read-only, 2 dialogs | 18/20 (4 3 4 4 3) | 31/40 | P2: R9, R18 | Pass |
 | `/reporting` | normal, loading, empty, error, partial, read-only, 1 dialog | 16/20 (3 3 4 3 3) | 30/40 | P2: R10, R23 | Pass |
@@ -37,13 +37,13 @@ Reviewed 27 Dec 2026 against `design-system/MASTER.md`, with the `impeccable` (a
 | `/sourcing` | normal, loading, empty, error, read-only | 17/20 (4 3 4 3 3) | 30/40 | P2: R5 | Pass |
 | `/sourcing/rfqs` | normal, loading, empty, error, read-only | 17/20 (4 3 4 3 3) | 30/40 | P2: R5 | Pass |
 | `/sourcing/rfqs/new` | normal, loading, empty, error, read-only | 17/20 (4 3 4 3 3) | 30/40 | P2: R14 | Pass |
-| `/purchase-orders` | normal, loading, empty, error, read-only | 16/20 (3 3 4 3 3) | 27/40 | P1: R3 | Fix story F-PA |
+| `/purchase-orders` | normal, loading, empty, error, read-only | 16/20 (3 3 4 3 3) | 27/40 | none | Pass |
 | `/purchase-orders/new` | normal, loading, error, read-only | 17/20 (4 3 4 3 3) | 30/40 | none | Pass |
 | `/assets` | normal, 2 dialogs | 18/20 (4 4 4 3 3) | 29/40 | P2: placeholder screen (R13) | Pass |
 | `/search` | normal, loading, empty, error, read-only, 1 dialog | 18/20 (4 3 4 3 4) | 31/40 | P3: O5 | Pass |
 | `/notifications` | normal, loading, empty, error, read-only | 18/20 (4 3 4 3 4) | 31/40 | P2: R17 | Pass |
 | `/bin` | normal, loading, empty, error, read-only | 18/20 (4 3 4 3 4) | 31/40 | P2: R17, R28 | Pass |
-| `/settings/preferences` | normal, loading, empty, error, partial, read-only, 1 dialog | 15/20 (3 3 4 3 2) | 25/40 | P1: R1 | Fix story F-AS |
+| `/settings/preferences` | normal, loading, empty, error, partial, read-only, 1 dialog | 15/20 (3 3 4 3 2) | 25/40 | none | Pass |
 | `/settings/data-export` | normal, loading, empty, error, read-only | 18/20 (4 3 4 3 4) | 31/40 | P2: R21 | Pass |
 | `/settings/ai-assistants` | normal, loading, empty, error, read-only | 18/20 (4 3 4 3 4) | 31/40 | P2: R20, R21 | Pass |
 | `/help/keyboard` | normal | 18/20 (4 4 4 3 3) | 29/40 | P2: placeholder screen (R13) | Pass |
@@ -66,18 +66,18 @@ Reviewed 27 Dec 2026 against `design-system/MASTER.md`, with the `impeccable` (a
 | `/connect-assistant` | normal, loading, error, partial | 19/20 (4 3 4 4 4) | 33/36 | none | Pass |
 | `/invite/:token` | see `/invite` | 19/20 (4 3 4 4 4) | 33/36 | none | Pass |
 | `/admin/approval-workflows/:id` | normal, loading, empty, error, partial, read-only, 2 dialogs | 16/20 (3 3 4 3 3) | 29/40 | P2: R11 | Pass |
-| `/projects/:id` | normal, loading, empty, error, partial, read-only, 3 dialogs | 17/20 (4 3 4 3 3) | 30/40 | P2: R9, R18 | Pass |
+| `/projects/:id` | normal, loading, empty, error, partial, read-only, 2 dialogs | 17/20 (4 3 4 3 3) | 30/40 | P2: R9, R18 | Pass |
 | `/projects/:id/dashboard` | normal, loading, empty, error, partial, read-only | 17/20 (4 3 4 3 3) | 30/40 | P2: R9, R18, R19 | Pass |
 | `/requisitions/:id` | normal, loading, empty, error, partial, read-only, 5 dialogs | 18/20 (4 3 4 3 4) | 33/40 | P2: R28 | Pass |
 | `/requisitions/:id/edit` | normal, loading, empty, error, partial, read-only | 18/20 (4 3 4 3 4) | 33/40 | P3: O5 | Pass |
 | `/requisitions/:id/resubmit` | normal, loading, empty, error, partial, read-only | 18/20 (4 3 4 3 4) | 33/40 | P3: O5 | Pass |
-| `/requisitions/:id/amend` | normal, loading, empty, error, partial, read-only | 18/20 (4 3 4 3 4) | 33/40 | P2: R27 | Pass |
+| `/requisitions/:id/amend` | normal, loading, empty, error, partial, read-only | 18/20 (4 3 4 3 4) | 33/40 | none | Pass |
 | `/requisitions/:id/amend/review` | normal, loading, empty, error, partial, read-only | 18/20 (4 3 4 3 4) | 33/40 | P3: O5 | Pass |
 | `/vendors/:id` | normal, loading, empty, error, partial, read-only, 9 dialogs | 18/20 (4 3 4 3 4) | 32/40 | P2: R28 | Pass |
 | `/vendors/:id/edit` | normal, loading, empty, error, partial, read-only | 18/20 (4 3 4 3 4) | 32/40 | none | Pass |
 | `/purchase-orders/:id` | normal, loading, empty, error, partial, read-only, 8 dialogs | 17/20 (4 3 4 3 3) | 30/40 | none | Pass |
 | `/purchase-orders/:id/issue` | normal, loading, empty, error, partial, read-only, 1 dialog | 17/20 (4 3 4 3 3) | 30/40 | none | Pass |
-| `/purchase-orders/:id/vendor-copy` | normal, loading, error, read-only | 15/20 (3 3 4 2 3) | 27/40 | P1: R2, R24 | Fix story F-PA |
+| `/purchase-orders/:id/vendor-copy` | normal, loading, error, read-only | 15/20 (3 3 4 2 3) | 27/40 | none | Pass |
 | `/purchase-orders/:id/changes/:number` | normal, loading, error, partial, read-only | 17/20 (4 3 4 3 3) | 30/40 | P2: R25 | Pass |
 | `/purchase-orders/:id/edit` | normal, loading, empty, error, partial, read-only | 17/20 (4 3 4 3 3) | 30/40 | none | Pass |
 | `/sourcing/rfqs/:id` | normal, loading, empty, error, partial, read-only, 6 dialogs | 17/20 (4 3 4 3 3) | 30/40 | P2: R14, R28 | Pass |
@@ -90,7 +90,7 @@ Reviewed 27 Dec 2026 against `design-system/MASTER.md`, with the `impeccable` (a
 | `/reporting/projects/:id` | normal, loading, empty, error, partial, read-only | 16/20 (3 3 4 3 3) | 30/40 | P2: R10, R23 | Pass |
 | `/admin/users/:user` | normal, loading, empty, error, partial, read-only | 16/20 (3 3 4 3 3) | 29/40 | P2: R8 | Pass |
 
-Totals: no open P0; no open P1 in shared components; four page-specific P1 remain (R1 to R4), each with a fix story below.
+Totals: no open P0; no open P1 in shared components; the four page-specific P1 (R1 to R4) were fixed in E30-S20.
 
 ## Dialogs and side sheets
 
@@ -140,7 +140,7 @@ Dialogs captured open in the sweep, by title: Abandoned; Bolt Supply; Cancel PO-
 | `routes/approvals/availability.tsx` |
 | `routes/settings/ai-assistants.tsx` |
 
-## Fixed here (shared code)
+## Fixed here (shared code), and in E30-S20
 
 | Id | Severity | Finding | Where | Before | After |
 |---|---|---|---|---|---|
@@ -170,13 +170,17 @@ Dialogs captured open in the sweep, by title: Abandoned; Bolt Supply; Cancel PO-
 | S25 | P2 | Heading levels skipped in the empty states of Vendors and Availability, and the access screen's loading label had no role. | `routes/vendors/list.tsx`, `routes/approvals/availability.tsx`, `routes/admin/users/$id.tsx` | h1 to h3 | In order, announced |
 | S26 | P2 | When the order list could not load, its tabs pointed at a panel that was not there (WCAG 4.1.2, was R16). | `routes/purchase-orders/list.tsx` | No panel | One panel in every state |
 | S27 | P2 | Sign Up, Company and Verify had no heading while they loaded. | `features/auth/SignUp.tsx` | Plain text | A heading |
+| R1 | P1 | Theme radios sit apart from their labels as oversized circles; Save Display and Try Again look like plain text. Fixed in E30-S20. | `routes/settings/preferences.tsx:217`, `:263`, `:106` | Oversized circles; plain text | Theme radios sit beside their words; Save Display, Save Notifications and Try Again are bordered buttons |
+| R2 | P1 | Vendor copy at 375 px breaks the line table into unlabelled stacked numbers. Fixed in E30-S20. | `components/purchasing/vendor-copy/VendorCopyView.tsx` | Unlabelled numbers | Each stacked number on the vendor copy carries its column name |
+| R3 | P1 | The Sent cell is cut off, hiding whether the email was delivered. Fixed in E30-S20. | `routes/purchase-orders/list.tsx:59` | Result cut off | One line with an ellipsis and the full words as title; the Sent column starts wider (E-6) |
+| R4 | P1 | The Owner column shows a raw UUID, wrapped over three lines (D-M2-16: show the email). Fixed in E30-S20. | `routes/projects/list.tsx:240` | UUID | Owner by name and email, from the list API; no id in the list or preview |
+| R27 | P2 | The estimate on Amend reads "20.0000". Fixed in E30-S20. | `components/requisitions/changes/AmendEditor.tsx:172` | "20.0000" | Formatted as money |
 
 ## Fix stories (for the planner to register)
 
 | Id | Severity | Finding | Where | Fix |
 |---|---|---|---|---|
 | **F-AS: administration and settings** | | | | |
-| R1 | P1 | Theme radios sit apart from their labels as oversized circles; Save Display and Try Again look like plain text. | `routes/settings/preferences.tsx:217`, `:263`, `:106` | Radio and label on one row; give the buttons the control style |
 | R8 | P2 | Access explorer clips the explanation cell and its column commands are small on touch. | `routes/admin/users/$id.tsx` | Let the row grow |
 | R11 | P2 | Workflow canvas nodes overlap; the list page stacks its search label, field and button unevenly. | `routes/admin/approval-workflows/` | Layout pass |
 | R17 | P2 | Bin shows a parser error for a non-JSON response; notification tabs are under 44 px at 375. | `routes/bin.tsx:32`, `routes/notifications.tsx` | Plain sentence; touch target |
@@ -186,11 +190,8 @@ Dialogs captured open in the sweep, by title: Abandoned; Bolt Supply; Cancel PO-
 | R23 | P2 | Icons sit above their words on New Workflow, New Draft, Search and the export buttons. | `styles/` | Icon and word on one line |
 | R13 | P2 | Organization, Assets, Keyboard help and Archive view are placeholders. | `components/shell/Unbuilt.tsx` | Build or remove the entries |
 | **F-PA: purchasing and assets** | | | | |
-| R2 | P1 | Vendor copy at 375 px breaks the line table into unlabelled stacked numbers. | `components/purchasing/vendor-copy/VendorCopyView.tsx` | Labelled cards or a scrolling table |
-| R3 | P1 | The Sent cell is cut off, hiding whether the email was delivered. | `routes/purchase-orders/list.tsx:59` | Keep date and result on one line or grow the row |
 | R25 | P2 | On a change order the line labels run together, and below 768 px the table overlaps itself. | `routes/purchase-orders/changes.tsx` | Labelled cards when narrow |
 | **F-PB: projects and budget** | | | | |
-| R4 | P1 | The Owner column shows a raw UUID, wrapped over three lines (D-M2-16: show the email). | `routes/projects/list.tsx:240` | Use the Person component |
 | R9 | P2 | ISO dates beside localised ones (UX-007); "Requires requisitions (M2)" is shown to users. | project detail and dashboard; `apps/api/src/flo/modules/projects/risk_indicators.py:96` | Format dates; replace the stale sentence |
 | R18 | P2 | A failed load repeats the same sentence, up to five times on the project dashboard and twice on Budget and Project. | `routes/projects/`, `routes/budget/` | Say it once for the screen |
 | R19 | P2 | A large empty gap above the figures on the project dashboard. | `styles/dashboard.css` | Remove it |
@@ -198,7 +199,6 @@ Dialogs captured open in the sweep, by title: Abandoned; Bolt Supply; Cancel PO-
 | R6 | P2 | The two-line title cell is cramped in the fixed row height. | `routes/requisitions/list.tsx:89` | Grow the row |
 | R7 | P2 | Approval table sort buttons, summaries and date inputs are under 44 px at 375. | `styles/approvals.css:30` | Touch targets |
 | R26 | P2 | Below desktop width the approvals list shows its column headings above cards they do not belong to, and the document cell is drawn as a button. | `styles/approvals.css` | Hide the headings with the cards; plain cell |
-| R27 | P2 | The estimate on Amend reads "20.0000". | `components/requisitions/changes/AmendEditor.tsx:172` | Format the amount |
 | **F-RP: reporting** | | | | |
 | R10 | P2 | Heading levels skip in "About these figures"; filter checkboxes stack with wide gaps. | `components/reporting/KpiRow.tsx:75` | Correct levels |
 | **F-SV: sourcing and vendors** | | | | |
@@ -227,6 +227,6 @@ Not fixed although shared: **S13 (P2)**, breadcrumbs at 375 px shrink to single 
 
 ## Confirming pass
 
-The capture above is the confirming pass, on the code as fixed here: 74 screens, 464 states, 3,712 cells. No cell has an axe violation and no page scrolls sideways; `review-coverage.test.ts` fails if one does. Of 1,465 tests, 1,464 passed; one workflow builder test failed once under load and then passed 40 of 40 alone.
+The capture above is the confirming pass, repeated for E30-S20 on the code as fixed there: 74 screens, 462 states, 3,696 cells. No cell has an axe violation and no page scrolls sideways; `review-coverage.test.ts` fails if one does. All 1,494 tests passed.
 
-One kind of finding remains, `small` in the matrix: a target under 44 px in one direction below 1024 px. In grids these are column resize handles (8 px, with a menu command that does the same) and sort buttons that are 44 px high but narrower than that in a narrow column. The rest are R1, R7, R17, R20, native checkboxes and date fields inside taller rows, and the hidden file input behind Choose File. The screens: `/`, `/admin/users/:user`, `/admin/vendor-questionnaires`, `/approvals`, `/approvals/availability`, `/notifications`, `/projects`, `/projects/:id/dashboard`, `/purchase-orders`, `/purchase-orders/:id`, `/purchase-orders/:id/edit`, `/requisitions`, `/requisitions/:id/edit`, `/requisitions/new`, `/settings/ai-assistants`, `/settings/preferences`, `/sourcing`, `/sourcing/rfqs`, `/sourcing/rfqs/:id/edit`, `/vendors`, `/vendors/:id`, `/vendors/:id/edit`, `/vendors/new`.
+One kind of finding remains, `small` in the matrix: a target under 44 px in one direction below 1024 px. In grids these are column resize handles (8 px, with a menu command that does the same) and sort buttons that are 44 px high but narrower than that in a narrow column. The rest are R7, R17, R20, native checkboxes and date fields inside taller rows, and the hidden file input behind Choose File. The screens: `/`, `/admin/users/:user`, `/admin/vendor-questionnaires`, `/approvals`, `/approvals/availability`, `/notifications`, `/projects`, `/projects/:id/dashboard`, `/purchase-orders`, `/purchase-orders/:id`, `/purchase-orders/:id/edit`, `/requisitions`, `/requisitions/:id/edit`, `/requisitions/new`, `/settings/ai-assistants`, `/settings/preferences`, `/sourcing`, `/sourcing/rfqs`, `/sourcing/rfqs/:id/edit`, `/vendors`, `/vendors/:id`, `/vendors/:id/edit`, `/vendors/new`.
