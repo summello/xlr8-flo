@@ -408,7 +408,7 @@ export default function SignUp({ path, navigate }: Props) {
     if (verifying && access !== null && access !== 'signin')
         return <Card heading="You are signed in" subline="Sign out to finish setting up the new account." failure={failure}><div className="auth-form"><button className="auth-primary" type="button" onClick={() => void leave()}>Sign out and continue</button></div></Card>;
     if (!config)
-        return <AuthLayout><main className="auth-main"><p role="status">Loading</p></main></AuthLayout>;
+        return <AuthLayout><main className="auth-main"><div role="status"><h1>Loading</h1></div></main></AuthLayout>;
     const trial = config.trial ?? null;
     const onGone = () => setGone(true);
     if (verifying)

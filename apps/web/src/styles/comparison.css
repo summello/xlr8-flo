@@ -32,7 +32,7 @@
 .cmp-table { width: 100%; border-collapse: collapse; }
 .cmp-table th, .cmp-table td { padding: var(--space-2) var(--space-3); border-block-end: 1px solid var(--border); text-align: end; vertical-align: top; font-variant-numeric: tabular-nums; }
 .cmp-table th[scope="row"], .cmp-table th[scope="col"]:first-child, .cmp-table .cmp-group th { text-align: start; }
-.cmp-table thead th { position: sticky; inset-block-start: var(--header-h); background: var(--surface); z-index: var(--z-sticky); }
+.cmp-table thead th { background: var(--surface); }
 .cmp-table tbody tr:hover { background: var(--sunken); }
 .cmp-table tbody tr:hover .req-sub { color: var(--fg-secondary); }
 .cmp-table .cmp-group th { background: var(--sunken); }
@@ -59,6 +59,12 @@
 .cmp-facts dt { color: var(--fg-secondary); }
 .cmp-facts dd { margin: 0; text-align: end; }
 
+/* E30-S07: a box that scrolls sideways is what a sticky header sticks to, so the offset for the top bar pushed the header
+   down over the first line's bids. The header sticks only where the table fits and the box does not scroll. */
+@container (min-width: 1000px) {
+  .cmp-scroll { overflow-x: visible; }
+  .cmp-table thead th { position: sticky; inset-block-start: var(--header-h); z-index: var(--z-sticky); }
+}
 @container (max-width: 999px) { .cmp-radios { grid-template-columns: minmax(0, 1fr); } }
 @container (max-width: 559px) {
   .cmp-verdicts { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
@@ -67,5 +73,6 @@
 }
 @media (max-width: 1023px) { .cmp button, .cmp select, .cmp-check, .cmp-radio { min-height: var(--touch-target); } }
 @media (prefers-reduced-motion: reduce) { .cmp *, .cmp-sheet { transition: none; animation: none; } }
-.cmp .project-currency { color: var(--fg-secondary); }
+/* The vendor sheet is outside .cmp; a hovered row there left the code under 4.5:1. */
+.cmp .project-currency, .cmp-table .project-currency { color: var(--fg-secondary); }
 .cmp [data-tone] .project-currency, .cmp .req-pill .project-currency { color: inherit; }

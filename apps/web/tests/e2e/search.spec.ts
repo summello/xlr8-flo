@@ -118,6 +118,8 @@ test("429 shows the retry message, keeps the query, and Actions still filter", a
   await page.keyboard.type("create");
   await expect(dialog.getByText("Too many searches. Try again in 12 s.")).toBeVisible();
   await expect(dialog.getByRole("option", { name: /Create project/ })).toHaveAttribute("aria-selected", "true");
+  // The notice is a status, which a listbox may not hold (4.1.2).
+  expect((await new AxeBuilder({ page }).include("[role=dialog]").analyze()).violations.map((v) => v.id)).toEqual([]);
 });
 
 for (const theme of ["light", "dark"] as const) {

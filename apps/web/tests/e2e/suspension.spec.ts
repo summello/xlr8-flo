@@ -71,7 +71,13 @@ test("an administrator is told to contact support, and a demo row comes second",
 test("a create route opened directly shows the read-only panel", async ({ page }) => {
   await stubPreferences(page, { me: { organization: organization() } });
   await page.goto("/requisitions/new");
-  await expect(page.getByRole("heading", { name: "Read-Only Organization" })).toBeVisible();
+  const panel = page.locator(".empty-state");
+  await expect(panel.getByRole("heading", { name: "Read-Only Organization" })).toBeVisible();
+  // Heading, sentence and link read down the page, not side by side in slivers.
+  const tops = await panel.locator("> *").evaluateAll((all) => all.map((node) => { const box = node.getBoundingClientRect(); return [box.top, box.bottom] as const; }));
+  expect(tops).toHaveLength(3);
+  expect(tops[1]![0]).toBeGreaterThanOrEqual(tops[0]![1]);
+  expect(tops[2]![0]).toBeGreaterThanOrEqual(tops[1]![1]);
   await axe(page);
 });
 

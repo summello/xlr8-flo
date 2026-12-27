@@ -46,6 +46,27 @@ test("matrix: markers in words, Show Only Differences says how many it hides, pa
   await expect(matrix.getByRole("row", { name: /^Freight/ })).toBeVisible();
 });
 
+// The header once sat a top bar's height too low in its own scrolling box, over the first line's bids.
+for (const width of [375, 768, 1024, 1440]) {
+  test(`the first row of every table is clear of its header at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await stubComparison(page);
+    await page.goto(url);
+    await page.locator(".cmp-table").first().waitFor();
+    const covered = await page.locator(".cmp-table").evaluateAll((tables) => tables.filter((table) => {
+      const header = table.querySelector("thead th:last-child"), row = table.querySelector("tbody tr");
+      return header && row && row.getBoundingClientRect().height > 0 && header.getBoundingClientRect().bottom > row.getBoundingClientRect().top + 1;
+    }).length);
+    expect(covered).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    // A table that scrolls sideways can be scrolled from the keyboard (2.1.1).
+    for (const tab of ["By Line", "Cost Breakdown", "Scoring"]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      expect((await new AxeBuilder({ page }).withRules(["scrollable-region-focusable"]).analyze()).violations).toEqual([]);
+    }
+  });
+}
+
 test("sealed: no figure on the page, only how many bids were received", async ({ page }) => {
   await stubComparison(page, { body: { sealed: true } });
   await page.goto(url);
@@ -222,6 +243,8 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("tab", { name: "Overview" }).click();
     await page.locator(".cmp-table thead").getByRole("button", { name: "Bolt Supply" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await scan();
+    await page.getByRole("dialog").locator(".cmp-table tbody tr").first().hover();
     await scan();
   });
 }

@@ -321,7 +321,8 @@ export default function DataGrid<TData extends RowData>({
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
         setLoading(null);
-        setError(reason instanceof Error ? reason.message : "The request failed unexpectedly.");
+        // A body that is not JSON is the parser talking, not the server: never shown (UX-005).
+        setError(reason instanceof Error && !(reason instanceof SyntaxError) ? reason.message : "The request failed unexpectedly.");
       });
     return () => controller.abort();
   }, [endpoint, loadMode, loadPage, parseRow, query]);

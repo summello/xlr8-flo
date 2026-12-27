@@ -21,6 +21,12 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
+    // Tabbing to the trigger can scroll the page, and that event arrives after a quick Enter: close only if the trigger moved.
+    const at = trigger.current?.getBoundingClientRect();
+    const onScroll = () => {
+      const now = trigger.current?.getBoundingClientRect();
+      if (now?.top !== at?.top || now?.left !== at?.left) setOpen(false);
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopPropagation(); // Esc closes the bubble only, never a dialog behind it
@@ -38,14 +44,14 @@ export default function HelpTip({ term }: { term: HelpTermId }) {
     document.addEventListener("pointerdown", onDown);
     document.addEventListener(OPENED, onOther);
     // ponytail: a fixed bubble detaches from its trigger on scroll or resize, so close; reposition if that proves annoying
-    window.addEventListener("scroll", close, true);
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", close);
     document.dispatchEvent(new CustomEvent(OPENED, { detail: id }));
     return () => {
       window.removeEventListener("keydown", onKey, true);
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener(OPENED, onOther);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", close);
     };
   }, [open, id]);

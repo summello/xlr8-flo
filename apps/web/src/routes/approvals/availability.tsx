@@ -211,13 +211,13 @@ export default function Availability({ navigate }: { navigate: (href: string) =>
             </div>
             <div role="tabpanel" aria-labelledby={`avail-tab-${tab}`}>
               {tab === "organization" && organizationFailed ? (
-                <div role="alert" className="appr-state"><h3>Could not load organization delegations</h3><p>You may not have access to this view. No organization data is shown.</p><button type="button" onClick={() => setTab("mine")}>Back to My Delegations</button><ErrorReference /></div>
+                <div role="alert" className="appr-state"><h2>Could not load organization delegations</h2><p>You may not have access to this view. No organization data is shown.</p><button type="button" onClick={() => setTab("mine")}>Back to My Delegations</button><ErrorReference /></div>
               ) : loadFailed ? (
-                <div role="alert" className="appr-state"><h3>Could not load your delegations</h3><p>Anything you typed above is kept.</p><button type="button" onClick={() => setReload((n) => n + 1)}>Try again</button><ErrorReference /></div>
+                <div role="alert" className="appr-state"><h2>Could not load your delegations</h2><p>Anything you typed above is kept.</p><button type="button" onClick={() => setReload((n) => n + 1)}>Try again</button><ErrorReference /></div>
               ) : rows === undefined ? (
                 <p role="status">Loading delegations</p>
               ) : rows.length === 0 ? (
-                <div className="appr-state"><h3>No Delegations</h3><p>When you pass your approvals on, the period is listed here.</p></div>
+                <div className="appr-state"><h2>No Delegations</h2><p>When you pass your approvals on, the period is listed here.</p></div>
               ) : (
                 <table className="appr-table">
                   <caption className="visually-hidden">{tab === "mine" ? "Your delegations" : "Organization delegations"}</caption>

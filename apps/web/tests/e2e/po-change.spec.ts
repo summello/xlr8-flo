@@ -171,3 +171,13 @@ for (const theme of ["light", "dark"] as const) {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }
+
+test("the currency code never covers the typed digits of a money field", async ({ page }) => {
+  await open(page);
+  const gaps = await page.locator(".money-input").evaluateAll((fields) => fields.map((field) => {
+    const input = field.querySelector("input")!, code = field.querySelector(".money-input-currency")!.getBoundingClientRect();
+    return code.left - (input.getBoundingClientRect().right - parseFloat(getComputedStyle(input).paddingRight));
+  }));
+  expect(gaps.length).toBeGreaterThan(0);
+  for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(0);
+});

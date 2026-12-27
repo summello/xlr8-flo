@@ -825,7 +825,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E20-S05** Administrator and operator documentation, runbooks linked from every alert | E20 | docs | M | UX-010, SUP-005, OBS-003 | ~~E19-S07~~ |
 | ✅ | **E20-S06** Graduation dashboard: MAU, customers, storage, email, requests against §7 triggers | E20 | ui | M | OPS-002, TEN-003 | ~~E19-S06~~, ~~E18-S03~~ |
 
-#### M7 — Future roadmap · 18/20 done
+#### M7 — Future roadmap · 19/20 done
 
 > Agreed future items with no date, logged so they are not lost. Pulled into a dated milestone when the operator schedules them.
 
@@ -837,7 +837,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E30-S04** Withdrawn tenants can be de-identified and their stored exports are purged | E30 | security | M | TEN-009, PRIV-003 | ~~E18-S11~~ |
 | ✅ | **E30-S05** Import source files count toward the storage quota, or are deleted once the batch is finished | E30 | engine | S | TEN-004, OPS-004 | ~~E18-S11~~ |
 | ✅ | **E30-S06** flo.kernel.session imports in a fresh interpreter (session, identity import cycle) | E30 | engine | S | OPS-007 | ~~E19-S11~~ |
-| 👀 | **E30-S07** UI/UX review: every screen meets the impeccable and taste standards | E30 | ui | L | UX-001, UX-004, UX-005, UX-006, UX-008, A11Y-001 | ~~E19-S11~~ |
+| ✅ | **E30-S07** UI/UX review: every screen meets the impeccable and taste standards | E30 | ui | L | UX-001, UX-004, UX-005, UX-006, UX-008, A11Y-001 | ~~E19-S11~~ |
 | ✅ | **E30-S08** Sign in with Google: an external identity beside the password | E30 | security | L | AUTH-012, AUTH-006, AUTH-007, SEC-010 | ~~E18-S10~~, ~~E30-S06~~ |
 | ✅ | **E30-S09** 30-day trial: a private tenant with one business unit, created on sign-up | E30 | security | L | TEN-001, TEN-004, TEN-007, TEN-010, TEN-012 | ~~E30-S08~~, ~~E18-S06~~ |
 | ✅ | **E30-S10** Trial screens: sign-up, email verification, Continue with Google, days left | E30 | ui | L | UX-005, AUTH-007, A11Y-001 | ~~E30-S09~~ |
@@ -850,7 +850,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E30-S17** Nobody approves changes they made themselves | E30 | engine | M | APR-014, APR-019, USR-007 | ~~E18-S14~~ |
 | ✅ | **E30-S18** The full export needs the right to see vendor bank and tax details | E30 | security | S | VEN-014, PRIV-005, COMP-005 | ~~E18-S14~~ |
 | ✅ | **E30-S19** An amendment cannot go below what awards already covered | E30 | ledger | S | FIN-006 | ~~E30-S11~~ |
-| ⬜ | **E30-S20** Four screens that hide or garble what they show | E30 | ui | M | UX-001, UX-007, A11Y-004 | E30-S07 |
+| ⬜ | **E30-S20** Four screens that hide or garble what they show | E30 | ui | M | UX-001, UX-007, A11Y-004 | ~~E30-S07~~ |
 
 #### MT — Delivery tooling · 20/20 done
 

@@ -39,7 +39,8 @@ export default function Header({
         <List aria-hidden="true" weight="regular" />
       </button>
       <Breadcrumbs items={breadcrumbs} onNavigate={onNavigate} />
-      <button className="command-trigger" onClick={onOpenCommandMenu} type="button">
+      {/* Named by attribute: below 768px the words are hidden and the button had no name. */}
+      <button aria-label="Search or run a command" className="command-trigger" onClick={onOpenCommandMenu} type="button">
         <MagnifyingGlass aria-hidden="true" weight="regular" />
         <span>Search or run a command</span>
         <kbd aria-label="Command K or Control K">⌘K</kbd>

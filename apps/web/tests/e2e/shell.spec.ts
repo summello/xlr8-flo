@@ -107,7 +107,8 @@ test("route navigation focuses main, announces the title, and keeps every breadc
   await expect(page.getByRole("main")).toBeFocused();
   await expect(page.getByTestId("route-announcer")).toHaveText("Purchase orders");
   const breadcrumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(breadcrumbs.getByRole("link")).toHaveCount(5);
+  // Only the organization and the page: a list belongs to no one unit or project.
+  await expect(breadcrumbs.getByRole("link")).toHaveCount(2);
   await expect(breadcrumbs.getByRole("link", { name: "Purchase orders" })).toBeVisible();
 
   await page.getByRole("link", { name: "Projects", exact: true }).click();
@@ -118,6 +119,16 @@ test("route navigation focuses main, announces the title, and keeps every breadc
   await page.goBack();
   await expect(page).toHaveTitle("Purchase orders");
   await expect(page.getByRole("heading", { level: 1, name: "Purchase orders" })).toBeVisible();
+});
+
+test("the first line of a screen stands clear of the rule under its heading", async ({ page }) => {
+  await page.goto("/reporting/exports");
+  await page.locator(".page-heading + *").waitFor();
+  const gap = await page.evaluate(() => {
+    const heading = document.querySelector(".page-heading")!;
+    return heading.nextElementSibling!.getBoundingClientRect().top - heading.getBoundingClientRect().bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(12);
 });
 
 test("mobile drawer navigation leaves route-change focus on main", async ({ page }) => {
@@ -138,12 +149,12 @@ test("breadcrumb focus glow is not clipped by its focusable anchor", async ({ pa
   await page.goto("/purchase-orders");
   await page.locator(".app-shell").waitFor();
   const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
-  const project = breadcrumb.getByRole("link", { name: "North plant renewal" });
-  await project.focus();
+  const organization = breadcrumb.getByRole("link").first();
+  await organization.focus();
 
-  await expect(project).toBeFocused();
+  await expect(organization).toBeFocused();
   expect(
-    await project.evaluate((link) => ({
+    await organization.evaluate((link) => ({
       anchorOverflow: getComputedStyle(link).overflow,
       glow: getComputedStyle(link).boxShadow,
       labelOverflow: getComputedStyle(link.firstElementChild!).overflow,
@@ -183,7 +194,7 @@ for (const width of [375, 768, 1024, 1440]) {
   test(`shell is responsive without horizontal page scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     // E15-S14: "/" is Home with two crumbs; this case measures the three-level trail.
-    await page.goto("/projects");
+    await page.goto("/projects/new");
     await page.locator(".app-shell").waitFor();
 
     const dimensions = await page.evaluate(() => ({

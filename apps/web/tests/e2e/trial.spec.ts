@@ -740,3 +740,15 @@ test("keyboard only: the company step, Getting Started and disconnect", async ({
   await expect(page.getByRole("heading", { name: "Sign-In Methods" })).toBeFocused();
   expect(disconnected).toEqual(["disconnect"]);
 });
+
+test("the sign-up pages have a heading while they load", async ({ page }) => {
+  await stubTrial(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/v1/signup/config", () => undefined); // never answers
+  for (const url of ["/sign-up", "/sign-up/company", `/verify?token=${TOKEN}`]) {
+    await page.goto(url);
+    await expect(h1(page, "Loading")).toBeVisible();
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+});

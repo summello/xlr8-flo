@@ -1,5 +1,4 @@
 import { resetUnread } from "../../features/notifications/unread";
-import { ArrowRight } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import CommandMenu from "../command/CommandMenu";
@@ -16,7 +15,6 @@ import { setDemoTitle } from "../../lib/page-title";
 import { setFormatPreferences } from "../../lib/preferences";
 import { syncThemePreference } from "../../lib/theme";
 import { useFocusOnRouteChange } from "../../lib/focus";
-import Surface from "../ui/Surface";
 import { applyOrganization, clearRefusal, isReadOnly, useTenantStatus } from "../../lib/read-only";
 import AccessEnded from "./AccessEnded";
 import RefusedWriteAlert from "./RefusedWriteAlert";
@@ -213,15 +211,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
             <h1 id="page-title">{route.title}</h1>
           </div>
           {tenant.refused ? <RefusedWriteAlert path={route.path} /> : null}
-          {children ?? (
-            <Surface as="section" aria-labelledby="workspace-heading" className="empty-state">
-              <ArrowRight aria-hidden="true" weight="regular" />
-              <div>
-                <h2 id="workspace-heading">Shell route ready</h2>
-                <p>{route.description}</p>
-              </div>
-            </Surface>
-          )}
+          {children}
         </main>
       </div>
       <p aria-atomic="true" aria-live="polite" className="visually-hidden" data-testid="route-announcer">

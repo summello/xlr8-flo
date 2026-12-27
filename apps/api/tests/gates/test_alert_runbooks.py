@@ -175,15 +175,13 @@ def test_operator_commands_match_the_source() -> None:
 
 
 def unknown_screen_paths(guide: str) -> list[str]:
-    web = ROOT / "apps/web/src/routes"
-    static = set(re.findall(r'"(/[^"]*)"', (web / "route-paths.ts").read_text()))
-    root = (web / "__root.tsx").read_text()
-    auth = re.search(r"const AUTH_PATHS[^\n]*", root)
-    assert auth is not None
-    static.update(re.findall(r'"(/[^"]*)"', auth[0]))
+    # Every screen is declared in route-paths.ts (E30-S07); `:id` marks a screen under a record.
+    routes = (ROOT / "apps/web/src/routes/route-paths.ts").read_text()
+    static = set(re.findall(r'"(/[^"]*)"', routes))
     dynamic = [
-        re.compile(pattern.replace(r"\/", "/"))
-        for pattern in re.findall(r"const \w+_PATH = /(.+)/;", root)
+        re.compile("^" + re.sub(r":[a-z]+", "[^/]+", path.replace(":id", "[0-9a-f-]{36}")) + "$")
+        for path in static
+        if "/:" in path
     ]
     sample = "0" * 36
     return [

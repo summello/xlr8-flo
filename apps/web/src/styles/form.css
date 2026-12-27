@@ -94,7 +94,8 @@
   }
 
   .money-input input {
-    padding-right: var(--space-8);
+    /* E30-S07: page styles sit outside this layer and set their own input padding, which put the currency over the digits. */
+    padding-right: var(--space-8) !important;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     font-feature-settings: "zero" 1;

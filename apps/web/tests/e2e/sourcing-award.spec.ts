@@ -274,3 +274,12 @@ test("E18-S14: Try again after a failed create sends a new one and opens the awa
   await expect(page.getByRole("heading", { name: "Award AWD-0001" })).toBeVisible();
   expect(stub.creates).toHaveLength(2);
 });
+
+test("E30-S07: at 375 px the checks table scrolls inside its card, not the page", async ({ page }) => {
+  await stubAward(page, { existing: award({ total: "100.00", checks: [check({ over_scope_by: "5.00" })], lines: [] }) });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(url);
+  await expect(page.locator("#aw-checks-h")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  expect((await new AxeBuilder({ page }).withRules(["scrollable-region-focusable"]).analyze()).violations).toEqual([]);
+});

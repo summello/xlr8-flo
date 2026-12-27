@@ -222,7 +222,7 @@ export default defineConfig(({ mode }) => {
       : {},
     preview: { headers: { "Content-Security-Policy": productionCsp() } },
     test: {
-      exclude: ["e2e/**", "tests/a11y/**", "tests/e2e/**", "node_modules/**"],
+      exclude: ["e2e/**", "tests/a11y/**", "tests/e2e/**", "tests/review/**", "node_modules/**"],
     },
   };
 });

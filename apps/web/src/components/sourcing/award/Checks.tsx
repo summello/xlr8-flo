@@ -5,7 +5,7 @@ import { nonZero, verdict, type Award } from "./api";
 /** Scope and Funds Check: the server's figures per requisition, and what approval will release. */
 export default function Checks({ award }: { award: Award }) {
   const ccy = award.currency;
-  return <section className="req-card" aria-labelledby="aw-checks-h">
+  return <section className="req-card" aria-labelledby="aw-checks-h" tabIndex={0}>
     <h3 id="aw-checks-h">Scope and Funds Check</h3>
     {award.checks.length === 0 ? <p className="req-sub">Award a quantity to see the check.</p> : <table className="aw-table">
       <caption className="visually-hidden">Scope, reserved funds and award amount per requisition</caption>

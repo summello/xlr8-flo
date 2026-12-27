@@ -77,8 +77,11 @@ def test_every_target_is_a_page_the_spa_has() -> None:
     # app shell (E30-S16). It is `reset_url`, built by the kernel, and never a LINK_TARGETS entry.
     routes = (ROOT / "apps/web/src/routes/route-paths.ts").read_text()
     pages = set(re.findall(r'"([^"]+)"', routes.split("ROUTE_PATHS = [")[1].split("]")[0]))
-    root = (ROOT / "apps/web/src/routes/__root.tsx").read_text()
-    regexes = [re.compile(r) for r in re.findall(r"^const \w+_PATH = /(.+)/;$", root, re.M)]
+    dynamic = routes.split("DYNAMIC_PATTERNS = {")[1].split("}")[0]
+    regexes = [
+        re.compile(f"^{path.replace(':id', '[0-9a-f-]{36}')}$")
+        for path in re.findall(r'"([^"]+)"', dynamic)
+    ]
     assert pages and regexes
     for pattern, _ in LINK_TARGETS:
         # a target with no sample above is checked as its own literal path

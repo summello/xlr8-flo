@@ -4315,7 +4315,7 @@ epics:
         dep:
           - E19-S11
         released: true
-        st: review
+        st: done
       - id: E30-S08
         t: 'Sign in with Google: an external identity beside the password'
         k: security

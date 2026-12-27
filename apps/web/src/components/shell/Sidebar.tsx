@@ -54,9 +54,9 @@ function Navigation({ activeHref, disabledFeatures = [], onNavigate }: Navigatio
 function SidebarBody(props: NavigationProps) {
   return (
     <>
-      <a className="product-mark" href="/projects" onClick={(event) => {
+      <a className="product-mark" href="/" onClick={(event) => {
         event.preventDefault();
-        props.onNavigate("/projects");
+        props.onNavigate("/");
       }}>
         <span aria-hidden="true">XF</span>
         <strong>XLR8 FLO</strong>

@@ -4,10 +4,12 @@ import Screens from "./sign-in";
 import Reset from "../features/auth/Reset";
 import SignUp from "../features/auth/SignUp";
 import NotFound from "../components/shell/NotFound";
+import Unbuilt from "../components/shell/Unbuilt";
 import InviteScreen from "./invite";
 import StatusPage from "./status";
 import LegalPage from "../features/legal/LegalPage";
 import { LEGAL_PATHS } from "../features/legal/legal";
+import { AUTH_PATHS, CONNECT_PATH, DYNAMIC_PATTERNS, INVITE_PATTERN, pathPattern, RESET_PATHS, SIGNUP_PATHS, STATUS_PATH } from "./route-paths";
 import { destination, probe, safeReturn, organizationName } from "../features/auth/api";
 import { apiClient } from "../api/client";
 
@@ -86,39 +88,32 @@ type RouteDefinition = {
   title: string;
 };
 
-const RESET_PATHS: readonly string[] = ["/forgot-password", "/reset"];
-// E30-S10 P1: like /forgot-password, these need no session; the screen itself asks who is there.
-const SIGNUP_PATHS: readonly string[] = ["/sign-up", "/sign-up/verify", "/sign-up/company", "/verify"];
-const AUTH_PATHS: readonly string[] = [...RESET_PATHS, ...SIGNUP_PATHS, "/invite", "/sign-in", "/sign-in/mfa", "/sign-in/mfa/enroll", "/sign-in/organization"];
-
-const ORGANIZATION = ["/organization", "Northstar Capital"] as const;
-const BUSINESS_UNIT = ["/organization/infrastructure", "Infrastructure BU"] as const;
-const PROJECT = ["/projects/north-plant-renewal", "North plant renewal"] as const;
-const SUB_PROJECT = ["/projects/north-plant-renewal/cooling", "Cooling system upgrade"] as const;
-const WORKFLOW_PATH = /^\/admin\/approval-workflows\/([0-9a-f-]{36})$/;
-const PROJECT_PATH = /^\/projects\/([0-9a-f-]{36})$/;
-const DASHBOARD_PATH = /^\/projects\/([0-9a-f-]{36})\/dashboard$/;
-const REQUISITION_PATH = /^\/requisitions\/([0-9a-f-]{36})$/;
-const REQUISITION_EDIT_PATH = /^\/requisitions\/([0-9a-f-]{36})\/edit$/;
-const REQUISITION_RESUBMIT_PATH = /^\/requisitions\/([0-9a-f-]{36})\/resubmit$/;
-const REQUISITION_AMEND_PATH = /^\/requisitions\/([0-9a-f-]{36})\/amend$/;
-const REQUISITION_AMEND_REVIEW_PATH = /^\/requisitions\/([0-9a-f-]{36})\/amend\/review$/;
-const VENDOR_PATH = /^\/vendors\/([0-9a-f-]{36})$/;
-const VENDOR_EDIT_PATH = /^\/vendors\/([0-9a-f-]{36})\/edit$/;
-const PO_PATH = /^\/purchase-orders\/([0-9a-f-]{36})$/;
-const PO_ISSUE_PATH = /^\/purchase-orders\/([0-9a-f-]{36})\/issue$/;
-const PO_VENDOR_COPY_PATH = /^\/purchase-orders\/([0-9a-f-]{36})\/vendor-copy$/;
-const PO_CHANGE_PATH = /^\/purchase-orders\/([0-9a-f-]{36})\/changes\/([1-9][0-9]*)$/;
-const PO_EDIT_PATH = /^\/purchase-orders\/([0-9a-f-]{36})\/edit$/;
-const RFQ_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})$/;
-const RFQ_COMPARISON_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/comparison$/;
-const RFQ_AWARD_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/award$/;
-const RFQ_EVALUATION_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/evaluation$/;
-const RFQ_EDIT_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/edit$/;
-const RFQ_AMEND_PATH = /^\/sourcing\/rfqs\/([0-9a-f-]{36})\/amend$/;
-const REPORTING_UNIT_PATH = /^\/reporting\/units\/([0-9a-f-]{36})$/;
-const REPORTING_PROJECT_PATH = /^\/reporting\/projects\/([0-9a-f-]{36})$/;
-const ADMIN_USER_PATH = /^\/admin\/users\/([^/]+)$/;
+// Shown until the signed-in organization's own name has loaded. A trail names only what the address says.
+const ORGANIZATION = ["/organization", "Organization"] as const;
+const WORKFLOW_PATH = pathPattern(DYNAMIC_PATTERNS.workflow);
+const PROJECT_PATH = pathPattern(DYNAMIC_PATTERNS.project);
+const DASHBOARD_PATH = pathPattern(DYNAMIC_PATTERNS.dashboard);
+const REQUISITION_PATH = pathPattern(DYNAMIC_PATTERNS.requisition);
+const REQUISITION_EDIT_PATH = pathPattern(DYNAMIC_PATTERNS.requisitionEdit);
+const REQUISITION_RESUBMIT_PATH = pathPattern(DYNAMIC_PATTERNS.requisitionResubmit);
+const REQUISITION_AMEND_PATH = pathPattern(DYNAMIC_PATTERNS.requisitionAmend);
+const REQUISITION_AMEND_REVIEW_PATH = pathPattern(DYNAMIC_PATTERNS.requisitionAmendReview);
+const VENDOR_PATH = pathPattern(DYNAMIC_PATTERNS.vendor);
+const VENDOR_EDIT_PATH = pathPattern(DYNAMIC_PATTERNS.vendorEdit);
+const PO_PATH = pathPattern(DYNAMIC_PATTERNS.po);
+const PO_ISSUE_PATH = pathPattern(DYNAMIC_PATTERNS.poIssue);
+const PO_VENDOR_COPY_PATH = pathPattern(DYNAMIC_PATTERNS.poVendorCopy);
+const PO_CHANGE_PATH = pathPattern(DYNAMIC_PATTERNS.poChange);
+const PO_EDIT_PATH = pathPattern(DYNAMIC_PATTERNS.poEdit);
+const RFQ_PATH = pathPattern(DYNAMIC_PATTERNS.rfq);
+const RFQ_COMPARISON_PATH = pathPattern(DYNAMIC_PATTERNS.rfqComparison);
+const RFQ_AWARD_PATH = pathPattern(DYNAMIC_PATTERNS.rfqAward);
+const RFQ_EVALUATION_PATH = pathPattern(DYNAMIC_PATTERNS.rfqEvaluation);
+const RFQ_EDIT_PATH = pathPattern(DYNAMIC_PATTERNS.rfqEdit);
+const RFQ_AMEND_PATH = pathPattern(DYNAMIC_PATTERNS.rfqAmend);
+const REPORTING_UNIT_PATH = pathPattern(DYNAMIC_PATTERNS.reportingUnit);
+const REPORTING_PROJECT_PATH = pathPattern(DYNAMIC_PATTERNS.reportingProject);
+const ADMIN_USER_PATH = pathPattern(DYNAMIC_PATTERNS.adminUser);
 
 const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/": {
@@ -130,7 +125,7 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   },
   "/organization": {
     activeHref: "/organization",
-    description: "Organization screens arrive with the foundation milestone.",
+    description: "Organization screens are not available yet.",
     hierarchy: [ORGANIZATION],
     phase: "foundation",
     title: "Organization",
@@ -142,7 +137,7 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/operator/graduation": { activeHref: "/operator/graduation", description: "Operator view across all tenants.", hierarchy: [["/operator/graduation", "Graduation Triggers"]], phase: "foundation", title: "Graduation Triggers" },
   "/administration": {
     activeHref: "/administration",
-    description: "Administration screens arrive with the foundation milestone.",
+    description: "Set up how work flows in your organization.",
     hierarchy: [ORGANIZATION, ["/administration", "Administration"]],
     phase: "foundation",
     title: "Administration",
@@ -150,14 +145,14 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/projects": {
     activeHref: "/projects",
     description: "Search, filter and manage capital projects.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, ["/projects", "Projects"]],
+    hierarchy: [ORGANIZATION, ["/projects", "Projects"]],
     phase: "plan",
     title: "Projects",
   },
   "/projects/new": {
     activeHref: "/projects",
     description: "Create a project and submit it for approval.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, ["/projects", "Projects"], ["/projects/new", "Create"]],
+    hierarchy: [ORGANIZATION, ["/projects", "Projects"], ["/projects/new", "Create"]],
     phase: "plan",
     title: "Create project",
   },
@@ -234,7 +229,7 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/sourcing": {
     activeHref: "/sourcing",
     description: "What is open, what is due, and what needs you.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, PROJECT, ["/sourcing", "Sourcing"]],
+    hierarchy: [ORGANIZATION, ["/sourcing", "Sourcing"]],
     phase: "commit",
     title: "Sourcing",
   },
@@ -262,14 +257,14 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/purchase-orders": {
     activeHref: "/purchase-orders",
     description: "Orders drawn against awards, from draft to issue.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, PROJECT, SUB_PROJECT, ["/purchase-orders", "Purchase orders"]],
+    hierarchy: [ORGANIZATION, ["/purchase-orders", "Purchase orders"]],
     phase: "commit",
     title: "Purchase orders",
   },
   "/assets": {
     activeHref: "/assets",
-    description: "Asset screens arrive with the commitment milestone.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, PROJECT, ["/assets", "Assets"]],
+    description: "Asset screens are not available yet.",
+    hierarchy: [ORGANIZATION, ["/assets", "Assets"]],
     phase: "commit",
     title: "Assets",
   },
@@ -324,7 +319,7 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   },
   "/views/archive": {
     activeHref: "/projects",
-    description: "The view archive action is available only while the Alt modifier is held.",
+    description: "Archiving a view is not available yet.",
     hierarchy: [ORGANIZATION, ["/views/archive", "Archive view"]],
     phase: "foundation",
     title: "Archive current view",
@@ -346,7 +341,7 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
   "/_dev/grid": {
     activeHref: "/projects",
     description: "The shared server-driven data grid fixture.",
-    hierarchy: [ORGANIZATION, BUSINESS_UNIT, ["/_dev/grid", "Data grid"]],
+    hierarchy: [ORGANIZATION, ["/_dev/grid", "Data grid"]],
     phase: "plan",
     title: "Data grid",
   },
@@ -362,6 +357,7 @@ const ROUTES: Readonly<Record<RoutePath, RouteDefinition>> = {
 // Create and edit screens (TEN-007): a suspended organization shows one panel instead, from this one place.
 const WRITE_ROUTE = /\/(new|edit|resubmit|amend|amend\/review)$/;
 
+const INVITE_PATH = pathPattern(INVITE_PATTERN);
 const DYNAMIC_PATHS = [WORKFLOW_PATH, PROJECT_PATH, DASHBOARD_PATH, REQUISITION_PATH, REQUISITION_EDIT_PATH, REQUISITION_RESUBMIT_PATH, REQUISITION_AMEND_PATH, REQUISITION_AMEND_REVIEW_PATH, VENDOR_PATH, VENDOR_EDIT_PATH, PO_PATH, PO_ISSUE_PATH, PO_VENDOR_COPY_PATH, PO_CHANGE_PATH, PO_EDIT_PATH, RFQ_PATH, RFQ_COMPARISON_PATH, RFQ_AWARD_PATH, RFQ_EVALUATION_PATH, RFQ_EDIT_PATH, RFQ_AMEND_PATH, REPORTING_UNIT_PATH, REPORTING_PROJECT_PATH, ADMIN_USER_PATH];
 
 function routeFor(path: string): ShellRoute {
@@ -461,6 +457,9 @@ function routeFor(path: string): ShellRoute {
   };
 }
 
+// Shell routes with no screen of their own.
+const UNBUILT_PATHS: readonly string[] = ["/organization", "/administration", "/assets", "/help/keyboard", "/views/archive"];
+
 // SUP-004: a module that can be switched off for an organization.
 const GATED_PATH = /^\/assets(\/|$)/;
 // Navigation offers a module that can be switched off only once /me confirms it is on.
@@ -471,7 +470,7 @@ function activateRoute(path: string): ShellRoute {
   const route = routeFor(path);
   // An unknown address falls back to the Home shell; only its title says otherwise (2.4.2).
   // An address that may not exist for this person is named once that is known.
-  setPageTitle(GATED_PATH.test(path) || path === "/operator/graduation" ? NEUTRAL_TITLE : path === "/connect-assistant" ? "Connect an AI Assistant" : isKnown(path) ? route.title : NOT_FOUND_TITLE);
+  setPageTitle(GATED_PATH.test(path) || path === "/operator/graduation" ? NEUTRAL_TITLE : path === CONNECT_PATH ? "Connect an AI Assistant" : isKnown(path) ? route.title : NOT_FOUND_TITLE);
   return route;
 }
 
@@ -514,7 +513,7 @@ export default function RootRoute() {
     if (GATED_PATH.test(route.path) && typeof disabledFeatures !== "string") setPageTitle(disabledFeatures.includes("assets") ? NOT_FOUND_TITLE : route.title);
   }, [disabledFeatures, route]);
   useEffect(() => {
-    if (route.path === "/status" || LEGAL_PATHS.includes(route.path) || RESET_PATHS.includes(route.path) || SIGNUP_PATHS.includes(route.path) || route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return;
+    if (route.path === STATUS_PATH || LEGAL_PATHS.includes(route.path) || RESET_PATHS.includes(route.path) || SIGNUP_PATHS.includes(route.path) || route.path === "/invite" || INVITE_PATH.test(route.path)) return;
     let active = true;
     void probe().then(access => {
       if (!active) return;
@@ -563,16 +562,16 @@ export default function RootRoute() {
       if (window.fetch === observed) window.fetch = original;
     };
   }, [navigate]);
-  if (route.path === "/status") return <StatusPage />;
+  if (route.path === STATUS_PATH) return <StatusPage />;
   if (LEGAL_PATHS.includes(route.path)) return <LegalPage path={route.path as "/terms" | "/privacy" | "/subprocessors"} />;
-  if (route.path === "/invite" || /^\/invite\/[^/]+$/.test(route.path)) return <InviteScreen navigate={navigate} />;
+  if (route.path === "/invite" || INVITE_PATH.test(route.path)) return <InviteScreen navigate={navigate} />;
   if (RESET_PATHS.includes(route.path)) return <Reset key={route.path} path={route.path} navigate={navigate} />;
   if (SIGNUP_PATHS.includes(route.path)) return <SignUp key={route.path} path={route.path} navigate={navigate} />;
   if (AUTH_PATHS.includes(route.path)) return <Screens key={route.path} path={route.path} navigate={navigate} probeFailed={failed} />;
   if (failed) return <main><h1>We could not reach the server</h1><p>Your page is kept. Check your connection and try again.</p><ErrorReference /><button onClick={() => window.location.reload()}>Try again</button></main>;
   if (!allowed && !approvedRoute) return <main role="status">Checking your session</main>;
   // Reached from the assistant, not from a menu: signed in first, then the authentication layout.
-  if (route.path === "/connect-assistant") return allowed ? <ConnectAssistant navigate={navigate} /> : <main role="status">Checking your session</main>;
+  if (route.path === CONNECT_PATH) return allowed ? <ConnectAssistant navigate={navigate} /> : <main role="status">Checking your session</main>;
   // Keep the last authorized shell mounted during the probe; no new route is rendered early.
   const shellRoute = allowed ? route : approvedRoute!;
   if (shellRoute.path === "/operator/graduation") return <GraduationPage navigate={navigate} notFound={<NotFound navigate={navigate} />} />;
@@ -581,7 +580,7 @@ export default function RootRoute() {
   const dashboardId = shellRoute.path.match(DASHBOARD_PATH)?.[1];
   const loadedHeading = projectHeading?.id === (projectId ?? dashboardId) ? projectHeading : null;
   const displayedRoute = loadedHeading ? { ...shellRoute, title: loadedHeading.title,
-    breadcrumbs: [{ href: "/organization", label: "Organization" }, { href: `/organization/${loadedHeading.buId}`, label: loadedHeading.unit }, { href: shellRoute.path, label: `${loadedHeading.number} ${loadedHeading.title}` }] } : shellRoute;
+    breadcrumbs: [{ href: "/organization", label: "Organization" }, { href: `/budget?unit_id=${loadedHeading.buId}`, label: loadedHeading.unit }, { href: shellRoute.path, label: `${loadedHeading.number} ${loadedHeading.title}` }] } : shellRoute;
   const requisitionId = shellRoute.path.match(REQUISITION_PATH)?.[1];
   const requisitionEditId = shellRoute.path.match(REQUISITION_EDIT_PATH)?.[1];
   const resubmitId = shellRoute.path.match(REQUISITION_RESUBMIT_PATH)?.[1];
@@ -610,13 +609,14 @@ export default function RootRoute() {
   const unsettled = gated && typeof disabledFeatures === "string" ? disabledFeatures : null;
   const shellHidden = gated && unsettled === null && disabledFeatures.includes("assets");
   const notFound = shellHidden || !isKnown(shellRoute.path);
-  const shownRoute = unsettled ? { ...routeFor("/organization"), description: "", path: shellRoute.path, title: unsettled === "failed" ? "Page Not Loaded" : "Loading" } : shellHidden ? { ...routeFor("/"), path: shellRoute.path } : titledRoute;
+  const shownRoute = unsettled ? { ...routeFor("/organization"), description: "", path: shellRoute.path, title: unsettled === "failed" ? "Page Not Loaded" : "Loading" } : notFound ? { ...routeFor("/"), path: shellRoute.path, title: "Page Not Found", description: "", breadcrumbs: [{ href: "/", label: "Home" }] } : titledRoute;
   return (
     <LeavingPage value={shellRoute.path !== route.path}>
     <AppShell disabledFeatures={typeof disabledFeatures === "string" ? UNCONFIRMED_FEATURES : disabledFeatures} onDisabledFeatures={setDisabledFeatures} navigate={navigate} route={{ ...shownRoute, breadcrumbs: shownRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
       {readOnly && WRITE_ROUTE.test(shellRoute.path) ? <ReadOnlyOrganization navigate={navigate} /> : <>
       {unsettled === "failed" ? <div role="alert"><p>This page could not be loaded. Nothing was changed. Try again.</p><button onClick={() => window.location.reload()} type="button">Try Again</button><ErrorReference /></div> : undefined}
       {notFound ? <NotFound navigate={navigate} /> : undefined}
+      {!notFound && !unsettled && UNBUILT_PATHS.includes(shellRoute.path) ? <Unbuilt path={shellRoute.path} description={shownRoute.description} navigate={navigate} /> : undefined}
       {shellRoute.path === "/projects" ? <ProjectList navigate={navigate} /> : undefined}
       {shellRoute.path === "/notifications" ? <NotificationsPage navigate={navigate} /> : undefined}
       {shellRoute.path === "/bin" ? <Bin navigate={navigate} /> : undefined}

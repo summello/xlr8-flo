@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "baseUrl": ".", "paths": { "@playwright/test": ["./capture.ts"] } },
+  "include": ["../../e2e", "../../tests"]
+}

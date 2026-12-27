@@ -28,7 +28,7 @@
 .req-count { color: var(--fg-secondary); font-size: var(--text-caption); }
 .req-sub { display: block; color: var(--fg-secondary); font-size: var(--text-caption); line-height: var(--leading-caption); }
 .req-empty { padding: var(--space-6); text-align: center; color: var(--fg-secondary); }
-.req-empty h3 { color: var(--fg); }
+.req-empty :is(h2, h3) { color: var(--fg); }
 .req-notice, .req-note { padding: var(--space-3); border-radius: var(--radius-control); background: var(--status-info-tint); color: var(--status-info); }
 .req-skeleton { display: block; min-height: calc(var(--touch-target) * 4); border-radius: var(--radius-card); background: var(--sunken); }
 .req-toast { padding: var(--space-3); border-radius: var(--radius-control); background: var(--status-success-tint); color: var(--status-success); }
