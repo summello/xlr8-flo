@@ -10,7 +10,7 @@ Loaded into every agent session. Updated by `flo done` (status) and by Opus at e
 | Milestone | **M7 — Future roadmap** |
 | Stories | 315 / 317 done |
 | Branch | milestone/M7-future |
-| In flight | E30-S07 |
+| In flight | E30-S07, E30-S15 |
 | Blocked | — |
 <!-- STATE:END -->
 

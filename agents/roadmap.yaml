@@ -4450,7 +4450,7 @@ epics:
         dep:
           - E30-S14
         released: true
-        st: todo
+        st: in_progress
       - id: E30-S16
         t: Password reset screens
         k: ui
