@@ -16,6 +16,8 @@ export XDG_CACHE_HOME="$HOME/.cache" UV_CACHE_DIR="$HOME/.cache/uv"
 FLO="uv run -q --no-project --with pyyaml python $R/agents/scripts/flo"
 MS="$(git -C "$R" rev-parse --abbrev-ref HEAD)"
 [ -f "$R/design/$S.md" ] || { echo "preflight.sh: no design/$S.md" >&2; exit 1; }
+# the reviewer reads the committed packet, the record hashes the file on disk: they must be the same text
+[ -z "$(git -C "$R" status --porcelain -- "design/$S.md")" ] || { echo "preflight.sh: commit design/$S.md first" >&2; exit 1; }
 W="$D/preflight-wt"
 [ -d "$W" ] || git -C "$R" worktree add --detach "$W" "$MS" > /dev/null
 git -C "$W" checkout -q --detach "$MS" && git -C "$W" reset -q --hard && git -C "$W" clean -qfd
