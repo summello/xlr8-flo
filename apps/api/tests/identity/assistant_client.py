@@ -65,6 +65,7 @@ def assistant_world(conn, monkeypatch, *, enabled=True):
     clients = FakeClients()
     before = list(app.router.routes)
     app.add_api_route("/api/v1/mcp", probe, methods=["GET", "POST"])
+    app.router.routes.insert(0, app.router.routes.pop())  # ahead of E30-S15's real endpoint
     app.dependency_overrides[require_origin_secret] = lambda: None
     app.dependency_overrides[oauth.get_client_metadata] = lambda: clients
     app.middleware_stack = None

@@ -132,6 +132,7 @@ SUBSCRIPTION_ROUTES = (
 )
 TAG_ROUTES = "customfields/test_document_tag_routes.py::test_tag_routes_foreign_tenant_is_404"
 COVERED = {
+    ("POST", "/api/v1/mcp"): "api/test_mcp.py::test_another_organizations_records_are_not_there",
     ("GET", "/.well-known/oauth-authorization-server"): (
         "identity/test_assistants.py::test_discovery_documents"
     ),

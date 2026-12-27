@@ -137,6 +137,15 @@ Preferences. An assistant reads what that person can see and changes nothing. A 
 their own there; an administrator sees and disconnects everyone's. Switching it off ends every
 connection, so people have to connect again.
 
+An assistant can search, list and open projects (with their budget balance), requisitions and
+purchase orders, and list the approvals waiting on its person. Each answer is what the app would show
+that person, with the amounts and currencies the screens show. It never sees email addresses, vendor
+contacts, tax or bank details, an order's recipients or bill-to block, attachments or custom fields,
+and it cannot create, change, submit or approve anything. It cannot run reports or exports.
+
+One connection may make 30 calls a minute, and one organization 1,000 a day. Every call is in the
+audit log as `assistant.tool_called`, with the tool and the assistant's website, not what was asked.
+
 ## When a limit is reached
 
 At the user, project or storage limit the next write is refused and the message names the limit.

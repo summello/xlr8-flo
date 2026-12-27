@@ -42,6 +42,7 @@ from flo.api.internal import router as internal_router
 from flo.api.invitations import router as invitations_router
 from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
+from flo.api.mcp import router as mcp_router
 from flo.api.notifications import router as notifications_router
 from flo.api.oauth import router as oauth_router
 from flo.api.operator import router as operator_router
@@ -180,6 +181,7 @@ app.include_router(workflows_router)
 app.include_router(approvals_router)
 app.include_router(signup_router)
 app.include_router(oauth_router)
+app.include_router(mcp_router)
 app.include_router(operator_router)
 
 

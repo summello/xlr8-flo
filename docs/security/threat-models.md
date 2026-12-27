@@ -132,7 +132,9 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 | S: redirect abuse | The redirect address must match the client's document exactly (any port on loopback); an unverified client gets no address; a faulty request leaves our site only when the person presses the button that names the host (RFC 9700 4.11.2); PKCE `S256` | Low | low |
 | I: server-side request forgery through the client document | HTTPS only, every resolved address must be public, the connection is pinned to it, no redirects, 64 KB, one 5 s deadline over lookup, connection and body, at most 8 lookups under way (`apps/api/src/flo/kernel/client_metadata.py`) | Low | low |
 | E: consent for the wrong organization | The session's organization is shown, and consent is refused if the session has moved to another one since (`apps/api/src/flo/api/oauth.py`); recent sign-in; CSRF; the connection is bound to it | Low | low |
-| T: hostile content in records steering the assistant | Read-only scope; the tools mark record text as data (E30-S15) | The assistant is outside our control | medium |
+| T: hostile content in records steering the assistant | No tool writes and PostgreSQL holds each call read-only; record text appears only as values of named fields, cut at 500 characters, never in a tool description or error (`apps/api/src/flo/api/mcp_tools.py`) | The assistant is outside our control | medium |
+| I: an assistant reads more than its person | Each tool runs the screen's own GET handler behind that route's permission check; output fields are listed one by one (`apps/api/src/flo/api/mcp_tools.py`, `apps/api/tests/api/test_mcp.py`) | Low | low |
+| D: bulk reading or token guessing | 30 calls a minute a connection, 1,000 a day an organization, 60 refused tokens a minute an address; 64 KB body (`apps/api/src/flo/api/mcp.py`) | Counts are per process | low |
 
 ## Security facts relied on by the assessment
 

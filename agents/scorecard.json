@@ -15931,6 +15931,71 @@
         },
         "gate_s": 989
       }
+    },
+    {
+      "story": "E30-S15",
+      "kind": "security",
+      "size": "L",
+      "tags": [
+        "security"
+      ],
+      "author": "sonnet",
+      "reviewers": [
+        "codex-a"
+      ],
+      "rounds": 2,
+      "void_rounds": 0,
+      "escalations": 0,
+      "rounds_basis": "round_files",
+      "review_runs": {
+        "codex-a": 2
+      },
+      "gate_failures": 0,
+      "opus_final": true,
+      "escapes": 0,
+      "review": {
+        "codex-a": {
+          "ran_tests": true,
+          "reviews": 2,
+          "findings": 1,
+          "blockers": 1,
+          "blockers_dismissed": 0
+        }
+      },
+      "substitutions": [],
+      "sessions": {
+        "sonnet": {
+          "agent": "sonnet",
+          "id": "d7edea5a-ee7e-4b9b-b363-564a97e05c18",
+          "source": "launch:--session-id",
+          "account": "B",
+          "cwd": "/Users/sonammathuria/Workbench/xlr8flo-m5run-E30-S15",
+          "role": "xlr8flo-worker",
+          "model": "sonnet",
+          "effort": "medium"
+        },
+        "codex-a": {
+          "agent": "codex-a",
+          "id": "01a2b594-f011-7c50-947d-239cd7f7ccd8",
+          "source": "codex rollout matched on cwd"
+        },
+        "opus": {
+          "agent": "opus",
+          "id": null,
+          "source": "unavailable: not running inside Claude Code"
+        }
+      },
+      "recap": "An organization that switches AI assistants on can now have one read projects, requisitions, purchase orders and waiting approvals, with the same permissions and figures as the screens. Nothing can be changed through it.",
+      "title": "Read-only MCP server for customers' AI assistants",
+      "durations": {
+        "wall_s": 15150,
+        "author_s": 8112,
+        "review_s": {
+          "codex-a": 46,
+          "opus": 848
+        },
+        "gate_s": 3
+      }
     }
   ]
 }

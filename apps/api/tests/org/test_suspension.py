@@ -34,6 +34,7 @@ GRACE_ALLOWED = {
     # Cookieless (E30-S14 P7): no session, so no organization to refuse; a token's use is P9's.
     ("POST", "/api/v1/oauth/token"),
     ("POST", "/api/v1/oauth/revoke"),
+    ("POST", "/api/v1/mcp"),  # E30-S15: by token only; it reads in grace and is refused after
     ("DELETE", "/api/v1/auth/assistants/{id}"),  # E30-S14 P10
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/logout"),
@@ -58,6 +59,7 @@ ENDED_ALLOWED = {
     # Cookieless (E30-S14 P7): no session, so no organization to refuse; a token's use is P9's.
     ("POST", "/api/v1/oauth/token"),
     ("POST", "/api/v1/oauth/revoke"),
+    ("POST", "/api/v1/mcp"),  # E30-S15: by token only; it reads in grace and is refused after
     ("DELETE", "/api/v1/auth/assistants/{id}"),  # E30-S14 P10
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/logout"),

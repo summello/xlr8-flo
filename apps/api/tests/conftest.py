@@ -45,6 +45,9 @@ def fresh_throttle_windows() -> None:
         throttle.EMAIL_WEBHOOK,
         throttle.ASSISTANT_CONSENT,
         throttle.ASSISTANT_TOKEN,
+        throttle.ASSISTANT_CALLS,
+        throttle.ASSISTANT_DAILY,
+        throttle.ASSISTANT_REFUSED,
     ):
         window.windows.clear()
 

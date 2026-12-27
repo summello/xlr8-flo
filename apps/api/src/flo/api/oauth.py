@@ -29,7 +29,13 @@ from flo.kernel.session.client_address import throttle_client_value
 from flo.kernel.session.stepup import requires_recent_auth
 from flo.kernel.session.store import SessionRecord
 from flo.kernel.tenancy.context import Scope, use_scope
-from flo.kernel.throttle import ASSISTANT_CONSENT, ASSISTANT_TOKEN, per_identity
+from flo.kernel.throttle import (
+    ASSISTANT_CONSENT,
+    ASSISTANT_REFUSED,
+    ASSISTANT_TOKEN,
+    per_identity,
+    refuse,
+)
 from flo.modules.identity.models import AuthorizationContext
 from flo.modules.identity.service import (
     IdentityAuthorizationConnection,
@@ -293,6 +299,7 @@ async def assistant_connection(
         assistants.live_access(connection, value.strip()) if scheme.lower() == "bearer" else None
     )
     if access is None:
+        refuse(ASSISTANT_REFUSED, throttle_client_value(request))  # 429 past 60 a minute
         raise ProblemError(ErrorCode.UNAUTHORIZED, headers={"WWW-Authenticate": _CHALLENGE})
     with use_scope(Scope(access.org_id)):
         yield access

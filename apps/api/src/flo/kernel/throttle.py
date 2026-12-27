@@ -62,6 +62,11 @@ UPLOADS = FixedWindow("uploads", 60)
 EMAIL_WEBHOOK = FixedWindow("email_webhook", 600)
 ASSISTANT_CONSENT = FixedWindow("assistant_consent", 20)
 ASSISTANT_TOKEN = FixedWindow("assistant_token", 60)
+# E30-S15 P7. ponytail: the counts live in one process's memory and reset when it restarts; use a
+# table if an organization gets near the daily 1,000.
+ASSISTANT_CALLS = FixedWindow("assistant_calls", 30)
+ASSISTANT_DAILY = FixedWindow("assistant_daily", 1000, seconds=86400)
+ASSISTANT_REFUSED = FixedWindow("assistant_refused", 60)
 
 # The routes on the uploads window. They carry an Idempotency-Key, whose middleware reads the whole
 # file before any route dependency runs, so it asks `refuse_upload` first (E30-S13 P3).
@@ -72,7 +77,7 @@ _UPLOAD_PATHS = re.compile(
 _COUNTED = "upload_counted"
 
 
-def _refuse(window: FixedWindow, key: str) -> None:
+def refuse(window: FixedWindow, key: str) -> None:
     wait = window.check(key)
     if wait is None:
         return
@@ -98,7 +103,7 @@ def per_identity(window: FixedWindow) -> Callable[[Request], None]:
             return
         session = getattr(request.state, "session", None)
         if session is not None:  # without one the route's own authorization refuses
-            _refuse(window, str(session.identity_id))
+            refuse(window, str(session.identity_id))
 
     enforce.throttle = window.name  # type: ignore[attr-defined]  # read by the route gate
     return enforce
@@ -106,7 +111,7 @@ def per_identity(window: FixedWindow) -> Callable[[Request], None]:
 
 def per_client(window: FixedWindow) -> Callable[[Request], None]:
     def enforce(request: Request) -> None:
-        _refuse(window, throttle_client_value(request))
+        refuse(window, throttle_client_value(request))
 
     enforce.throttle = window.name  # type: ignore[attr-defined]
     return enforce

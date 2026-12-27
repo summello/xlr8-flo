@@ -76,6 +76,8 @@ EXEMPT: dict[str, str] = {
         "own session and names no record (E30-S14)"
         for name in ("request", "consent")
     },
+    "POST /api/v1/mcp": "the bearer token is the credential, no session; another organization's ids "
+    "sent to every tool: test_mcp.py::test_another_organizations_records_are_not_there (E30-S15)",
     "POST /api/v1/webhooks/email": "provider webhook: signature is the credential, no session",
     **{
         f"POST /internal/jobs/{name}": "cron route behind the origin and job secrets, no session"
