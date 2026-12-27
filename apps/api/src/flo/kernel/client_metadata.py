@@ -83,6 +83,7 @@ class _Pinned(http.client.HTTPSConnection):
         self._address = address
         self._ends_at = ends_at
         self._tls = ssl.create_default_context()
+        self._tls.minimum_version = ssl.TLSVersion.TLSv1_2
 
     def connect(self) -> None:
         raw = socket.create_connection((self._address, 443), _left(self._ends_at))

@@ -187,7 +187,7 @@ def _audit(
             target_id = UUID(str(arguments.get("id")))
             target_type = tool.target_type
         except ValueError:
-            pass
+            pass  # not an id: the row names the connection instead
     scope = Scope(access.org_id)
     audited = cast(AuditConnection, connection)
     with tenant_transaction(audited, scope):

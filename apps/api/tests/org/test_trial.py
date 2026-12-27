@@ -175,7 +175,7 @@ def move(conn, org_id, **ago):
 
 def job(conn, now=None):
     with psycopg.connect(connection_url(conn), autocommit=True) as own:
-        return trial.run(own, now or datetime.now(UTC), lambda: NoStorage())
+        return trial.run(own, now or datetime.now(UTC), NoStorage)
 
 
 def run_tool(conn, function, code, *args):

@@ -1034,7 +1034,8 @@ def test_a_bearer_token_is_not_a_session(world):
             for path in ("/api/v1/oauth/consent", "/api/v1/oauth/request"):
                 refused = await browser.post(path, json={"query": query()})
                 assert refused.status_code == 403 and "CSRF" in refused.json()["detail"], path
-            assert (await browser.delete(f"{OWN}/{uuid4()}")).status_code == 403
+            deleted = await browser.delete(f"{OWN}/{uuid4()}")
+            assert deleted.status_code == 403
             assert (await browser.put(SWITCH, json={"enabled": True})).status_code == 403
 
         async with client(app) as anonymous:
