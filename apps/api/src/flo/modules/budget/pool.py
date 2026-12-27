@@ -123,7 +123,8 @@ def move(
     """Draw a ledger entry's amount (positive) or return it (negative), once per ledger entry.
 
     The caller holds one of the two locks above and posted the entry in the same transaction, so a
-    refusal here rolls the entry back. `allow_negative_budget` never applies.
+    refusal here rolls the entry back. `allow_negative_budget` never applies; `post_entry` has
+    already refused to return more than the project was given.
     """
     repo = LedgerRepository(conn, scope)
     available = _lock_balance(repo, entry.currency)

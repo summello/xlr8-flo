@@ -71,6 +71,23 @@ def test_down_then_up_keeps_awards_and_fills_the_table_again(lifecycle_db):
     assert sql(db, ROWS) == []
 
 
+def test_an_award_from_before_the_table_follows_an_amendment_when_superseded(lifecycle_db):
+    """100 awarded at 80, 20 given back; the line then asks for 150. Nothing moves until the award
+    is undone, and then the line needs 150 again, not 100. Plant: drop `_record_used`."""
+    db, _ = lifecycle_db
+    row, main, (first, second) = bought(db, ("100", "1"), ("40", "1"), funds="300")
+    rfq, [a, _] = rfq_for(db, state(db, row.id), first, "1", prices=("80", "90"))
+    approved_award(db, rfq, a, "1")
+    migration = load_migration(PATH, "award-settlement-amended")
+    migration.downgrade(db[0])
+    migration.upgrade(db[0])
+    assert held(db) == 120
+    amend(db, row, (first, "150", "1"), (second, "40", "1"))
+    assert held(db) == 120
+    supersede(db, rfq)
+    assert held(db) == 190 and main_holds(db, main) == 110 and drift(db) == []
+
+
 def test_the_fill_rounds_each_share_as_its_award_was_approved(lifecycle_db):
     """Before the table, half of 1.01 was 0.51 when awarded and 0.50 when nobody priced it.
     Plant: round both half up."""
@@ -217,3 +234,23 @@ def test_an_award_approved_while_the_amendment_waits_stops_its_approval(lifecycl
     query = "SELECT status FROM requisition_revision WHERE id=%s"
     assert sql(db, query, (pending,)) == [("returned",)]
     assert held(db) == 170 and main_holds(db, main) == 30 and drift(db) == []
+
+
+def test_a_line_nobody_priced_that_changes_while_the_award_waits_is_released_in_full(lifecycle_db):
+    """The amendment to 150 is first in the queue for the balance; the award then cancels the line
+    and must release 150, not the 100 it read before. Plant: drop the second `_slices` read."""
+    db, _ = lifecycle_db
+    row, main, (first, second, third) = bought(
+        db, ("50", "1"), ("100", "1"), ("10", "1"), funds="300"
+    )  # line 3 stays open, so the requisition can still be amended
+    now = state(db, row.id)
+    rfq, [a, _] = rfq_over(
+        db, [entry(now, first, "1"), entry(now, second, "1")], prices=("40", "45")
+    )
+    prepare(db, rfq, pick(db, rfq, a, "1"))
+    award = submit(db, rfq)
+    submit_amendment(db, row, (first, "50", "1"), (second, "150", "1"), (third, "10", "1"))
+    assert in_turn(
+        db, main.id, lambda mine: approve(mine, row), lambda mine: decide_award(mine, award.id)
+    ) == ["done", "done"]
+    assert held(db) == 50 and main_holds(db, main) == 250 and drift(db) == []

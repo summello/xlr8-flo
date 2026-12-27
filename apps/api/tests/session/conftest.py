@@ -55,6 +55,7 @@ def session_database() -> Iterator[SessionDatabase]:
     session_migration = load_migration(SESSION_MIGRATION, "session_test_migration")
     mfa_migration = load_migration(MFA_MIGRATION, "session_test_mfa")
     access_migration = load_migration(ACCESS_MIGRATION, "session_test_access")
+    connection.execute("DROP TABLE IF EXISTS assistant_connection")
     connection.execute("DROP TABLE IF EXISTS login_attempt")
     connection.execute("DROP TABLE IF EXISTS user_role")
     connection.execute("DROP TABLE IF EXISTS role_permission")
@@ -80,6 +81,11 @@ def session_database() -> Iterator[SessionDatabase]:
     )
     session_migration.upgrade(connection)
     connection.execute("ALTER TABLE auth_session ADD COLUMN org_id uuid")
+    # Revoking sessions ends AI assistant connections (E30-S14); its migration needs `organization`.
+    connection.execute(
+        "CREATE TABLE assistant_connection (id uuid, identity_id uuid, org_id uuid, "
+        "client_id text, connected_at timestamptz)"
+    )
     mfa_migration.upgrade(connection)
     connection.execute("CREATE TABLE role (id uuid, org_id uuid, PRIMARY KEY (org_id, id))")
     connection.execute("CREATE TABLE permission (code text PRIMARY KEY)")
@@ -105,6 +111,7 @@ def session_database() -> Iterator[SessionDatabase]:
             mfa_migration,
         )
     finally:
+        connection.execute("DROP TABLE IF EXISTS assistant_connection")
         connection.execute("DROP TABLE IF EXISTS login_attempt")
         connection.execute("DROP TABLE IF EXISTS user_role")
         connection.execute("DROP TABLE IF EXISTS role_permission")

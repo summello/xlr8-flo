@@ -94,8 +94,9 @@ class RequisitionAdapter:
         rows = (
             RequisitionRepository(conn, scope)
             .execute(
-                # With an amendment running, the codes an approver is shown are the proposal's.
-                "SELECT r.id,r.number,r.title,r.estimate,r.currency,r.requester_id,"
+                # With an amendment running, an approver is shown its proposal, as `snapshot` does.
+                "SELECT r.id,r.number,COALESCE(v.snapshot->'header'->>'title',r.title),"
+                "COALESCE((v.snapshot->>'estimate')::numeric,r.estimate),r.currency,r.requester_id,"
                 "COALESCE(v.snapshot->'header'->>'department_code',r.department_code),"
                 "COALESCE(v.snapshot->'header'->>'ledger_account_code',r.ledger_account_code),"
                 "r.pending_amendment_id IS NULL "

@@ -20,6 +20,7 @@ from flo.kernel.errors import conflict
 from flo.kernel.money import Money, quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.budget.service import entry_by_idempotency_key
 from flo.modules.requisitions.models import RequisitionRepository
 from flo.modules.requisitions.revisions import Snapshot
 
@@ -137,6 +138,34 @@ def below_awards(
     ]
 
 
+def _record_used(conn: Conn, scope: Scope, requisition_id: UUID, award_id: UUID) -> None:
+    """Fill `used` for an award approved before it was kept, while its shares are still the ones it
+    was approved with: together they are what it used and what it gave back (E30-S11).
+
+    Which line gave how much back is not known and does not matter: only the sum is ever read.
+    """
+    repo = RequisitionRepository(conn, scope)
+    entry = entry_by_idempotency_key(conn, scope, f"award:{award_id}:return:{requisition_id}")
+    back = entry.amount if entry else Decimal(0)
+    rows = repo.execute(
+        "SELECT s.requisition_line_id, s.share FROM award_settlement s "
+        "JOIN requisition_line l ON l.org_id = s.org_id AND l.id = s.requisition_line_id "
+        "WHERE s.org_id = %(org_id)s AND s.award_id = %(award)s AND l.requisition_id = %(id)s "
+        "ORDER BY s.requisition_line_id",
+        {"award": award_id, "id": requisition_id},
+    ).fetchall()
+    if back > sum((cast(Decimal, r[1]) for r in rows), Decimal(0)):
+        return  # amended down before the table existed: superseding reverses the posted entry
+    for line_id, share in rows:
+        returned = min(back, cast(Decimal, share))
+        back -= returned
+        repo.execute(
+            "UPDATE award_settlement SET used = share - %(returned)s WHERE org_id = %(org_id)s "
+            "AND award_id = %(award)s AND requisition_line_id = %(line)s",
+            {"returned": returned, "award": award_id, "line": line_id},
+        )
+
+
 def amendment_change(
     conn: Conn, scope: Scope, requisition_id: UUID, snap: Snapshot, *, apply: bool = False
 ) -> Decimal:
@@ -162,6 +191,9 @@ def amendment_change(
             for line in snap["lines"]
         }
         taken = settlements(conn, scope, before.keys())
+        if apply:
+            for award_id in {r.award_id for rows in taken.values() for r in rows if r.used is None}:
+                _record_used(conn, scope, requisition_id, award_id)
         change = Decimal(0)
         for id in before.keys() | after.keys():
             if before.get(id) == after.get(id):

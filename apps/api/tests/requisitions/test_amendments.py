@@ -525,9 +525,16 @@ def test_summaries_carry_the_requesters_note(lifecycle_db):
     summary = lambda: adapter.summaries(db[0], Scope(db[1]), [row.id])[row.id]  # noqa: E731
     with tenant_transaction(db[0], Scope(db[1])):
         assert summary().note is None
+    with tenant_transaction(db[0], Scope(db[1])):
+        assert summary().amount.amount == 60
     amend(db, row, "100", note="Supplier raised the price")
     with tenant_transaction(db[0], Scope(db[1])):
         assert summary().note == "Supplier raised the price"
+        # the amount the approver decides on is the proposal's, as routing already uses
+        assert (
+            summary().amount == adapter.snapshot(db[0], Scope(db[1]), row.id).attributes["amount"]
+        )
+        assert summary().amount.amount == 100
     assert RequisitionService(db[0], Scope(db[1])).get(row.id).status == "sourcing_in_progress"
 
 

@@ -10,6 +10,11 @@ export function recordResponse(response: Response): void {
   if (id) last = id;
 }
 
+/** A request nothing answered is the latest failure and has no id, so an older one is not quoted for it. */
+export function recordNoAnswer(error: unknown): void {
+  if ((error as { name?: string } | null)?.name !== "AbortError") last = null; // the page gave that one up itself
+}
+
 /** The reference to quote when several requests failed together: the last one that has any. */
 export const latestReference = (failures: readonly { reference: string | null }[]): string | null =>
   failures.map((failure) => failure.reference).filter((reference) => reference !== null).at(-1) ?? null;

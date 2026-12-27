@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
 from threading import Barrier
+from types import SimpleNamespace
 from uuid import uuid4
 
 import httpx
@@ -297,6 +298,34 @@ def test_insufficient_pool_writes_nothing(pool_db, allow_negative):
     assert one(db, COUNTS) == before
     assert pool(db) == 10 and pool(db, "EUR") == 500
     assert one(db, "SELECT allocated FROM project_balance") == (Decimal(0),)
+
+
+def test_budget_a_project_never_had_cannot_become_pool_money(pool_db):
+    """Negative budgets are allowed, and still nothing takes a project's budget below zero: not a
+    cut, not a transfer to a project that would return it, not undoing an allocation it passed on.
+    Plant: drop the check in `post_entry`."""
+    db = pool_db
+    setting(db, True)
+    setting(db, True, "allow_negative_budget")
+    row = project(db)
+    other = service(db).create(body(SimpleNamespace(id=row.bu_id)))
+    db.connection.execute("UPDATE project SET status='active' WHERE id=%s", (other.id,))
+    fund(db, "100")
+
+    def pass_on(amount):
+        move = TransferCreate.model_validate(
+            money(amount, from_project_id=row.id, to_project_id=other.id)
+        )
+        return transfer(db.connection, Scope(db.org_a), move, db.actor_id, uuid4().hex)
+
+    refused(lambda: change(db, row, "-100"), "project_budget_below_zero")
+    refused(lambda: pass_on("100"), "project_budget_below_zero")
+    posted = give(db, row, "100")
+    pass_on("60")
+    refused(lambda: reverse(db, posted, "undo"), "project_budget_below_zero")
+    assert pool(db) == 0
+    change(db, row, "-40")  # what it still has goes back
+    assert pool(db) == 40
 
 
 def test_parent_funding_and_transfers_leave_the_pool_alone(pool_db):

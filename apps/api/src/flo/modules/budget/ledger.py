@@ -288,6 +288,27 @@ def post_entry(
             )
         if projected < balance.available and projected < 0 and not negative_allowed:
             raise InsufficientBudget(balance.available, balance.available - projected)
+        if (
+            bucket == LedgerBucket.ALLOCATED
+            and amount < 0
+            and balance.allocated + amount < 0
+            and OrgService(conn, scope)
+            .effective_setting(balance.bu_id, "budget.pool_enforced")
+            .value
+            is True
+        ):
+            # Whatever leaves the project goes to the organization pool, now or after a transfer:
+            # budget it never had would become money in the pool (BUD-007).
+            raise ProblemError(
+                ErrorCode.INSUFFICIENT_BUDGET,
+                detail="This project's budget cannot go below zero while the organization budget "
+                "pool is on. Reduce the amount.",
+                checks={
+                    "problem": "project_budget_below_zero",
+                    "allocated": str(balance.allocated),
+                    "requested": str(-amount),
+                },
+            )
         row = repo.execute(
             "INSERT INTO ledger_entry (org_id, bu_id, actor_id, idempotency_key, "
             + ", ".join(PAYLOAD_FIELDS)

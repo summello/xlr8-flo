@@ -17,7 +17,7 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.ports.storage import Storage
-from flo.kernel.storage import put_pending, settle_pending
+from flo.kernel.storage import discard_pending, put_pending, settle_pending
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.service import import_fields
@@ -420,7 +420,7 @@ class ImportService:
                 self._audit("import.upload", id, {"file_sha256": upload.checksum})
                 return self.repo.get(id)
         except Exception:
-            self.storage.delete(str(id))
+            discard_pending(self.connection, self.scope, self.storage, str(id))
             raise
 
     def save_mapping(self, id: UUID, mapping: dict[str, str]) -> ImportBatchRead:

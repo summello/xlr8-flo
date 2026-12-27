@@ -74,7 +74,7 @@ import RfqEvaluation from "./sourcing/rfqs/$id.evaluation";
 import { confirmLeave, consumeRestoring, installHistoryIndex, settlePop } from "../lib/navigation-guard";
 import type { Project } from "../components/projects/api";
 import type { RoutePath } from "./route-paths";
-import { recordResponse } from "../lib/support";
+import { recordNoAnswer, recordResponse } from "../lib/support";
 import ErrorReference from "../components/ui/ErrorReference";
 import { NEUTRAL_TITLE, NOT_FOUND_TITLE, setPageTitle } from "../lib/page-title";
 import { noticeRefusedWrite, useReadOnly } from "../lib/read-only";
@@ -549,16 +549,17 @@ export default function RootRoute() {
         navigate(`/sign-in?ended=1&return=${encodeURIComponent(safeReturn(window.location.pathname + window.location.search + window.location.hash))}`);
       }
     };
-    const middleware = { onResponse({ request, response }: { request: Request; response: Response }) { ended(response); recordResponse(response); noticeRefusedWrite(request.method, new URL(request.url), response); } };
+    const middleware = { onResponse({ request, response }: { request: Request; response: Response }) { ended(response); recordResponse(response); noticeRefusedWrite(request.method, new URL(request.url), response); }, onError({ error }: { error: unknown }) { recordNoAnswer(error); } };
     apiClient.use(middleware);
     // Existing features use native fetch as well as the generated client. Observe
     // same-origin API responses from both without changing their request contracts.
     const original = window.fetch;
     const observed: typeof window.fetch = async (...args) => {
-      const response = await original(...args);
       const input = args[0];
       const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
-      if (url.origin === window.location.origin && url.pathname.startsWith('/api/')) { ended(response); recordResponse(response); noticeRefusedWrite((input instanceof Request ? input.method : args[1]?.method ?? "GET").toUpperCase(), url, response); }
+      const api = url.origin === window.location.origin && url.pathname.startsWith('/api/');
+      const response = await original(...args).catch((error: unknown) => { if (api) recordNoAnswer(error); throw error; });
+      if (api) { ended(response); recordResponse(response); noticeRefusedWrite((input instanceof Request ? input.method : args[1]?.method ?? "GET").toUpperCase(), url, response); }
       return response;
     };
     window.fetch = observed;

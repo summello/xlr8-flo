@@ -68,6 +68,11 @@ def _tx(connection: Conn, scope: Scope):  # type: ignore[no-untyped-def]
     return tenant_transaction(cast(RlsSession, connection), scope)
 
 
+def _own(connection: Conn) -> Conn:
+    info = connection.info
+    return psycopg.connect(make_conninfo(info.dsn, password=info.password))
+
+
 def put_pending(
     connection: Conn, scope: Scope, storage: Storage, key: str, data: bytes, *, content_type: str
 ) -> None:
@@ -75,14 +80,23 @@ def put_pending(
     connection: the caller may be inside a transaction that dies with the process. Whoever writes
     the row calls `settle_pending` in the same transaction; otherwise the purge deletes the object
     a day later."""
-    url = make_conninfo(connection.info.dsn, password=connection.info.password)
-    with psycopg.connect(url) as own, _tx(own, scope):
+    with _own(connection) as own, _tx(own, scope):
         _Pending(own, scope).rows(
             "INSERT INTO pending_object (storage_key, org_id) VALUES (%(key)s, %(org_id)s) "
             "RETURNING storage_key",
             {"key": key},
         )
     storage.put(key, data, content_type=content_type)
+
+
+def discard_pending(connection: Conn, scope: Scope, storage: Storage, key: str) -> None:
+    """Undo `put_pending` after a refusal: the object, then its key, again on its own connection
+    because the caller's transaction is about to roll back. The caller has rolled back its own
+    `settle_pending` first, which would hold the row. If the delete fails the key stays, and the
+    purge tries again a day later."""
+    storage.delete(key)
+    with _own(connection) as own, _tx(own, scope):
+        settle_pending(own, scope, key)
 
 
 def settle_pending(connection: Conn, scope: Scope, key: str) -> None:

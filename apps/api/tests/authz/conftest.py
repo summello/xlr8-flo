@@ -119,7 +119,10 @@ def authorization_database() -> Iterator[AuthorizationDatabase]:
     session_migration.upgrade(connection)
     connection.execute("ALTER TABLE auth_session ADD COLUMN org_id uuid")
     # Revoking sessions ends AI assistant connections (E30-S14); its migration needs `organization`.
-    connection.execute("CREATE TABLE assistant_connection (identity_id uuid, org_id uuid)")
+    connection.execute(
+        "CREATE TABLE assistant_connection (id uuid, identity_id uuid, org_id uuid, "
+        "client_id text, connected_at timestamptz)"
+    )
     audit_migration.upgrade(connection)
     rbac_migration.upgrade(connection)
     load_migration(

@@ -85,3 +85,19 @@ def test_two_imports_at_the_last_bytes(probe):
     race(conn, org, lambda c, n: import_file(c, org, storage))  # asserts the loser is refused
     assert one(conn, BATCHES, (org,)) == 1
     assert len(storage.objects) == 1
+    assert one(conn, "SELECT count(*) FROM pending_object", ()) == 0
+
+
+def test_space_taken_between_the_two_checks_leaves_nothing_behind(probe):
+    conn, org, _, _, _, _ = probe
+    override(conn, "storage", SIZE)
+
+    class Racing(MemoryStorage):
+        def put(self, key, data, *, content_type):
+            super().put(key, data, content_type=content_type)
+            override(conn, "storage", SIZE - 1)  # as if another upload had finished here
+
+    storage = Racing()
+    refused(lambda: import_file(conn, org, storage), "storage")
+    assert storage.objects == {}
+    assert one(conn, "SELECT count(*) FROM pending_object", ()) == 0

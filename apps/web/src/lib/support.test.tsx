@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import ErrorSummary from "../components/form/ErrorSummary";
 import PanelError from "../components/reporting/PanelError";
 import ErrorReference from "../components/ui/ErrorReference";
-import { lastCorrelationId, recordResponse, referenceOf } from "./support";
+import { lastCorrelationId, recordNoAnswer, recordResponse, referenceOf } from "./support";
 
 const answer = (status: number, headers: Record<string, string> = {}) => new Response("{}", { status, headers });
 
@@ -19,6 +19,14 @@ describe("lastCorrelationId", () => {
     expect(lastCorrelationId()).toBe("abc-123");
     recordResponse(answer(503, { "x-correlation-id": "def-456" }));
     expect(lastCorrelationId()).toBe("def-456");
+  });
+
+  it("forgets the id when a later request got no answer, unless the page gave it up itself", () => {
+    recordResponse(answer(500, { "x-correlation-id": "older" }));
+    recordNoAnswer(new DOMException("stopped", "AbortError"));
+    expect(lastCorrelationId()).toBe("older");
+    recordNoAnswer(new TypeError("Failed to fetch"));
+    expect(lastCorrelationId()).toBeNull();
   });
 
   it("reads the id off a problem body for a panel's own failure", () => {

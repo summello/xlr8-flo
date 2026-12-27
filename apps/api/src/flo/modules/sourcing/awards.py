@@ -430,6 +430,8 @@ class AwardService(ComparisonService):
             by_requisition[sl.requisition_id] += 0  # in the funding set and the checks
             numbers[sl.requisition_id], mains[sl.requisition_id] = sl.requisition, sl.main_project
         funds = award_funding(self.connection, self.scope, list(by_requisition), lock=lock)
+        if lock:  # an amendment may have changed the lines while this waited
+            slices = self._slices(award["rfq_id"])
         scope: dict[UUID, Decimal] = defaultdict(Decimal)
         awarded: list[tuple[Any, ...]] = self.repo.execute(
             "SELECT rl.requisition_id, q.number, ql.amount, ql.quantity, sum(al.quantity), "

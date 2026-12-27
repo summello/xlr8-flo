@@ -685,7 +685,7 @@ variable there. To change a limit, add it to `--set-env-vars` in `.github/workfl
 
 ## Trials (E30-S09)
 
-Off by default; screens come later. With it on, **every** self-serve sign-up makes a 30-day trial
+Off by default. With it on, **every** self-serve sign-up makes a 30-day trial
 (3 users, 10 projects, 100 MB of files, 100 notification emails a month). Before setting
 `FLO_TRIAL_ENABLED`, in this order:
 
@@ -703,7 +703,7 @@ forgets every claim.**
 
 ## Sign in with Google (E30-S08)
 
-Off by default. The web app has no button yet (E30-S10). Before turning it on:
+Off by default; the sign-in screen shows its button only while this is on. Before turning it on:
 
 1. In the Google Cloud console, under "Google Auth Platform", configure the consent screen (External,
    scopes `openid`, `email`, `profile` only) and create an OAuth client of type "Web application" with

@@ -252,6 +252,11 @@ Codex at `gpt-6.3-astra` (`release_model`, high effort), then Opus 5.6 on accoun
 
 **27 Dec 2026 — both Codex logins review. Operator.** Codex A's five-hour window emptied on 26 Dec while codex-b stood at 100%. `codex_pick` (`agents/scripts/env.sh`) runs each review and pre-flight on the login with more room, never the story's author. The slot and verdict files stay `codex-a`; `codex-usage.jsonl` `profile` names the login. Release reviews stay on codex-a. The supervisor (`omnissiah/bin/flo-fleet`) hands reviews to Opus only when both are out.
 
+**27 Dec 2026 — Judgement day: Sonnet stays on gated work. Question closed.** 187 verified Sonnet records: 112 gated at 1.64 mean
+rounds and 58% clean, 75 ungated at 1.87 and 43%; no escape in either. Gated work is not where the rounds go (gap -0.22, "spread"),
+so `docs/ops/sonnet-round-churn.md` says keep it. M7 itself: 20 stories, all Sonnet, 1.6 rounds, 12 clean, 0 escapes. No other change to
+`agents.yaml`. `SCORECARD.md` keeps saying "It is due"; that line only counts records.
+
 **Merge authority:** the operator has delegated GitHub merges for M0 to Opus, with the
 instruction to space them out so the repository does not read as bot-driven. Outside M0 the
 standing rule holds: push, never merge.
