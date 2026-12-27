@@ -4513,4 +4513,5 @@ epics:
           - A11Y-004
         dep:
           - E30-S07
+        released: true
         st: todo
