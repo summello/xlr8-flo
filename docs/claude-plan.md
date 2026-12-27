@@ -850,7 +850,7 @@ Phase order is not negotiable and follows dependency, not preference: money befo
 | ✅ | **E30-S17** Nobody approves changes they made themselves | E30 | engine | M | APR-014, APR-019, USR-007 | ~~E18-S14~~ |
 | ✅ | **E30-S18** The full export needs the right to see vendor bank and tax details | E30 | security | S | VEN-014, PRIV-005, COMP-005 | ~~E18-S14~~ |
 | ✅ | **E30-S19** An amendment cannot go below what awards already covered | E30 | ledger | S | FIN-006 | ~~E30-S11~~ |
-| ⬜ | **E30-S20** Four screens that hide or garble what they show | E30 | ui | M | UX-001, UX-007, A11Y-004 | ~~E30-S07~~ |
+| 🔨 | **E30-S20** Four screens that hide or garble what they show | E30 | ui | M | UX-001, UX-007, A11Y-004 | ~~E30-S07~~ |
 
 #### MT — Delivery tooling · 20/20 done
 
