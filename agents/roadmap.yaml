@@ -4315,7 +4315,7 @@ epics:
         dep:
           - E19-S11
         released: true
-        st: in_progress
+        st: review
       - id: E30-S08
         t: 'Sign in with Google: an external identity beside the password'
         k: security
@@ -4501,3 +4501,16 @@ epics:
         dep:
           - E30-S11
         st: done
+      - id: E30-S20
+        t: Four screens that hide or garble what they show
+        k: ui
+        s: M
+        tags:
+          - ui
+        reqs:
+          - UX-001
+          - UX-007
+          - A11Y-004
+        dep:
+          - E30-S07
+        st: todo
