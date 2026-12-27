@@ -180,7 +180,7 @@ def test_material_estimate_change_restarts_and_re_reserves_once(two_step_db):
     assert [t.node_id for t in fresh.tasks if t.status == "open"] == ["one"]
 
 
-def test_line_count_and_ledger_account_are_material_without_moving_money(two_step_db):
+def test_line_count_and_ledger_account_are_material_and_only_the_account_reposts(two_step_db):
     db = two_step_db
     _, row = returned_at_step_two(db)
     edit_justification(db, row, "Text only")
@@ -204,7 +204,15 @@ def test_line_count_and_ledger_account_are_material_without_moving_money(two_ste
     after = detail(db, row.id)
     fresh = get_instance(db[0], Scope(db[1]), after.approval.instance_id)
     assert [t.node_id for t in fresh.tasks if t.status == "open"] == ["one"]
-    assert after.reservation.funding_round == 1 and releases(db, row.id) == []
+    # E30 review: the money held is the same, under the account the requisition names now.
+    assert after.reservation.funding_round == 2 and after.reservation.remaining == "60.0000"
+    assert releases(db, row.id) == [(Decimal(-60), "resubmit")]
+    assert sql(
+        db,
+        "SELECT amount,ledger_account_code FROM ledger_entry WHERE source_id=%s "
+        "AND entry_type='reservation' ORDER BY id",
+        (row.id,),
+    ) == [(Decimal(60), "L"), (Decimal(60), "L2")]
 
 
 def test_catalogue_item_is_part_of_the_material_digest(two_step_db):

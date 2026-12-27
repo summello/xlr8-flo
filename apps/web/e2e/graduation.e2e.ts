@@ -58,6 +58,7 @@ const problem = (status: number) => ({ status, contentType: "application/problem
 async function stub(page: Page, answer: () => { status: number; body?: unknown }) {
   const seen = { reads: 0, logouts: 0 };
   await page.route("**/api/v1/auth/sessions", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+  await page.route("**/api/v1/auth/csrf", (route) => route.fulfill({ status: 204 }));
   await page.route("**/api/v1/auth/logout", (route) => {
     seen.logouts += 1;
     return route.fulfill({ status: 204 });

@@ -48,6 +48,7 @@ GRACE_ALLOWED = {
     ("POST", "/api/v1/auth/google/start"),
     ("POST", "/api/v1/auth/google/disconnect"),
     ("POST", "/api/v1/signup/google"),
+    ("POST", "/api/v1/invitations/accept"),
     ("POST", "/api/v1/notifications/read-all"),
     ("POST", "/api/v1/notifications/{id}/read"),
     ("POST", "/api/v1/reporting/exports"),
@@ -80,6 +81,8 @@ ENDED_ALLOWED = {
     ("GET", "/api/v1/auth/google/callback"),
     ("POST", "/api/v1/signup/google"),
     ("GET", "/api/v1/signup/google"),
+    ("POST", "/api/v1/invitations/accept"),
+    ("GET", "/api/v1/invitations/by-token"),
 }
 SUSPEND = ["suspend", "--org-code", "FIRST"]
 

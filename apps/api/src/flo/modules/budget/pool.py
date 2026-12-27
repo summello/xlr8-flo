@@ -2,8 +2,10 @@
 
 One pool per organization and currency. Only direct allocations and adjustments (and their
 reversals) create or destroy budget, so only they move it; transfers, parent funding,
-reservations and actuals never do. Lock order: organization row, pool balance row, project
-balance row(s). Off (`budget.pool_enforced`, the default) nothing here writes a row.
+reservations and actuals never do. Undoing an entry from before the pool leaves it alone, but
+cutting a project's budget always returns the money, however old that budget is. Lock order:
+organization row, pool balance row, project balance row(s). Off (`budget.pool_enforced`, the
+default) nothing here writes a row.
 """
 
 from decimal import Decimal

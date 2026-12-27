@@ -23,7 +23,7 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
   const [pages, setPages] = useState<(string | null)[]>([null]);
   const [busy, setBusy] = useState("");
   const [restored, setRestored] = useState<{ href: string; name: string; retired: boolean } | null>(null);
-  const [refused, setRefused] = useState("");
+  const [refused, setRefused] = useState<{ text: string; reference: string | null } | null>(null);
   const toast = useRef<HTMLDivElement>(null);
   const alert = useRef<HTMLDivElement>(null);
   const index = pages.length - 1;
@@ -39,15 +39,15 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
   useEffect(() => { if (refused) alert.current?.focus(); }, [refused]);
 
   async function restore(row: Item) {
-    setBusy(`${row.id}:${row.workflow_version ?? ""}`); setRefused(""); setRestored(null);
+    setBusy(`${row.id}:${row.workflow_version ?? ""}`); setRefused(null); setRestored(null);
     try {
-      const { data: done, error } = await apiClient.POST("/api/v1/bin/{type}/{id}/restore", {
+      const { data: done, error, response } = await apiClient.POST("/api/v1/bin/{type}/{id}/restore", {
         params: { path: { type: row.type, id: row.id } },
         body: { workflow_version: row.workflow_version },
         headers: { ...writeHeaders(), "If-Match": String(row.lock_version) },
       });
       if (!done) {
-        setRefused(failure(error as Problem | undefined, "Restoring this draft"));
+        setRefused({ text: failure(error as Problem | undefined, "Restoring this draft"), reference: response.headers.get("x-correlation-id") });
         load.reload(); // the row is stale, or already gone
         return;
       }
@@ -57,12 +57,12 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
       // The row, and its button, are about to go: keep the keyboard somewhere useful.
       window.setTimeout(() => toast.current?.focus());
     } catch {
-      setRefused(failure(undefined, "Restoring this draft"));
+      setRefused({ text: failure(undefined, "Restoring this draft"), reference: null });
     } finally { setBusy(""); }
   }
 
   return <section className="req-page" aria-label="Deleted drafts">
-    <p>Deleted drafts are kept here and can be restored. Nothing is ever removed for good.</p>
+    <p>Deleted drafts are kept here and can be restored.</p>
     <div role="search" className="req-filters">
       <label>Type<select aria-label="Type filter" value={type} onChange={e => { setType(e.target.value as Type | ""); setPages([null]); }}>
         <option value="">All types</option>
@@ -75,7 +75,7 @@ export default function Bin({ navigate }: { navigate: (href: string) => void }) 
         {restored.retired && " This workflow is still retired."}
       </p>}
     </div>
-    {refused && <div ref={alert} tabIndex={-1} role="alert"><p>{refused}</p></div>}
+    {refused && <div ref={alert} tabIndex={-1} role="alert"><p>{refused.text}</p><ErrorReference reference={refused.reference} /></div>}
     {load.error && <div role="alert"><p>{load.error}</p><button type="button" onClick={load.reload}>Try Again</button><ErrorReference /></div>}
     {!data && !load.error ? <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading the Bin" /></div>
       : data && data.rows.length === 0 ? <p>{type ? "No deleted drafts of this type." : "The Bin is empty."}</p>

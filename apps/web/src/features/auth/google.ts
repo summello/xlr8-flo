@@ -31,10 +31,11 @@ export type Started =
     | { kind: 'limited'; wait: string }
     | { kind: 'off' }
     | { kind: 'step-up' }
-    | { kind: 'network' };
+    | { kind: 'network'; reference: string | null };
 
 /** Asks our server where to go, then goes. Nothing is asked of Google before this. */
 export async function startGoogle(purpose: Purpose): Promise<Started> {
+    let reference: string | null = null;
     try {
         await ensureCsrf();
         const { data, response } = await apiClient.POST('/api/v1/auth/google/start', { body: { purpose }, headers: writeHeaders() });
@@ -48,16 +49,8 @@ export async function startGoogle(purpose: Purpose): Promise<Started> {
             return { kind: 'off' };
         if (response.status === 403 && response.headers.get('WWW-Authenticate') === 'step-up')
             return { kind: 'step-up' };
+        reference = response.headers.get('x-correlation-id');
     }
     catch { /* said by the caller */ }
-    return { kind: 'network' };
-}
-
-export async function signOut(): Promise<boolean> {
-    try {
-        await ensureCsrf();
-        const { response } = await apiClient.POST('/api/v1/auth/logout', { headers: writeHeaders() });
-        return response.ok || response.status === 401;
-    }
-    catch { return false; }
+    return { kind: 'network', reference };
 }

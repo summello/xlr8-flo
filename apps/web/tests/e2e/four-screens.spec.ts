@@ -157,7 +157,13 @@ for (const theme of ["light", "dark"] as const) for (const [name, open] of SCREE
     await page.addInitScript(t => localStorage.setItem("xlr8flo.theme", t), theme);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
-    await page.waitForFunction(() => document.getAnimations().length === 0);
+    // Waiting for the theme's transitions stalled on CI, so finish them, until ten frames pass without one.
+    await page.evaluate(async () => {
+      for (let quiet = 0; quiet < 10; quiet++) {
+        for (const a of document.getAnimations()) if (a.effect?.getTiming().iterations !== Infinity) { a.finish(); quiet = 0; }
+        await new Promise(requestAnimationFrame);
+      }
+    });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }

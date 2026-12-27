@@ -386,7 +386,7 @@
 
   /* E30-S07: the reset removes heading sizes, so a dialog's title read as body text. */
   :is([role="dialog"], [role="alertdialog"]) h2,
-  .not-found h2 {
+  .not-found :is(h1, h2) {
     font-size: var(--text-heading);
     font-weight: var(--weight-heading);
     line-height: var(--leading-heading);

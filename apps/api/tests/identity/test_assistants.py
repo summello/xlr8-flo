@@ -18,8 +18,9 @@ from flo.api.health import app
 from flo.kernel.identity.local import build_local_identity_provider
 from flo.kernel.logging import correlation_context
 from flo.kernel.session import assistants
-from flo.kernel.session.store import SessionStore
+from flo.kernel.session.store import SessionStore, delete_assistant_connections
 from flo.kernel.tenancy.context import Scope
+from flo.kernel.tenancy.rls import tenant_transaction
 from flo.kernel.throttle import ASSISTANT_CONSENT, ASSISTANT_TOKEN
 from flo.modules.identity.service import IdentityAuthorizationService
 from flo.modules.ops import tenant_export
@@ -840,7 +841,8 @@ def test_a_password_reset_and_switching_mfa_off_delete_connections(world):
         async with client(app) as browser:
             await signed_in(browser)
             await connect(browser)
-            store(conn).revoke_all(person)  # what a completed password reset calls
+            with correlation_context("assistants-test"):
+                store(conn).revoke_all(person)  # what a completed password reset calls
             assert connections(conn) == 0
 
         async with client(app) as browser:
@@ -869,6 +871,58 @@ def test_a_password_reset_and_switching_mfa_off_delete_connections(world):
             assert connections(conn) == 0
 
     run(scenario)
+
+
+def test_every_connection_that_ends_with_something_else_is_audited(world):
+    """Password reset and its siblings, ending other sessions, the switch and the 30-day sweep."""
+    conn, org, person, _ = world
+    second = create(conn, "SECOND", "second@example.test")
+    join(conn, person, second)
+
+    def connected(*orgs, connected_at="now()"):
+        conn.execute("TRUNCATE audit_log")
+        for one_org in orgs:
+            conn.execute(
+                "INSERT INTO assistant_connection(id, org_id, identity_id, client_id, client_name, "
+                f"created_at, connected_at) VALUES(%s,%s,%s,%s,'Desk',now(),{connected_at})",
+                (uuid4(), one_org.org_id, person, "https://assistant.example/client.json"),
+            )
+
+    def ended():
+        assert connections(conn) == 0
+        rows = conn.execute(
+            "SELECT org_id, after->>'client_host' FROM audit_log "
+            "WHERE action='assistant.disconnected'"
+        ).fetchall()
+        assert {r[1] for r in rows} <= {"assistant.example"}
+        return sorted(str(r[0]) for r in rows)
+
+    both = sorted([str(org.org_id), str(second.org_id)])
+    with correlation_context("assistants-test"):
+        for end in (
+            lambda: store(conn).revoke_all(person),
+            lambda: store(conn).revoke_others(person, uuid4()),
+            lambda: assistants._sweep(conn, datetime.now(UTC)),
+        ):
+            connected(org, second)
+            with conn.transaction():
+                end()
+            assert ended() == both
+
+        connected(org)
+        assistants.set_switch(conn, org.org_id, person, False)
+        assert ended() == [str(org.org_id)]
+
+        connected(org, connected_at="NULL")  # never used, so never announced as connected
+        store(conn).revoke_all(person)
+        assert ended() == []
+
+        connected(second)
+        with tenant_transaction(conn, Scope(org.org_id)):
+            delete_assistant_connections(conn, person)
+            left = conn.execute("SELECT current_setting('app.org_id')").fetchone()[0]
+        assert left == str(org.org_id)  # the caller goes on in its own tenant
+        assert ended() == [str(second.org_id)]
 
 
 def test_a_reset_during_a_consent_leaves_no_connection(world, monkeypatch):

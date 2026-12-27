@@ -16,7 +16,13 @@ from flo.kernel.identity import IdentityId
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import Outcome
-from flo.modules.approvals.service import require_workflow_for, start, withdraw
+from flo.modules.approvals.service import (
+    carry_contributors,
+    record_contributor,
+    require_workflow_for,
+    start,
+    withdraw,
+)
 from flo.modules.customfields.service import require_tags
 from flo.modules.identity.service import (
     AuthorizationConnection,
@@ -149,7 +155,12 @@ class ChangesMixin:
                     "This vendor is awaiting approval. Withdraw the request or wait for the "
                     "decision before changing it.",
                 )
-            self._evidence_changed(id)
+            # APR-019: an edit counts against approving what the approver is shown, which is the
+            # waiting request or, for a draft, the request that `submit` makes from it.
+            shown = self._evidence_changed(id) or (id if status in ("draft", "rejected") else None)
+            if shown is not None:
+                assert self.actor_id is not None
+                record_contributor(self.connection, self.scope, "vendor", shown, self.actor_id)
             return "edit"
         if not self.holds("vendor.request"):
             raise ProblemError(ErrorCode.FORBIDDEN)
@@ -190,14 +201,16 @@ class ChangesMixin:
             after_fields["change_id"] = str(change)
         self._audit("vendor.status_change", id, {"status": before}, after_fields)
 
-    def _evidence_changed(self, vendor_id: UUID) -> None:
+    def _evidence_changed(self, vendor_id: UUID) -> UUID | None:
         """Raise the waiting request's revision, so a decision on what was shown before is stale
-        (APR-016). Call it with the vendor row locked: a decision takes that lock too."""
-        self.repo.execute(
+        (APR-016), and return its id. Call it with the vendor row locked: a decision takes that
+        lock too."""
+        row = self.repo.execute(
             "UPDATE vendor_change SET revision = revision + 1 WHERE org_id = %(org_id)s "
-            "AND vendor_id = %(id)s AND status = 'pending'",
+            "AND vendor_id = %(id)s AND status = 'pending' RETURNING id",
             {"id": vendor_id},
-        )
+        ).fetchone()
+        return cast(UUID, row[0]) if row else None
 
     def _open_business(self, vendor_id: UUID, key: str) -> int | None:
         """A count for the approver, or None (shown as "Not available") when it cannot be read."""
@@ -375,6 +388,7 @@ class ChangesMixin:
                     reason=body.override_reason,
                 )
             self._set_status(id, status, "pending_approval", change_id)
+            carry_contributors(self.connection, self.scope, "vendor", id, change_id)
             self._start(change_id)
             return self.change(change_id)
 

@@ -2,8 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Info } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 
-import { apiClient } from "../../api/client";
-import { safeReturn, writeHeaders } from "../../features/auth/api";
+import { safeReturn, signOut } from "../../features/auth/api";
 import ErrorReference from "./ErrorReference";
 import "../vendors/questionnaire/questionnaire.css";
 import "./step-up.css";
@@ -19,13 +18,10 @@ export function StepUp({ className, googleHint }: { className: string; googleHin
   async function again() {
     setBusy(true); setFailed(false);
     const back = safeReturn(window.location.pathname + window.location.search);
-    try {
-      const { response } = await apiClient.POST("/api/v1/auth/logout", { headers: writeHeaders() });
-      if (response.ok || response.status === 401) {
-        window.location.assign(`/sign-in?return=${encodeURIComponent(back)}`);
-        return;
-      }
-    } catch { /* said below */ }
+    if (await signOut()) {
+      window.location.assign(`/sign-in?return=${encodeURIComponent(back)}`);
+      return;
+    }
     setBusy(false); setFailed(true);
   }
 

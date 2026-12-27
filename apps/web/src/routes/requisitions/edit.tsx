@@ -7,7 +7,7 @@ import ErrorReference from "../../components/ui/ErrorReference";
 import "../../styles/projects.css";
 import "../../styles/requisitions.css";
 
-export default function EditRequisition({ id, navigate, onLoaded }: { id: string; navigate: (href: string) => void; onLoaded?: (title: string) => void }) {
+export default function EditRequisition({ id, navigate, onLoaded }: { id: string; navigate: (href: string) => void; onLoaded?: (id: string, title: string) => void }) {
   const loaded = useLoad(async () => {
     const [row, lines] = await Promise.all([
       apiClient.GET("/api/v1/requisitions/{id}", { params: { path: { id } } }),
@@ -15,7 +15,7 @@ export default function EditRequisition({ id, navigate, onLoaded }: { id: string
     ]);
     if (!row.data) throw new Error(failure(row.error, "Loading this requisition"));
     if (!lines.data) throw new Error(failure(lines.error, "Loading the lines"));
-    onLoaded?.(row.data.title);
+    onLoaded?.(id, row.data.title);
     return { row: row.data, lines: lines.data.rows };
   }, [id]);
   if (loaded.error) return <section className="req-page" role="alert"><h2>Could not load this requisition</h2><p>{loaded.error}</p><button type="button" onClick={loaded.reload}>Try again</button><ErrorReference /></section>;

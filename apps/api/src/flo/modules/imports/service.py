@@ -379,6 +379,10 @@ class ImportService:
         id = uuid4()
         if self.storage is None:
             raise RuntimeError("storage is required for upload")
+        # Before anything is stored, so a refusal leaves no object and no pending row; checked again
+        # below, where a concurrent upload may have taken the space.
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            assert_within(self.connection, self.scope.org_id, "storage", adding=len(upload.data))
         put_pending(
             self.connection,
             self.scope,

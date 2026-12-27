@@ -274,7 +274,6 @@ export default function EffectiveAccessExplorer({ userId }: { userId: string }) 
         <div>
           <p>User</p>
           <h2 id="access-user-email"><Person name={access.user.name} email={access.user.email} /></h2>
-          <span className="access-user-id">{access.user.id}</span>
         </div>
         <StatusPill docType="user" status={access.user.status} />
         <Writable><button

@@ -2,7 +2,7 @@ import Writable from "../../components/shell/Writable";
 import { CheckCircle } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '../../api/client';
-import { writeHeaders, organizationName, type Organizations, type Session } from './api';
+import { organizationName, signOut, writeHeaders, type Organizations, type Session } from './api';
 import { formatDateTime } from '../../lib/format';
 import ErrorReference from '../../components/ui/ErrorReference';
 import FeedbackDialog from '../support/FeedbackDialog';
@@ -55,19 +55,11 @@ export default function AccountMenu({ administrator, navigate, onOpenTour }: {
     async function logout() {
         setBusy(true);
         setError('');
-        try {
-            const { response } = await apiClient.POST('/api/v1/auth/logout', { headers: writeHeaders() });
-            if (response.status === 204 || response.status === 401)
-                navigate('/sign-in');
-            else
-                setError('Sign out did not complete. Try again.');
-        }
-        catch {
+        if (await signOut())
+            navigate('/sign-in');
+        else
             setError('Sign out did not complete. Check your connection and try again.');
-        }
-        finally {
-            setBusy(false);
-        }
+        setBusy(false);
     }
     async function revoke(id: string, current: boolean) {
         setBusy(true);

@@ -48,7 +48,7 @@ export default function ProjectDetail({ id, navigate, onLoaded }: { id: string; 
     const record = results[0]; const transitions = results[1];
     if (record.status === "fulfilled" && record.value.data) {
       const data = record.value.data; setProject(data);
-      onLoaded(data, data.bu_name ?? data.bu_id);
+      onLoaded(data, data.bu_name ?? "Not available");
     } else problems.push(failure(record.status === "fulfilled" ? record.value.error : undefined, "Loading project"));
     if (transitions.status === "fulfilled" && transitions.value.data) setOptions(transitions.value.data);
     else problems.push(failure(transitions.status === "fulfilled" ? transitions.value.error : undefined, "Loading transitions"));

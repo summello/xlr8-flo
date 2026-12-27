@@ -23,6 +23,7 @@ from flo.modules.vendors.schemas import (
     AnswersPut,
     AvailabilityPayload,
     ChangeCreate,
+    ContactPatch,
     InactivateCreate,
     SensitivePut,
     SubmitCreate,
@@ -720,3 +721,49 @@ def test_required_vendor_tags_are_not_held_against_a_requester_without_vendor_vi
     assert [e.field for e in error.value.errors] == [f"tags.{group}"]
     service(db, requester).submit(theirs.id, SubmitCreate())
     assert status_of(db, theirs.id) == "pending_approval"
+
+
+def manager(db):
+    """Somebody who may edit vendors and approve them."""
+    person = make_actor(db, ["vendor.approve", "vendor.view", "vendor.edit"])
+    auth = IdentityAuthorizationService(db[0], Scope(db[1]), db[3])
+    role = auth.seed_baseline_roles()["approver"]
+    auth.grant_role(person, role.id, AuthorizationTarget.organization(db[1]))
+    return person
+
+
+def edit_contact(db, actor, vendor_id):
+    contact = service(db, actor).list_contacts(vendor_id)[0]
+    body = ContactPatch(name="Changed", email="changed@example.test")
+    service(db, actor).update_contact(vendor_id, contact.id, body, f'"{contact.version}"')
+
+
+def test_nobody_approves_a_vendor_they_entered_or_edited(vdb):
+    """E30-S17's rule on vendor requests (APR-019)."""
+    db, reviewer = vdb
+    creator, editor = manager(db), manager(db)
+    vendor = ready(db, actor=creator)
+    edit_contact(db, editor, vendor.id)
+    with correlation_context("vendor-test"):
+        first = service(db).submit(vendor.id, SubmitCreate())
+        for person in (creator, editor):
+            with pytest.raises(ProblemError) as refused:
+                decide_change(db, person, first.id)
+            assert refused.value.code in (ErrorCode.FORBIDDEN, ErrorCode.NOT_FOUND)
+        # Still true for the next request made from the same draft.
+        decide_change(db, reviewer, first.id, "reject")
+        service(db).revise(vendor.id)
+        again = service(db).submit(vendor.id, SubmitCreate())
+        with pytest.raises(ProblemError):
+            decide_change(db, editor, again.id)
+        decide_change(db, reviewer, again.id)
+        assert status_of(db, vendor.id) == "active"
+
+        # An edit with nothing waiting costs nobody a later decision; one while it waits does.
+        edit_contact(db, creator, vendor.id)
+        change = service(db).request_change(vendor.id, ChangeCreate(kind="suspend", reason="Late"))
+        edit_contact(db, editor, vendor.id)
+        with pytest.raises(ProblemError):
+            decide_change(db, editor, change.id)
+        decide_change(db, creator, change.id)
+    assert status_of(db, vendor.id) == "suspended"

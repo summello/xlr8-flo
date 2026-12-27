@@ -39,15 +39,6 @@
     margin-top: var(--space-1);
   }
 
-  .access-user-id {
-    display: block;
-    margin-top: var(--space-1);
-    color: var(--fg-muted);
-    font-family: var(--font-mono);
-    font-size: var(--text-caption);
-    line-height: var(--leading-caption);
-  }
-
   .access-user-summary button,
   .access-grants button,
   .access-load-state button {

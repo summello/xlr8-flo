@@ -46,8 +46,8 @@ class VendorChangeAdapter:
             VendorRepository(conn, scope)
             .execute(
                 "SELECT c.vendor_id, c.kind, c.payload, c.reason, c.requested_by, v.availability, "
-                "v.number, v.trading_name, c.revision FROM vendor_change c JOIN vendor v "
-                "ON v.org_id = c.org_id AND v.id = c.vendor_id "
+                "v.number, v.trading_name, c.revision, v.created_by FROM vendor_change c "
+                "JOIN vendor v ON v.org_id = c.org_id AND v.id = c.vendor_id "
                 "WHERE c.org_id = %(org_id)s AND c.id = %(id)s",
                 {"id": id},
             )
@@ -93,6 +93,8 @@ class VendorChangeAdapter:
                     VendorService(conn, scope).evidence(document_id), sort_keys=True, default=str
                 ),
             },
+            # Whoever entered the vendor does not approve its creation (E30-S17, APR-019).
+            creator_id=cast(UUID, row[9]) if row[1] == "create" else None,
         )
 
     def lock_document(

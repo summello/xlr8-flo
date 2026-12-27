@@ -935,3 +935,25 @@ def test_a_suspended_organization_refuses_accept_and_keeps_the_invitation(invite
             assert done.status_code == 200, done.text
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("days", ["30", "0"])
+def test_a_person_whose_own_organization_is_suspended_can_join_another(invites, days):
+    conn, org, other = invites
+    row, token = issue(invites, email="second@example.test")
+
+    async def scenario():
+        async with client(app) as browser:
+            await login(browser, "second@example.test")
+            assert suspension.main(["suspend", "--org-code", "SECOND", "--grace-days", days]) == 0
+            read = await browser.get(
+                "/api/v1/invitations/by-token", headers={"X-Invitation-Token": token}
+            )
+            assert read.status_code == 200, read.text
+            done = await accept(browser, token, body={})
+            assert done.status_code == 200, done.text
+
+    asyncio.run(scenario())
+    member = "SELECT org_id FROM identity_membership m JOIN identity i ON i.id=m.identity_id "
+    joined = conn.execute(member + "WHERE i.email=%s", (row.email,)).fetchall()
+    assert {r[0] for r in joined} == {org, other}

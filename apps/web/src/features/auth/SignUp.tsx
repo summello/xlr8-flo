@@ -5,20 +5,22 @@ import KeyValue from '../../components/help/KeyValue';
 import ReqField from '../../components/requisitions/ReqField';
 import NotFound from '../../components/shell/NotFound';
 import { NOT_FOUND_TITLE, setPageTitle } from '../../lib/page-title';
+import { referenceOf } from '../../lib/support';
 import { megabytes } from '../../lib/trial';
 import '../../styles/auth.css';
 import '../../styles/requisitions.css';
-import { destination, ensureCsrf, loadSignupConfig, probe, writeHeaders, type Access, type SignupConfig } from './api';
+import { destination, ensureCsrf, loadSignupConfig, probe, signOut, writeHeaders, type Access, type SignupConfig } from './api';
 import GoogleButton from './GoogleButton';
-import { isLimit, loadGoogle, signOut, waitPhrase, type Started } from './google';
+import { isLimit, loadGoogle, waitPhrase, type Started } from './google';
 import { forgetSignupDraft, keepSignupDraft, readSignupDraft, SIGN_UP_GOOGLE, takeGoogleAnswer } from './messages';
-import { AuthLayout, BusyButton, FieldError, NETWORK, Password, Summary, type Failure } from './Screens';
+import { AuthLayout, BusyButton, FieldError, NETWORK, fix, Password, Summary, type Failure } from './Screens';
 
 type Props = { path: string; navigate: (href: string) => void };
 type Offer = components['schemas']['TrialOffer'];
 type Problem = { errors?: { field: string; message: string }[] | null; checks?: { problem?: string } | null } | undefined;
 
 const UNREACHABLE: Failure = { title: 'We could not reach the server', body: NETWORK };
+const OFFLINE: Failure = { ...UNREACHABLE, reference: null };
 const HINT = 'At least 15 characters. A passphrase works well; pasting from a password manager is fine.';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const RESEND_SECONDS = 60;
@@ -36,23 +38,19 @@ function takeToken(): string | null {
     return token;
 }
 
-const fix = (fields: Record<string, string>): Failure => {
-    const count = Object.keys(fields).length;
-    return { title: `Fix ${count} ${count === 1 ? 'thing' : 'things'} to continue`, fields };
-};
-const fromServer = (problem: Problem): Failure => fix(Object.fromEntries((problem?.errors ?? []).map(item => [item.field.split('.').pop()!, item.message])));
+const fromServer = (problem: Problem): Failure => fix(Object.fromEntries((problem?.errors ?? []).map(item => [item.field.split('.').pop()!, item.message])), referenceOf(problem));
 const limited = (response: Response, lead = 'Nothing was created. Everything you entered is kept.'): Failure => ({ title: 'Too many sign-up attempts', body: `${lead} Try again ${waitPhrase(response)}.` });
 
-/** The auth card with a heading that takes focus when it changes, unless a summary has it. */
-function Card({ heading, subline, failure = null, children }: { heading: string; subline?: ReactNode; failure?: Failure | null; children?: ReactNode }) {
+/** The auth card with a heading that takes focus when it changes, or on another `attempt`, unless a summary has it. */
+function Card({ heading, subline, failure = null, attempt = 0, children }: { heading: string; subline?: ReactNode; failure?: Failure | null; attempt?: number; children?: ReactNode }) {
     const ref = useRef<HTMLHeadingElement>(null);
     useEffect(() => setPageTitle(heading), [heading]);
     useEffect(() => {
         if (!failure)
             ref.current?.focus();
-        // Only a new heading moves focus: a failure has its own.
+        // Nothing else moves focus: a failure has its own.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [heading]);
+    }, [heading, attempt]);
     return <AuthLayout><main className="auth-main"><h1 ref={ref} tabIndex={-1}>{heading}</h1>{subline && <p className="auth-subline">{subline}</p>}<Summary failure={failure}/>{children}</main></AuthLayout>;
 }
 
@@ -104,7 +102,7 @@ function Create({ trial, navigate, onGone }: { trial: Offer | null; navigate: Pr
         else if (answer.kind === 'limited')
             setFailure({ title: 'Too many tries with Google', body: `Nothing was changed. Try again ${answer.wait}, or use your work email.` });
         else
-            setFailure(UNREACHABLE);
+            setFailure({ ...UNREACHABLE, reference: answer.kind === 'network' ? answer.reference : undefined });
     }
     async function submit(event: FormEvent) {
         event.preventDefault();
@@ -136,7 +134,7 @@ function Create({ trial, navigate, onGone }: { trial: Offer | null; navigate: Pr
                 setFailure(isLimit(response) ? limited(response) : UNREACHABLE);
         }
         catch {
-            setFailure(UNREACHABLE);
+            setFailure(OFFLINE);
         }
         finally {
             setBusy(false);
@@ -196,7 +194,7 @@ function CheckEmail({ navigate, onGone }: { navigate: Props['navigate']; onGone:
                 setFailure(UNREACHABLE);
         }
         catch {
-            setFailure(UNREACHABLE);
+            setFailure(OFFLINE);
         }
         finally {
             setBusy(false);
@@ -236,7 +234,7 @@ function Company({ trial, navigate }: { trial: Offer; navigate: Props['navigate'
                 navigate('/sign-up');
             else
                 setFailure(isLimit(response) ? { title: 'Too many tries with Google', body: `Nothing was changed. Try again ${waitPhrase(response)}.` } : UNREACHABLE);
-        }).catch(() => { if (active) setFailure(UNREACHABLE); });
+        }).catch(() => { if (active) setFailure(OFFLINE); });
         return () => { active = false; };
     }, [attempt, navigate]);
     async function submit(event: FormEvent) {
@@ -277,13 +275,13 @@ function Company({ trial, navigate }: { trial: Offer; navigate: Props['navigate'
                 setFailure(isLimit(response) ? limited(response) : UNREACHABLE);
         }
         catch {
-            setFailure(UNREACHABLE);
+            setFailure(OFFLINE);
         }
         finally {
             setBusy(false);
         }
     }
-    return <Card heading="Name Your Company" subline="Google confirmed your email. This is the last step." failure={failure}>
+    return <Card heading="Name Your Company" subline="Google confirmed your email. This is the last step." failure={failure} attempt={attempt}>
         {who ? <form className="auth-form" noValidate onSubmit={event => void submit(event)}>
             <dl className="invite-details"><KeyValue label="Name" help={null}>{who.full_name}</KeyValue><KeyValue label="Email" help={null}>{who.email}</KeyValue></dl>
             <Text id="company" label="Company" autoComplete="organization" value={company} onChange={setCompany} error={failure?.fields?.company}/>
@@ -402,7 +400,7 @@ export default function SignUp({ path, navigate }: Props) {
     }
 
     if (notFound)
-        return <main><NotFound navigate={navigate}/></main>;
+        return <main><NotFound navigate={navigate} standalone/></main>;
     if (access === 'error' || config === null)
         return <Card heading={verifying ? 'Email Not Confirmed Yet' : 'We could not load this page'} failure={UNREACHABLE}><div className="auth-form"><button type="button" onClick={retry}>Try again</button></div></Card>;
     if (verifying && access !== null && access !== 'signin')

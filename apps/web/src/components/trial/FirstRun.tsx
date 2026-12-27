@@ -31,8 +31,8 @@ async function done(): Promise<Done> {
 
 /** trial.md section 6: for the administrator of a running trial. No dismiss control, nothing stored. */
 export default function FirstRun({ navigate }: { navigate: (href: string) => void }) {
-  const { trial, administrator } = useTenantStatus();
-  const show = Boolean(trial && !trial.ended && administrator);
+  const { trial, administrator, readOnlyUntil } = useTenantStatus();
+  const show = Boolean(trial && !trial.ended && !readOnlyUntil && administrator);
   const [ticks, setTicks] = useState<Done | null>(null);
   useEffect(() => {
     if (!show) return;

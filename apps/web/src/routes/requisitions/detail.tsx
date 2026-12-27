@@ -26,12 +26,12 @@ async function unwrap<T>(result: Promise<{ data?: T; error?: unknown }>, action:
   return data;
 }
 
-export default function RequisitionDetail({ id, navigate, onLoaded }: { id: string; navigate: (href: string) => void; onLoaded?: (title: string) => void }) {
+export default function RequisitionDetail({ id, navigate, onLoaded }: { id: string; navigate: (href: string) => void; onLoaded?: (id: string, title: string) => void }) {
   const readOnly = useReadOnly();
   const blocked = useBlockedReason();
   const main = useLoad(async () => {
     const row = await unwrap(apiClient.GET("/api/v1/requisitions/{id}", { params: { path: { id } } }), "Loading this requisition");
-    onLoaded?.(row.title);
+    onLoaded?.(id, row.title);
     return row;
   }, [id]);
   const tags = useDocumentTags(TAG_TYPE.requisition, main.data ? id : null, main.data?.version);

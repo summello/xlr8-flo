@@ -634,6 +634,8 @@ def test_order_commands_record_the_person_who_ran_them(people):
 CONTENT = (
     r"requisition|requisition_line|requisition_revision|requisition_sponsor|project"
     r"|project_sponsor|project_\{\}|award|award_line|purchase_order|po_line|po_change"
+    r"|vendor|vendor_unit|vendor_contact|vendor_identifier|vendor_document|vendor_sensitive"
+    r"|vendor_onboarding"
 )
 WRITE = re.compile(rf"(?:INSERT INTO|UPDATE|DELETE FROM)\s+(?:{CONTENT})(?![a-z_])")
 
@@ -643,6 +645,7 @@ STATUS = "moves the status, a counter or money, never what is asked for"
 HELPER = "called only by functions that record"
 REMOVES = "removes the document or an unsent draft"
 APPLIES = "writes what was approved"
+GATED = "records through can_write_draft, which it must call"
 WRITERS = {
     "projects/lifecycle.py": {"write": STATUS},
     "projects/schedule.py": {"write": None},
@@ -717,6 +720,33 @@ WRITERS = {
         "_approved": APPLIES,
     },
     "sourcing/service.py": {"order_award_lines": STATUS},
+    "vendors/changes.py": {
+        "can_write_draft": None,
+        "_set_status": STATUS,
+        "inactivate": STATUS,
+        "apply_outcome": APPLIES,
+    },
+    "vendors/documents.py": {
+        "add_document": GATED,
+        "replace_document": GATED,
+        "_review": "a reviewer's verdict on a file, not a change to it",
+    },
+    "vendors/duplicates.py": {"store": HELPER},
+    "vendors/expiry.py": {"run_org": "the daily job; nobody acts"},
+    "vendors/onboarding.py": {
+        "create_onboarding": CREATES,
+        "put_answers": "only the vendor's creator answers",
+        "score": "computed from the answers",
+    },
+    "vendors/repo.py": {"put": HELPER},
+    "vendors/service.py": {
+        "create": CREATES,
+        "_set_units": HELPER,
+        "update": GATED,
+        "create_contact": GATED,
+        "update_contact": GATED,
+        "delete_contact": GATED,
+    },
 }
 
 
@@ -742,7 +772,9 @@ def writers(root):
             must = WRITERS.get(name, {}).get(function.name, "") is None
             if must or any(WRITE.search(text) for text in texts):
                 body = ast.get_source_segment(source, function)
-                found[name, function.name] = "record_contributor(" in body
+                gated = WRITERS.get(name, {}).get(function.name) == GATED
+                call = "can_write_draft(" if gated else "record_contributor("
+                found[name, function.name] = call in body
     return found
 
 
@@ -750,7 +782,9 @@ def unlisted(root):
     listed = {(f, name): why for f, names in WRITERS.items() for name, why in names.items()}
     found = writers(root)
     return found.keys() ^ listed.keys(), {
-        key for key, records in found.items() if listed.get(key, "") is None and not records
+        key
+        for key, records in found.items()
+        if listed.get(key, "") in (None, GATED) and not records
     }
 
 
@@ -766,11 +800,16 @@ def test_every_function_that_writes_a_document_records_or_says_why_not(tmp_path)
     lines.write_text(lines.read_text().replace("record_contributor(", "ignore("))
     changes = tmp_path / "modules/purchasing/changes.py"  # its SQL is in a helper
     changes.write_text(changes.read_text().replace("record_contributor(", "ignore("))
+    vendors = tmp_path / "modules/vendors/service.py"
+    vendors.write_text(
+        vendors.read_text().replace("can_write_draft(vendor_id)", "_lock(vendor_id)")
+    )
     new = tmp_path / "modules/requisitions/new.py"
     new.write_text('def quiet(repo):\n    repo.execute("UPDATE requisition_line SET x=1")\n')
     assert unlisted(tmp_path) == (
         {("requisitions/new.py", "quiet")},
-        {("requisitions/lines.py", "write"), ("purchasing/changes.py", "update")},
+        {("requisitions/lines.py", "write"), ("purchasing/changes.py", "update")}
+        | {("vendors/service.py", f"{verb}_contact") for verb in ("create", "update", "delete")},
     )
 
 

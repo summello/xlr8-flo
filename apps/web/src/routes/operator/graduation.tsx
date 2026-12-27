@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { apiClient } from "../../api/client";
-import { writeHeaders } from "../../features/auth/api";
+import { signOut } from "../../features/auth/api";
 import HelpTip from "../../components/help/HelpTip";
 import ErrorReference from "../../components/ui/ErrorReference";
 import GraduationCards from "../../components/operator/GraduationCards";
@@ -53,13 +53,10 @@ export default function GraduationPage({ navigate, notFound }: Props) {
     setLoad(n => n + 1);
   }
 
-  async function signOut() {
+  async function leave() {
     setSignOutFailed(false);
-    try {
-      const { response } = await apiClient.POST("/api/v1/auth/logout", { headers: writeHeaders() });
-      if (response.status === 204 || response.status === 401) return navigate("/sign-in");
-    } catch { /* reported below */ }
-    setSignOutFailed(true);
+    if (await signOut()) navigate("/sign-in");
+    else setSignOutFailed(true);
   }
 
   if (missing) return <main className="grad-page">{notFound}</main>;
@@ -68,7 +65,7 @@ export default function GraduationPage({ navigate, notFound }: Props) {
     <>
       <header className="grad-header">
         <strong>XLR8 FLO</strong>
-        <button onClick={() => void signOut()} type="button">Sign out</button>
+        <button onClick={() => void leave()} type="button">Sign out</button>
       </header>
       <main className="grad-page">
         {signOutFailed && <p role="alert">Sign out did not complete. Try again.<ErrorReference /></p>}

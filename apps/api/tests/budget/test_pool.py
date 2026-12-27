@@ -258,6 +258,15 @@ def read_pool_of(db):
     return read_pool(db.connection, Scope(db.org_a))
 
 
+def test_cutting_budget_from_before_the_pool_returns_it_to_the_pool(pool_db):
+    db = pool_db
+    row = project(db)
+    give(db, row, "100")
+    setting(db, True)
+    change(db, row, "-40")
+    assert pool(db) == 40
+
+
 def test_reversing_a_negative_adjustment_draws_and_can_be_refused(pool_db):
     db = pool_db
     setting(db, True)

@@ -42,8 +42,7 @@ export default function ReportingDashboard({ target, navigate }: { target: Targe
   const onCursor = useCallback((cursor: string | undefined, replace?: boolean) => {
     const href = window.location.pathname + writeView({ ...readView(window.location.search), cursor });
     if (replace) window.history.replaceState(window.history.state, "", href);
-    // After a replace, navigating to the bare pathname only re-renders: it pushes nothing.
-    navigate(replace ? window.location.pathname : href);
+    navigate(href); // after a replace this is already the address, so it only renders again
   }, [navigate]);
   const organization = target.kind === "organization";
   const mine = target.kind === "mine";

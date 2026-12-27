@@ -82,6 +82,20 @@ def record_contributor(
         )
 
 
+def carry_contributors(
+    conn: Connection, scope: Scope, document_type: str, source_id: UUID, target_id: UUID
+) -> None:
+    """Count everyone recorded on a draft as a contributor to the request made from it."""
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        WorkflowRepository(conn, scope).execute(
+            "INSERT INTO approval_contributor(org_id,document_kind,document_id,user_id) "
+            "SELECT org_id,document_kind,%(target)s,user_id FROM approval_contributor "
+            "WHERE org_id=%(org_id)s AND document_kind=%(kind)s AND document_id=%(source)s "
+            "ON CONFLICT DO NOTHING",
+            {"kind": document_kind(document_type), "source": source_id, "target": target_id},
+        )
+
+
 def contributors(
     conn: Connection, scope: Scope, document_type: str, document_id: UUID
 ) -> frozenset[UUID]:

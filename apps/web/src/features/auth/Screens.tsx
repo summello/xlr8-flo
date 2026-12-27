@@ -2,9 +2,9 @@ import { Buildings, ChartLine, CheckCircle, CircleNotch, ShieldCheck, Warning, X
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { apiClient } from '../../api/client';
-import { destination, ensureCsrf, loadSignupConfig, probe, safeReturn, writeHeaders, type Enrollment } from './api';
+import { destination, ensureCsrf, loadSignupConfig, probe, safeReturn, signOut, writeHeaders, type Enrollment } from './api';
 import GoogleButton from './GoogleButton';
-import { loadGoogle, signOut, type Started } from './google';
+import { loadGoogle, type Started } from './google';
 import { SIGN_IN_GOOGLE, takeGoogleAnswer, forgetSignupDraft } from './messages';
 import OrganizationChooser from './OrganizationChooser';
 import Backdrop from './Backdrop';
@@ -23,7 +23,14 @@ export type Failure = {
     title: string;
     body?: string;
     fields?: Record<string, string>;
+    /** Null when no request caused this, or none answered: it must not quote another request's id (SUP-001). */
+    reference?: string | null;
 };
+/** What the form itself found missing. Pass `reference` when the server said it. */
+export function fix(fields: Record<string, string>, reference: string | null = null): Failure {
+    const count = Object.keys(fields).length;
+    return { title: `Fix ${count} ${count === 1 ? 'thing' : 'things'} to continue`, fields, reference };
+}
 export function Summary({ failure }: {
     failure: Failure | null;
 }) {
@@ -32,7 +39,7 @@ export function Summary({ failure }: {
         ref.current?.focus(); }, [failure]);
     if (!failure)
         return null;
-    return <div className="auth-summary" role="alert" tabIndex={-1} ref={ref}><Warning aria-hidden="true"/><strong>{failure.title}</strong>{failure.body && <p>{failure.body}</p>}{failure.fields && <ul>{Object.entries(failure.fields).map(([id, message]) => <li key={id}><a href={`#${id}`} onClick={event => { event.preventDefault(); document.getElementById(id)?.focus(); }}>{message}</a></li>)}</ul>}<ErrorReference /></div>;
+    return <div className="auth-summary" role="alert" tabIndex={-1} ref={ref}><Warning aria-hidden="true"/><strong>{failure.title}</strong>{failure.body && <p>{failure.body}</p>}{failure.fields && <ul>{Object.entries(failure.fields).map(([id, message]) => <li key={id}><a href={`#${id}`} onClick={event => { event.preventDefault(); document.getElementById(id)?.focus(); }}>{message}</a></li>)}</ul>}<ErrorReference reference={failure.reference} /></div>;
 }
 export function FieldError({ id, message }: {
     id: string;
@@ -79,7 +86,7 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
     const [password, setPassword] = useState('');
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
-    const [failure, setFailure] = useState<Failure | null>(() => path === '/sign-in' && takeGoogleAnswer(SIGN_IN_GOOGLE) || (new URLSearchParams(window.location.search).has('ended') ? { title: 'Your session ended', body: 'Sign in again to pick up where you left off.' } : new URLSearchParams(window.location.search).has('reset') ? { title: 'Your password was changed', body: 'Sign in with your new password.' } : null));
+    const [failure, setFailure] = useState<Failure | null>(() => path === '/sign-in' && takeGoogleAnswer(SIGN_IN_GOOGLE) || (new URLSearchParams(window.location.search).has('ended') ? { title: 'Your session ended', body: 'Sign in again to pick up where you left off.', reference: null } : new URLSearchParams(window.location.search).has('reset') ? { title: 'Your password was changed', body: 'Sign in with your new password.', reference: null } : null));
     // All enrollment material stays in component memory. Reload discards it and returns to password confirmation.
     const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
     const [confirmed, setConfirmed] = useState(false);
@@ -125,7 +132,7 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
         else if (answer.kind === 'limited')
             setFailure({ title: 'Too many tries with Google', body: `Nothing was changed. Try again ${answer.wait}, or use your work email.` });
         else
-            setFailure({ title: 'We could not reach the server', body: NETWORK });
+            setFailure({ title: 'We could not reach the server', body: NETWORK, reference: answer.kind === 'network' ? answer.reference : undefined });
     }
     async function signInAgain() {
         // The session still owes enrolment, so it must end first or /sign-in sends the person straight back.
@@ -161,7 +168,7 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
         if (!isLogin && (!isEnroll || enrollment) && !/^\d{6}$/.test(code))
             fields.code = 'Enter the 6-digit verification code.';
         if (Object.keys(fields).length) {
-            setFailure({ title: `Fix ${Object.keys(fields).length} things to continue`, fields });
+            setFailure(fix(fields));
             return;
         }
         setBusy(true);
@@ -210,7 +217,7 @@ export default function Screens({ path, navigate, probeFailed }: Props) {
             }
         }
         catch {
-            setFailure({ title: 'We could not reach the server', body: NETWORK });
+            setFailure({ title: 'We could not reach the server', body: NETWORK, reference: null });
         }
         finally {
             setPassword('');

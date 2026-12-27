@@ -47,6 +47,7 @@ def test_attachments_use_the_space_an_import_needs(probe):
     store_file(conn, org, 100 - SIZE + 1)
     refused(lambda: import_file(conn, org, storage), "storage")
     assert storage.objects == {}
+    assert one(conn, "SELECT count(*) FROM pending_object", ()) == 0  # it would block withdrawal
     override(conn, "storage", SIZE, "SECOND")
     import_file(conn, other, storage)  # the first tenant's usage does not count here
 

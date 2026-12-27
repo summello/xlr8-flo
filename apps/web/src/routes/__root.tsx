@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
 import Screens from "./sign-in";
 import Reset from "../features/auth/Reset";
@@ -433,15 +433,13 @@ function routeFor(path: string): ShellRoute {
       breadcrumbs: [{ href: "/organization", label: "Organization" }, { href: "/sourcing/rfqs", label: "RFQs" }, { href: detail, label: "RFQ" }, { href: path, label: editing ? "Edit" : "Amend" }],
     };
   }
-  const adminUser = path.match(ADMIN_USER_PATH)?.[1];
-  if (adminUser !== undefined) {
+  if (ADMIN_USER_PATH.test(path)) {
     return {
       activeHref: "/administration",
       breadcrumbs: [
         { href: ORGANIZATION[0], label: ORGANIZATION[1] },
         { href: "/administration", label: "Administration" },
-        { href: "/administration/users", label: "Users" },
-        { href: path, label: adminUser },
+        { href: path, label: "Effective access" },
       ],
       description: "Inspect active and pending grants and the source of every permission.",
       path,
@@ -474,14 +472,19 @@ function activateRoute(path: string): ShellRoute {
   return route;
 }
 
+// A record that answers after the person has left must not name the page they went to.
+const onScreen = (id: string) => window.location.pathname.split("/").includes(id);
+
 export default function RootRoute() {
   const [projectHeading, setProjectHeading] = useState<{ id: string; title: string; unit: string; number: string; buId: string } | null>(null);
   const onProjectLoaded = useCallback((project: Project, unit: string) => {
+    if (!onScreen(project.id)) return;
     setPageTitle(project.name);
     setProjectHeading({ id: project.id, title: project.name, unit, number: project.number, buId: project.bu_id });
   }, []);
-  const [requisitionHeading, setRequisitionHeading] = useState<{ path: string; title: string } | null>(null);
-  const onRequisitionLoaded = useCallback((title: string) => { setPageTitle(title); setRequisitionHeading({ path: window.location.pathname, title }); }, []);
+  const [requisitionHeading, setRequisitionHeading] = useState<{ id: string; title: string } | null>(null);
+  const onRequisitionLoaded = useCallback((id: string, title: string) => { if (onScreen(id)) { setPageTitle(title); setRequisitionHeading({ id, title }); } }, []);
+  const [visit, setVisit] = useState(0);
   const verified = useRef(false);
   const [allowed, setAllowed] = useState(false);
   const [approvedRoute, setApprovedRoute] = useState<ShellRoute | null>(null);
@@ -505,7 +508,9 @@ export default function RootRoute() {
     setAllowed(false);
     if (AUTH_PATHS.includes(new URL(href, window.location.origin).pathname)) { verified.current = false; setApprovedRoute(null); }
     setFailed(false);
-    if (window.location.pathname !== href) window.history.pushState(null, "", href);
+    // The bare address of the page on screen drops its query, so the page starts over with it.
+    if (window.location.search && window.location.pathname === href) setVisit(n => n + 1);
+    if (new URL(href, window.location.href).href !== window.location.href) window.history.pushState(null, "", href);
     setRoute(activateRoute(new URL(href, window.location.origin).pathname));
   }, []);
   // A module switched off for this tenant looks like a page that never existed, title included.
@@ -574,7 +579,7 @@ export default function RootRoute() {
   if (route.path === CONNECT_PATH) return allowed ? <ConnectAssistant navigate={navigate} /> : <main role="status">Checking your session</main>;
   // Keep the last authorized shell mounted during the probe; no new route is rendered early.
   const shellRoute = allowed ? route : approvedRoute!;
-  if (shellRoute.path === "/operator/graduation") return <GraduationPage navigate={navigate} notFound={<NotFound navigate={navigate} />} />;
+  if (shellRoute.path === "/operator/graduation") return <GraduationPage navigate={navigate} notFound={<NotFound navigate={navigate} standalone />} />;
   const workflowId = shellRoute.path.match(WORKFLOW_PATH)?.[1];
   const projectId = shellRoute.path.match(PROJECT_PATH)?.[1];
   const dashboardId = shellRoute.path.match(DASHBOARD_PATH)?.[1];
@@ -586,7 +591,7 @@ export default function RootRoute() {
   const resubmitId = shellRoute.path.match(REQUISITION_RESUBMIT_PATH)?.[1];
   const amendId = shellRoute.path.match(REQUISITION_AMEND_PATH)?.[1];
   const amendReviewId = shellRoute.path.match(REQUISITION_AMEND_REVIEW_PATH)?.[1];
-  const titledRoute = requisitionHeading?.path === shellRoute.path ? { ...displayedRoute, title: requisitionHeading.title, breadcrumbs: displayedRoute.breadcrumbs.map((item, i, all) => i === all.length - 1 ? { ...item, label: requisitionHeading.title } : item) } : displayedRoute;
+  const titledRoute = requisitionHeading && requisitionHeading.id === (requisitionId ?? requisitionEditId) ? { ...displayedRoute, title: requisitionHeading.title, breadcrumbs: displayedRoute.breadcrumbs.map((item, i, all) => i === all.length - 1 ? { ...item, label: requisitionHeading.title } : item) } : displayedRoute;
   const reportingUnitId = shellRoute.path.match(REPORTING_UNIT_PATH)?.[1];
   const reportingProjectId = shellRoute.path.match(REPORTING_PROJECT_PATH)?.[1];
   const adminUserId = shellRoute.path.match(ADMIN_USER_PATH)?.[1];
@@ -613,7 +618,7 @@ export default function RootRoute() {
   return (
     <LeavingPage value={shellRoute.path !== route.path}>
     <AppShell disabledFeatures={typeof disabledFeatures === "string" ? UNCONFIRMED_FEATURES : disabledFeatures} onDisabledFeatures={setDisabledFeatures} navigate={navigate} route={{ ...shownRoute, breadcrumbs: shownRoute.breadcrumbs.map(item => ({ ...item, label: item.href === "/organization" && tenantName ? tenantName : item.label })) }}>
-      {readOnly && WRITE_ROUTE.test(shellRoute.path) ? <ReadOnlyOrganization navigate={navigate} /> : <>
+      {readOnly && WRITE_ROUTE.test(shellRoute.path) ? <ReadOnlyOrganization navigate={navigate} /> : <Fragment key={visit}>
       {unsettled === "failed" ? <div role="alert"><p>This page could not be loaded. Nothing was changed. Try again.</p><button onClick={() => window.location.reload()} type="button">Try Again</button><ErrorReference /></div> : undefined}
       {notFound ? <NotFound navigate={navigate} /> : undefined}
       {!notFound && !unsettled && UNBUILT_PATHS.includes(shellRoute.path) ? <Unbuilt path={shellRoute.path} description={shownRoute.description} navigate={navigate} /> : undefined}
@@ -671,7 +676,7 @@ export default function RootRoute() {
       {shellRoute.path === "/_dev/grid" ? <GridGallery /> : undefined}
       {shellRoute.path === "/_dev/forms" ? <FormGallery /> : undefined}
       {adminUserId === undefined ? undefined : <EffectiveAccessExplorer userId={adminUserId} />}
-      </>}
+      </Fragment>}
     </AppShell>
     </LeavingPage>
   );

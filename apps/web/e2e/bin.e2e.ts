@@ -73,7 +73,7 @@ test("a refused restore keeps the reason and the keyboard, and asks for the list
   await stub(page);
   let lists = 0;
   page.on("request", (request) => { if (request.method() === "GET" && new URL(request.url()).pathname === "/api/v1/bin") lists += 1; });
-  await page.route("**/api/v1/bin/**", (route) => route.fulfill(json({ title: "Conflict", status: 409, detail: "Its project is deleted. Restore the project first, then this draft." }, 409)));
+  await page.route("**/api/v1/bin/**", (route) => route.fulfill({ ...json({ title: "Conflict", status: 409, detail: "Its project is deleted. Restore the project first, then this draft." }, 409), headers: { "X-Correlation-ID": "the-refusal" } }));
   await page.goto("/bin");
   await keyboardFocus(page, page.getByRole("button", { name: "Restore REQ-000007 Forklift" }));
   const before = lists;
@@ -81,6 +81,7 @@ test("a refused restore keeps the reason and the keyboard, and asks for the list
   await expect(page.getByRole("alert")).toContainText("Restore the project first");
   await expect(page.getByRole("alert")).toBeFocused();
   await expect.poll(() => lists).toBe(before + 1);
+  await expect(page.getByRole("alert")).toContainText("Reference the-refusal");
   await expect(page.getByRole("alert")).toContainText("Restore the project first");
   await expect(page.getByRole("row")).toHaveCount(3);
 });

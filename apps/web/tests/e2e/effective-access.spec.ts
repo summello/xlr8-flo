@@ -153,6 +153,8 @@ test("explorer shows active and pending provenance and server-searches permissio
 }) => {
   await mockAccess(page);
   await openExplorer(page);
+  // No opaque id, in the summary or in the trail (UX-007).
+  await expect(page.locator(".app-shell")).not.toContainText(userId);
 
   await expect(page.locator('.status-pill[data-doc-type="user"]')).toHaveAttribute(
     "data-status",

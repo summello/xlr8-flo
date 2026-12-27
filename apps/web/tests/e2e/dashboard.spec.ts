@@ -121,6 +121,13 @@ test("budget keeps currencies separate and drills through the selected unit to p
   await page.getByLabel("Business / operating unit").selectOption(unitId);
   await expect(page).toHaveURL(new RegExp(`/budget\\?unit_id=${unitId}`));
   await expect.poll(() => fixture.state.summaryRequests.at(-1)?.get("unit_id")).toBe(unitId);
+  // Back to the bare address: the choice, the address and the figures all follow.
+  await page.getByLabel("Business / operating unit").selectOption({ label: "Organization" });
+  await expect(page).toHaveURL(/\/budget$/);
+  await expect.poll(() => fixture.state.summaryRequests.at(-1)?.get("unit_id") ?? null).toBeNull();
+  await expect(page.getByLabel("Business / operating unit")).toHaveValue("");
+  await page.goBack();
+  await expect(page.getByLabel("Business / operating unit")).toHaveValue(unitId);
   await page.getByRole("link", { name: "Drill down to projects" }).click();
   await expect(page).toHaveURL(new RegExp(`/projects\\?bu_id=${unitId}`));
 });

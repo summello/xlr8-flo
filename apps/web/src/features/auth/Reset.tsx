@@ -2,11 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { apiClient } from '../../api/client';
 import { setPageTitle } from '../../lib/page-title';
 import { ensureCsrf, writeHeaders } from './api';
-import { AuthLayout, BusyButton, FieldError, Password, Summary, type Failure } from './Screens';
+import { AuthLayout, BusyButton, FieldError, fix, Password, Summary, type Failure } from './Screens';
 
 const SERVICE = { title: 'Something went wrong on our side', body: 'Nothing was changed. Try again.' };
-const NETWORK = { title: 'We could not reach the server', body: 'Nothing was submitted. What you typed is kept. Check your connection and try again.' };
-const fix = (fields: Record<string, string>): Failure => ({ title: 'Fix 1 thing to continue', fields });
+const NETWORK = { title: 'We could not reach the server', body: 'Nothing was submitted. What you typed is kept. Check your connection and try again.', reference: null };
 
 // The reset token lives in memory only: it leaves the address bar before anything renders, and leaving the screen or a
 // reload forgets it. It is kept here, not only in state, because React may run the state initializer twice.
@@ -54,13 +53,13 @@ export default function Reset({ path, navigate }: Props) {
             if (state === 'request') {
                 const { response } = await apiClient.POST('/api/v1/auth/reset-request', { body: { email: email.trim() }, headers: writeHeaders() });
                 if (response.status === 202) setState('sent');
-                else setFailure(response.status === 422 ? fix({ email: 'Enter a valid email address.' }) : SERVICE);
+                else setFailure(response.status === 422 ? fix({ email: 'Enter a valid email address.' }, response.headers.get('x-correlation-id')) : SERVICE);
                 return;
             }
             const { response } = await apiClient.POST('/api/v1/auth/reset', { body: { token: held!, password }, headers: writeHeaders() });
             if (response.status === 204) navigate('/sign-in?reset=1');
             else if (response.status === 400) { setPassword(''); setState('expired'); }
-            else if (response.status === 422) { setPassword(''); setFailure(fix({ password: 'This password is too common or has appeared in a breach. Choose another.' })); }
+            else if (response.status === 422) { setPassword(''); setFailure(fix({ password: 'This password is too common or has appeared in a breach. Choose another.' }, response.headers.get('x-correlation-id'))); }
             else setFailure(SERVICE);
         } catch { setFailure(NETWORK); }
         finally { setBusy(false); }

@@ -24,7 +24,7 @@ from flo.kernel.email import APP_ORIGIN
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.outbox import IdentityOutboxStore
 from flo.kernel.ports.client_metadata import ClientDocument, ClientMetadata, ClientMetadataError
-from flo.kernel.session.store import hash_session_token
+from flo.kernel.session.store import audit_ended_connections, hash_session_token
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import set_local_org, tenant_transaction
 from flo.kernel.tenancy.suspension import access_state
@@ -349,13 +349,14 @@ def _sweep(connection: Connection, now: datetime) -> None:
         (now - UNCONNECTED_TTL,),
     )
     # 30 days unused ends a connection (P6): no token left that could still act.
-    connection.execute(
+    unused = connection.execute(
         "DELETE FROM assistant_connection WHERE id IN (SELECT c.id FROM assistant_connection c "
         "WHERE c.connected_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM assistant_token t "
         "WHERE t.connection_id = c.id AND t.used_at IS NULL AND t.expires_at > %s) "
-        "LIMIT 100 FOR UPDATE SKIP LOCKED)",
+        "LIMIT 100 FOR UPDATE SKIP LOCKED) RETURNING org_id, id, client_id, connected_at",
         (now,),
-    )
+    ).fetchall()
+    audit_ended_connections(connection, unused)
     connection.execute(
         "DELETE FROM assistant_token WHERE token_hash IN (SELECT token_hash FROM assistant_token "
         "WHERE created_at < %s AND (used_at IS NOT NULL OR expires_at < %s) "
@@ -612,7 +613,12 @@ def set_switch(connection: Connection, org_id: UUID, actor_id: UUID, enabled: bo
             "UPDATE organization_code SET ai_assistants = %s WHERE org_id = %s", (enabled, org_id)
         )
         if not enabled:
-            connection.execute("DELETE FROM assistant_connection WHERE org_id = %s", (org_id,))
+            ended = connection.execute(
+                "DELETE FROM assistant_connection WHERE org_id = %s "
+                "RETURNING org_id, id, client_id, connected_at",
+                (org_id,),
+            ).fetchall()
+            audit_ended_connections(connection, ended)
         audit_event(
             connection,
             Scope(org_id),

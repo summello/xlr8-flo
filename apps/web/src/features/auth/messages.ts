@@ -19,7 +19,7 @@ export const SIGN_IN_GOOGLE: Record<string, Failure> = {
 
 export function takeGoogleAnswer(table: Record<string, Failure>): Failure | null {
     const value = new URLSearchParams(window.location.search).get('google') ?? '';
-    return Object.hasOwn(table, value) ? table[value]! : null;
+    return Object.hasOwn(table, value) ? { ...table[value]!, reference: null } : null;
 }
 
 // What was typed before leaving for Google. Never the password (P6).

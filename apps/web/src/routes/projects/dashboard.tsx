@@ -25,7 +25,7 @@ export default function Dashboard({ id, navigate, onLoaded }: { id: string; navi
   const load = useCallback(async () => {
     const problems: Problem[] = [];
     await Promise.allSettled([
-      apiClient.GET("/api/v1/projects/{id}", { params: { path: { id } } }).then(r => { if (r.data) { setProject(r.data); onLoaded(r.data, r.data.bu_name ?? r.data.bu_id); } else problems.push(problem(r.error, "Loading project")); }),
+      apiClient.GET("/api/v1/projects/{id}", { params: { path: { id } } }).then(r => { if (r.data) { setProject(r.data); onLoaded(r.data, r.data.bu_name ?? "Not available"); } else problems.push(problem(r.error, "Loading project")); }),
       apiClient.GET("/api/v1/projects/{project_id}/balance", { params: { path: { project_id: id } } }).then(r => r.data ? setBalance(r.data) : problems.push(problem(r.error, "Loading balance"))),
       apiClient.GET("/api/v1/projects/{project_id}/balance/aggregate", { params: { path: { project_id: id } } }).then(r => r.data ? setAggregate(r.data) : problems.push(problem(r.error, "Loading aggregate"))),
       apiClient.GET("/api/v1/projects/{id}/tree", { params: { path: { id }, query: { include: "balances" } } }).then(r => r.data ? setTree(r.data) : problems.push(problem(r.error, "Loading hierarchy"))),

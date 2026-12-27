@@ -387,7 +387,14 @@ def transition(
         estimate = cast(Decimal, row["estimate"])
         entry_id = cast(int | None, row["reservation_entry_id"])
         if (held and held.project_id != row["project_id"]) or (
-            row["project_id"] is not None and (held is None or held.remaining != estimate)
+            row["project_id"] is not None
+            and (
+                held is None
+                or held.remaining != estimate
+                # E30-S02: a live reservation never keeps codes the requisition has left behind.
+                or (held.department_code, held.ledger_account_code)
+                != (row["department_code"], row["ledger_account_code"])
+            )
         ):
             release_live(conn, scope, row, "resubmit", actor_id=actor_id)
             round = cast(int, row["funding_round"]) + 1

@@ -139,6 +139,18 @@ test('keyboard, show toggle, empty fields and Enter submission', async ({ page }
 for (const malicious of ['https://evil', '//evil', 'javascript:', '/\\evil']) test(`rejects return ${malicious}`, async ({ page }) => {
   await stub(page); await page.goto(`/sign-in?return=${encodeURIComponent(malicious)}`); await login(page); await expect(page).toHaveURL(/\/$/);
 });
+test('a form error says one thing, and quotes no other request; a refused sign-in quotes its own', async ({ page }) => {
+  await stub(page);
+  await page.route('**/api/v1/auth/sessions', route => route.fulfill({ status: 401, headers: { 'X-Correlation-ID': 'the-probe' }, json: problem(401) }));
+  await page.route('**/api/v1/auth/login', route => route.fulfill({ status: 401, headers: { 'X-Correlation-ID': 'the-login' }, json: problem(401) }));
+  await page.goto('/sign-in');
+  await page.getByLabel('Email', { exact: true }).fill('person@example.test');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Fix 1 thing to continue');
+  await expect(page.getByRole('alert')).not.toContainText('Reference');
+  await login(page, 'wrong');
+  await expect(page.getByRole('alert')).toContainText('Reference the-login');
+});
 test('MFA keeps invalid digits and verifies', async ({ page }) => {
   await stub(page, 'signin', 'verify'); await page.goto('/sign-in?return=%2Fbudget'); await login(page);
   await expect(page.getByLabel('Verification code')).toBeFocused();

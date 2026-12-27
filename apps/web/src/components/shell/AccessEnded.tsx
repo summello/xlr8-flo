@@ -1,15 +1,11 @@
-import { apiClient } from "../../api/client";
-import { writeHeaders } from "../../features/auth/api";
+import { signOut } from "../../features/auth/api";
 import { formatDate } from "../../lib/format";
 import { useTenantStatus } from "../../lib/read-only";
 
 /** Grace period over (TEN-007): no data, no export. Sign-in still works, so the person can leave or switch. */
 export default function AccessEnded({ navigate }: { navigate: (href: string) => void }) {
   const { trial } = useTenantStatus();
-  const leave = () => {
-    void apiClient.POST("/api/v1/auth/logout", { headers: writeHeaders() })
-      .then(() => navigate("/sign-in"), () => navigate("/sign-in"));
-  };
+  const leave = () => { void signOut().then(() => navigate("/sign-in")); };
   return (
     <main aria-labelledby="access-ended-title" id="main-content" tabIndex={-1}>
       <div className="page-heading"><h1 id="access-ended-title">Access Ended</h1></div>

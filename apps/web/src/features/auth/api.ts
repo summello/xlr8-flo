@@ -37,6 +37,15 @@ export function writeHeaders() {
     const csrf = document.cookie.split('; ').find(value => value.startsWith('flo_csrf='))?.slice('flo_csrf='.length) ?? '';
     return { 'X-CSRF-Token': decodeURIComponent(csrf), 'Idempotency-Key': crypto.randomUUID() };
 }
+/** True once there is no session left: signed out now, or already. */
+export async function signOut(): Promise<boolean> {
+    try {
+        await ensureCsrf();
+        const { response } = await apiClient.POST('/api/v1/auth/logout', { headers: writeHeaders() });
+        return response.ok || response.status === 401;
+    }
+    catch { return false; }
+}
 export type SignupConfig = components['schemas']['SignupConfig'];
 /** null when it cannot be read: an unreadable answer is never "switched on". */
 export async function loadSignupConfig(): Promise<SignupConfig | null> {

@@ -306,6 +306,8 @@ test("company step: every answer", async ({ page }) => {
   await expect(alert(page)).not.toContainText("work email");
   delete state.answers["GET /signup/google"];
   await press(page, "Try again");
+  await expect(field(page, "company")).toBeVisible();
+  await expect(h1(page, "Name Your Company")).toBeFocused(); // the button it was on has gone
   await press(page, "Start 30-day trial");
   await expect(alert(page)).toContainText("Fix 2 things to continue");
   await field(page, "company").fill("Fixture Capital");
@@ -345,13 +347,21 @@ test("switched off: no page, link or button", async ({ page }) => {
   await stubTrial(page, { config: { enabled: false, trial: null }, google: { enabled: false } });
   for (const url of ["/sign-up", "/sign-up/verify", "/sign-up/company", `/verify?token=${TOKEN}`]) {
     await page.goto(url);
-    await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
+    await expect(h1(page, "We could not find that page")).toBeVisible();
   }
   await page.goto("/sign-in");
   await expect(h1(page, "Sign In")).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("link", { name: "Create an account" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: GOOGLE_BUTTON })).toHaveCount(0);
+});
+
+test("switched off while the form is open: the page that replaces it takes the focus", async ({ page }) => {
+  await stubTrial(page, { answers: { "POST /signup": { status: 404 } } });
+  await page.goto("/sign-up");
+  await fillSignUp(page);
+  await press(page, "Create account");
+  await expect(h1(page, "We could not find that page")).toBeFocused();
 });
 
 test("no trial: the plain form, and no company step", async ({ page }) => {
@@ -548,7 +558,7 @@ test("first run: none done, one done, all done, and a list that fails", async ({
   await expect(card(page).getByRole("button", { name: "Add Vendor" })).toBeVisible();
 });
 
-for (const [name, over] of [["a member", { administrator: false }], ["an ended trial", { trial: trial(-1, { ended: true }) }], ["another plan", { trial: null }]] as const) {
+for (const [name, over] of [["a member", { administrator: false }], ["an ended trial", { trial: trial(-1, { ended: true }) }], ["another plan", { trial: null }], ["a suspended organization", { suspended: { read_only_until: "2099-01-01T00:00:00Z" } }]] as const) {
   test(`first run is absent for ${name}`, async ({ page }) => {
     await home(page, over, { projects: 0, vendors: 0, workflows: 0 });
     await expect(card(page)).toHaveCount(0);
