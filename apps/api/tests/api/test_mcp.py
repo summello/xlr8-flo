@@ -407,6 +407,47 @@ def test_every_tool_answers_as_the_get_route_does_for_each_person(world):
     assert not any(seen[world.nobody].values())
 
 
+def test_every_filter_narrows_as_the_get_route_does(world):
+    """Each filter by itself: the route's own rows, and for one value at least not all of them."""
+    nothing, elsewhere = "no such text", str(uuid4())
+    lists = {
+        "list_projects": ("projects", "/api/v1/projects", {"page_size": 25}),
+        "list_requisitions": ("requisitions", "/api/v1/requisitions", {"page_size": 25}),
+        "list_purchase_orders": ("orders", "/api/v1/purchase-orders", {}),
+    }
+    filters = (
+        ("list_projects", {"query": nothing}, {"q": nothing}),
+        ("list_projects", {"status": "abandoned"}, {"status": "abandoned"}),
+        ("list_requisitions", {"query": nothing}, {"q": nothing}),
+        ("list_requisitions", {"status": "expired"}, {"status": "expired"}),
+        ("list_requisitions", {"project_id": elsewhere}, {"project_id": elsewhere}),
+        ("list_requisitions", {"mine": True}, {"requester": "me"}),
+        ("list_purchase_orders", {"query": nothing}, {"q": nothing}),
+        ("list_purchase_orders", {"tab": "draft"}, {"tab": "draft"}),
+        ("list_purchase_orders", {"tab": "issued"}, {"tab": "issued"}),
+    )
+
+    async def scenario():
+        narrowed = set()
+        for who in (world.admin, world.limited):
+            token = token_for(world, who)
+            for tool, arguments, params in filters:
+                rows, path, base = lists[tool]
+                every = [r["id"] for r in (await answer(token, tool))[rows]]
+                got = [r["id"] for r in (await answer(token, tool, **arguments))[rows]]
+                route = await BROWSERS[who].get(path, params=base | params)
+                assert route.status_code == 200, (tool, params, route.text)
+                assert got == [r["id"] for r in route.json()["rows"]], (tool, arguments)
+                if got != every:
+                    narrowed |= {(tool, name) for name in arguments}
+        for tool in (*lists, "my_pending_approvals"):  # a cursor that arrives is refused
+            refused = await call(token_for(world, world.admin), tool, cursor="nonsense")
+            assert refused["content"][0]["text"] == mcp.WRONG_ARGUMENT, tool
+        return narrowed
+
+    assert run(scenario()) == {(tool, name) for tool, arguments, _ in filters for name in arguments}
+
+
 def test_a_waiting_approval_is_listed_with_its_amount(world):
     """The inbox comparison above needs a row: find the person the demo leaves one waiting on."""
 
