@@ -15,6 +15,7 @@ type Listing = components["schemas"]["OrganizationAssistants"];
 type Row = Listing["connections"][number];
 
 const DENIED = "You need the organization administrator role to see this page.";
+const ABSENT = "AI assistants are not available yet.";
 
 export default function AiAssistants() {
   const [asking, setAsking] = useState<Row | "off" | null>(null);
@@ -23,14 +24,15 @@ export default function AiAssistants() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
-  const load = useLoad<Listing | "denied">(async () => {
+  const load = useLoad<Listing | "denied" | "absent">(async () => {
     const { data, response, error: problem } = await apiClient.GET("/api/v1/organization/ai-assistants");
-    if (response.status === 403 || response.status === 404) return "denied";
+    if (response.status === 403) return "denied";
+    if (response.status === 404) return "absent"; // the product switch is off for everyone
     if (!data) throw new Error(failure(problem as Problem | undefined, "Loading AI assistants"));
     return data;
   }, []);
 
-  if (load.data === "denied") return <div className="sd"><p>{DENIED}</p></div>;
+  if (load.data === "denied" || load.data === "absent") return <div className="sd"><p>{load.data === "denied" ? DENIED : ABSENT}</p></div>;
   const listing = load.data;
 
   async function turn(enabled: boolean) {

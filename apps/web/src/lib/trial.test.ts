@@ -18,5 +18,5 @@ describe("daysLeft (E30-S10 P3)", () => {
   it("falls back to the browser's zone for a zone it does not know", () => {
     expect(() => daysLeft(ends, new Date(), "Not/AZone")).not.toThrow();
   });
-  it("shows storage in MB", () => expect(megabytes(104_857_600)).toBe(100));
+  it("shows storage in MB", () => expect(megabytes(100_000_000)).toBe(100));
 });

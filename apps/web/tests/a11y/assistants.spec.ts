@@ -191,3 +191,13 @@ test("somebody who is not an administrator sees why, and no switch", async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Connected Assistants" })).toHaveCount(0);
 });
+
+test("while the product switch is off, an administrator is told so and not that a role is missing", async ({ page }) => {
+  await stubAssistants(page, { organization: { status: 404 } });
+  await page.goto("/administration");
+  await page.getByRole("link", { name: "AI Assistants" }).click();
+  await expect(page.getByText("AI assistants are not available yet.")).toBeVisible();
+  await expect(page.getByText("organization administrator role")).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await axe(page);
+});

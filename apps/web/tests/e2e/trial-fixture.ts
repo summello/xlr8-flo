@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 export const PASSWORD = "a disposable long passphrase";
 export const TOKEN = "disposable-signup-fixture";
-export const TRIAL = { days: 30, users: 3, projects: 10, storage_bytes: 104_857_600 };
+export const TRIAL = { days: 30, users: 3, projects: 10, storage_bytes: 100_000_000 };
 const material = { secret: "JBSWY3DPEHPK3PXP", otpauth_uri: "otpauth://totp/FLO:user?secret=JBSWY3DPEHPK3PXP&issuer=FLO", recovery_codes: Array.from({ length: 8 }, (_, i) => `recovery-${i}-fixture`) };
 
 export type Access = "signin" | "verified" | "enroll" | "verify" | "choose";

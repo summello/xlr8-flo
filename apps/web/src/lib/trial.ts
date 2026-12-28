@@ -17,5 +17,5 @@ export function daysLeft(endsAt: string, now: Date, timeZone: string | null): nu
   return Math.max(0, calendarDay(new Date(endsAt), timeZone) - calendarDay(now, timeZone));
 }
 
-/** Storage as the rest of the app shows it. */
-export const megabytes = (bytes: number): number => Math.round(bytes / 1_048_576);
+/** Plan storage is set in decimal MB: 100 MB is 100,000,000 bytes (E30-S09). */
+export const megabytes = (bytes: number): number => Math.round(bytes / 1_000_000);
