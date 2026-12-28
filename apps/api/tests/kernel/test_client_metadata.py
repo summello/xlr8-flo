@@ -154,8 +154,10 @@ def test_the_socket_goes_to_the_checked_address(monkeypatch):
         raise OSError("no network in tests")
 
     monkeypatch.setattr(module.socket, "create_connection", create_connection)
+    connection = module._Pinned("assistant.example", "93.184.215.14", time.monotonic() + 5)
+    assert connection._tls.minimum_version == module.ssl.TLSVersion.TLSv1_2
     with pytest.raises(OSError):
-        module._Pinned("assistant.example", "93.184.215.14", time.monotonic() + 5).connect()
+        connection.connect()
     ((address, timeout),) = dialled
     assert address == ("93.184.215.14", 443) and 4 < timeout <= 5
 
