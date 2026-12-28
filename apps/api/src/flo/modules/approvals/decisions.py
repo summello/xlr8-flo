@@ -230,6 +230,11 @@ def decide(
                 "task_closed", "This approval task is closed. Reload the approval route."
             )
         adapter = engine.adapter_for(str(instance["document_type"]))
+        # Optional adapter hook: hold what the snapshot is read from, always after the instance, so
+        # a change to it either makes this decision stale or waits for it.
+        lock = getattr(adapter, "lock_document", None)
+        if lock is not None:
+            lock(conn, scope, cast(UUID, instance["document_id"]))
         snapshot = adapter.snapshot(conn, scope, cast(UUID, instance["document_id"]))
         if body.document_version != snapshot.version:
             raise engine.conflict(

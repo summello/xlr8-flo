@@ -71,11 +71,25 @@ def quantize_unit_price(value: Decimal) -> Decimal:
     return _require_decimal(value).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
 
-def quantize_down(amount: Decimal, currency: str) -> Decimal:
-    """Round a non-negative amount down to its ISO 4217 exponent (never over-releases a split)."""
+def share_of(
+    amount: Decimal,
+    prior: Decimal,
+    taken: Decimal,
+    quantity: Decimal,
+    total: Decimal,
+    currency: str,
+) -> Decimal:
+    """What `quantity` of `total` adds to the rounded running total of `amount`.
 
-    quantum = Decimal(1).scaleb(-currency_exponent(currency))
-    return _require_decimal(amount).quantize(quantum, rounding=ROUND_DOWN)
+    `prior` is the quantity already shared out and `taken` what those shares really were. In any
+    order, and after one is given back and shared out again, the shares of a whole line add up to
+    its rounded amount and never pass it.
+    """
+
+    return max(
+        quantize(Decimal(0), currency),
+        quantize(amount * (prior + quantity) / total, currency) - taken,
+    )
 
 
 @dataclass(frozen=True)

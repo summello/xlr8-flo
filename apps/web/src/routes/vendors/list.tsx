@@ -112,7 +112,7 @@ export default function VendorList({ navigate }: { navigate: (href: string) => v
       {unit.error && <div role="alert"><p>{unit.error}</p><button type="button" onClick={unit.reload}>Try again</button><ErrorReference /></div>}
       {list.error && <div role="alert"><p>{list.error}</p><button type="button" onClick={list.reload}>Try again</button><ErrorReference /></div>}
       {!list.data && !list.error && !unit.error && <div className="req-card req-card-skeleton" aria-busy="true"><p className="req-skeleton" role="status" aria-label="Loading vendors" /></div>}
-      {list.data && (rows.length === 0 ? <div className="req-empty"><h3>{filtered ? "No Vendors Match" : "No Vendors Here"}</h3><p>{filtered ? "Clear filters to see everything in this view." : "Vendors in this view appear here."}</p></div> :
+      {list.data && (rows.length === 0 ? <div className="req-empty"><h2>{filtered ? "No Vendors Match" : "No Vendors Here"}</h2><p>{filtered ? "Clear filters to see everything in this view." : "Vendors in this view appear here."}</p></div> :
         <table className="vendor-table" aria-busy={list.loading || undefined}>
           <caption className="visually-hidden">Vendors</caption>
           <thead><tr><th scope="col">Vendor</th><th scope="col">Status</th>{hasUnit && <th scope="col">Eligible Here</th>}<th scope="col">Availability</th><th scope="col">Documents</th></tr></thead>

@@ -41,7 +41,7 @@ export default function DeleteDraftDialog({ kind, reference, remove, onDone }: {
         onCloseAutoFocus={e => { e.preventDefault(); trigger.current?.focus(); }}
         onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}>
         <Dialog.Title>{message ? "Not deleted" : `Delete ${kind} draft?`}</Dialog.Title>
-        <Dialog.Description>{message ? `Nothing changed. ${message}` : `${reference} is hidden from every list. Its number is never reused.`}</Dialog.Description>
+        <Dialog.Description>{message ? `Nothing changed. ${message}` : `${reference} moves to the Bin, where it can be restored. Its number is never reused.`}</Dialog.Description>
         <div className="req-actions">
           <button type="button" ref={keep} onClick={() => setOpen(false)} disabled={busy}>Keep Draft</button>
           <button type="button" className="req-destructive" onClick={() => void confirm()} aria-busy={busy || undefined} disabled={busy}>{busy ? "Deleting…" : message ? "Try Again" : "Delete Draft"}</button>

@@ -70,6 +70,10 @@ function Terms() {
           Your organization&apos;s administrators can ask for an export of its business data and attachments in
           documented formats. Export files are kept for 7 days.
         </p>
+        <p>
+          A free trial ends after 30 days and then works like a suspended organization. A trial that is not converted is
+          deleted 90 days after it ends, after a warning email.
+        </p>
       </Section>
       <Section id="terms-deletion" title="Ending the Service and Deletion">
         <p>
@@ -146,6 +150,10 @@ function Privacy() {
             it.
           </li>
           <li>Export files are kept for 7 days.</li>
+          <li>
+            A free trial that is not converted is deleted 90 days after it ends, after a warning email. A keyed hash of
+            its email address and Google account is kept so that one person gets one trial.
+          </li>
           <li>
             After an organization is deleted, financial and audit records are kept, de-identified, for 8 years by
             default. A legal hold blocks deletion.

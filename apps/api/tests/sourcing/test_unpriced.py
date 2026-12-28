@@ -11,7 +11,7 @@ import pytest
 
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.logging import correlation_context
-from flo.kernel.money import quantize_down
+from flo.kernel.money import share_of
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import tenant_transaction
 from flo.modules.approvals.schemas import OutcomeContext
@@ -91,7 +91,7 @@ def requisition_in(db, bu, amount, qty):
             * 2
             + (address,),
         )
-    row = linked(db, project(db, bu), price=amount, available=str(int(amount) * 3))
+    row = linked(db, project(db, bu), price=amount, available=str(Decimal(amount) * 3))
     approve_requisition(db, row)
     line = sql(db, "SELECT id FROM requisition_line WHERE requisition_id=%s", (row.id,))[0][0]
     sql(db, "UPDATE requisition_line SET quantity=%s WHERE id=%s RETURNING 1", (qty, line))
@@ -155,12 +155,23 @@ def line_qty(db, line):
 # -- the one rule --------------------------------------------------------------------------
 
 
-def test_quantize_down_never_rounds_up():
-    assert quantize_down(Decimal("0.0066"), "USD") == Decimal("0.00")
-    assert quantize_down(Decimal("33.339"), "USD") == Decimal("33.33")
-    assert quantize_down(Decimal("66.669"), "USD") == Decimal("66.66")
-    assert quantize_down(Decimal("100.00"), "USD") == Decimal("100.00")
-    assert quantize_down(Decimal("5.9999"), "KWD") == Decimal("5.999")  # three decimals
+@pytest.mark.parametrize(
+    ("amount", "total", "shares", "currency", "expected"),
+    [
+        ("1.01", "2", ["1", "1"], "USD", ["0.51", "0.50"]),
+        ("1.01", "3", ["1", "1", "1"], "USD", ["0.34", "0.33", "0.34"]),
+        ("0.02", "3", ["1", "1", "1"], "USD", ["0.01", "0.00", "0.01"]),
+        ("100", "3", ["2", "1"], "USD", ["66.67", "33.33"]),
+        ("1", "3", ["1", "2"], "KWD", ["0.333", "0.667"]),  # three decimals
+    ],
+)
+def test_shares_of_a_line_add_up_to_its_amount(amount, total, shares, currency, expected):
+    prior, got = Decimal(0), []
+    for q in map(Decimal, shares):
+        taken = sum(got, Decimal(0))
+        got.append(share_of(Decimal(amount), prior, taken, q, Decimal(total), currency))
+        prior += q
+    assert got == [Decimal(e) for e in expected] and sum(got) == Decimal(amount)
 
 
 def test_the_helper_equals_the_comparison_uncovered_lines_and_both_screens_show_the_signal(
@@ -448,28 +459,6 @@ def test_bid_replace_is_refused_while_the_award_awaits_approval(lifecycle_db):
         assert problem(lambda: bid_service(db).replace(rfq.id, bid, body)) == "award_pending"
 
 
-# -- rounding ---------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    ("amount", "qty", "slices", "expected"),
-    [
-        ("0.02", "3", ["1"], "0.00"),  # three slices of 0.02 never release more than 0.02
-        ("100", "3", ["1"], "33.33"),
-        ("100", "3", ["2"], "66.66"),
-        ("100", "3", ["3"], "100.00"),  # the whole line releases exactly its amount
-    ],
-)
-def test_each_unpriced_share_rounds_down(lifecycle_db, amount, qty, slices, expected):
-    db, _ = lifecycle_db
-    publish_workflow(db)
-    row, line = requisition(db, "1", qty)
-    sql(db, "UPDATE requisition_line SET amount=%s WHERE id=%s RETURNING 1", (amount, line))
-    rfq, _ = rfq_over(db, [entry(row, line, slices[0])], names=("A",), quote_first=False)
-    [share] = [s.share for s in awards(db)._slices(rfq.id, "USD")]
-    assert share == Decimal(expected)
-
-
 # -- locks, partial slices, several awards ---------------------------------------------------
 
 
@@ -545,8 +534,8 @@ def test_a_slice_of_a_partly_sourced_line_is_cancelled_alone_and_the_rest_is_unt
 def test_three_awards_cancel_slices_of_one_line_and_never_release_more_than_the_line(
     lifecycle_db,
 ):
-    """A 100.00 line of 3 cut into three slices by three awards releases 33.33 each (99.99, never
-    more than 100); superseding the middle award and approving a fresh one keeps it so; the
+    """A 100.00 line of 3 cut into three slices by three awards releases all of it (33.33, 33.34,
+    33.33), never more; superseding the middle award and approving a fresh one keeps it so; the
     requisition line then names all three RFQs in one Signal."""
     db, _ = lifecycle_db
     publish_workflow(db)
@@ -570,7 +559,7 @@ def test_three_awards_cancel_slices_of_one_line_and_never_release_more_than_the_
     for rfq, vids in rfqs:
         approve(rfq, vids)
     assert line_qty(db, l0) == (Decimal(0), Decimal(3), Decimal(0))
-    assert returned() == Decimal("99.9900") and state(db, r0.id).status == "completed"
+    assert returned() == Decimal("100.0000") and state(db, r0.id).status == "completed"
     line = LineService(db[0], Scope(db[1])).list_lines(r0.id).rows[0]
     assert sorted(c.rfq_number for c in line.unpriced_cancellations) == sorted(
         sql(db, "SELECT number FROM rfq WHERE id=%s", (r.id,))[0][0] for r, _ in rfqs
@@ -578,9 +567,10 @@ def test_three_awards_cancel_slices_of_one_line_and_never_release_more_than_the_
     middle, vids = rfqs[1]
     with correlation_context("supersede"):
         awards(db).supersede(middle.id, ReasonBody(reason="Redo"))
-    assert returned() == Decimal("66.6600")  # the middle award's 33.33 is back, exactly
+    assert returned() == Decimal("66.6600")  # the middle award's 33.34 is back, exactly
     assert line_qty(db, l0) == (Decimal(1), Decimal(2), Decimal(0))
     assert state(db, r0.id).status == "sourced"
     approve(middle, vids)
     assert line_qty(db, l0) == (Decimal(0), Decimal(3), Decimal(0))
-    assert returned() == Decimal("99.9900") and drift(db) == []  # never more than 100
+    # its share is what the other two left of the line, so all of it is given back again
+    assert returned() == Decimal("100.0000") and drift(db) == []

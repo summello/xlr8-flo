@@ -121,6 +121,13 @@ test("budget keeps currencies separate and drills through the selected unit to p
   await page.getByLabel("Business / operating unit").selectOption(unitId);
   await expect(page).toHaveURL(new RegExp(`/budget\\?unit_id=${unitId}`));
   await expect.poll(() => fixture.state.summaryRequests.at(-1)?.get("unit_id")).toBe(unitId);
+  // Back to the bare address: the choice, the address and the figures all follow.
+  await page.getByLabel("Business / operating unit").selectOption({ label: "Organization" });
+  await expect(page).toHaveURL(/\/budget$/);
+  await expect.poll(() => fixture.state.summaryRequests.at(-1)?.get("unit_id") ?? null).toBeNull();
+  await expect(page.getByLabel("Business / operating unit")).toHaveValue("");
+  await page.goBack();
+  await expect(page.getByLabel("Business / operating unit")).toHaveValue(unitId);
   await page.getByRole("link", { name: "Drill down to projects" }).click();
   await expect(page).toHaveURL(new RegExp(`/projects\\?bu_id=${unitId}`));
 });
@@ -136,4 +143,24 @@ test("focusing a bar changes no live region; the bar names itself and the text u
   await bar.focus();
   await expect(page.locator(".dashboard-plot .dashboard-tooltip")).toHaveText(name!);
   expect(await liveRegions()).toEqual(before);
+});
+
+for (const [name, address, api, retry] of [
+  ["dashboard", `/projects/${projectId}/dashboard`, "**/api/v1/projects/*/tree?*", "Retry dashboard"],
+  ["budget", "/budget", "**/api/v1/budget/summary*", "Retry budget summary"],
+] as const) test(`E30-S13: the ${name} alert quotes the latest failure after a retry`, async ({ page }) => {
+  await stubDashboard(page);
+  let answer: "first" | "second" | "none" = "first";
+  await page.route(api, (route) => answer === "none" ? route.abort()
+    : route.fulfill({ status: 503, contentType: "application/problem+json", headers: { "x-correlation-id": `ref-${answer}` }, body: JSON.stringify({ detail: "Unavailable.", correlation_id: `ref-${answer}` }) }));
+  await page.goto(address);
+  const alert = page.getByRole("alert").filter({ has: page.getByRole("button", { name: retry }) });
+  await expect(alert).toContainText("ref-first");
+  answer = "second";
+  await alert.getByRole("button", { name: retry }).click();
+  await expect(alert).toContainText("ref-second");
+  await expect(alert).not.toContainText("ref-first");
+  answer = "none"; // no answer has no reference, and must not borrow the last one
+  await alert.getByRole("button", { name: retry }).click();
+  await expect(alert).not.toContainText("ref-");
 });

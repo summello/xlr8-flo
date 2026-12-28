@@ -15,6 +15,7 @@ from flo.modules.budget.service import (
     post_legs,
     release_reservation,
     reservation_remaining,
+    reserve,
 )
 from flo.modules.org.service import today
 from flo.modules.projects.service import ProjectService
@@ -100,6 +101,53 @@ def release_live(
         idempotency_key=f"req:{requisition_row['id']}:release:{requisition_row['funding_round']}:{reason}",
     )
     return entry.id if entry else None
+
+
+def recode(
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    row: dict[str, object],
+    *,
+    department_code: str,
+    ledger_account_code: str,
+    actor_id: UUID,
+) -> int | None:
+    """Move what is still reserved onto new codes: release it, reserve the same amount again on the
+    same project as the next round (E30-S02). The caller holds the balance and requisition locks.
+
+    Compares against the codes the live entry was posted with; returns the new entry id, or None
+    when there is nothing to move. A refused `reserve` fails the caller's transaction.
+    """
+    entry_id = cast(int | None, row["reservation_entry_id"])
+    if entry_id is None:
+        return None
+    held = reservation_remaining(conn, scope, entry_id)
+    codes = (department_code, ledger_account_code)
+    if held.remaining == 0 or (held.department_code, held.ledger_account_code) == codes:
+        return None
+    release_live(conn, scope, row, "recode", actor_id=actor_id)
+    round_ = cast(int, row["funding_round"]) + 1
+    entry = reserve(
+        conn,
+        scope,
+        project_id=held.project_id,
+        amount=held.remaining,
+        currency=held.currency,
+        source_type="requisition",
+        source_id=cast(UUID, row["id"]),
+        effective_date=today(),
+        actor_id=actor_id,
+        department_code=department_code,
+        ledger_account_code=ledger_account_code,
+        idempotency_key=f"req:{row['id']}:reserve:{round_}",
+    )
+    RequisitionRepository(conn, scope).execute(
+        "UPDATE requisition SET funding_round=%(round)s,reservation_entry_id=%(entry)s"
+        " WHERE org_id=%(org_id)s AND id=%(id)s",
+        {"id": row["id"], "round": round_, "entry": entry.id},
+    )
+    row.update(funding_round=round_, reservation_entry_id=entry.id)
+    return entry.id
 
 
 def reduce_to(

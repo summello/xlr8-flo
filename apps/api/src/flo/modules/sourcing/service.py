@@ -1203,6 +1203,18 @@ def _rfq_links(
 register_link_provider("rfq", _rfq_links)
 
 
+def open_rfqs_for_vendor(connection: Conn, scope: Scope, vendor_id: UUID) -> int:
+    """RFQs that invite this vendor and are out but not yet awarded or cancelled."""
+    row = connection.execute(
+        "SELECT count(*) FROM rfq r JOIN rfq_invitee n ON n.org_id = r.org_id AND n.rfq_id = r.id "
+        "WHERE r.org_id = %(org_id)s AND n.vendor_id = %(id)s "
+        "AND r.status IN ('published', 'closed', 'under_evaluation')",
+        {"org_id": scope.org_id, "id": vendor_id},
+    ).fetchone()
+    assert row is not None
+    return cast(int, row[0])
+
+
 def rfq_access(connection: Conn, scope: Scope, id: UUID) -> TargetProtocol:
     """An RFQ is scoped to its unit; a foreign or unknown id is a 404."""
     row = connection.execute(

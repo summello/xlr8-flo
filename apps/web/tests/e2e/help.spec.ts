@@ -73,6 +73,17 @@ test("keyboard only: a requisition key/value pair", async ({ page }) => {
   await expect(neededBy).toBeFocused();
 });
 
+test("a late scroll event leaves the bubble open; scrolling its button away closes it", async ({ page }) => {
+  await stubDashboard(page);
+  await page.goto(`/projects/${projectId}/dashboard`);
+  await page.getByRole("button", { name: "About Commitment" }).click();
+  await expect(bubble(page)).toHaveCount(1);
+  await page.evaluate(() => new Promise((done) => { window.dispatchEvent(new Event("scroll")); requestAnimationFrame(() => requestAnimationFrame(done)); }));
+  await expect(bubble(page)).toHaveCount(1);
+  await page.mouse.wheel(0, 200);
+  await expect(bubble(page)).toHaveCount(0);
+});
+
 test("outside click closes and opening a second closes the first", async ({ page }) => {
   await stubDashboard(page);
   await page.goto(`/projects/${projectId}/dashboard`);

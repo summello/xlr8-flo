@@ -255,8 +255,37 @@ def test_patch_foreign_project(project_db):
 def test_list_tenant_isolation(project_db):
     db = project_db
     own = service(db).create(body(unit(db)))
-    foreign_project(db)
-    assert [row["id"] for row in request(db, "GET").json()["rows"]] == [str(own.id)]
+    foreign = foreign_project(db)
+    stranger = insert_identity(db, "stranger")
+    db.connection.execute(
+        "UPDATE identity SET display_name='Foreign Person' WHERE id=%s", (stranger,)
+    )
+    db.connection.execute("UPDATE project SET owner_id=%s WHERE id=%s", (stranger, foreign.id))
+    response = request(db, "GET")
+    assert [row["id"] for row in response.json()["rows"]] == [str(own.id)]
+    assert "Foreign Person" not in response.text and str(stranger) not in response.text
+
+
+@pytest.mark.parametrize("count", [1, 3])
+def test_list_names_owners_with_two_identity_queries(project_db, count):
+    db = project_db
+    bu = unit(db)
+    owners = []
+    for index in range(count):
+        row = service(db).create(body(bu))
+        owner = insert_identity(db, f"owner-{index}")
+        db.connection.execute(
+            "UPDATE identity SET display_name=%s WHERE id=%s", (f"Owner {index}", owner)
+        )
+        db.connection.execute("UPDATE project SET owner_id=%s WHERE id=%s", (owner, row.id))
+        owners.append(owner)
+    svc = service(db)
+    with patch.object(svc.connection, "execute", wraps=svc.connection.execute) as execute:
+        page = svc.list()
+    assert [(p.owner_name, p.owner_email) for p in page.rows] == [
+        (f"Owner {i}", f"owner-{i}-{o}@example.test") for i, o in enumerate(owners)
+    ]
+    assert sum("FROM identity" in str(c.args[0]) for c in execute.call_args_list) == 2
 
 
 @pytest.mark.parametrize("method", ["POST", "GET", "PATCH"])

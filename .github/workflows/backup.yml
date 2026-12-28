@@ -52,7 +52,7 @@ jobs:
             esac
           done
 
-      - name: Install postgresql-client-17, age and rclone
+      - name: Install postgresql-client-18, age and rclone
         run: |
           set -euo pipefail
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -61,7 +61,7 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-17 age rclone
+          sudo apt-get install -y -qq postgresql-client-18 age rclone
 
       - name: Derive the direct Neon URL (pg_dump needs a session, not the pooler)
         run: |
@@ -145,3 +145,19 @@ jobs:
                    and (map(select(.p == "db/monthly/" and .d == 365)) | length == 1)
                    and (map(select(.p == "attachments/" and .d == 365)) | length == 1)' lifecycle.json \
             || { echo "::error::flo-backups lifecycle rules for db/daily/ (30d), db/monthly/ (365d) or attachments/ (365d) missing"; exit 1; }
+
+      - name: Check that both buckets stay under 80% of the free 10 GB
+        run: |
+          set -euo pipefail
+          # Only listings: the backup above is already complete, so a failure here only mails the owner.
+          total=0
+          for bucket in flo-backups flo-attachments; do
+            bytes=$(aws s3api list-objects-v2 --bucket "$bucket" --endpoint-url "$R2_ENDPOINT_URL" \
+              --query 'Contents[].Size' --output json | jq -s 'map(. // [] | add // 0) | add // 0')
+            echo "$bucket holds $bytes bytes"
+            total=$((total + bytes))
+          done
+          if [ "$total" -ge 8000000000 ]; then
+            echo "::error::R2 holds $total bytes across both buckets, at or over 80% of the free 10 GB (docs/ops/free-tier-headroom.md)"
+            exit 1
+          fi

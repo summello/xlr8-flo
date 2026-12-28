@@ -27,6 +27,7 @@ from flo.api.auth import (
 )
 from flo.api.auth import router as auth_router
 from flo.api.authz_factory import production_authorization_resolver
+from flo.api.bin import router as bin_router
 from flo.api.budget import router as budget_router
 from flo.api.catalogue import router as catalogue_router
 from flo.api.collaboration import router as collaboration_router
@@ -41,7 +42,9 @@ from flo.api.internal import router as internal_router
 from flo.api.invitations import router as invitations_router
 from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
+from flo.api.mcp import router as mcp_router
 from flo.api.notifications import router as notifications_router
+from flo.api.oauth import router as oauth_router
 from flo.api.operator import router as operator_router
 from flo.api.org import router as org_router
 from flo.api.origin_auth import require_origin_secret
@@ -151,6 +154,7 @@ app.include_router(collaboration_router)
 app.include_router(notifications_router)
 app.include_router(feedback_router)
 app.include_router(requisitions_router)
+app.include_router(bin_router)
 app.include_router(vendors_router)
 app.include_router(vendor_questionnaires_router)
 app.include_router(sourcing_router)
@@ -176,6 +180,8 @@ app.include_router(invitations_router)
 app.include_router(workflows_router)
 app.include_router(approvals_router)
 app.include_router(signup_router)
+app.include_router(oauth_router)
+app.include_router(mcp_router)
 app.include_router(operator_router)
 
 

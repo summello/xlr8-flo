@@ -16,6 +16,9 @@ import ReplaceForm from "./ReplaceForm";
 import { useReadOnly } from "../../../lib/read-only";
 import KeyValue from "../../help/KeyValue";
 import ErrorReference from "../../ui/ErrorReference";
+import { LoadFailure, useLoad } from "../../requisitions/useLoad";
+import { SCAN } from "../../requisitions/scan";
+import { referenceOf } from "../../../lib/support";
 
 type Props = { rfq: Rfq; invitee: Invitee; bid: AnyBid | undefined; opener: HTMLElement | null; onClose: () => void; onChanged: () => void };
 type Errors = Record<string, string>;
@@ -78,7 +81,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
     const sent = sentInstant(date, time, zone);
     if ("error" in sent) found.sent = sent.error;
     if (!/^[A-Z]{3}$/.test(currency)) found.currency = "Enter the three-letter currency code, such as USD.";
-    const out: Record<string, unknown>[] = rfq.lines.map((l, i) => {
+    const out: components["schemas"]["BidLineIn"][] = rfq.lines.map((l, i) => {
       const line = lines[i]!;
       if (!line.quoted) return { rfq_line_id: l.id, quoted: false };
       const price = parseAmount(line.price), tax = line.tax.trim() === "" ? undefined : parseAmount(line.tax);
@@ -115,7 +118,7 @@ function KeyingSheet({ rfq, invitee, bid, setBid, switchTo, opener, onClose, onC
     }
     if (file) evidence = uploaded.current!.id;
     const body = {
-      sent_at: sent.iso, currency, rfq_version: Number(version), freight: money!, lines: out as never, ...(evidence ? { evidence_attachment_id: evidence } : {}),
+      sent_at: sent.iso, currency, rfq_version: Number(version), freight: money!, lines: out, ...(evidence ? { evidence_attachment_id: evidence } : {}),
       ...(leadTime.trim() ? { lead_time_days: Number(leadTime) } : { lead_time_days: null }), valid_until: validUntil || null,
       delivery_terms: terms || null, warranty: warranty || null, exceptions: exceptions || null,
       requirements: answers.flatMap((a, i) => a.met ? [{ requirement_id: open[i]!.id, met: a.met === "met", note: a.note.trim() || null }] : []),
@@ -262,13 +265,27 @@ function Totals({ totals, currency }: { totals: NonNullable<Bid["totals"]>; curr
       <tr key={name}><th scope="row">{name}</th><td className="numeric">{formatMoney(value, currency)} {currency}</td></tr>)}</tbody></table>;
 }
 
+/** The link exists only once the file passed its scan, in the words every file list uses. */
+function Evidence({ bidId, attachmentId }: { bidId: string; attachmentId: string }) {
+  const file = useLoad(async () => {
+    const { data, error } = await apiClient.GET("/api/v1/documents/{document_type}/{document_id}/attachments", { params: { path: { document_type: "bid", document_id: bidId } } });
+    const found = data?.find(item => item.id === attachmentId);
+    if (!found) throw new LoadFailure("The file could not be checked. Nothing was opened.", referenceOf(error));
+    return found;
+  }, [bidId, attachmentId]);
+  if (file.error) return <span role="alert">{file.error} <button type="button" className="bid-link" onClick={file.reload}>Try Again</button> <ErrorReference key={file.reference} reference={file.reference} /></span>;
+  if (!file.data) return <span role="status">Checking the file</span>;
+  const scan = SCAN[file.data.scan_status];
+  return scan.why === null ? <a href={`/api/v1/attachments/${attachmentId}/content`} target="_blank" rel="noreferrer">Open the vendor's email or file</a> : <span>{scan.word}. {scan.why}</span>;
+}
+
 function FullBid({ bid, rfq }: { bid: Bid; rfq: Rfq }) {
   const none = "Not given";
   return <>
     <dl className="vendor-facts">
       <KeyValue label="Currency" help="bid_currency">{bid.currency}</KeyValue>
       <KeyValue label="Version Answered" help="rfq_version_answered">Version {bid.rfq_version}</KeyValue>
-      <KeyValue label="Evidence" help="bid_evidence">{bid.evidence_attachment_id ? <a href={`/api/v1/attachments/${bid.evidence_attachment_id}/content`} target="_blank" rel="noreferrer">Open the vendor's email or file</a> : none}</KeyValue>
+      <KeyValue label="Evidence" help="bid_evidence">{bid.evidence_attachment_id ? <Evidence bidId={bid.id} attachmentId={bid.evidence_attachment_id} /> : none}</KeyValue>
       <KeyValue label={<>Freight ({bid.currency})</>} help="freight" className="numeric">{formatMoney(bid.freight, bid.currency)}</KeyValue>
       <KeyValue label="Lead Time" help="lead_time">{bid.lead_time_days === null || bid.lead_time_days === undefined ? none : `${bid.lead_time_days} days`}</KeyValue>
       <KeyValue label="Valid Until" help="valid_until">{bid.valid_until ? formatDate(bid.valid_until) : none}</KeyValue>

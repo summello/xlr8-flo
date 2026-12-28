@@ -1,6 +1,6 @@
 import Writable from "../../components/shell/Writable";
 import { Envelope, FilePdf } from "@phosphor-icons/react";
-import { useReadOnly } from "../../lib/read-only";
+import { useBlockedReason, useReadOnly } from "../../lib/read-only";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "../../api/client";
 import { writeHeaders } from "../../features/auth/api";
@@ -33,6 +33,7 @@ const HAS_PDF = ["issued", "superseded", "closed"];
 
 export default function PurchaseOrderDetail({ id, navigate }: { id: string; navigate: (href: string) => void }) {
   const readOnly = useReadOnly();
+  const blocked = useBlockedReason();
   const po = useLoad(async () => {
     const { data, error, response } = await apiClient.GET("/api/v1/purchase-orders/{id}", { params: { path: { id } } });
     if (!data) throw new Error(response?.status === 404 ? "This purchase order does not exist or you cannot see it." : failure(error as Problem | undefined, "Loading the purchase order"));
@@ -84,7 +85,7 @@ export default function PurchaseOrderDetail({ id, navigate }: { id: string; navi
         <p className="req-sub"><a href={`/vendors/${p.vendor_id}`}>{typeof p.vendor_snapshot.trading_name === "string" ? p.vendor_snapshot.trading_name : "Vendor"}</a>{p.vendor_status && <> · Vendor {p.vendor_status.replaceAll("_", " ")}</>} · <a href={`/requisitions/${p.requisition_id}`}>Requisition</a></p></div>
       <VersionControl key={p.id} po={p} navigate={navigate} />
       <span ref={statusRef} tabIndex={-1}><StatusPill docType="purchase_order" status={p.status as "draft"} /></span>
-      {readOnly && <p className="field-help">Read-only: no decision or comment can be recorded while the organization is suspended. The request stays where it is.</p>}
+      {readOnly && <p className="field-help">Read-only: no decision or comment can be recorded while {blocked}. The request stays where it is.</p>}
       <div className="vendor-head-actions"><Writable><>{p.actions?.includes("issue") && <IssueDialog po={p} navigate={navigate} onReload={po.reload} />}<ClosePo po={p} onDone={po.reload} onClosed={() => { focusClosed.current = true; }} /><CancelOrReduce po={p} onDone={po.reload} />{p.actions?.includes("change_order") && <button type="button" className="req-link-button" onClick={() => void startChange()}>Start Change Order</button>}{(p.actions ?? []).includes("edit") && <a className="req-link-button" href={`/purchase-orders/${p.id}/edit`} onClick={e => { e.preventDefault(); navigate(`/purchase-orders/${p.id}/edit`); }}>Edit</a>}</></Writable>{HAS_PDF.includes(p.status) && <a className="req-link-button" href={`/api/v1/purchase-orders/${p.id}/pdf`} target="_blank" rel="noreferrer"><FilePdf aria-hidden="true" weight="regular" />View PDF</a>}<button type="button" className="req-link-button" onClick={e => { setSheetOpener(e.currentTarget); setSheetOpen(true); }}><Envelope aria-hidden="true" weight="regular" />Vendor Copy</button>{!readOnly && plan?.actions.map(a => a === "resend"
         ? <button key={a} type="button" onClick={() => void resend()} aria-busy={resending || undefined} disabled={resending}>{resending ? "Resending…" : "Resend"}</button>
         : <ChangeRecipient key={a} poId={p.id} vendorId={p.vendor_id} onSent={rows => { sends.set(rows); clearRefusal(); }} />)}

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import threading
 import time
 from collections.abc import Callable
 from hashlib import sha256
 
 from starlette.requests import Request
+from starlette.types import Scope
 
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.session.client_address import throttle_client_value
@@ -58,9 +60,24 @@ EXPORTS = FixedWindow("exports", 10)
 TENANT_EXPORTS = FixedWindow("tenant_exports", 10)
 UPLOADS = FixedWindow("uploads", 60)
 EMAIL_WEBHOOK = FixedWindow("email_webhook", 600)
+ASSISTANT_CONSENT = FixedWindow("assistant_consent", 20)
+ASSISTANT_TOKEN = FixedWindow("assistant_token", 60)
+# E30-S15 P7. ponytail: the counts live in one process's memory and reset when it restarts; use a
+# table if an organization gets near the daily 1,000.
+ASSISTANT_CALLS = FixedWindow("assistant_calls", 30)
+ASSISTANT_DAILY = FixedWindow("assistant_daily", 1000, seconds=86400)
+ASSISTANT_REFUSED = FixedWindow("assistant_refused", 60)
+
+# The routes on the uploads window. They carry an Idempotency-Key, whose middleware reads the whole
+# file before any route dependency runs, so it asks `refuse_upload` first (E30-S13 P3).
+_UPLOAD_PATHS = re.compile(
+    r"^/api/v1/(?:documents/[^/]+/[^/]+/attachments|attachments/[^/]+/versions"
+    r"|projects/[^/]+/budget/actuals)/?$"
+)
+_COUNTED = "upload_counted"
 
 
-def _refuse(window: FixedWindow, key: str) -> None:
+def refuse(window: FixedWindow, key: str) -> None:
     wait = window.check(key)
     if wait is None:
         return
@@ -69,13 +86,24 @@ def _refuse(window: FixedWindow, key: str) -> None:
     raise ProblemError(ErrorCode.TOO_MANY_REQUESTS, headers={"Retry-After": str(wait)})
 
 
+def refuse_upload(scope: Scope) -> None:
+    """Count an upload before its body is read; the route's own dependency then skips it."""
+    if scope.get("method") != "POST" or not _UPLOAD_PATHS.match(str(scope.get("path", ""))):
+        return
+    request = Request(scope)
+    per_identity(UPLOADS)(request)
+    setattr(request.state, _COUNTED, True)
+
+
 def per_identity(window: FixedWindow) -> Callable[[Request], None]:
     """Route-level dependency, so it runs before authorization and the body."""
 
     def enforce(request: Request) -> None:
+        if window is UPLOADS and getattr(request.state, _COUNTED, False):
+            return
         session = getattr(request.state, "session", None)
         if session is not None:  # without one the route's own authorization refuses
-            _refuse(window, str(session.identity_id))
+            refuse(window, str(session.identity_id))
 
     enforce.throttle = window.name  # type: ignore[attr-defined]  # read by the route gate
     return enforce
@@ -83,7 +111,7 @@ def per_identity(window: FixedWindow) -> Callable[[Request], None]:
 
 def per_client(window: FixedWindow) -> Callable[[Request], None]:
     def enforce(request: Request) -> None:
-        _refuse(window, throttle_client_value(request))
+        refuse(window, throttle_client_value(request))
 
     enforce.throttle = window.name  # type: ignore[attr-defined]
     return enforce

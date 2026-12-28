@@ -397,6 +397,8 @@ class DocumentSnapshot:
     target: AuthorizationTarget
     attributes: dict[str, AttributeValue]
     material: dict[str, str]
+    # Only where `requester_id` is not the person who created the document (a project's submitter).
+    creator_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -408,6 +410,8 @@ class DocumentSummary:
     href: str
     note: str | None
     codes: CodesRead | None = None
+    # False while the codes shown belong to an amendment, which the approver returns instead.
+    can_substitute_codes: bool = False
 
 
 class DocumentAdapter(Protocol):
@@ -508,6 +512,9 @@ class InstanceRead(Contract):
     tasks: list[TaskRead]
     started_at: datetime
     finished_at: datetime | None
+    # The document as it is now: the version `evidence` was read from, and the one a decision must
+    # name (APR-016). `document_version` is the version the approval started on.
+    current_version: int
     # what the document's adapter shows an approver beside the request; None when it supplies none
     evidence: dict[str, JsonValue] | None = None
 

@@ -73,12 +73,15 @@ def test_every_target_is_accepted(header_db):
 
 
 def test_every_target_is_a_page_the_spa_has() -> None:
-    # Named exception: the password-reset mail links `/reset?token=`, a screen the web app does not
-    # have yet. It is `reset_url`, built by the kernel, and never a LINK_TARGETS entry.
+    # Named exception: the password-reset mail links `/reset?token=`, a screen outside the
+    # app shell (E30-S16). It is `reset_url`, built by the kernel, and never a LINK_TARGETS entry.
     routes = (ROOT / "apps/web/src/routes/route-paths.ts").read_text()
     pages = set(re.findall(r'"([^"]+)"', routes.split("ROUTE_PATHS = [")[1].split("]")[0]))
-    root = (ROOT / "apps/web/src/routes/__root.tsx").read_text()
-    regexes = [re.compile(r) for r in re.findall(r"^const \w+_PATH = /(.+)/;$", root, re.M)]
+    dynamic = routes.split("DYNAMIC_PATTERNS = {")[1].split("}")[0]
+    regexes = [
+        re.compile(f"^{path.replace(':id', '[0-9a-f-]{36}')}$")
+        for path in re.findall(r'"([^"]+)"', dynamic)
+    ]
     assert pages and regexes
     for pattern, _ in LINK_TARGETS:
         # a target with no sample above is checked as its own literal path
@@ -171,6 +174,9 @@ VARIABLES = {
     "import_failed": BY_NAME["import.failed"].context_keys | {"link"},
     "password_reset": BY_NAME["security.password_reset"].context_keys | {"link"},
     "vendor_document_expiry": BY_NAME["vendor_document.expiry"].context_keys | {"link"},
+    "trial_ending": BY_NAME["account.trial_ending"].context_keys | {"link"},
+    "trial_ended": BY_NAME["account.trial_ended"].context_keys | {"link"},
+    "trial_deletion": BY_NAME["account.trial_deletion"].context_keys | {"link"},
     "notification_digest": frozenset({"items", "more", "home_link"}),
 }
 

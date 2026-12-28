@@ -78,8 +78,18 @@ def test_b_reads_and_writes_every_route_with_a_ids_and_changes_nothing(world):  
         a.post("/api/v1/vendors/duplicate-check", json=check, headers=sw.write_headers(a))
     )
     assert mine.status_code == 200 and world.marker in mine.text, mine.text
+    # B's own funding write only succeeds with B's budget pool turned on
+    world.conn.execute(
+        "INSERT INTO org_setting (id, org_id, key, value, updated_by) "
+        "SELECT gen_random_uuid(), %s, 'budget.pool_enforced', 'true', id FROM identity WHERE email=%s",
+        (world.b_org, sw.B_EMAIL),
+    )
     before = sw.org_digest(world)
     failures = asyncio.run(run.sweep_routes(app, world, b, route_table(app)))
+    # and off again: later tests allocate as B without funding a pool
+    world.conn.execute(
+        "DELETE FROM org_setting WHERE org_id=%s AND key='budget.pool_enforced'", (world.b_org,)
+    )
     assert not failures, "\n".join(failures)
     assert sw.org_digest(world) == before, "B's requests changed a row of A's"
     for table in (

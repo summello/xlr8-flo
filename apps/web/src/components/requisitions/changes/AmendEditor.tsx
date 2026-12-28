@@ -8,6 +8,7 @@ import LinesCard from "../LinesCard";
 import ReqField from "../ReqField";
 import SubmitSummary from "../SubmitSummary";
 import { failure, lookup, mutationHeaders, type LookupOption, type Problem, type Requisition } from "../api";
+import Money from "../../ui/Money";
 import { estimateOf, lineBody, localToday, problemFromError, type DraftLine, type SummaryProblem } from "../model";
 import { useLoad } from "../useLoad";
 import type { components } from "../../../api/generated/schema";
@@ -150,7 +151,7 @@ function Editor({ id, row, initial, navigate }: { id: string; row: Requisition; 
             <div className="req-field"><span className="t-label" id="amend-project-label">Project</span>
               <output aria-labelledby="amend-project-label" className="req-readonly">{row.project_name ? `${row.project_number} ${row.project_name}` : "Standalone request"}</output>
               <p className="field-help">The project cannot change in an amendment. Withdraw this requisition and raise a new one to move it.</p></div>
-            <ReqField id="req-department_code" label="Department" help="The department that bears the cost." error={err("req-department_code")}>
+            <ReqField id="req-department_code" label="Department" help="The department that bears the cost. Changing it sends the amendment for approval." error={err("req-department_code")}>
               {p => <select {...p} value={header.department_code} onChange={e => set({ department_code: e.target.value })}><option value="">Choose a department</option>
                 {withCurrent(departments.data, header.department_code).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}</ReqField>
             <ReqField id="req-ledger_account_code" label="Ledger account" help="Where the spend is booked. Changing it is a material change." error={err("req-ledger_account_code")}>
@@ -169,7 +170,7 @@ function Editor({ id, row, initial, navigate }: { id: string; row: Requisition; 
       </div>
       <aside className="req-side">
         <section className="req-card" aria-labelledby="amend-total-title"><header className="req-card-head"><h2 id="amend-total-title">Estimate</h2></header>
-          <p>Estimated total in {initial.currency}: {estimate}. The funding effect is shown on the next screen, from the server.</p></section>
+          <p>Estimated total: <Money zero="value" value={estimate} currency={initial.currency} />. The funding effect is shown on the next screen, from the server.</p></section>
       </aside>
     </div>
     <div className="req-action-bar">

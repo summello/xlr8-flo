@@ -32,6 +32,8 @@ GUARDED = {
     ("POST", "/api/v1/attachments/{id}/versions"): "uploads",
     ("POST", "/api/v1/projects/{project_id}/budget/actuals"): "uploads",
     ("POST", "/api/v1/webhooks/email"): "email_webhook",
+    ("POST", "/api/v1/oauth/request"): "assistant_consent",
+    ("POST", "/api/v1/oauth/consent"): "assistant_consent",
 }
 
 
@@ -48,6 +50,14 @@ def test_exactly_the_named_routes_are_throttled():
             if name:
                 found.update({(method, route.path): name for method in route.methods})
     assert found == GUARDED
+
+
+def test_the_check_before_the_body_covers_every_upload_route():
+    """E30-S13 P3: a new route on the uploads window must join `_UPLOAD_PATHS`."""
+    uploads = {path for (_, path), window in GUARDED.items() if window == "uploads"}
+    others = {path for (_, path), window in GUARDED.items() if window != "uploads"}
+    assert uploads and all(throttle._UPLOAD_PATHS.match(path) for path in uploads)
+    assert not [path for path in others if throttle._UPLOAD_PATHS.match(path)]
 
 
 def test_window_refuses_over_the_limit_and_recovers():

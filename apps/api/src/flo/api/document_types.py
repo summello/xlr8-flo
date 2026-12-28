@@ -23,7 +23,7 @@ from flo.modules.identity.service import (
 from flo.modules.projects.approval import ProjectAdapter
 from flo.modules.projects.service import ProjectService, register_open_document_counter
 from flo.modules.purchasing.approval import PoAdapter, PoChangeAdapter
-from flo.modules.purchasing.service import PurchaseOrderService
+from flo.modules.purchasing.service import PurchaseOrderService, issued_orders_for_vendor
 from flo.modules.requisitions.service import (
     ProjectRequestAdapter,
     RequisitionAdapter,
@@ -31,7 +31,9 @@ from flo.modules.requisitions.service import (
     open_document_count,
 )
 from flo.modules.sourcing.approval import AwardAdapter
+from flo.modules.sourcing.service import open_rfqs_for_vendor
 from flo.modules.sourcing.service import register_access as register_rfq_access
+from flo.modules.vendors.changes import register_business_counter
 from flo.modules.vendors.documents import register_access as register_vendor_access
 
 
@@ -94,6 +96,8 @@ def register_document_types() -> None:
     register_document_type(PoAdapter())
     register_document_type(PoChangeAdapter())
     register_open_document_counter(open_document_count)
+    register_business_counter("open_rfqs", open_rfqs_for_vendor)
+    register_business_counter("issued_purchase_orders", issued_orders_for_vendor)
     register_document_access(
         DocumentAccess(
             "requisition",

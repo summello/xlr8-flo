@@ -29,7 +29,13 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.schemas import Outcome as ApprovalOutcome
 from flo.modules.approvals.schemas import OutcomeContext
-from flo.modules.approvals.service import require_workflow_for, start, withdraw
+from flo.modules.approvals.service import (
+    lock_instance,
+    record_contributor,
+    require_workflow_for,
+    start,
+    withdraw,
+)
 from flo.modules.budget.service import CONSUMED_BY_ACTUAL, get_balance
 from flo.modules.customfields.service import DocumentKey, permits_at, propagate, require_tags
 from flo.modules.identity.service import (
@@ -1091,8 +1097,10 @@ class PurchaseOrderService:
             raise conflict("stale_version", "The purchase order changed. Reload it and retry.")
 
     def _draft(self, id: UUID, if_match: str | None) -> dict[str, object]:
-        """Lock the award, then the PO row, in the create order; require a current draft."""
+        """Lock the approval instance, the award, then the PO row, in the create order; require a
+        current draft."""
         award_id = cast(UUID, self._row(id)["award_id"])
+        lock_instance(self.connection, self.scope, "po", id)
         lock_award(self.connection, self.scope, award_id)
         row = self._row(id, lock=True)
         if row["status"] in ("issued", "superseded"):
@@ -1298,6 +1306,7 @@ class PurchaseOrderService:
                 params,
             )
             follow_lines(self.connection, self.scope, id)
+            record_contributor(self.connection, self.scope, "po", id, cast(UUID, self.actor_id))
             self._audit("purchase_order.update", id, before, after)
         return self.get(id)
 
@@ -1346,6 +1355,7 @@ class PurchaseOrderService:
         nothing."""
         actor = cast(UUID, self.actor_id)
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_instance(self.connection, self.scope, "po", id)
             h = self._row(id, lock=True)
             self._creator_only(id)
             if h["status"] != "draft":
@@ -1482,6 +1492,21 @@ def failed_po_send_count(conn: Conn, scope: Scope, since: datetime) -> int:
     return cast(int, row[0]) if row else 0
 
 
+def issued_orders_for_vendor(conn: Conn, scope: Scope, vendor_id: UUID) -> int:
+    """Orders in force with this vendor; a superseded revision is not a second order."""
+    row = (
+        PurchaseOrderRepository(conn, scope)
+        .execute(
+            "SELECT count(*) FROM purchase_order WHERE org_id = %(org_id)s "
+            "AND vendor_id = %(id)s AND status = 'issued'",
+            {"id": vendor_id},
+        )
+        .fetchone()
+    )
+    assert row is not None
+    return cast(int, row[0])
+
+
 def _po_exists(conn: Conn, scope: Scope, award_id: UUID) -> bool:
     """Supersede probe: any purchase order, even a draft, keeps its award (409 `po_exists`)."""
     with tenant_transaction(cast(RlsSession, conn), scope):
@@ -1533,3 +1558,25 @@ def _po_links(
 
 
 register_link_provider("purchase_order", _po_links)
+
+
+def order_cancelled(conn: Conn, scope: Scope, source_type: str, source_id: UUID) -> bool:
+    """Whether a commitment's source is an order whose current revision is cancelled (D-74).
+
+    A commitment names the order's first revision; the older ones read `superseded`."""
+    if source_type != "purchase_order":
+        return False
+    with tenant_transaction(cast(RlsSession, conn), scope):
+        return (
+            PurchaseOrderRepository(conn, scope)
+            .execute(
+                "WITH RECURSIVE chain AS (SELECT id, status FROM purchase_order "
+                "WHERE org_id = %(org_id)s AND id = %(id)s UNION ALL SELECT p.id, p.status "
+                "FROM purchase_order p JOIN chain c "
+                "ON p.org_id = %(org_id)s AND p.supersedes_id = c.id) "
+                "SELECT 1 FROM chain WHERE status = 'cancelled'",
+                {"id": source_id},
+            )
+            .fetchone()
+            is not None
+        )

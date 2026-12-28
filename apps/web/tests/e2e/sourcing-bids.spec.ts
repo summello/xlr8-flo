@@ -351,3 +351,24 @@ test("E18-S14: retyping the currency of a saved draft keeps the sheet open and t
   await currency.fill("EUR");
   await expect(total).toContainText("45.00 USD");
 });
+
+test("E30-S13: the evidence opens only once it passed its scan", async ({ page }) => {
+  await stubBids(page, { deadline: minute(-HOUR), preload: "submitted" });
+  let scan = "pending";
+  await page.route("**/api/v1/documents/bid/*/attachments", (route) => scan === "" ? route.fulfill({ status: 500, contentType: "application/problem+json", body: '{"correlation_id":"scan-1"}' })
+    : route.fulfill({ json: [{ id: "e1", scan_status: scan }] }));
+  const open = async () => { await page.goto(`/sourcing/rfqs/${rfqId}`); await page.getByRole("button", { name: "Record Bid" }).click(); };
+  const link = page.getByRole("link", { name: "Open the vendor's email or file" });
+  await open();
+  await expect(page.getByRole("dialog")).toContainText("Scanning. It is still being checked.");
+  await expect(link).toHaveCount(0);
+  scan = "quarantined"; await open();
+  await expect(page.getByRole("dialog")).toContainText("Quarantined. It was quarantined by the scan and cannot be opened.");
+  await expect(link).toHaveCount(0);
+  scan = ""; await open();
+  const alert = page.getByRole("dialog").getByRole("alert");
+  await expect(alert).toContainText("The file could not be checked.");
+  await expect(alert).toContainText("scan-1");
+  scan = "clean"; await alert.getByRole("button", { name: "Try Again" }).click();
+  await expect(link).toHaveAttribute("href", "/api/v1/attachments/e1/content");
+});

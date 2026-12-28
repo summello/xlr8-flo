@@ -31,6 +31,11 @@ from tests.requisitions.test_lines import lines_db as lines_db  # noqa: F401
 
 # DECISIONS 317, held here as a second literal copy: the gate and this list must agree.
 GRACE_ALLOWED = {
+    # Cookieless (E30-S14 P7): no session, so no organization to refuse; a token's use is P9's.
+    ("POST", "/api/v1/oauth/token"),
+    ("POST", "/api/v1/oauth/revoke"),
+    ("POST", "/api/v1/mcp"),  # E30-S15: by token only; it reads in grace and is refused after
+    ("DELETE", "/api/v1/auth/assistants/{id}"),  # E30-S14 P10
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/auth/organization"),
@@ -40,6 +45,10 @@ GRACE_ALLOWED = {
     ("DELETE", "/api/v1/auth/mfa"),
     ("POST", "/api/v1/auth/reset"),
     ("POST", "/api/v1/auth/reset-request"),
+    ("POST", "/api/v1/auth/google/start"),
+    ("POST", "/api/v1/auth/google/disconnect"),
+    ("POST", "/api/v1/signup/google"),
+    ("POST", "/api/v1/invitations/accept"),
     ("POST", "/api/v1/notifications/read-all"),
     ("POST", "/api/v1/notifications/{id}/read"),
     ("POST", "/api/v1/reporting/exports"),
@@ -48,6 +57,11 @@ GRACE_ALLOWED = {
 }
 # P4 after grace, a second literal copy: sign-in, the chooser and the Access Ended screen.
 ENDED_ALLOWED = {
+    # Cookieless (E30-S14 P7): no session, so no organization to refuse; a token's use is P9's.
+    ("POST", "/api/v1/oauth/token"),
+    ("POST", "/api/v1/oauth/revoke"),
+    ("POST", "/api/v1/mcp"),  # E30-S15: by token only; it reads in grace and is refused after
+    ("DELETE", "/api/v1/auth/assistants/{id}"),  # E30-S14 P10
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/auth/organization"),
@@ -61,6 +75,14 @@ ENDED_ALLOWED = {
     ("GET", "/api/v1/auth/sessions"),
     ("GET", "/api/v1/auth/organizations"),
     ("GET", "/api/v1/auth/csrf"),
+    ("POST", "/api/v1/auth/google/start"),
+    ("POST", "/api/v1/auth/google/disconnect"),
+    ("GET", "/api/v1/auth/google"),
+    ("GET", "/api/v1/auth/google/callback"),
+    ("POST", "/api/v1/signup/google"),
+    ("GET", "/api/v1/signup/google"),
+    ("POST", "/api/v1/invitations/accept"),
+    ("GET", "/api/v1/invitations/by-token"),
 }
 SUSPEND = ["suspend", "--org-code", "FIRST"]
 

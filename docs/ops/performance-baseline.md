@@ -220,8 +220,9 @@ uv run python -m perf.measure --json /tmp/perf.json
 `perf.measure` exits non-zero if any request errors, if the import or the export fails, or if a
 warm-up request errors, and marks a group FAIL when its p95 is over budget (exactly at budget
 passes). `--users`, `--requests`, `--think`, `--cold-runs`, `--import-rows` and `--skip-jobs`
-shorten a run. Seeding takes about three minutes; the measured run about ten, plus cold starts and, at
-10,000 rows, up to two hours for the import. Start `flo up` first to include the import and the
-export (timed once each, excluded from the percentiles); the object store settings are the ones
-`flo up` prints. The seed refuses any database whose host (including a `?host=` or `?hostaddr=`
+shorten a run. Since E30-S13 the timed API runs as the restricted role `flo_test_api` (row-level
+security applies, as in production), so its figures are not comparable with the table above. Seeding
+takes about three minutes; the measured run about ten, plus cold starts and, at 10,000 rows, up to
+two hours for the import. Start `flo up` first to include the import and the export (timed once
+each, excluded from the percentiles); the object store settings are the ones `flo up` prints. The seed refuses any database whose host (including a `?host=` or `?hostaddr=`
 override) is not `localhost`, `127.0.0.1`, `::1` or the compose service.

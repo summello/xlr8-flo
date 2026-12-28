@@ -10,6 +10,11 @@ const PATTERN = /\.(?:[a-z]+_)*emails?\b|["'](?:[a-z]+_)*emails?["']/g;
 const ALLOWED: Record<string, string> = {
   "features/auth/Screens.tsx|.email": "sign-in form: the email being typed",
   "features/auth/Screens.tsx|\"email\"": "sign-in form: input attributes",
+  "features/auth/SignUp.tsx|.email": "sign-up: the address being typed, or the one Google confirmed for the person themselves",
+  "features/auth/SignUp.tsx|\"email\"": "sign-up form: input attributes",
+  "features/auth/SignUp.tsx|'email'": "sign-up form: the field name",
+  "features/auth/Reset.tsx|.email": "password reset: the error on the email being typed",
+  "features/auth/Reset.tsx|\"email\"": "password reset: input attributes",
   "features/invitation/Screen.tsx|.email": "invitation: the address the link was sent to, proven by the link",
   "features/invitation/Screen.tsx|\"email\"": "invitation: input attributes",
   "components/vendors/request/VendorRequestForm.tsx|.email": "vendor request form: contact email being typed",

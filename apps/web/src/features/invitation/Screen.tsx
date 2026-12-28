@@ -1,6 +1,6 @@
 import { Buildings, CheckCircle, Info } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AuthLayout, FieldError, Password, Summary } from '../auth/Screens';
+import { AuthLayout, FieldError, fix, Password, Summary, type Failure } from '../auth/Screens';
 import { destination, probe } from '../auth/api';
 import { accept, lookup, type Invitation, type Expired } from './api';
 import { captureToken, clearToken, onDetour, startDetour } from './token';
@@ -8,9 +8,8 @@ import { formatDate } from '../../lib/format';
 import { setPageTitle } from '../../lib/page-title';
 import KeyValue from '../../components/help/KeyValue';
 
-type Failure = { title: string; body?: string; fields?: Record<string, string> };
 type State = 'checking' | 'form' | 'existing' | 'expired' | 'unavailable' | 'network' | 'accepted';
-const NETWORK = { title: 'We could not reach the server', body: 'Nothing was submitted. What you typed is kept. Try again.' };
+const NETWORK = { title: 'We could not reach the server', body: 'Nothing was submitted. What you typed is kept. Try again.', reference: null };
 function tenant(invitation: Invitation) { return invitation.org_name + (invitation.tenant_label ? `, ${invitation.tenant_label}` : ''); }
 function expiry(value: string) {
     const date = new Date(value);
@@ -82,7 +81,7 @@ export default function InviteScreen({ navigate }: { navigate: (href: string) =>
             if (!terms) fields.accepted_terms = 'Agree to continue.';
         }
         const count = Object.keys(fields).length;
-        if (count) { setFailure({ title: `Fix ${count} ${count === 1 ? 'thing' : 'things'} to continue`, fields }); return; }
+        if (count) { setFailure(fix(fields)); return; }
         const body = state === 'existing' ? {} : { full_name: name, password, accepted_terms: terms };
         const fingerprint = JSON.stringify(body);
         if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, key: crypto.randomUUID() };

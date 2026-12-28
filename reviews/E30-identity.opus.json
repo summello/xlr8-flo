@@ -1,0 +1,32 @@
+{
+  "story": "E30-identity",
+  "reviewer": "opus",
+  "verdict": "approve",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/kernel/tenancy/suspension.py",
+      "line": 30,
+      "requirement": "TEN-007",
+      "problem": "Somebody whose trial has ended cannot join another organization. InvitationService.accept requires a session when the invited address already has an account (without one it answers `unavailable`), and SessionStore.issue and rotate put a person's only membership on the session. So the session of a person whose one tenant is an ended trial always names that suspended tenant, and SuspensionMiddleware refuses POST /api/v1/invitations/accept with 403, because the path is in neither GRACE_WRITES nor ENDED_ANY. After grace, GET /api/v1/invitations/by-token is refused too. Signing out and in again does not help, and there is no second organization to choose. The sibling gate ORGANIZATION_SELECTION_PATHS lists both invitation paths. Suspension used to be a rare operator action; E30-S09 makes it the normal end of every unconverted trial, so a trial user invited by a customer is shut out from the trial's end until its deletion about 90 days later.",
+      "fix": "Allow POST /api/v1/invitations/accept in GRACE_WRITES, and both /api/v1/invitations/accept and /api/v1/invitations/by-token after grace. accept already checks the inviting organization's own suspension and never writes to the session's tenant. Extend both literal lists in tests/org/test_suspension.py, and add a test in which a person whose only tenant is an ended trial accepts another organization's invitation."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/kernel/session/store.py",
+      "line": 507,
+      "requirement": "SEC-008",
+      "problem": "revoke_others (DELETE /api/v1/auth/sessions, end every session but this one) leaves the person's assistant connections alive, while revoke_all_sessions and switching MFA off end them. Someone who connected an assistant from a stolen session keeps read access after the owner ends every other session, for as long as the refresh token is renewed within 30 days. The owner's remaining signs are the connected email and the list in preferences.",
+      "fix": "Call delete_assistant_connections(self._connection, identity_id) in the same transaction, after the update, or record in the docstring that this command deliberately keeps them."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/kernel/session/store.py",
+      "line": 141,
+      "requirement": "AUD-002",
+      "problem": "A connection ended by its owner, an administrator, the client or token reuse writes `assistant.disconnected`. One ended by delete_assistant_connections (password reset, MFA off, deactivation, member removal), by set_switch or by the 30-day sweep in assistants._sweep writes no such row. For a password reset, MFA off or the sweep, the tenant's audit log therefore shows `assistant.connected` and never an end.",
+      "fix": "Write one `assistant.disconnected` row per deleted connection that has connected_at set, under that connection's organization, or document that only explicit disconnects are audited."
+    }
+  ]
+}

@@ -231,6 +231,44 @@ test("UX-003: a dirty form asks before in-app navigation; beforeunload exists on
   expect(await beforeUnloadPrevented()).toBe(false);
 });
 
+test("leaving a list does not write the list's query onto the next page's address", async ({ page }) => {
+  const state = await stubRequisitions(page);
+  state.list = [requisition()];
+  const gate = () => { let open = () => {}; const wait = new Promise<void>(resolve => { open = resolve; }); return { open: () => open(), wait }; };
+  // The grid mounts once the person is known, here only after they have already left for the form.
+  const me = gate(), access = gate();
+  await page.route("**/api/v1/auth/me", async route => { await me.wait; await route.fallback(); });
+  await page.goto("/requisitions");
+  const link = page.getByRole("link", { name: "New requisition" });
+  await expect(link).toBeVisible();
+  await page.route("**/api/v1/auth/sessions", async route => { await access.wait; await route.fallback(); });
+  await link.click();
+  me.open();
+  await expect(page.getByRole("table", { name: "Requisitions data grid" })).toBeVisible();
+  await expect(page).toHaveURL(/\/requisitions\/new$/);
+  access.open();
+  await expect(page.locator("#req-title")).toBeVisible();
+  await expect(page).toHaveURL(/\/requisitions\/new$/);
+});
+
+test("a requisition that answers after the person has left does not name the next page", async ({ page }) => {
+  const state = await stubRequisitions(page);
+  state.row = requisition();
+  let answer = () => {};
+  const held = new Promise<void>(resolve => { answer = resolve; });
+  await page.route(`**/api/v1/requisitions/${reqId}`, async route => { await held; await route.fallback(); });
+  await page.goto(`/requisitions/${reqId}`);
+  await expect(page.getByRole("region", { name: "Requisition, loading" })).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "Projects", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible();
+  const late = page.waitForResponse(response => response.url().endsWith(`/api/v1/requisitions/${reqId}`));
+  answer();
+  await (await late).finished();
+  await page.waitForTimeout(500); // nothing may change, so there is nothing to wait for
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projects");
+  await expect(page).toHaveTitle(/^Projects/);
+});
+
 async function editedNewRequisition(page: Page) {
   const state = await stubRequisitions(page);
   state.list = [requisition()];

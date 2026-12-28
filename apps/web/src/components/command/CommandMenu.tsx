@@ -245,14 +245,14 @@ export default function CommandMenu({
             />
           </label>
 
-          <div aria-label="Command results" className="command-results" id="command-results" role="listbox">
+          {/* Outside the listbox, which may hold only options (4.1.2). */}
+          {notice !== null ? <p className="command-status" role="status">{notice}</p> : null}
+          {/* E30-S07: a listbox with nothing to choose is invalid ARIA (4.1.2), so it is one only while it holds options. */}
+          <div aria-label={results.length ? "Command results" : undefined} className="command-results" id="command-results" role={results.length ? "listbox" : undefined}>
             {sections.map((section) => (
               <section aria-labelledby={`command-group-${section.label}`} key={section.label} role="group">
                 {/* E19-S09: a listbox holds groups of options; a heading or region inside it is invalid ARIA (4.1.2). */}
                 <h2 id={`command-group-${section.label}`} role="presentation">{section.label}</h2>
-                {section.label === "Records" && notice !== null ? (
-                  <p className="command-status" role="status">{notice}</p>
-                ) : null}
                 {section.commands.map((command) => {
                   const index = results.indexOf(command);
                   const Icon = command.icon;

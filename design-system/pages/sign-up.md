@@ -2,6 +2,8 @@
 
 **Stories:** E18-S02 is back end only (self-serve signup with email verification and anti-abuse controls). The screens are E30-S10; the trial and Google parts are in `trial.md`. **Read first:** `design-system/MASTER.md`, then `design-system/pages/sign-in.md`, which this page inherits entirely (card, panels, backdrop, field and summary patterns, 44px controls, motion, overrides E-2 to E-4). Only the differences are written here.
 
+**Corrected 26 Dec 2026:** since E18-S10 the Password and Terms rows of section 2, with their rules and messages, belong to the emailed link (`trial.md` section 3). The first form asks for name, company and work email.
+
 **Source of truth:** canvas boards `SignInSignup`, `SignInSignupErrors`, `SignInVerify` in `design-system/canvas-2/project/` (second canvas, moved 14 Oct 2026). Requirements: AUTH-002, 003, 004, 005, 007, 008, SEC-006, SEC-007, A11Y-006, UX-005.
 
 ---

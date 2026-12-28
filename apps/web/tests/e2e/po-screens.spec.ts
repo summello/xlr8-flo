@@ -116,3 +116,11 @@ for (const theme of ["light", "dark"] as const) for (const route of ["/purchase-
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }
+
+test("list: when it cannot load, every tab still controls a panel that is there", async ({ page }) => {
+  await stubPo(page);
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ status: 503, contentType: "application/problem+json", body: "{}" }));
+  await page.goto("/purchase-orders");
+  await expect(page.getByRole("tabpanel").getByRole("alert")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

@@ -25,7 +25,12 @@ from pyotp.totp import TOTP
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.identity.hashing import run_argon2
 from flo.kernel.identity.port import IdentityId
-from flo.kernel.session.store import RequestDevice, SessionId
+from flo.kernel.session.store import (
+    RequestDevice,
+    SessionConnection,
+    SessionId,
+    delete_assistant_connections,
+)
 
 TOTP_DIGITS = 6
 TOTP_INTERVAL_SECONDS = 30
@@ -467,6 +472,7 @@ class MfaService:
                 "DELETE FROM mfa_factor WHERE identity_id = %s",
                 (identity_id,),
             )
+            delete_assistant_connections(cast(SessionConnection, self._connection), identity_id)
         if removed.rowcount != 1:
             raise ProblemError(ErrorCode.CONFLICT)
         return verification

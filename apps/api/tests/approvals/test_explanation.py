@@ -219,7 +219,7 @@ def test_recorded_condition_and_members_then_live_open_explanation(setup):
     assert exclusions == {
         "already_decided": "Already decided an earlier step",
         "not_eligible_in_scope": "No requisition.approve in First tenant",
-        "separation_of_duty": "Requested this document",
+        "separation_of_duty": "Created, changed or submitted this document",
     }
     assert db[0].execute("SELECT count(*) FROM audit_log").fetchone()[0] == audits_before
 

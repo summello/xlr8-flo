@@ -195,7 +195,7 @@ def begin(setup, conn=None, **kwargs):
         Scope(db[1]),
         document_type="requisition",
         document_id=adapter.document,
-        actor_id=db[3],
+        actor_id=adapter.value.requester_id or db[3],  # whoever submits may not decide
         resolver=resolver(db, conn),
         **kwargs,
     )
@@ -658,6 +658,7 @@ def test_instance_route_foreign_tenant_and_roles(setup):
                 "tasks",
                 "started_at",
                 "finished_at",
+                "current_version",
                 "evidence",
             }
             assert body["evidence"] is None  # an adapter that supplies none (E11-S15)

@@ -20,7 +20,7 @@ from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, confli
 from flo.kernel.money import currency_exponent, quantize
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.approvals.service import require_workflow
+from flo.modules.approvals.service import lock_instance, record_contributor, require_workflow
 from flo.modules.customfields.service import (
     DocumentKey,
     FieldFilter,
@@ -216,7 +216,11 @@ class ProjectService:
             return self._read(self._get(project_id, lock=True))
 
     def substitute_codes(
-        self, project_id: UUID, changes: dict[str, str], reason: str
+        self,
+        project_id: UUID,
+        changes: dict[str, str],
+        reason: str,
+        action: str = "project.code_substitute",
     ) -> ProjectRead:
         """Replace master codes on a project (D-M2-25); the ledger keeps what it posted."""
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
@@ -233,7 +237,7 @@ class ProjectService:
             )
             keys = ("department_code", "ledger_account_code")
             self._audit(
-                "project.code_substitute",
+                action,
                 project_id,
                 {k: before[k] for k in keys},
                 {k: after[k] for k in keys} | {"reason": reason},
@@ -262,6 +266,7 @@ class ProjectService:
                 ErrorCode.BAD_REQUEST, detail="If-Match must contain an integer version."
             ) from exc
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_instance(self.connection, self.scope, "project", project_id)
             lifecycle = Lifecycle(self.repo, self.actor_id)
             before, blocked = lifecycle.snapshot(project_id, for_update=True)
             # A competing submit loses by state after waiting for the document lock.
@@ -555,11 +560,67 @@ class ProjectService:
                         "This project still holds budget. Release or transfer it before deleting.",
                     )
             self.repo.execute(
-                "UPDATE project SET status='deleted',version=version+1 "
+                "UPDATE project SET status='deleted',version=version+1,"
+                "deleted_at=now(),deleted_by=%(actor)s "
                 "WHERE org_id=%(org_id)s AND id=%(id)s",
-                {"id": project_id},
+                {"id": project_id, "actor": self.actor_id},
             )
             self._audit("project.delete", project_id, before, {"status": "deleted"})
+
+    def list_deleted(
+        self, granted: GrantedScopes, after: tuple[str, str, UUID, int] | None, limit: int
+    ) -> list[dict[str, object]]:
+        """Deleted drafts the caller could delete (project.update), newest first (E30-S03)."""
+        params: dict[str, object] = {**granted_params(granted), "limit": limit}
+        boundary = ""
+        if after is not None:
+            boundary = (
+                " AND (COALESCE(deleted_at,'-infinity'),'project',id,0) "
+                "< (%(at)s::timestamptz,%(type)s::text,%(after_id)s::uuid,%(wv)s::int)"
+            )
+            params.update(zip(("at", "type", "after_id", "wv"), after, strict=True))
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            rows = self.repo.execute(
+                "SELECT id,number,name,deleted_by,deleted_at,version FROM project "
+                f"WHERE org_id=%(org_id)s AND status='deleted' AND {granted_rows('id')}"
+                + boundary
+                + " ORDER BY deleted_at DESC NULLS LAST,id DESC LIMIT %(limit)s",
+                params,
+            ).fetchall()
+        keys = ("id", "number", "title", "deleted_by", "deleted_at", "lock_version")
+        return [
+            dict(zip(keys, row, strict=True), type="project", workflow_version=None) for row in rows
+        ]
+
+    def restore(self, project_id: UUID, expected_version: int) -> None:
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            before = self._get(project_id, lock=True, include_deleted=True)
+            if before["version"] != expected_version:
+                raise conflict("stale_version", "This record has changed. Reload and retry.")
+            if before["status"] != "deleted":
+                raise ProblemError(ErrorCode.NOT_FOUND)
+            row = self.repo.execute(
+                "SELECT parent.status,p.generated_by_requisition_id,p.source_requisition_id "
+                "FROM project p LEFT JOIN project parent "
+                "ON parent.org_id=p.org_id AND parent.id=p.parent_id "
+                "WHERE p.org_id=%(org_id)s AND p.id=%(id)s",
+                {"id": project_id},
+            ).fetchone()
+            assert row is not None
+            if row[0] == "deleted":
+                raise conflict(
+                    "parent_unavailable",
+                    "Its parent project is deleted. Restore the parent first.",
+                )
+            # Generated sub-projects are never counted against the plan (org/plans.py).
+            if row[1] is None and row[2] is None:
+                assert_within(self.connection, self.scope.org_id, "projects")
+            self.repo.execute(
+                "UPDATE project SET status='draft',version=version+1,"
+                "deleted_at=NULL,deleted_by=NULL WHERE org_id=%(org_id)s AND id=%(id)s",
+                {"id": project_id},
+            )
+            self._audit("project.restore", project_id, before, {"status": "draft"})
 
     def get_status(self, project_id: UUID) -> str:
         return self.get(project_id).status
@@ -1017,6 +1078,7 @@ class ProjectService:
                 ErrorCode.BAD_REQUEST, detail="If-Match must contain an integer version."
             ) from exc
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_instance(self.connection, self.scope, "project", project_id)
             before = self._get(project_id, lock=True)
             if before["version"] != expected:
                 raise ProblemError(
@@ -1123,6 +1185,9 @@ class ProjectService:
                     creating=False,
                     frozen=frozen,
                 )
+            record_contributor(
+                self.connection, self.scope, "project", project_id, cast(UUID, self.actor_id)
+            )
             after = self._get(project_id)
             self._audit("project.update", project_id, before, after)
             return self._read(after)
@@ -1268,6 +1333,10 @@ class ProjectService:
             ).fetchall()
             fields = (*FIELDS, "bu_name", "allocated", "available", "sponsors")
             dicts = [dict(zip(fields, row, strict=True)) for row in rows[:page_size]]
+            # One query each for the whole page, never one per row.
+            conn = cast(IdentityAuthorizationConnection, self.connection)
+            owners = [cast(UUID, d["owner_id"]) for d in dicts]
+            emails, names = emails_by_id(conn, owners), names_by_id(conn, owners)
             records = [
                 self._with_codes(
                     ProjectRead.model_validate(
@@ -1277,7 +1346,9 @@ class ProjectService:
                                 # Sponsors ride in the page query; a project that predates
                                 # sponsor lists falls back to its `sponsor_id`.
                                 "sponsor_ids": d["sponsors"]
-                                or ([d["sponsor_id"]] if d["sponsor_id"] else [])
+                                or ([d["sponsor_id"]] if d["sponsor_id"] else []),
+                                "owner_name": names.get(cast(UUID, d["owner_id"])),
+                                "owner_email": emails.get(cast(UUID, d["owner_id"])),
                             }
                         )
                     )

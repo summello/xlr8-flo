@@ -8,7 +8,7 @@ checked from the repository. Set each one, then run its check against `https://x
 The API and the SPA (`apps/web/public/_headers`) send CSP, HSTS and the other browser headers. The API
 also throttles per 60 s: imports 10, exports 10, attachment uploads 60 (each per person) and the email
 webhook 600 (per client address). Over the limit: `429` with `Retry-After`, logged as
-`request.throttled`. Each limit is per instance, so N instances allow N times as many; the edge rule
+`request.throttled`. An upload over the limit is refused before its file is read. Each limit is per instance, so N instances allow N times as many; the edge rule
 below is the total limit.
 
 ## Cloudflare settings

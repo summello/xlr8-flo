@@ -184,10 +184,11 @@ async function checkingToFormShift(page: Page, width: number, removePlaceholder 
     });
     if (removePlaceholder) await page.route('**/assets/*.js', async route => {
         const response = await route.fetch(); const source = await response.text();
-        const placeholder = source.match(/function ([\w$]+)\(\)\{return\(0,[\w$]+\.jsxs\)\(`aside`,\{className:`auth-aside invite-aside invite-placeholder`/);
+        const placeholder = source.match(/function [\w$]+\(\)\{return\(0,[\w$]+\.jsxs\)\(`aside`,\{className:`auth-aside invite-aside invite-placeholder`/);
         expect(placeholder).not.toBeNull();
-        const start = `function ${placeholder![1]}(){return`;
-        await route.fulfill({ response, body: source.replace(start, () => `${start} null;`) });
+        // Replace the whole match: the minified name alone also occurs elsewhere in the bundle.
+        const match = placeholder![0];
+        await route.fulfill({ response, body: source.replace(match, () => match.replace('(){return', '(){return null;')) });
     });
     const stub = await stubInvitation(page, { held: true });
     await page.goto(`/invite/${bearer}`);

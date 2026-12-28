@@ -429,22 +429,12 @@ class LabelRepository(ScopedRepo[object]):
 
     def held(self, document_type: str, document_id: UUID) -> list[dict[str, object]]:
         """Every tag on the document with its group's names and restrictions, in display order."""
-        cursor = self.connection.execute(
-            "SELECT g.id, g.name, t.id, t.name, t.swatch, t.retired_at IS NOT NULL, "
-            "g.retired_at IS NOT NULL, g.sensitive, g.read_permission "
-            "FROM document_tag d "
-            "JOIN label_tag t ON t.org_id = d.org_id AND t.id = d.tag_id "
-            "JOIN label_group g ON g.org_id = d.org_id AND g.id = d.group_id "
-            "WHERE d.org_id = %(org_id)s AND d.document_type = %(document_type)s "
-            "AND d.document_id = %(document_id)s ORDER BY lower(g.name), lower(t.name)",
-            self.scoped_params({"document_type": document_type, "document_id": document_id}),
-        )
-        return [dict(zip(HELD_FIELDS, row, strict=True)) for row in cursor.fetchall()]
+        return self.held_many(document_type, [document_id]).get(document_id, [])
 
     def held_many(
         self, document_type: str, document_ids: Sequence[UUID]
     ) -> dict[UUID, list[dict[str, object]]]:
-        """`held` for many documents in one query; a document holding nothing is absent."""
+        """The tags of many documents in one query; a document holding nothing is absent."""
         if not document_ids:
             return {}
         cursor = self.connection.execute(

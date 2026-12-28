@@ -1,0 +1,80 @@
+{
+  "story": "E30-web",
+  "reviewer": "opus",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/web/src/routes/__root.tsx",
+      "line": 484,
+      "requirement": "UX-001",
+      "problem": "A requisition that answers late puts its title on another page, and it stays there. onRequisitionLoaded stores {path: window.location.pathname, title}. RequisitionDetail and EditRequisition call it inside the useLoad fetcher (routes/requisitions/detail.tsx:34, edit.tsx:18), before useLoad's own `active` check, so it runs even after the screen has unmounted. Open a requisition and choose Projects before its GET returns: the path stored is /projects, so titledRoute gives the Projects page the requisition's title as its h1, last breadcrumb and tab title. Nothing clears requisitionHeading, so every later visit to /projects shows it until another requisition loads or the page is reloaded. Going from requisition A to B with A answering last labels B with A's title. fc27e2c1 and 2bf63339 fixed this same mistake (writing on the next page's address) for the grid only. onProjectLoaded (line 480) keys its heading by id, but its setPageTitle(project.name) has the same fault for the tab title.",
+      "fix": "Key the heading by the record, not the address: onLoaded(id, title), compared with requisitionId ?? requisitionEditId as projectHeading does. Set the tab title only when that record is still the route on screen. Add a test that leaves before the GET answers."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/features/auth/Screens.tsx",
+      "line": 35,
+      "requirement": "SUP-001",
+      "problem": "The auth Summary shows <ErrorReference /> on every message, including ones no request caused. SignUp always probes the session first; signed out, that is a 401 with X-Correlation-ID, which recordResponse keeps. Pressing Create account with an empty form then shows 'Fix 3 things to continue' with 'Reference <id>' of that unrelated 401. The same happens on Verify, and for local messages on Sign In. ErrorReference's own comment says a failure with no id must not borrow another request's.",
+      "fix": "Give Failure an optional reference and pass `reference={failure.reference ?? null}`, or leave ErrorReference out when the message did not come from a response."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/routes/__root.tsx",
+      "line": 443,
+      "requirement": "UX-007",
+      "problem": "The effective-access page still has the two breadcrumb faults E30-S07 and E30-S20 removed elsewhere: its last crumb is the raw user id from the address (line 444), and its 'Users' crumb links to /administration/users, which is not a route, so it opens Page Not Found.",
+      "fix": "Drop the Users crumb and label the last one 'Effective access', or the person's name once loaded."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/routes/projects/detail.tsx",
+      "line": 51,
+      "requirement": "UX-007",
+      "problem": "E30-S20 stopped the project list and preview falling back to a unit id ('Not available' instead), but the project page (here) and the project dashboard (routes/projects/dashboard.tsx:28) still pass `bu_name ?? bu_id`, which the shell prints as a breadcrumb. E30-S07 also pointed that breadcrumb at /budget?unit_id=<id>, where routes/budget/index.tsx:38 shows 'Selected unit (<uuid>)' while the units load, and until 'Load more units' reaches it when the unit is not in the first page.",
+      "fix": "Use the same 'Not available' fallback in both callers, and label the budget option 'Selected unit' without the id."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/components/trial/FirstRun.tsx",
+      "line": 35,
+      "requirement": "TEN-007",
+      "problem": "Getting Started ignores a suspension that the trial's end did not cause. `show` tests only trial && !trial.ended && administrator, so when a running trial's organization is suspended the card still offers Create Project and Add Vendor, which open the Read-Only Organization panel. The sibling TenantStatusStrip checks readOnlyUntil for the same case, and Writable leaves write controls out elsewhere.",
+      "fix": "Read readOnlyUntil from useTenantStatus() too and add `&& !readOnlyUntil` to `show`."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/routes/bin.tsx",
+      "line": 65,
+      "requirement": "UX-005",
+      "problem": "The screens disagree about deletion. The Bin says 'Nothing is ever removed for good', while the trial screens from E30-S10 (TrialCard, SignUp's After) say an organization's data is deleted after its trial ends. The delete dialog (components/drafts/DeleteDraftDialog.tsx:44) was not updated for the Bin: it says the draft 'is hidden from every list' and never says it can be restored from the Bin.",
+      "fix": "Bin: 'Deleted drafts are kept here and can be restored.' Dialog: '<reference> moves to the Bin, where it can be restored. Its number is never reused.'"
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/features/auth/SignUp.tsx",
+      "line": 405,
+      "requirement": "A11Y-001",
+      "problem": "Sign-up's not-found state uses the shared NotFound, whose heading is an h2 made to sit under the shell's h1. Here there is no shell, so the page has no h1. When sign-up is switched off while a form is open (onGone after a 404), the form unmounts and nothing takes the focus it held; the other state changes on these screens move focus to the heading. The operator page (routes/operator/graduation.tsx, `missing`) has the same missing h1.",
+      "fix": "Let NotFound take a heading level (h1 outside the shell), and focus that heading when it replaces a form."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/features/auth/google.ts",
+      "line": 56,
+      "requirement": "UX-005",
+      "problem": "Duplicated helper. E30-S10 added a shared signOut() that makes sure the CSRF token exists first, and in the same story components/ui/StepUp.tsx:23 posts to /auth/logout itself without that step. AccountMenu, OrganizationChooser, AccessEnded and routes/operator/graduation.tsx each have their own copy too, with differing rules for what counts as signed out (any ok or 401; 204 or 401; anything).",
+      "fix": "Move signOut() to features/auth/api.ts and call it from all of them."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/web/src/features/auth/Screens.tsx",
+      "line": 164,
+      "requirement": "UX-005",
+      "problem": "Sign In says 'Fix 1 things to continue' when one field is missing. SignUp, Reset and the invitation screen all use the singular for one.",
+      "fix": "Export SignUp's `fix(fields)` helper from Screens.tsx and use it in all of them."
+    }
+  ]
+}

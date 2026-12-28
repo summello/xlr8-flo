@@ -336,6 +336,61 @@ def test_admin_reassign_requires_reason_eligibility_and_is_audited(setup):
         approve(setup, task, owner)  # task closed after the reassigned approver decided
 
 
+def test_reassignment_follows_the_steps_own_rules_and_saves_nothing_when_refused(setup):
+    db, _, users, *_ = setup
+    first, second, third = users
+    graph = two_steps([first], [second, third])
+    graph["nodes"][2]["mode"] = {"quorum": 2}
+    publish(setup, graph)
+    instance = begin(setup)
+    task = approve(setup, instance.tasks[-1].id, first).instance.tasks[-1].id
+
+    def rule():
+        with tenant_transaction(db[0], Scope(db[1])):
+            return (
+                db[0].execute("SELECT approver_rule FROM approval_task WHERE id=%s", (task,))
+            ).fetchone()[0]
+
+    def give(*people):
+        reassign_task(
+            db[0],
+            Scope(db[1]),
+            actor_id=db[3],
+            task_id=task,
+            body=ReassignWrite(user_ids=list(people), reason="Cover"),
+            resolver=resolver(db),
+        )
+
+    before = rule()
+    for people, says in (
+        ([first, second], "already decided an earlier step"),  # plant: skip the repeat rule
+        ([second], "needs 2 approvals"),  # plant: skip the quorum
+    ):
+        with pytest.raises(ProblemError) as refused:
+            give(*people)
+        assert refused.value.code == ErrorCode.VALIDATION_FAILED
+        assert says in refused.value.errors[0].message
+        assert rule() == before
+    give(third, second)
+    assert approve(setup, task, second).instance.status == "running"
+    assert approve(setup, task, third).instance.status == "approved"
+
+
+def test_a_step_with_fewer_people_than_its_quorum_is_not_opened(setup):
+    db, _, users, *_ = setup
+    # three people may approve when it is published, but the first step's decider cannot repeat
+    graph = two_steps([users[0]], [users[1]])
+    graph["nodes"][2] |= {"approvers": {"type": "permission"}, "mode": {"quorum": 3}}
+    publish(setup, graph)
+    instance = begin(setup)
+    with pytest.raises(ProblemError) as refused:
+        approve(setup, instance.tasks[-1].id, users[0])
+    assert refused.value.checks["problem"] == "no_eligible_approver"
+    assert "needs 3 approvals, but only 2" in refused.value.detail
+    with tenant_transaction(db[0], Scope(db[1])):
+        assert db[0].execute("SELECT count(*) FROM approval_decision").fetchone() == (0,)
+
+
 def test_revoke_route_uses_member_guard_with_owner_or_admin(setup):
     """HTTP: the logged-in administrator revokes someone else's delegation; unknown id is 404."""
     db, adapter, users, *_ = setup

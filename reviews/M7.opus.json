@@ -1,0 +1,17 @@
+{
+  "story": "M7",
+  "reviewer": "opus",
+  "verdict": "approve",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "apps/api/src/flo/modules/purchasing/cancel.py",
+      "line": 3,
+      "requirement": "APR-019",
+      "problem": "The module docstring still gives the old cancel lock order (award, project balances, requisition, then the approval instance only for a pending PO, then the PO row). Since E30-S17, cancel() calls lock_instance first, for every PO, and approvals/contributors.py states that order as the rule everywhere. The code is right; an author who follows this docstring in a new purchasing command would take the instance after the balances and could deadlock against a decision.",
+      "fix": "Rewrite the docstring: the approval instance, the award, project balances in id order, the requisition, the PO row."
+    }
+  ]
+}

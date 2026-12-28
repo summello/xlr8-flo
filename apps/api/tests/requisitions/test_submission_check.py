@@ -48,7 +48,7 @@ def change(db, table, id, assignments, args=()):
         )
 
 
-def complete(db, p=None, price="100"):
+def complete(db, p=None, price="100", quantity="1"):
     row = draft(
         db,
         p=p,
@@ -70,7 +70,7 @@ def complete(db, p=None, price="100"):
     )
     change(db, "requisition", row.id, "delivery_address_id=%s", (address.id,))
     service(db).write(
-        row.id, "1", body=LineCreate(**(BODY | {"quantity": "1", "unit_price": price}))
+        row.id, "1", body=LineCreate(**(BODY | {"quantity": quantity, "unit_price": price}))
     )
     if p:
         change(db, "project", p.id, "status='active'")

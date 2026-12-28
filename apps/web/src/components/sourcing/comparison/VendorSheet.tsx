@@ -47,7 +47,7 @@ export default function VendorSheet({ c, rfq, v, opener, onClose }: { c: Compari
               <KeyValue label="Warranty" help="warranty">{bid.warranty ?? "—"}</KeyValue></>}
           </dl>
           <section aria-labelledby="cmp-sheet-lines"><h3 id="cmp-sheet-lines">Lines</h3>
-            <div className="cmp-scroll"><table className="cmp-table"><caption className="visually-hidden">Lines quoted by {v.vendor_name}</caption>
+            <div className="cmp-scroll" role="region" aria-label="Quoted lines" tabIndex={0}><table className="cmp-table"><caption className="visually-hidden">Lines quoted by {v.vendor_name}</caption>
               <thead><tr><th scope="col">Line</th><th scope="col">Quantity</th><th scope="col">Unit price ({v.currency})</th><th scope="col">Landed line</th></tr></thead>
               <tbody>{c.lines.map(l => { const cell = l.cells.find(x => x.vendor_id === v.vendor_id);
                 return <tr key={l.rfq_line_id}><th scope="row">{l.line_no}. {l.description}</th>{!cell || cell.not_quoted ? <td colSpan={3}>Not quoted</td> : <><td className="numeric">{cell.quantity}</td><td className="numeric">{cell.unit_price === null ? "—" : <Money value={cell.unit_price} currency={v.currency} zero="value" />}</td><td>{money(cell.landed)}</td></>}</tr>; })}</tbody></table></div></section>

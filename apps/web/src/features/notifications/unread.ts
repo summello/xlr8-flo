@@ -87,7 +87,16 @@ export function openNotification(item: NotificationItem, navigate: (href: string
 
 export const syncUnread = set;
 export const markedOne = (): void => set(Math.max(0, count - 1));
-export const markedAll = (): void => set(0);
+const allRead = new Set<() => void>();
+export const markedAll = (): void => {
+  set(0);
+  allRead.forEach((listener) => listener());
+};
+/** "Mark all as read" worked, here or in the bell. */
+export function onAllRead(listener: () => void): () => void {
+  allRead.add(listener);
+  return () => void allRead.delete(listener);
+}
 
 /** Leaving the signed-in shell: the next person starts from nothing. Also each test. */
 export function resetUnread(): void {

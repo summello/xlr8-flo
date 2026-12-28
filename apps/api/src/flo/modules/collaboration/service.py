@@ -17,6 +17,7 @@ from flo.kernel.jobs.queue import JobConnection, JobQueue
 from flo.kernel.multipart import MultipartUpload
 from flo.kernel.ports.scan import HashReputation, ReputationAnswer, Scanner
 from flo.kernel.ports.storage import Storage, opaque_storage_key
+from flo.kernel.storage import put_pending, settle_pending
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.collaboration.models import CollaborationRepository
@@ -723,8 +724,15 @@ class CollaborationService:
                 )
             assert_within(self.connection, self.scope.org_id, "storage", adding=len(upload.data))
             key = opaque_storage_key()
-            # ponytail: rollback can leave an orphan; add a sweep when retention is decided.
-            self.storage.put(key, upload.data, content_type=result.media_type)
+            put_pending(
+                self.connection,
+                self.scope,
+                self.storage,
+                key,
+                upload.data,
+                content_type=result.media_type,
+            )
+            settle_pending(self.connection, self.scope, key)
             if version == 1:
                 self.repo.execute(
                     "INSERT INTO attachment(id,org_id,document_type,document_id,created_by) "

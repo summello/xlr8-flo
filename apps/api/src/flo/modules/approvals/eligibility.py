@@ -1,5 +1,6 @@
 """Live approval membership, with document-specific permissions and separation of duty."""
 
+from collections.abc import Collection
 from typing import cast
 from uuid import UUID
 
@@ -53,7 +54,11 @@ def eligible_approvers(
     target: AuthorizationTarget,
     requester_id: UUID | None,
     resolver: PermissionHoldersResolver,
+    *,
+    creator_id: UUID | None,
+    contributors: Collection[UUID],
 ) -> EligibleSet:
+    """`creator_id` and `contributors` (E30-S17) are kept out as the requester is (APR-019)."""
     with tenant_transaction(cast(RlsSession, conn), scope):
         permission = approve_permission(document_type)
         holders = set(resolver.holders(permission, cast(TargetProtocol, target)))
@@ -116,9 +121,12 @@ def eligible_approvers(
                 .effective_setting(unit_id, "approval.separation_of_duty")
                 .value
             )
-        if separation and requester_id is not None and requester_id in selected:
-            selected.remove(IdentityId(requester_id))
-            excluded.append(Excluded(user_id=requester_id, reason="separation_of_duty"))
+        if separation:
+            own = selected & {
+                IdentityId(id) for id in (requester_id, creator_id, *contributors) if id is not None
+            }
+            selected -= own
+            excluded += [Excluded(user_id=id, reason="separation_of_duty") for id in own]
         scope_label = f"{target.scope_type.value}:{target.scope_id}"
         return EligibleSet(
             members=[

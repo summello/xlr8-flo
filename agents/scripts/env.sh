@@ -28,7 +28,25 @@ flo_manual_guard() {
   fi
 }
 
-# Codex profiles (7 Nov 2026, operator): codex-a reviews, codex-b authors. Each is its own login in
+# Codex profiles (7 Nov 2026, operator): codex-a reviews; codex-b authors, and reviews too (below). Each is its own login in
 # its own CODEX_HOME, so usage caps and rollouts never mix. A bare `codex` means codex-a.
 codex_agent() { case "$1" in codex|codex-a) echo codex-a ;; codex-b) echo codex-b ;; *) return 1 ;; esac; }
 codex_home() { echo "$HOME/.$1"; }
+# 27 Dec 2026, operator: both logins review. Prints the one with more five-hour room, reading the
+# limits the supervisor reads (FLO_LIMITS_CMD overrides the command); codex-a on a tie, when neither
+# has room, or when the limits cannot be read. The login that wrote the story never reviews it ($1 = author).
+codex_pick() {
+  case "$1" in codex-b) echo codex-a; return ;; codex|codex-a) echo codex-b; return ;; esac
+  ${FLO_LIMITS_CMD:-python3 -I "$HOME/.claude/mods/mission-control/hooks/collect.py" "$PWD" 12 60} 2>/dev/null | python3 -c '
+import json, sys
+best, room = "codex-a", -1
+try:
+    cx = json.load(sys.stdin)["codex"]
+    for name in ("codex-a", "codex-b"):
+        five, week = (cx.get(name, {}).get(w, {}).get("leftPct", 0) for w in ("five", "week"))
+        if five >= 20 and week >= 10 and five > room:    # the floors in fleet.toml [limits]
+            best, room = name, five
+except Exception:
+    pass
+print(best)'
+}

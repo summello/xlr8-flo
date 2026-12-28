@@ -10,7 +10,8 @@ from psycopg.types.json import Jsonb
 
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError, conflict
 from flo.kernel.tenancy.context import Scope
-from flo.modules.approvals.service import active_instance
+from flo.modules.approvals.service import active_instance, contributors
+from flo.modules.org.service import OrgService
 from flo.modules.projects.models import ProjectRepository
 from flo.modules.projects.schemas import ProjectStatus, TransitionAvailable, TransitionCreate
 
@@ -203,13 +204,20 @@ class Lifecycle:
                 "ORDER BY id DESC LIMIT 1",
                 {"id": project["id"]},
             ).fetchone()
-            if submitter and submitter[0] == self.actor_id:
+            own = {self.repo.creator(cast(UUID, project["id"])), *(submitter or ())} | contributors(
+                self.repo.connection, self.repo.scope, "project", cast(UUID, project["id"])
+            )
+            if (
+                self.actor_id in own
+                and OrgService(self.repo.connection, self.repo.scope)
+                .effective_setting(cast(UUID, project["bu_id"]), "approval.separation_of_duty")
+                .value
+            ):
                 problems.append(
                     ProblemError(
                         ErrorCode.FORBIDDEN,
-                        detail=(
-                            "The submitter cannot approve this project. Ask a different approver."
-                        ),
+                        detail="People who created, changed or submitted this project cannot "
+                        "approve it. Ask a different approver.",
                     )
                 )
         if body.to in {"completed", "abandoned"}:

@@ -38,6 +38,15 @@ The administrator guide is `docs/admin-guide.md`.
 | `warehouses.md` | Warehouses and stock |
 | `wcag-2.2-audit-2026-12.md` | WCAG 2.2 AA audit |
 
+## AI assistants (`/api/v1/mcp`)
+
+Read-only, off until `FLO_AI_ASSISTANTS_ENABLED` is set (`infra/SETUP.md`) and then per
+organization. Limits: 30 calls a minute a connection, 1,000 a day an organization, 60 refused tokens
+a minute a client address; the counts are per process and reset on restart. A failed tool logs
+`assistant.tool_failed tool=<name> error=<exception class>` and nothing else; find the request by its
+correlation id. Each call is one `assistant.tool_called` audit row. To stop it for everyone, unset
+the variable and deploy.
+
 ## Operator commands
 
 Run from `apps/api` with the environment the API uses (`DATABASE_URL` and the rest). Never paste a
@@ -55,6 +64,7 @@ password on the command line; the commands prompt for it.
 | `python -m flo.modules.org.suspension` | Suspend or resume a tenant (`suspend`, `resume`) |
 | `python -m flo.modules.org.features` | Turn a feature on or off for one tenant, or back to its default (`set`) |
 | `python -m flo.modules.org.provisioning` | Withdraw a tenant that has no business records |
+| `python -m flo.modules.org.trial` | Keep a trial on the free plan (`convert`; it does not start billing) or give it more days (`extend --days 1..90`) |
 | `python -m flo.modules.org.demo` | Create the demo tenant (`create`) |
 | `python -m flo.api.demo` | What `flo.modules.org.demo` runs |
 | `python -m flo.api.walkthrough_seed` | Seed the local walkthrough tenant; refuses non-local databases |

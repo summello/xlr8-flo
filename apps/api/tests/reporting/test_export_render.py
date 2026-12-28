@@ -339,9 +339,9 @@ def test_within_budget_at_the_ceiling(name):
         rows=[unit_row(f"A business unit with a fairly long name {n}") for n in range(5000)],
         months=weeks,
     )
-    started = time.perf_counter()
+    started = time.process_time()  # its own work, not a busy machine's queue
     assert getattr(render, name)(report)
-    assert time.perf_counter() - started < 3
+    assert time.process_time() - started < 3
 
 
 def test_filters_extend_the_filter_line_and_dimensions_add_columns():

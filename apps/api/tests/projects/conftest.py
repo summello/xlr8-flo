@@ -27,6 +27,7 @@ def project_db(org_database) -> Iterator:
     migrations = [
         load_migration(ROOT / ("migrations/" + name), name)
         for name in [
+            next((ROOT / "migrations").glob("*_approval_contributor.py")).name,
             "20260826_0015_master_records.py",
             "20260826_0017_projects.py",
             "20260826_0018_project_hierarchy.py",

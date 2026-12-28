@@ -1,19 +1,23 @@
 #!/bin/sh
 # Packet pre-flight (E23-S05): Codex (or an OpenRouter reviewer such as qwen) checks design/<S>.md
 # against the code before an author starts, then files the record `flo start` requires.
-# Usage: agents/scripts/preflight.sh <STORY_ID> [codex-a|codex-b|opus [A|B]|qwen|...]   (default codex-a, operator 23 Oct 2026:
+# Usage: agents/scripts/preflight.sh <STORY_ID> [codex-a|codex-b|opus [A|B]|qwen|...]   (default: the Codex login
+# with more room, operator 27 Dec 2026; Codex rather than qwen since 23 Oct 2026:
 # qwen hit its 40-call cap without a verdict three times that day)
 # FLO_PREFLIGHT_DRAFT=1: an early pass on a story not ready yet; logs to <S>.preflight-draft.log and
 # files no record, so `flo start` still needs a real pre-flight once its deps merge.
 # Runs in a detached checkout of the milestone under .scratch, so a stray write cannot reach the runner.
 set -eu
-S="$1"; A="${2:-codex-a}"; [ "$A" = codex ] && A=codex-a
 R="$(cd "$(dirname "$0")/../.." && pwd)"; D="$R/.scratch"
+. "$R/agents/scripts/env.sh"
+S="$1"; A="${2:-codex}"; [ "$A" = codex ] && A="$(codex_pick "")"
 # same invocation as agents/fleet.toml: the venv has no PyYAML after a uv sync
 export XDG_CACHE_HOME="$HOME/.cache" UV_CACHE_DIR="$HOME/.cache/uv"
 FLO="uv run -q --no-project --with pyyaml python $R/agents/scripts/flo"
 MS="$(git -C "$R" rev-parse --abbrev-ref HEAD)"
 [ -f "$R/design/$S.md" ] || { echo "preflight.sh: no design/$S.md" >&2; exit 1; }
+# the reviewer reads the committed packet, the record hashes the file on disk: they must be the same text
+[ -z "$(git -C "$R" status --porcelain -- "design/$S.md")" ] || { echo "preflight.sh: commit design/$S.md first" >&2; exit 1; }
 W="$D/preflight-wt"
 [ -d "$W" ] || git -C "$R" worktree add --detach "$W" "$MS" > /dev/null
 git -C "$W" checkout -q --detach "$MS" && git -C "$W" reset -q --hard && git -C "$W" clean -qfd

@@ -17,6 +17,7 @@ from flo.kernel.audit.writer import AuditConnection
 from flo.kernel.db.repo import ScopedRepo
 from flo.kernel.errors import ErrorCode, ProblemError, ProblemFieldError
 from flo.kernel.ports.storage import Storage
+from flo.kernel.storage import discard_pending, put_pending, settle_pending
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.customfields.service import import_fields
@@ -40,6 +41,7 @@ from flo.modules.imports.templates import (
 )
 from flo.modules.imports.xlsx_reader import MAX_ROWS, read_xlsx, write_xlsx
 from flo.modules.notifications.service import notify
+from flo.modules.org.service import assert_within
 
 # Permit text cells up to the documented upload cap rather than csv's 128 KiB default.
 csv.field_size_limit(MAX_FILE_SIZE)
@@ -377,9 +379,24 @@ class ImportService:
         id = uuid4()
         if self.storage is None:
             raise RuntimeError("storage is required for upload")
-        self.storage.put(str(id), upload.data, content_type=upload.content_type)
+        # Before anything is stored, so a refusal leaves no object and no pending row; checked again
+        # below, where a concurrent upload may have taken the space.
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            assert_within(self.connection, self.scope.org_id, "storage", adding=len(upload.data))
+        put_pending(
+            self.connection,
+            self.scope,
+            self.storage,
+            str(id),
+            upload.data,
+            content_type=upload.content_type,
+        )
         try:
             with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+                assert_within(
+                    self.connection, self.scope.org_id, "storage", adding=len(upload.data)
+                )
+                settle_pending(self.connection, self.scope, str(id))
                 self.repo.execute(
                     """INSERT INTO import_batch
                     (id, org_id, template, template_version, uploader_id, file_name,
@@ -403,7 +420,7 @@ class ImportService:
                 self._audit("import.upload", id, {"file_sha256": upload.checksum})
                 return self.repo.get(id)
         except Exception:
-            self.storage.delete(str(id))
+            discard_pending(self.connection, self.scope, self.storage, str(id))
             raise
 
     def save_mapping(self, id: UUID, mapping: dict[str, str]) -> ImportBatchRead:

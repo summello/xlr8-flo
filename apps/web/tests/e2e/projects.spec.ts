@@ -91,6 +91,7 @@ test("keyboard-only create, submit, second-user approval and Escape return focus
   state.actor = secondActor; await page.reload();
   await keyboardFocus(page, page.getByRole("button", { name: "Active", exact: true })); await page.keyboard.press("Enter");
   await expect(page.locator('.project-record-heading [data-status="active"]')).toBeVisible();
+  await expect(page.getByRole("group", { name: /^Project status:/ })).toBeFocused(); // the page moves focus here; tabbing earlier loses it
   const deferred = page.getByRole("button", { name: "Deferred", exact: true });
   await keyboardFocus(page, deferred); await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible(); await page.keyboard.type("Keep this reason");
@@ -384,7 +385,8 @@ test("initial overview skeleton reserves fact row dimensions without layout shif
   const ready = new Promise<void>(resolve => { release = resolve; });
   await page.route(`**/api/v1/projects/${projectId}`, async route => {
     await ready;
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(project) });
+    // The skeleton reserves one line a fact; the shared fixture's owner is long on purpose.
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...project, owner_name: "Maker Person", owner_email: "maker@example.test" }) });
   });
   await page.addInitScript(() => {
     (window as unknown as { projectShifts: number[] }).projectShifts = [];

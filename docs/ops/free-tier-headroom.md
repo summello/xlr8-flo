@@ -69,6 +69,14 @@ At the **plan limit** of `r2_storage` or `neon_storage` (a fresh reading), attac
 
 Backup staleness (E19-S05) is **not** monitored here: the app holds no backup credentials.
 
+`r2_storage` counts `flo-attachments` only. The free 10 GB covers both buckets, so after each nightly
+backup `backup.yml` adds up `flo-backups` and `flo-attachments` and fails the run, which mails the
+owner, at 80%. The backup itself is complete by then. **What to do:** shorten the `db/daily/` or
+`db/monthly/` expiry in the retention policy, or move R2 to the paid plan.
+
+`email_sends_month` includes sign-up mail whose expired request was removed since: the sweep adds
+the messages it removes to `email_sent_removed`, a month and a number.
+
 ## OBS-002 coverage
 
 | Area | Covered by |

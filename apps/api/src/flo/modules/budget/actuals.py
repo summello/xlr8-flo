@@ -263,10 +263,18 @@ def create_manual_actual(
 
 
 def reverse_manual_actual(
-    conn: Conn, scope: Scope, id: UUID, body: ManualActualReverse, actor_id: UUID
+    conn: Conn,
+    scope: Scope,
+    id: UUID,
+    body: ManualActualReverse,
+    actor_id: UUID,
+    order_cancelled: Callable[[str, UUID], bool],
 ) -> ManualActualRead:
     """D-42: reverse a posted actual and restore the commitment it consumed, in one transaction.
-    No approval and no availability check: a reversal never consumes budget."""
+    No approval and no availability check: a reversal never consumes budget.
+
+    D-74: when `order_cancelled` (the commitment's source type and id) says its order is gone, the
+    commitment stays released and the amount is available again."""
     with tenant_transaction(cast(RlsSession, conn), scope):
         # Row lock first, then the balance lock inside reverse_entry: the order `on_outcome` takes.
         row = get_manual_actual(conn, scope, id, lock=True)
@@ -286,7 +294,18 @@ def reverse_manual_actual(
             idempotency_key=f"ma:{row.id}:reverse",
         )
         restored: int | None = None
+        cancelled = False
         if row.commitment_entry_id is not None:
+            # Asked under the balance lock the reversal took: a cancellation takes the same one
+            # before it changes the order.
+            commitment = LedgerRepository(conn, scope).entry(
+                "id = %(id)s", {"id": row.commitment_entry_id}
+            )
+            assert commitment is not None
+            cancelled = commitment.source_id is not None and order_cancelled(
+                commitment.source_type, commitment.source_id
+            )
+        if row.commitment_entry_id is not None and not cancelled:
             release = LedgerRepository(conn, scope).entry(
                 "idempotency_key = %(key)s", {"key": f"ma:{row.id}:release"}
             )
@@ -323,6 +342,7 @@ def reverse_manual_actual(
                 "status": "reversed",
                 "reversal_entry_id": entry.id,
                 "restored_release_entry_id": restored,
+                "order_cancelled": cancelled,
                 "effective_date": body.effective_date.isoformat(),
             },
             {"status": "posted"},

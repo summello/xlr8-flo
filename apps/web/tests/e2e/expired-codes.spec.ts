@@ -49,7 +49,7 @@ const approverCodes = { department: { code: "D", status: "inactive" as const }, 
 
 test("the decision panel flags an expired code up front and asks only for that code", async ({ page }) => {
   const state = await stubApprovals(page);
-  state.pending = [inboxRow(1, { codes: approverCodes, codes_expired: true }), inboxRow(2)];
+  state.pending = [inboxRow(1, { codes: approverCodes, codes_expired: true, can_substitute_codes: true }), inboxRow(2)];
   await page.goto("/approvals");
   await page.getByRole("button", { name: /REQ-00402/ }).first().click();
   await expect(page.getByRole("dialog").getByText("Expired code", { exact: true })).toHaveCount(0);
@@ -59,6 +59,7 @@ test("the decision panel flags an expired code up front and asks only for that c
   await expect(dialog.getByText("Expired code", { exact: true })).toBeVisible();
   await expect(dialog.getByLabel("Replacement department code for D")).toBeVisible();
   await expect(dialog.getByLabel(/Replacement ledger account code/)).toHaveCount(0);
+  await expect(dialog.getByText(/What is still reserved moves to the new code\./)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   // Keyboard path: the replacement field is reachable by Tab and the decision goes out with it.
   const field = dialog.getByLabel("Replacement department code for D");
@@ -68,6 +69,21 @@ test("the decision panel flags an expired code up front and asks only for that c
   await dialog.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByRole("status")).toContainText("Approved");
   expect(state.posts[0]?.body.substitutions).toEqual({ department_code: "D2" });
+});
+
+test("an amendment with an expired code is returned, never given a replacement", async ({ page }) => {
+  const state = await stubApprovals(page);
+  state.pending = [inboxRow(1, { codes: approverCodes, codes_expired: true, can_substitute_codes: false })];
+  await page.goto("/approvals");
+  await page.getByRole("button", { name: /REQ-00401/ }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/Return it so the requester can choose another code, or reject it\./)).toBeVisible();
+  await expect(dialog.getByLabel(/Replacement/)).toHaveCount(0);
+  await page.route("**/api/v1/approvals/tasks/*/decisions", route => route.fulfill({ status: 409, contentType: "application/problem+json", body: JSON.stringify({ type: "about:blank", title: "Conflict", status: 409, detail: "Codes cannot be substituted on an amendment. Return it so the requester can choose a usable code, or reject it.", checks: { problem: "code_expired" } }) }));
+  await dialog.getByRole("button", { name: "Approve" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Codes cannot be substituted on an amendment.");
+  await expect(dialog.getByRole("alert")).not.toContainText("replacement");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test("a project with an expired code shows the badge in the list and the substitute action on its page", async ({ page }) => {

@@ -68,6 +68,9 @@ def imports_db(org_database: AuthorizationDatabase) -> Iterator[AuthorizationDat
             "20261203_0125_custom_field_rules.py",
         )
     ]
+    # Every upload records its key first (E30-S13 P1).
+    [path] = (ROOT / "migrations").glob("*_operations_leftovers.py")
+    custom.append(load_migration(path, "imp_leftovers"))
     master.upgrade(org_database.connection)
     for item in custom:
         item.upgrade(org_database.connection)

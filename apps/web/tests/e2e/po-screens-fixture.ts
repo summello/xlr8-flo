@@ -55,6 +55,7 @@ export async function stubPo(page: Page, { status = "issued", budget = "ok", ven
       const rows = [
         listRow(poId, "PO-0007", {}),
         listRow("a0000000-0000-4000-8000-000000000002", "PO-0008", { revision: 0, projects: [{ id: projectId, code: "P-100", name: "Plant 4" }, { id: "b", code: "P-200", name: "Line 2" }], project_count: 2, sent: { result: "bounced", result_at: NOW } }),
+        listRow("a0000000-0000-4000-8000-000000000003", "PO-0009", { revision: 0, sent: { result: "address_suppressed", result_at: NOW } }),
       ];
       return send({ rows: tab === "draft" || q === "none" ? [] : rows, next_cursor: null, counts });
     }

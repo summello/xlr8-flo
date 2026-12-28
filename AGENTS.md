@@ -33,7 +33,7 @@ Your packet is in your worktree at `design/<STORY_ID>.md` — packets are tracke
 |---|---|---|---|
 | **Opus** (`claude-opus-5`, Claude Pro, account A) | The planner (one session, skill `xlr8flo-planner`): design packets, assignment, dispatch, arbitration patches, fixes for red milestone CI | **Gated stories**, in a fresh session (skill `xlr8flo-reviewer`); every epic checkpoint; whole-milestone diff before PR | Routine authoring — it is the scarcest capacity in the fleet |
 | **Sonnet** (Claude Pro, accounts A and B) | Every story by default, one session per story (skill `xlr8flo-worker`), resumed for review rounds and red story CI | — | Submitting, merging or pushing — the planner does |
-| **Codex** (two ChatGPT logins, 7 Nov 2026) | **codex-b** (`~/.codex-b`): overflow author, only when no Sonnet worker slot is free; M0 sole-author override; E23-S14..S18 takeover | **codex-a** (`~/.codex-a`): **every story** (`gpt-5.6-sol`, medium effort, pinned on the command line) | Other non-overridden story authoring; codex-a never authors, so a codex-b story is reviewed from a different login |
+| **Codex** (two ChatGPT logins, 7 Nov 2026) | **codex-b** (`~/.codex-b`): overflow author, only when no Sonnet worker slot is free; M0 sole-author override; E23-S14..S18 takeover | **Every story**, on whichever login has more room, never the one that wrote it (operator, 27 Dec 2026; the slot and its files are named `codex-a`) (`gpt-5.6-sol`, medium effort, pinned on the command line) | Other non-overridden story authoring; codex-a never authors, so a codex-b story is reviewed from a different login |
 | **OpenCode-nemotron** (OpenRouter, free) | — | — (0.0 findings per review) | Story authoring (operator, 23 Oct 2026) |
 | **OpenCode-ox** (OpenRouter) | Fallback only; its endpoint has been withdrawn before | — | — |
 | **Qwen** (OpenRouter, <$20/mo) | — | **Ungated stories**; release review of the milestone diff | Exceeding the monthly cap in `agents/agents.yaml` |
@@ -53,7 +53,7 @@ Your packet is in your worktree at `design/<STORY_ID>.md` — packets are tracke
   never seen the author's or the planner's. Which account it runs on does not matter; headroom
   decides. An Opus blocker on a gated story is an escape against its Codex review.
 - Opus reads each **epic's diff once** when the epic's last story merges (§2.5), with Codex.
-- Release review is codex-a (`gpt-6.3-astra`), then a fresh Opus 5.6 session on account B, on the
+- Release review is codex-a, on its own login (`gpt-6.3-astra`), then a fresh Opus 5.6 session on account B, on the
   milestone diff, before the PR leaves draft (operator, 23 Dec 2026: OpenRouter is not topped up;
   this replaces qwen and deepseek).
 

@@ -14,6 +14,7 @@ type Export = components["schemas"]["TenantExportRead"];
 type Part = Export["parts"][number];
 
 const DENIED = "You need the organization administrator role to see this page.";
+const NO_VENDOR_DETAILS = "You also need permission to view vendor bank and tax details. Contact Support to change your role.";
 const STATUS = {
   queued: ["Queued", Hourglass],
   running: ["Running", CircleNotch],
@@ -25,6 +26,10 @@ const open = (row: Export) => row.status === "queued" || row.status === "running
 const size = (bytes: number) => `${formatNumber(bytes / 1048576, { maximumFractionDigits: 1 })} MB`;
 
 class Denied extends Error {}
+
+/** The list already loaded, so a plain 403 here is the vendor permission; one with a named cause (such as ended access) keeps its own words. */
+const refusal = (status: number, problem: Problem | undefined, action: string) =>
+  status === 403 && !problem?.checks?.problem ? NO_VENDOR_DETAILS : failure(problem, action);
 
 export default function DataExport() {
   const [denied, setDenied] = useState(false);
@@ -50,8 +55,8 @@ export default function DataExport() {
   async function request() {
     setBusy(true); setError(""); setNotice("");
     try {
-      const { data, error: problem } = await apiClient.POST("/api/v1/organization/export", { headers: writeHeaders() });
-      if (!data) setError(failure(problem as Problem | undefined, "Requesting the export"));
+      const { data, response, error: problem } = await apiClient.POST("/api/v1/organization/export", { headers: writeHeaders() });
+      if (!data) setError(refusal(response.status, problem as Problem | undefined, "Requesting the export"));
       else { setNotice("Export requested. It starts within 15 minutes and you will be notified when it is ready."); reload(); }
     } catch {
       setError("Requesting the export failed. Check your connection and try again.");
@@ -62,7 +67,7 @@ export default function DataExport() {
     setError(""); setNotice("");
     try {
       const result = await apiClient.GET("/api/v1/organization/export/{id}/parts/{n}", { params: { path: { id: row.id, n: part.n } }, parseAs: "blob" });
-      if (result.error !== undefined || !result.response.ok) return setError(failure(result.error as Problem | undefined, "Downloading the export"));
+      if (result.error !== undefined || !result.response.ok) return setError(refusal(result.response.status, result.error as Problem | undefined, "Downloading the export"));
       setNotice(`Downloaded ${saveDownload(result.data as unknown as Blob, result.response, part.file_name)}.`);
     } catch {
       setError(failure(undefined, "Downloading the export"));

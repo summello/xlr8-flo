@@ -1,0 +1,40 @@
+{
+  "story": "M7",
+  "reviewer": "codex-a",
+  "verdict": "changes_requested",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/budget/pool.py",
+      "line": 133,
+      "requirement": "BUD-007",
+      "problem": "With pool enforcement and allow_negative_budget both enabled, a -100 adjustment on a project with zero allocated passes post_entry. move subtracts 100 from drawn, so an unfunded pool now permits a 100 allocation to another project. The project constraint only checks reserved, committed and actual, and the pool checks only funded minus drawn.",
+      "fix": "Under the project balance lock, cap pool returns at the project's existing allocation, including reversals that return money. Keep legitimate returns of pre-pool allocations possible."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/sourcing/awards.py",
+      "line": 428,
+      "requirement": "E30-S11",
+      "problem": "figures reads unpriced line amounts and quantities via _slices before award_funding takes the balance locks. If an amendment raises a fully unpriced line from 100 to 150 while approval waits, take still settles and releases 100 after the lock. The quantity check passes and the remaining 50 stays reserved for a cancelled line. Priced lines are read under the locks.",
+      "fix": "Use the initial slices to identify requisitions, then reload their current amounts and quantities under the funding locks before calculating settlements and releases."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/requisitions/sourcing.py",
+      "line": 943,
+      "requirement": "E30-S11",
+      "problem": "Migration 0150 leaves used NULL on older awards. amendment_change rebases their shares, but unsettle returns None and restore_unawarded uses only the original return. On a requisition still in sourcing, a fully awarded 100 line costing 80 can be amended to 150 with no change to the hold. Superseding the award restores just 20, leaving 100 held for a line that now needs 150.",
+      "fix": "Preserve the original share for migrated settlements and add its change to the posted return on supersession, or backfill the actual amount used so the normal calculation applies."
+    },
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/requisitions/approval.py",
+      "line": 98,
+      "requirement": "WF-001",
+      "problem": "For a pending amendment, summaries selects the proposed codes but the live title and estimate. An amendment raising 100 to 150 routes on 150 in snapshot, while the approver inbox, its totals and the MCP pending approvals tool still show 100 alongside the new codes.",
+      "fix": "Read the title and numeric estimate from the joined pending revision alongside its codes. Fall back to the live values when there is no pending amendment."
+    }
+  ]
+}

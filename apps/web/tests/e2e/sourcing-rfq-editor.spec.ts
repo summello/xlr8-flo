@@ -394,7 +394,7 @@ test("keyboard only: tick a vendor in the picker and drive the publish dialog", 
   await expect(invite(page, "Alpha Pumps")).toBeChecked();
   await page.getByRole("button", { name: "Invite Selected" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("1 of 5 invited.")).toBeVisible();
+  await expect(page.getByText("1 of 5 invited.")).toBeFocused(); // the page moves focus here; Enter before that is lost
   await page.getByRole("button", { name: "Publish RFQ" }).focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Publish RFQ" });

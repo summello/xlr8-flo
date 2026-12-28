@@ -1,0 +1,23 @@
+/* Exception E-5 (design-system/pages/trial.md section 1): Google's branding rules fix the colours of this button and
+   its logo. The six values and four logo colours live in the one block below and nowhere else (google-colours.test.ts). */
+.google-button {
+  --google-bg: light-dark(#ffffff, #131314);
+  --google-border: light-dark(#747775, #8e918f);
+  --google-text: light-dark(#1f1f1f, #e3e3e3);
+  --google-blue: #4285f4;
+  --google-green: #34a853;
+  --google-yellow: #fbbc05;
+  --google-red: #ea4335;
+}
+.google-block { display: grid; gap: var(--space-4); }
+.auth-root .google-button, .google-button { display: flex; width: 100%; min-height: var(--touch-target); align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--google-bg); color: var(--google-text); border: 1px solid var(--google-border); border-radius: var(--radius-control); font: inherit; font-weight: var(--weight-label); cursor: pointer; }
+.auth-root .google-button:hover, .google-button:hover { background: var(--google-bg); text-decoration: underline; }
+.auth-root .google-button:disabled, .google-button:disabled { background: var(--google-bg); color: var(--google-text); cursor: default; }
+.google-button:focus-visible { outline: 2px solid var(--ring); outline-offset: var(--space-1); }
+.google-button svg { width: var(--space-5); height: var(--space-5); flex-shrink: 0; }
+.google-blue { fill: var(--google-blue); }
+.google-green { fill: var(--google-green); }
+.google-yellow { fill: var(--google-yellow); }
+.google-red { fill: var(--google-red); }
+.google-divider { display: flex; align-items: center; gap: var(--space-3); margin: 0; color: var(--fg-secondary); font-size: var(--text-caption); }
+.google-divider::before, .google-divider::after { content: ""; flex: 1; border-block-start: 1px solid var(--border); }

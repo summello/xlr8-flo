@@ -824,6 +824,7 @@ def test_two_concurrent_reversals_one_wins(actuals, no_request):
                     id,
                     ManualActualReverse(effective_date=DAY, reason=RE),
                     db[3],
+                    lambda *_: False,
                 )
                 conn.commit()
                 return "reversed"
@@ -946,6 +947,7 @@ def test_reversal_audit(actuals):
         "status": "reversed",
         "reversal_entry_id": row["reversal_entry_id"],
         "restored_release_entry_id": release[0][0],
+        "order_cancelled": False,
         "effective_date": DAY,
     }
     assert rows(db, "SELECT count(*) FROM audit_log WHERE action='ledger.post'") == [(posts + 2,)]

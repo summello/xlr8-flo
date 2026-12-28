@@ -4,15 +4,16 @@ import { apiClient } from "../../../api/client";
 import Money from "../../ui/Money";
 import Signal from "../../ui/Signal";
 import { failure } from "../../requisitions/api";
-import { useLoad } from "../../requisitions/useLoad";
+import { LoadFailure, useLoad } from "../../requisitions/useLoad";
 import Tabs from "./Tabs";
 import { vendorsOf, type BasisName, type Comparison, type Evaluation } from "./api";
 import ErrorReference from "../../ui/ErrorReference";
+import { referenceOf } from "../../../lib/support";
 
 /** `By Line`: each line by vendor (the server's landed line and its converted unit cost, `Cell.unit_price_converted`; the page divides nothing), and an `In This Selection` row that is the server's per-vendor total. */
 export function ByLine({ c, basis }: { c: Comparison; basis: BasisName }) {
   const chosen = c[basis];
-  return <div className="cmp-scroll"><table className="cmp-table">
+  return <div className="cmp-scroll" role="region" aria-label="Lines by vendor" tabIndex={0}><table className="cmp-table">
     <caption className="visually-hidden">Each line by vendor, landed and unit cost in {c.currency}</caption>
     <thead><tr><th scope="col">Line</th>{c.vendors.map(v => <th key={v.vendor_id} scope="col">{v.vendor_name}</th>)}</tr></thead>
     <tbody>{c.lines.map(l => <tr key={l.rfq_line_id}><th scope="row">{l.line_no}. {l.description}<span className="req-sub">Quantity {l.quantity}</span>{l.no_priced_quote && <Signal tone="warning" label="No vendor priced this line" />}</th>
@@ -50,7 +51,7 @@ export function CostBreakdown({ c }: { c: Comparison }) {
         </div>
         <span className="cmp-bar-total"><Money value={v.landed_total} currency={c.currency} zero="value" /></span>
       </div>)}
-    </figure> : <div className="cmp-scroll"><table className="cmp-table">
+    </figure> : <div className="cmp-scroll" role="region" aria-label="Cost breakdown" tabIndex={0}><table className="cmp-table">
       <caption className="visually-hidden">Cost breakdown per vendor in {c.currency}</caption>
       <thead><tr><th scope="col">Vendor</th>{PARTS.map(([key, text]) => <th key={key} scope="col">{text}</th>)}<th scope="col">Total</th></tr></thead>
       <tbody>{full.map(v => <tr key={v.vendor_id}><th scope="row">{v.vendor_name}</th>{PARTS.map(([key]) => <td key={key}><Money value={v[key]} currency={c.currency} zero="value" /></td>)}<td><Money value={v.landed_total} currency={c.currency} zero="value" /></td></tr>)}</tbody>
@@ -63,19 +64,19 @@ export function CostBreakdown({ c }: { c: Comparison }) {
 export function Scoring({ c, id }: { c: Comparison; id: string }) {
   const read = useLoad(async (): Promise<Evaluation> => {
     const { data, error } = await apiClient.GET("/api/v1/sourcing/rfqs/{id}/evaluation", { params: { path: { id } } });
-    if (!data) throw new Error(failure(error, "Loading the scoring"));
+    if (!data) throw new LoadFailure(failure(error, "Loading the scoring"), referenceOf(error));
     return data;
   }, [id]);
-  if (read.error) return <div role="alert"><p>{read.error}</p><button type="button" onClick={read.reload}>Try again</button><ErrorReference /></div>;
+  if (read.error) return <div role="alert"><p>{read.error}</p><button type="button" onClick={read.reload}>Try again</button><ErrorReference key={read.reference} reference={read.reference} /></div>;
   if (!read.data) return <p className="req-skeleton req-skeleton-short" role="status" aria-label="Loading scoring" />;
   const e = read.data;
   return <div className="cmp-scoring">
-    <div className="cmp-scroll"><table className="cmp-table">
+    <div className="cmp-scroll" role="region" aria-label="Criteria and weights" tabIndex={0}><table className="cmp-table">
       <caption className="visually-hidden">Criteria and weights</caption>
       <thead><tr><th scope="col">Criterion</th><th scope="col">Weight</th></tr></thead>
       <tbody>{e.criteria.map(k => <tr key={k.id ?? k.position}><th scope="row">{k.name}</th><td className="numeric">{k.weight}%</td></tr>)}</tbody>
     </table></div>
-    <div className="cmp-scroll"><table className="cmp-table">
+    <div className="cmp-scroll" role="region" aria-label="Scores by criterion" tabIndex={0}><table className="cmp-table">
       <caption className="visually-hidden">Scores by criterion and vendor, as the server returns them</caption>
       <thead><tr><th scope="col">Criterion</th>{c.vendors.map(v => <th key={v.vendor_id} scope="col">{v.vendor_name}</th>)}</tr></thead>
       <tbody>{e.criteria.map(k => <tr key={k.id ?? k.position}><th scope="row">{k.name}</th>{c.vendors.map(v => {
@@ -83,7 +84,7 @@ export function Scoring({ c, id }: { c: Comparison; id: string }) {
         return <td key={v.vendor_id} className="numeric">{given.length ? given.map(x => x.score).join(", ") : "Not available"}</td>;
       })}</tr>)}</tbody>
     </table></div>
-    <div className="cmp-scroll"><table className="cmp-table">
+    <div className="cmp-scroll" role="region" aria-label="Weighted scores" tabIndex={0}><table className="cmp-table">
       <caption className="visually-hidden">Weighted score per vendor</caption>
       <thead><tr><th scope="col">Vendor</th><th scope="col">Weighted Score</th></tr></thead>
       <tbody>{c.vendors.map(v => <tr key={v.vendor_id}><th scope="row">{v.vendor_name}</th><td className="numeric">{e.weighted?.find(w => w.vendor_id === v.vendor_id)?.score ?? "Not available"}</td></tr>)}</tbody>

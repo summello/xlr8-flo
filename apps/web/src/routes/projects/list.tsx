@@ -8,6 +8,7 @@ import StatusPill from "../../components/status/StatusPill";
 import { options, toWire, type FormField } from "../../components/customfields/wire";
 import ProjectPreview from "../../components/projects/Preview";
 import Money from "../../components/ui/Money";
+import Person from "../../components/ui/Person";
 import { failure, label, statuses, type Project, type ProjectStatus } from "../../components/projects/api";
 import type { GridQuery } from "../../lib/grid-params";
 import { isFieldFilters, type GridViewDefinition } from "../../lib/grid-preferences";
@@ -219,7 +220,7 @@ export default function ProjectList({ navigate }: { navigate: (href: string) => 
   }, []);
   const columns = useMemo(() => {
     const groupKey = (row: Project) => extra.group_by === "status" ? row.status : row.bu_id;
-    const grouped = (row: Project) => extra.group_by === "status" ? label(row.status) : row.bu_name ?? row.bu_id;
+    const grouped = (row: Project) => extra.group_by === "status" ? label(row.status) : row.bu_name ?? "Not available";
     return helper.columns([
       ...(extra.group_by ? [helper.display({
         id: "group", header: "Group", meta: { label: "Group", help: "group" }, enableSorting: false,
@@ -236,8 +237,9 @@ export default function ProjectList({ navigate }: { navigate: (href: string) => 
         cell: ({ getValue }) => <StatusPill docType="project" status={getValue() as ProjectStatus} /> }),
       helper.accessor("codes_expired", { header: "Codes", meta: { label: "Codes", help: "codes" }, enableSorting: false,
         cell: ({ getValue }) => getValue() ? <ExpiredCodeBadge /> : <span className="visually-hidden">Codes usable</span> }),
-      helper.accessor("bu_name", { header: "BU / OU", meta: { label: "BU / OU", help: "business_unit" }, enableSorting: false }),
-      helper.accessor("owner_id", { header: "Owner", meta: { label: "Owner", help: "owner" }, enableSorting: false }),
+      helper.accessor("bu_name", { header: "BU / OU", meta: { label: "BU / OU", help: "business_unit" }, enableSorting: false, cell: ({ row }) => row.original.bu_name ?? "Not available" }),
+      helper.accessor("owner_id", { header: "Owner", meta: { label: "Owner", help: "owner" }, enableSorting: false,
+        cell: ({ row }) => row.original.owner_email ? <Person name={row.original.owner_name} email={row.original.owner_email} /> : "Not available" }),
       helper.accessor("health", { header: "Health", meta: { label: "Health", help: "health" }, enableSorting: false, cell: ({ getValue }) => label(getValue()) }),
       helper.accessor("allocated", { header: "Allocated", meta: { label: "Allocated", numeric: true, help: "allocated" }, enableSorting: false,
         cell: ({ row }) => <Money value={row.original.allocated ?? null} currency={row.original.currency} /> }),

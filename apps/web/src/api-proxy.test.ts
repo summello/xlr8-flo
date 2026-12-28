@@ -97,6 +97,20 @@ describe("Cloudflare API proxy", () => {
     }
   });
 
+  it("forwards the two assistant discovery documents and no other well-known path", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    const call = (path: string) => apiProxy.fetch(new Request(`https://xlr8flo.summello.com${path}`), environment);
+    for (const path of ["/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/api/v1/mcp"]) {
+      expect((await call(path)).status).toBe(200);
+      expect(new URL((fetchMock.mock.lastCall![0] as Request).url).pathname).toBe(path);
+    }
+    for (const path of ["/.well-known/openid-configuration", "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server/x"]) {
+      expect((await call(path)).status).toBe(503);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("overwrites a caller-supplied origin secret", () => {
     const upstream = cloudRunRequest(
       new Request("https://xlr8flo.summello.com/api/healthz", {
@@ -260,6 +274,7 @@ it.each([
   [6, 30, "/internal/jobs/business-monitors"],
   [6, 15, null],
   [7, 30, "/internal/jobs/approval-reminders"],
+  [8, 30, "/internal/jobs/trials"],
   [4, 0, null],
   [3, 0, null],
   [3, 31, null],

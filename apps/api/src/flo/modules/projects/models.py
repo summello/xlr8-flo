@@ -1,6 +1,7 @@
 """Scoped queries for project records."""
 
 from collections.abc import Mapping
+from typing import cast
 from uuid import UUID
 
 import psycopg
@@ -45,6 +46,15 @@ class ProjectRepository(ScopedRepo[object]):
         self, query: str, params: Mapping[str, object] | None = None
     ) -> psycopg.Cursor[tuple[object, ...]]:
         return self.connection.execute(query, self.scoped_params(params))
+
+    def creator(self, project_id: UUID) -> UUID:
+        """Who created the project (E30-S17); the caller has already read it."""
+        row = self.execute(
+            "SELECT created_by FROM project WHERE org_id=%(org_id)s AND id=%(id)s",
+            {"id": project_id},
+        ).fetchone()
+        assert row is not None
+        return cast(UUID, row[0])
 
     def get(
         self, project_id: UUID, *, lock: bool = False, include_deleted: bool = False

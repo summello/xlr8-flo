@@ -1,5 +1,4 @@
 import { resetUnread } from "../../features/notifications/unread";
-import { ArrowRight } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import CommandMenu from "../command/CommandMenu";
@@ -16,7 +15,6 @@ import { setDemoTitle } from "../../lib/page-title";
 import { setFormatPreferences } from "../../lib/preferences";
 import { syncThemePreference } from "../../lib/theme";
 import { useFocusOnRouteChange } from "../../lib/focus";
-import Surface from "../ui/Surface";
 import { applyOrganization, clearRefusal, isReadOnly, useTenantStatus } from "../../lib/read-only";
 import AccessEnded from "./AccessEnded";
 import RefusedWriteAlert from "./RefusedWriteAlert";
@@ -37,11 +35,14 @@ export type ShellRoute = {
   title: string;
 };
 
+/** The modules switched off for this organization, or why that is not known yet. */
+export type Features = readonly string[] | "loading" | "failed";
+
 type AppShellProps = {
   children?: ReactNode;
   /** Owned by the root route, which also gates the screens; filled from /me here. */
   disabledFeatures?: readonly string[];
-  onDisabledFeatures?: (features: readonly string[]) => void;
+  onDisabledFeatures?: (features: Features) => void;
   navigate: (href: string) => void;
   route: ShellRoute;
 };
@@ -81,8 +82,10 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
 
   // ponytail: four list routes also fetch /me for their user id; share one query if the extra request shows.
   useEffect(() => {
+    let active = true; // an answer that arrives after sign-out belongs to the person who left
     void apiClient.GET("/api/v1/auth/me").then(({ data, response }) => {
-      if (!data) return;
+      if (!active) return;
+      if (!data) return onDisabledFeatures?.("failed");
       const isDemo = data.organization?.demo === true;
       setDemo(isDemo);
       setDemoTitle(isDemo);
@@ -95,14 +98,18 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
       if (data.onboarding_tour === "pending") {
         const run = tourRun.current;
         void apiClient.GET("/api/v1/me/onboarding-tour").then(({ data: tour }) => {
-          if (!tour || run !== tourRun.current) return;
+          if (!active || !tour || run !== tourRun.current) return;
           setTourSteps(tour.steps);
           setTourReturnFocus(null);
           tourWritable.current = true;
           setTourOpen(true);
         }).catch(() => { /* Offered again on the next load. */ });
       }
-    }).catch(() => { /* Browser defaults stay in force. */ });
+    }).catch(() => { if (active) onDisabledFeatures?.("failed"); }); // Browser defaults stay in force.
+    return () => {
+      active = false;
+      onDisabledFeatures?.("loading"); // the next person's organization may differ
+    };
   }, [onDisabledFeatures]);
 
   // Signing out leaves the shell; the sign-in screens are not a demo tenant's pages.
@@ -196,7 +203,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
           onOpenTour={openTour}
           routePath={route.path}
         />
-        {demo || tenant.readOnlyUntil ? <TenantStatusStrip administrator={tenant.administrator} demo={demo} readOnlyUntil={tenant.readOnlyUntil} /> : null}
+        <TenantStatusStrip administrator={tenant.administrator} demo={demo} readOnlyUntil={tenant.readOnlyUntil} trial={tenant.trial} />
         </div>
         <main aria-labelledby="page-title" id="main-content" ref={mainRef} tabIndex={-1}>
           <div className="page-heading">
@@ -204,15 +211,7 @@ export default function AppShell({ children, disabledFeatures, navigate, onDisab
             <h1 id="page-title">{route.title}</h1>
           </div>
           {tenant.refused ? <RefusedWriteAlert path={route.path} /> : null}
-          {children ?? (
-            <Surface as="section" aria-labelledby="workspace-heading" className="empty-state">
-              <ArrowRight aria-hidden="true" weight="regular" />
-              <div>
-                <h2 id="workspace-heading">Shell route ready</h2>
-                <p>{route.description}</p>
-              </div>
-            </Surface>
-          )}
+          {children}
         </main>
       </div>
       <p aria-atomic="true" aria-live="polite" className="visually-hidden" data-testid="route-announcer">

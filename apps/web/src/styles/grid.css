@@ -145,6 +145,8 @@
   }
 
   .data-grid-scroller {
+    /* E30-S07: hidden text in a far column is absolute; without this it escapes the scroller and widens the page. */
+    position: relative;
     max-height: calc(var(--row-h) * 12);
     padding: var(--space-2);
     border-top: 1px solid var(--border);
@@ -474,6 +476,12 @@
     margin: 0;
   }
 
+  /* E30-S07: a dialog's words stop short of its close button. */
+  :has(> .grid-sheet-close) > h2,
+  :has(> .grid-sheet-close) > h2 + * {
+    padding-inline-end: var(--space-8);
+  }
+
   .grid-sheet-close {
     position: absolute;
     top: var(--space-4);
@@ -506,6 +514,19 @@
   }
 }
 
+/* E30-S07: unlayered, because page rules such as `.projects button` are unlayered and would box the
+   sort button and turn the resize handle into an empty button. */
+.data-grid .grid-sort-button,
+.data-grid .grid-resizer {
+  border: 0;
+  background: transparent;
+}
+
+.data-grid .grid-resizer {
+  min-height: 0;
+  padding: 0;
+}
+
 @media (max-width: 1023px) {
   .grid-toolbar button,
   .grid-footer button,
@@ -518,6 +539,12 @@
   .grid-column-menu summary,
   .grid-sheet-close {
     min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
+  /* Above the header's own 32px height, and the column menu's move, pin and width commands (2.5.8). */
+  .data-grid .grid-sort-button,
+  .grid-column-menu-panel button {
     min-height: var(--touch-target);
   }
 }

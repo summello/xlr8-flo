@@ -42,7 +42,12 @@ from flo.kernel.outbox import OutboxDispatcher, email_handler
 from flo.kernel.outbox.dispatcher import DispatcherConnection
 from flo.kernel.outbox.store import EMAIL_DAILY_CAP, EMAIL_SENDS_24H_SQL
 from flo.kernel.ports.email import PermanentEmailError, TransientEmailError
-from flo.kernel.storage import create_storage
+from flo.kernel.storage import (
+    PENDING_PURGE_JOB_KIND,
+    create_storage,
+    enqueue_pending_purge,
+    pending_purge_handler,
+)
 from flo.kernel.tenancy.context import Scope
 from flo.modules.approvals.reminders import job_handler as reminders_job_handler
 from flo.modules.approvals.reminders import run_all as run_approval_reminders
@@ -59,6 +64,7 @@ from flo.modules.ops.graduation import (
     NEON_COMPUTE_TRIGGER_SECONDS,
     paying_customers,
 )
+from flo.modules.org import trial
 from flo.modules.org.fx import MAX_BYTES, FeedFailure, Fetcher, ingest
 from flo.modules.org.mau import mau_report
 from flo.modules.org.schemas import FxIngestReport, MauReport
@@ -222,6 +228,7 @@ class QuotaAlert(BaseModel):
     threshold_percent: int = Field(ge=1, le=100)
     action: str
     cost: str
+    runbook: str
 
 
 class QuotaMetric(BaseModel):
@@ -476,8 +483,10 @@ async def _email_sends_month(settings: Settings, now: datetime | None = None) ->
     start, _ = _month_start(now)
     return await _count_emails(
         settings,
-        "SELECT count(*) FROM outbox WHERE topic = 'email' AND sent_at >= %s",
-        (start,),
+        "SELECT (SELECT count(*) FROM outbox WHERE topic = 'email' AND sent_at >= %s) "
+        # sent sign-up mail whose request was swept since
+        "+ COALESCE((SELECT sent FROM email_sent_removed WHERE month = %s), 0)",
+        (start, start.date()),
     )
 
 
@@ -586,6 +595,7 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
             reporting.enqueue_due(due)  # only organizations whose summary is behind the ledger
             reporting.enqueue_purge_due(due)  # export files past their seven days
             tenant_export.enqueue_purge_due(due)  # full-tenant exports past their seven days
+            enqueue_pending_purge(due)  # uploads that never got their row, a day later
             tenant_export.fail_stuck(due, lambda: create_storage(settings))  # workers that died
         jobs = JobRunner(
             cast(RunnerConnection, connection),
@@ -604,6 +614,9 @@ def _run_jobs_tick(settings: Settings) -> TickReport:
                     lambda: psycopg.connect(database_url), lambda: create_storage(settings)
                 ),
                 tenant_export.PURGE_JOB_KIND: tenant_export.purge_job_handler(
+                    lambda: psycopg.connect(database_url), lambda: create_storage(settings)
+                ),
+                PENDING_PURGE_JOB_KIND: pending_purge_handler(
                     lambda: psycopg.connect(database_url), lambda: create_storage(settings)
                 ),
                 "approval.reminders": reminders_job_handler(lambda: psycopg.connect(database_url)),
@@ -698,9 +711,7 @@ async def collect_quota_readings(
             error = "not_configured"
         except Exception:
             # the metric id only: provider text can carry hosts and credentials (SEC-011)
-            _logger.error(
-                "quota collection failed metric=%s runbook=docs/ops/free-tier-headroom.md", metric
-            )
+            _logger.error("quota collection failed metric=%s runbook=%s", metric, quota.RUNBOOK)
             value, error = None, "collector_failed"
         return quota.Reading(
             metric=metric,
@@ -742,6 +753,7 @@ def build_quota_report(
                 threshold_percent=state.step,
                 action=reading.action,
                 cost=reading.cost,
+                runbook=quota.RUNBOOK,
             )
             alerts.append(alert)
         metrics[reading.metric] = QuotaMetric(
@@ -919,6 +931,36 @@ async def business_monitors(
 ) -> BusinessMonitorReport:
     """Require origin secret and Idempotency-Key; never replayed: it only reads and logs."""
     return await asyncio.to_thread(_run_business_monitors, settings)
+
+
+class TrialJobReport(BaseModel):
+    organizations: int
+    deleted: int
+
+
+def _run_trials(settings: Settings) -> TrialJobReport:
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is not configured")
+    # autocommit: each tenant is handled in its own transaction.
+    with psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as connection:
+        report = trial.run(connection, datetime.now(UTC), trial.production_storage(settings))
+    if report.failures:
+        raise ProblemError(ErrorCode.SERVICE_UNAVAILABLE)
+    return TrialJobReport(organizations=report.organizations, deleted=report.deleted)
+
+
+@router.post("/internal/jobs/trials", response_model=TrialJobReport, include_in_schema=False)
+@public_route
+async def trials(
+    settings: Annotated[Settings, Depends(get_internal_settings)],
+) -> TrialJobReport:
+    """Require origin secret and Idempotency-Key; never replayed.
+
+    Replay contract: each tenant is read again under its row lock, an ended trial is not
+    suspended again, each notice is recorded per person and end date, and a deletion needs a
+    warning delivered 14 days earlier. Runs with trials switched off too: those given must end.
+    """
+    return await asyncio.to_thread(_run_trials, settings)
 
 
 def _run_approval_reminders(settings: Settings) -> ReminderReport:

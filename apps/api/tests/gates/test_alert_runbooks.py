@@ -25,7 +25,9 @@ NAME = re.compile(
     r'business_monitor=(\w+)|"business_monitor":\s*"(\w+)"|_monitor\(\s*"(\w+)"|'
     r'"(quota\.[a-z_]+)[ "]'
 )
-LINK = re.compile(r'runbook=(docs/ops/[\w.-]+\.md)|"runbook": f"\{RUNBOOK\}')
+# A path in the text, or a module's RUNBOOK constant, whose own path is checked below.
+LINK = re.compile(r"runbook=(docs/ops/[\w.-]+\.md)|\bRUNBOOK\b")
+RUNBOOK = re.compile(r'^RUNBOOK = "([^"]*)"$', re.M)
 LABELS = ("**Severity:**", "**Owner:**", "**Means:**", "**Check:**", "**Do:**")
 LOG_METHODS = {"debug", "info", "warning", "error", "critical", "exception"}
 
@@ -103,6 +105,12 @@ def problems(source: Path, docs: Path) -> list[str]:
     if format_sites(source) != FORMAT_SITES:
         found.append(f"format sites changed: {format_sites(source)}")
     found.extend(f"{site}: alert log has no runbook link" for site in unlinked_log_sites(source))
+    found.extend(
+        f"{path.name}: RUNBOOK names no file"
+        for path in source.rglob("*.py")
+        for page in RUNBOOK.findall(path.read_text())
+        if not (ROOT / page).is_file()
+    )
     return found
 
 
@@ -123,6 +131,18 @@ def test_every_alert_has_a_runbook_and_links_to_it() -> None:
             "",
             'def f():\n    log.error("business_monitor=email_cap_reached")\n',
             "new.py:2: alert log has no runbook link",
+        ),
+        (
+            "src/modules/ops/quota.py",
+            '"runbook": RUNBOOK,',
+            "",
+            "quota.py:1",
+        ),
+        (
+            "src/modules/ops/quota.py",
+            "free-tier-headroom.md",
+            "gone.md",
+            "quota.py: RUNBOOK names no file",
         ),
     ],
 )
@@ -155,15 +175,13 @@ def test_operator_commands_match_the_source() -> None:
 
 
 def unknown_screen_paths(guide: str) -> list[str]:
-    web = ROOT / "apps/web/src/routes"
-    static = set(re.findall(r'"(/[^"]*)"', (web / "route-paths.ts").read_text()))
-    root = (web / "__root.tsx").read_text()
-    auth = re.search(r"const AUTH_PATHS[^\n]*", root)
-    assert auth is not None
-    static.update(re.findall(r'"(/[^"]*)"', auth[0]))
+    # Every screen is declared in route-paths.ts (E30-S07); `:id` marks a screen under a record.
+    routes = (ROOT / "apps/web/src/routes/route-paths.ts").read_text()
+    static = set(re.findall(r'"(/[^"]*)"', routes))
     dynamic = [
-        re.compile(pattern.replace(r"\/", "/"))
-        for pattern in re.findall(r"const \w+_PATH = /(.+)/;", root)
+        re.compile("^" + re.sub(r":[a-z]+", "[^/]+", path.replace(":id", "[0-9a-f-]{36}")) + "$")
+        for path in static
+        if "/:" in path
     ]
     sample = "0" * 36
     return [

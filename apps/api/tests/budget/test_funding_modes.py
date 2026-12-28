@@ -352,7 +352,7 @@ def test_first_allocation_serializes_with_funding_mode_change(allocation_db):
                     db.connection.execute("SELECT pg_stat_clear_snapshot()")
                     blocked = db.connection.execute(
                         "SELECT pg_backend_pid() = ANY(pg_blocking_pids(%s)) "
-                        "AND query LIKE 'SELECT id FROM organization%%FOR UPDATE' "
+                        "AND query LIKE 'SELECT id FROM organization%%FOR NO KEY UPDATE' "
                         "FROM pg_stat_activity WHERE pid=%s",
                         (allocation_conn.info.backend_pid, allocation_conn.info.backend_pid),
                     ).fetchone() == (True,)

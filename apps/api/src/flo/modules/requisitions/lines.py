@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.money import quantize
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.approvals.service import lock_instance, record_contributor
 from flo.modules.org.service import MasterCodeUnusable, assert_usable, today
 from flo.modules.requisitions.catalogue import CatalogueService
 from flo.modules.requisitions.schemas import (
@@ -165,6 +166,7 @@ class LineService(RequisitionService):
                 ErrorCode.BAD_REQUEST, detail="If-Match must contain an integer version."
             ) from exc
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_instance(self.connection, self.scope, "requisition", id)
             header = self._get(id, lock=True)
             if header.version != expected:
                 raise ProblemError(
@@ -267,6 +269,9 @@ class LineService(RequisitionService):
                 "requisition_id=%(id)s),version=version+1,last_line_no=%(last)s,"
                 "updated_at=now() WHERE org_id=%(org_id)s AND id=%(id)s",
                 {"id": id, "last": last_no},
+            )
+            record_contributor(
+                self.connection, self.scope, "requisition", id, cast(UUID, self.actor_id)
             )
             after = self._get(id)
             rows = self._rows(id)

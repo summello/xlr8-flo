@@ -29,11 +29,16 @@ _PREFIX = "/api/v1"
 # and ids as one segment; no prefix matches.
 GRACE_WRITES = re.compile(
     r"^/api/v1/(?:auth/(?:login|logout|organization|reset|reset-request"
-    r"|mfa/enroll|mfa/confirm|mfa/verify)"
+    r"|mfa/enroll|mfa/confirm|mfa/verify|google/start|google/disconnect)"
+    r"|signup/google"
+    # Joining another organization writes nothing here; that organization's own state is checked.
+    r"|invitations/accept"
     r"|notifications/read-all|notifications/[^/]+/read"
     r"|reporting/exports|reporting/exports/[^/]+/cancel|organization/export)$"
 )
 _GRACE_DELETE = "/api/v1/auth/mfa"
+# E30-S14 P10: disconnecting one's own assistant works, as disconnecting Google does.
+_OWN_ASSISTANT = re.compile(r"^/api/v1/auth/assistants/[^/]+$")
 # After grace: only what sign-in, the organization chooser and the Access Ended screen need.
 ENDED_ANY = frozenset(
     {
@@ -46,6 +51,13 @@ ENDED_ANY = frozenset(
         f"{_PREFIX}/auth/mfa/confirm",
         f"{_PREFIX}/auth/mfa/verify",
         f"{_PREFIX}/auth/mfa",
+        f"{_PREFIX}/auth/google/start",
+        f"{_PREFIX}/auth/google/callback",
+        f"{_PREFIX}/auth/google/disconnect",
+        # E30-S09: a browser still signed in to a suspended tenant may start as somebody else.
+        f"{_PREFIX}/signup/google",
+        # E30 review: an ended trial must not keep a person out of the organization inviting them.
+        f"{_PREFIX}/invitations/accept",
     }
 )
 ENDED_READS = frozenset(
@@ -54,6 +66,8 @@ ENDED_READS = frozenset(
         f"{_PREFIX}/auth/sessions",
         f"{_PREFIX}/auth/organizations",
         f"{_PREFIX}/auth/csrf",
+        f"{_PREFIX}/auth/google",
+        f"{_PREFIX}/invitations/by-token",
     }
 )
 
@@ -78,6 +92,8 @@ def _utc_now() -> datetime:
 
 def _refused(state: AccessState, method: str, path: str) -> bool:
     path = path.rstrip("/") or "/"
+    if method == "DELETE" and _OWN_ASSISTANT.match(path):
+        return False
     if state == "ended":
         return path not in ENDED_ANY and not (method in _SAFE and path in ENDED_READS)
     if method in _SAFE:

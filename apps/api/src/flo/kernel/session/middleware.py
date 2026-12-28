@@ -6,7 +6,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from flo.kernel.session.store import SessionStoreFactory, request_device
+from flo.kernel.session.store import COOKIELESS_PATHS, SessionStoreFactory, request_device
 
 SESSION_COOKIE_NAME = "__Host-flo_session"
 
@@ -62,7 +62,9 @@ class SessionAuthenticationMiddleware:
             return
 
         request = Request(scope, receive=receive)
-        token = request.cookies.get(SESSION_COOKIE_NAME)
+        token = (
+            None if scope["path"] in COOKIELESS_PATHS else request.cookies.get(SESSION_COOKIE_NAME)
+        )
         invalid_cookie = False
         if token:
             with self._store_factory() as store:

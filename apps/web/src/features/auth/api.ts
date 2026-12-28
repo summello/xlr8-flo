@@ -29,9 +29,33 @@ export async function probe(): Promise<Access> {
     catch { /* Transport failure is never evidence of authentication. */ }
     return 'error';
 }
+export async function ensureCsrf() {
+    if (!document.cookie.split('; ').some(value => value.startsWith('flo_csrf=')))
+        await apiClient.GET('/api/v1/auth/csrf');
+}
 export function writeHeaders() {
     const csrf = document.cookie.split('; ').find(value => value.startsWith('flo_csrf='))?.slice('flo_csrf='.length) ?? '';
     return { 'X-CSRF-Token': decodeURIComponent(csrf), 'Idempotency-Key': crypto.randomUUID() };
+}
+/** True once there is no session left: signed out now, or already. */
+export async function signOut(): Promise<boolean> {
+    try {
+        await ensureCsrf();
+        const { response } = await apiClient.POST('/api/v1/auth/logout', { headers: writeHeaders() });
+        return response.ok || response.status === 401;
+    }
+    catch { return false; }
+}
+export type SignupConfig = components['schemas']['SignupConfig'];
+/** null when it cannot be read: an unreadable answer is never "switched on". */
+export async function loadSignupConfig(): Promise<SignupConfig | null> {
+    try {
+        const { data } = await apiClient.GET('/api/v1/signup/config');
+        return typeof data?.enabled === 'boolean' ? data : null;
+    }
+    catch {
+        return null;
+    }
 }
 export function destination(access: Access, back: string): string {
     return access === 'choose' ? '/sign-in/organization' : access === 'verified' ? back : access === 'verify' ? '/sign-in/mfa' : access === 'enroll' ? '/sign-in/mfa/enroll' : '/sign-in';

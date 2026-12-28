@@ -1,0 +1,2114 @@
+{
+ "widths": [375, 768, 1024, 1440],
+ "states": ["normal", "loading", "empty", "error", "partial", "read-only"],
+ "routes": {
+  "/": {
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Command menu": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Navigation": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/admin/approval-workflows": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Version History": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: New Workflow": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/admin/approval-workflows/:id": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Publish Version 1?": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Route Preview": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/admin/sending-domain": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/admin/users/:user": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   }
+  },
+  "/admin/vendor-questionnaires": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "partial": "one data request"
+  },
+  "/administration": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/approvals": {
+   "dialog: Press brake 1": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Press brake 3": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Press brake 4": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Press brake 5": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Press brake 2": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Award of RFQ-00001": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Vendor suspension: Acme": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Project: Plant renewal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Purchase order PO-00001": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: New vendor: Acme": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Vendor reactivation: Acme": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": "the screen is the same"
+  },
+  "/approvals/availability": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Revoke this delegation?": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   }
+  },
+  "/assets": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Navigation": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Command menu": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/bin": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/budget": {
+   "dialog: Five words on every budget": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Welcome to XLR8 FLO": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/connect-assistant": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "read-only": "the screen is the same"
+  },
+  "/forgot-password": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/help/keyboard": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/invite": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "partial": "one data request",
+   "read-only": "the screen is the same"
+  },
+  "/invite/:token": {
+   "normal": "the screen takes the token out of its address: see /invite",
+   "loading": "the screen takes the token out of its address: see /invite",
+   "empty": "the screen takes the token out of its address: see /invite",
+   "error": "the screen takes the token out of its address: see /invite",
+   "partial": "the screen takes the token out of its address: see /invite",
+   "read-only": "the screen takes the token out of its address: see /invite"
+  },
+  "/notifications": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/operator/graduation": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the list of triggers is fixed",
+   "partial": "one data request",
+   "read-only": "the screen is the same"
+  },
+  "/organization": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Command menu": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/privacy": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/projects": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Command menu": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   }
+  },
+  "/projects/:id": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Abandoned": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Edit Tags": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/projects/:id/dashboard": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/projects/new": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/purchase-orders": {
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/purchase-orders/:id": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Change Order 2 Submitted": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Cancel PO-0007": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Reduce PO-0007": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Close PO-0007": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Issue PO-0007": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Vendor Copy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Email to dock@example.test": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Edit Tags": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   }
+  },
+  "/purchase-orders/:id/changes/:number": {
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "a change order always has its order"
+  },
+  "/purchase-orders/:id/edit": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/purchase-orders/:id/issue": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Change Recipient": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/purchase-orders/:id/vendor-copy": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "partial": "one data request"
+  },
+  "/purchase-orders/new": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "partial": "one data request"
+  },
+  "/reporting": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Retire shared view?": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/reporting/exports": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "partial": "one data request"
+  },
+  "/reporting/mine": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/reporting/projects/:id": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/reporting/units/:id": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/requisitions": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   }
+  },
+  "/requisitions/:id": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Substitute codes": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Withdraw requisition?": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Already Approved": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Cancel requisition?": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Edit Tags": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/requisitions/:id/amend": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/requisitions/:id/amend/review": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/requisitions/:id/edit": {
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/requisitions/:id/resubmit": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/requisitions/new": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   }
+  },
+  "/reset": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/search": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Command menu": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/settings/ai-assistants": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/settings/data-export": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/settings/preferences": {
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Send Feedback": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "small", "ok", "ok"],
+    "dark": ["ok", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/sign-in": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "the screen is the same",
+   "empty": "the screen is the same",
+   "read-only": "the screen is the same"
+  },
+  "/sign-in/mfa": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "the screen is the same",
+   "empty": "the screen is the same",
+   "partial": "one data request",
+   "read-only": "the screen is the same"
+  },
+  "/sign-in/mfa/enroll": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "read-only": "the screen is the same"
+  },
+  "/sign-in/organization": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": "the screen is the same"
+  },
+  "/sign-up": {
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "read-only": "the screen is the same"
+  },
+  "/sign-up/company": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "read-only": "the screen is the same"
+  },
+  "/sign-up/verify": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "opened directly it goes to /sign-up",
+   "empty": "opened directly it goes to /sign-up",
+   "error": "opened directly it goes to /sign-up",
+   "partial": "opened directly it goes to /sign-up",
+   "read-only": "opened directly it goes to /sign-up"
+  },
+  "/sourcing": {
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/sourcing/rfqs": {
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/sourcing/rfqs/:id": {
+   "dialog: Record Bid · Acme Tooling": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Supersede Award": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Cancel RFQ": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Extend Deadline": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Bid · Acme Tooling": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Edit Tags": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/sourcing/rfqs/:id/amend": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/sourcing/rfqs/:id/award": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "an award exists only over received bids"
+  },
+  "/sourcing/rfqs/:id/comparison": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Bolt Supply": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/sourcing/rfqs/:id/edit": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Publish RFQ": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/sourcing/rfqs/:id/evaluation": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "partial": "one data request"
+  },
+  "/sourcing/rfqs/new": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "busy": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": "one data request"
+  },
+  "/status": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "partial": "one data request",
+   "read-only": "the screen is the same"
+  },
+  "/subprocessors": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/terms": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  },
+  "/vendors": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/vendors/:id": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Edit Tags": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Scorecard": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Change Availability": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "dialog: Suspend Vendor": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Reactivate Vendor": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Disable Here": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: Enable Here": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: INS": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "dialog: TAX": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/vendors/:id/edit": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   }
+  },
+  "/vendors/new": {
+   "normal": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "empty": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "error": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "partial": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   },
+   "read-only": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "alert": {
+    "light": ["small", "small", "ok", "ok"],
+    "dark": ["small", "small", "ok", "ok"]
+   }
+  },
+  "/verify": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "error": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "empty": "the screen is the same",
+   "partial": "one data request",
+   "read-only": "the screen is the same"
+  },
+  "/views/archive": {
+   "normal": {
+    "light": ["ok", "ok", "ok", "ok"],
+    "dark": ["ok", "ok", "ok", "ok"]
+   },
+   "loading": "asks for no data",
+   "empty": "asks for no data",
+   "error": "asks for no data",
+   "partial": "asks for no data",
+   "read-only": "asks for no data"
+  }
+ }
+}

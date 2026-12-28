@@ -160,6 +160,21 @@ def test_seed_balances_reconcile_and_a_short_run_measures_every_endpoint(
                 seed._assert_consistent(conn)
         seed._assert_consistent(conn)
 
+    # E30-S13 P6: the server the run starts is bound by row-level security, as production is.
+    measure.restrict(url)
+    options = measure.server_env("o" * 40, 1)["PGOPTIONS"]
+    with psycopg.connect(url, options=options) as timed:
+        assert timed.execute(
+            "SELECT current_user, rolbypassrls, rolsuper FROM pg_roles WHERE rolname = current_user"
+        ).fetchone() == ("flo_test_api", False, False)
+        assert timed.execute("SHOW is_superuser").fetchone() == ("off",)
+    remote = "postgresql://u:p@db.example.com:5432/db"
+    with pytest.raises(seed.RefusedHost):
+        measure.restrict(remote)
+    with monkeypatch.context() as patch, pytest.raises(seed.RefusedHost):
+        patch.setenv("TEST_DATABASE_URL", remote)
+        measure.restrict(url)
+
     # The dashboard is only measured on current summaries: a stale status refuses the run.
     with monkeypatch.context() as patch:
         patch.setattr(measure, "summary_status", lambda *_: argparse.Namespace(status="stale"))

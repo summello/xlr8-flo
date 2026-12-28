@@ -22,7 +22,7 @@ import "../../styles/sourcing.css";
 import "../../styles/purchase-orders.css";
 import KeyValue from "../../components/help/KeyValue";
 import { setPageTitle } from "../../lib/page-title";
-import { useReadOnly } from "../../lib/read-only";
+import { useBlockedReason, useReadOnly } from "../../lib/read-only";
 
 const MISSING = "This change order does not exist or you cannot see it.";
 const NEEDS = "This change now needs approval. Review it and press Submit for Approval.";
@@ -76,6 +76,7 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const running = useRef<Promise<boolean> | null>(null);
   const suspended = useReadOnly();
+  const blocked = useBlockedReason();
   const editable = !suspended && change.status === "draft" && (po.actions ?? []).includes("change_order");
   const path = { id, number };
 
@@ -161,7 +162,7 @@ function Editor({ id, number, change: first, po, projects, notice, reload, navig
   };
 
   const summary: SummaryError[] = Object.entries(errors).map(([fieldId, message]) => ({ fieldId, message, label: fieldId.startsWith("chg-l") ? `Line ${fieldId.slice(5).replace("-", " ")}`.replace("unit_price", "unit price") : ({ "chg-terms": "Terms", "chg-needed": "Needed by", "chg-reason": "Reason", "chg-docfreight": "Document freight" } as Record<string, string>)[fieldId] ?? "Change order" }));
-  const readOnly = change.status === "draft" ? suspended ? "Read-only: this change order cannot be changed while the organization is suspended." : "You can view this change order. Changing it needs purchase order amend access."
+  const readOnly = change.status === "draft" ? suspended ? `Read-only: this change order cannot be changed while ${blocked}.` : "You can view this change order. Changing it needs purchase order amend access."
     : change.status === "approval_pending" ? "Sent for approval. The issued PO is unchanged until the change is approved."
     : change.status === "approved" ? null : `This change order was ${change.status}. The issued PO is unchanged.`;
   const v = po.revision + 1;

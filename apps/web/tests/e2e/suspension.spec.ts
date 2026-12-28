@@ -38,7 +38,8 @@ const none = async (page: Page, names: (string | RegExp)[]) => {
 const axe = async (page: Page) => {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+    // Until none is left: a theme's inherited colours fade level by level, each after its parent.
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity));
     // followup: the shell's .command-trigger has no accessible name at 375px.
     expect((await new AxeBuilder({ page }).exclude(".command-trigger").analyze()).violations).toEqual([]);
   }
@@ -70,7 +71,13 @@ test("an administrator is told to contact support, and a demo row comes second",
 test("a create route opened directly shows the read-only panel", async ({ page }) => {
   await stubPreferences(page, { me: { organization: organization() } });
   await page.goto("/requisitions/new");
-  await expect(page.getByRole("heading", { name: "Read-Only Organization" })).toBeVisible();
+  const panel = page.locator(".empty-state");
+  await expect(panel.getByRole("heading", { name: "Read-Only Organization" })).toBeVisible();
+  // Heading, sentence and link read down the page, not side by side in slivers.
+  const tops = await panel.locator("> *").evaluateAll((all) => all.map((node) => { const box = node.getBoundingClientRect(); return [box.top, box.bottom] as const; }));
+  expect(tops).toHaveLength(3);
+  expect(tops[1]![0]).toBeGreaterThanOrEqual(tops[0]![1]);
+  expect(tops[2]![0]).toBeGreaterThanOrEqual(tops[1]![1]);
   await axe(page);
 });
 

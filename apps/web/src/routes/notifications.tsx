@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "../api/client";
 import HelpTip from "../components/help/HelpTip";
 import { MarkAllFailed, NotificationRow, SkeletonRows } from "../features/notifications/NotificationBell";
-import { markAllRead, openNotification, syncUnread, useUnreadCount, type NotificationItem } from "../features/notifications/unread";
+import { markAllRead, onAllRead, openNotification, syncUnread, useUnreadCount, type NotificationItem } from "../features/notifications/unread";
 import ErrorReference from "../components/ui/ErrorReference";
 
 const PAGE = 20;
@@ -44,6 +44,12 @@ export default function NotificationsPage({ navigate }: { navigate: (href: strin
     };
   }, [tab, retry]);
 
+  // From this page or from the bell in the header.
+  useEffect(() => onAllRead(() => {
+    const readAt = new Date().toISOString();
+    setData((now) => now && (tab === "unread" ? { items: [], next: null } : { ...now, items: now.items.map((row) => ({ ...row, read_at: row.read_at ?? readAt })) }));
+  }), [tab]);
+
   function select(next: Tab) {
     if (next === tab) return;
     setData(null);
@@ -60,7 +66,7 @@ export default function NotificationsPage({ navigate }: { navigate: (href: strin
         params: { query: { unread: tab === "unread", page_size: PAGE, cursor: data.next } },
       });
       if (!page) return setMore("failed");
-      setData({ items: [...data.items, ...page.items], next: page.next_cursor });
+      setData((now) => now?.next === data.next ? { items: [...now!.items, ...page.items], next: page.next_cursor } : now);
       setAnnounce(`${page.items.length} more loaded`);
       setMore("idle");
     } catch {
@@ -80,9 +86,7 @@ export default function NotificationsPage({ navigate }: { navigate: (href: strin
 
   async function markAll() {
     setMarkFailed(false);
-    if (!(await markAllRead())) return setMarkFailed(true);
-    const readAt = new Date().toISOString();
-    setData((now) => now && { ...now, items: now.items.map((row) => ({ ...row, read_at: row.read_at ?? readAt })) });
+    if (!(await markAllRead())) setMarkFailed(true);
   }
 
   return (

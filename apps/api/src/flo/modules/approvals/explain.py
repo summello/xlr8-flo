@@ -211,7 +211,7 @@ def _exclusions(
     )
     names = names_by_id(cast(IdentityAuthorizationConnection, repo.connection), list(emails))
     details = {
-        "separation_of_duty": "Requested this document",
+        "separation_of_duty": "Created, changed or submitted this document",
         "already_decided": "Already decided an earlier step",
         "not_eligible_in_scope": f"No {permission} in {scope_name}",
     }

@@ -13,7 +13,9 @@ GLOBAL_TENANT_LINK_TABLES = {
     "identity_membership": "Session store resolves an identity's organization before scope exists",
     "organization_code": "Operator bootstrap resolves a global code before scope exists",
     "mau_day": "Session store records activity before tenant scope exists",
+    "assistant_connection": "the bearer token is looked up before the tenant is known",
     "tenant_deletion": "Operator tombstone, read after a tenant is gone and before any new scope",
+    "tenant_withdrawal": "Operator record of a withdrawn tenant, read before its scope is set",
 }
 
 HTTP_METHODS = {"delete", "get", "head", "options", "patch", "post", "put", "trace"}

@@ -12,10 +12,12 @@ import psycopg
 
 from flo.kernel.audit import ActorKind, AuditActor, Outcome, audit_event
 from flo.kernel.audit.writer import AuditConnection
+from flo.kernel.authz import GrantedScopes
 from flo.kernel.config import Settings
 from flo.kernel.errors import ErrorCode, ProblemError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
+from flo.modules.approvals.service import lock_instance, record_contributor
 from flo.modules.customfields.service import DocumentKey, lock_tags, propagate
 from flo.modules.org.service import (
     MasterCodeUnusable,
@@ -63,6 +65,10 @@ from flo.modules.requisitions.schemas import (
     invalid,
 )
 from flo.modules.requisitions.schemas import SubmissionInvalid as SubmissionInvalid
+from flo.modules.requisitions.settlement import Settlement as Settlement
+from flo.modules.requisitions.settlement import settle as settle
+from flo.modules.requisitions.settlement import settlements as settlements
+from flo.modules.requisitions.settlement import unsettle as unsettle
 from flo.modules.requisitions.sourcing import award_funding as award_funding
 from flo.modules.requisitions.sourcing import award_lines as award_lines
 from flo.modules.requisitions.sourcing import cancel_lines as cancel_lines
@@ -104,6 +110,10 @@ __all__ = [
     "mark_unsourced",
     "mark_unawarded",
     "restore_unawarded",
+    "Settlement",
+    "settle",
+    "settlements",
+    "unsettle",
     "rereserve",
     "award_funding",
     "award_lines",
@@ -222,15 +232,81 @@ class RequisitionService:
                 actor_id=cast(UUID, self.actor_id),
             )
             self.repo.execute(
-                "UPDATE requisition SET status='deleted',version=version+1,updated_at=now() "
+                "UPDATE requisition SET status='deleted',version=version+1,updated_at=now(),"
+                "deleted_at=now(),deleted_by=%(actor)s "
                 "WHERE org_id=%(org_id)s AND id=%(id)s",
-                {"id": id},
+                {"id": id, "actor": self.actor_id},
             )
             self._audit(
                 "project_request.delete" if row[2] else "requisition.delete",
                 id,
                 {"status": "draft"},
                 {"status": "deleted", "reservation_released": row[3] is not None},
+            )
+
+    def list_deleted(
+        self, granted: GrantedScopes, after: tuple[str, str, UUID, int] | None, limit: int
+    ) -> list[dict[str, object]]:
+        """Deleted drafts the caller could delete (requisition.edit), newest first (E30-S03)."""
+        params: dict[str, object] = {
+            "org_wide": granted.org_wide,
+            "bu_ids": list(granted.bu_ids),
+            "project_ids": list(granted.project_ids),
+            "limit": limit,
+        }
+        boundary = ""
+        if after is not None:
+            boundary = (
+                " AND (COALESCE(deleted_at,'-infinity'),'requisition',id,0) "
+                "< (%(at)s::timestamptz,%(type)s::text,%(after_id)s::uuid,%(wv)s::int)"
+            )
+            params.update(zip(("at", "type", "after_id", "wv"), after, strict=True))
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            rows = self.repo.execute(
+                "SELECT id,number,title,deleted_by,deleted_at,version FROM requisition "
+                "WHERE org_id=%(org_id)s AND status='deleted' AND (%(org_wide)s "
+                "OR (standalone AND bu_id=ANY(%(bu_ids)s::uuid[])) "
+                "OR (NOT standalone AND project_id=ANY(%(project_ids)s::uuid[])))"
+                + boundary
+                + " ORDER BY deleted_at DESC NULLS LAST,id DESC LIMIT %(limit)s",
+                params,
+            ).fetchall()
+        keys = ("id", "number", "title", "deleted_by", "deleted_at", "lock_version")
+        return [
+            dict(zip(keys, row, strict=True), type="requisition", workflow_version=None)
+            for row in rows
+        ]
+
+    def restore(self, id: UUID, expected_version: int) -> None:
+        """Deleted back to plain draft. No money moves: it reserves again when submitted."""
+        with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            row = self.repo.execute(
+                "SELECT r.status,r.version,r.standalone,p.status FROM requisition r "
+                "LEFT JOIN project p ON p.org_id=r.org_id AND p.id=r.project_id "
+                "WHERE r.org_id=%(org_id)s AND r.id=%(id)s FOR UPDATE OF r",
+                {"id": id},
+            ).fetchone()
+            if row is None:
+                raise ProblemError(ErrorCode.NOT_FOUND)
+            if row[1] != expected_version:
+                raise conflict("stale_version", "This record has changed. Reload and retry.")
+            if row[0] != "deleted":
+                raise ProblemError(ErrorCode.NOT_FOUND)
+            if row[3] == "deleted":
+                raise conflict(
+                    "parent_unavailable",
+                    "Its project is deleted. Restore the project first, then this draft.",
+                )
+            self.repo.execute(
+                "UPDATE requisition SET status='draft',version=version+1,updated_at=now(),"
+                "deleted_at=NULL,deleted_by=NULL WHERE org_id=%(org_id)s AND id=%(id)s",
+                {"id": id},
+            )
+            self._audit(
+                "project_request.restore" if row[2] else "requisition.restore",
+                id,
+                {"status": "deleted"},
+                {"status": "draft"},
             )
 
     def _sponsors(self, id: UUID) -> list[UUID]:
@@ -496,6 +572,7 @@ class RequisitionService:
                 ErrorCode.BAD_REQUEST, detail="If-Match must contain an integer version."
             ) from exc
         with tenant_transaction(cast(RlsSession, self.connection), self.scope):
+            lock_instance(self.connection, self.scope, "requisition", id)
             before = self._get(id, lock=True)
             if before.version != expected:
                 raise ProblemError(
@@ -587,6 +664,9 @@ class RequisitionService:
             if sponsors is not None and sorted(sponsors) != sorted(old_sponsors):
                 audit_before["sponsor_ids"] = [str(u) for u in old_sponsors]
                 audit_after["sponsor_ids"] = [str(u) for u in sorted(sponsors)]
+            record_contributor(
+                self.connection, self.scope, "requisition", id, cast(UUID, self.actor_id)
+            )
             self._audit("requisition.update", id, audit_before, audit_after)
             return (
                 self.detail(id, can_view_budget, can_edit) if can_view_budget is not None else after

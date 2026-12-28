@@ -16,7 +16,9 @@ from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
 from flo.modules.approvals.service import (
     active_instance,
+    lock_instance,
     preview_route,
+    record_contributor,
     require_workflow_for,
     start,
     withdraw,
@@ -205,13 +207,19 @@ def authorize(
 
 
 def routing_check(
-    conn: psycopg.Connection[tuple[object, ...]], scope: Scope, id: UUID, check: SubmissionCheck
+    conn: psycopg.Connection[tuple[object, ...]],
+    scope: Scope,
+    id: UUID,
+    check: SubmissionCheck,
+    submitter_id: UUID | None = None,
 ) -> SubmissionCheck:
+    """`submitter_id`: who would submit it now, and could then not approve it (E30-S17)."""
     route = preview_route(
         conn,
         scope,
         document_type=doc_type(conn, scope, id),
         document_id=id,
+        submitter_id=submitter_id,
         resolver=AuthorizationResolver(cast(AuthorizationConnection, conn), scope),
     )
     problems = check.problems + [
@@ -284,6 +292,7 @@ def transition(
 ) -> None:
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = RequisitionRepository(conn, scope)
+        lock_instance(conn, scope, "requisition", id)
         before = read_row(repo, id)
         authorize(before, body.to, actor_id, permitted)
         check_version(before, version)
@@ -368,6 +377,8 @@ def transition(
                 id,
                 "Project Requests" if kind == "project_request" else "Capital Requisitions",
             )
+        # Before the route is checked, so a step left with only the submitter is refused here.
+        record_contributor(conn, scope, "requisition", id, actor_id)
         check = routing_check(conn, scope, id, check)
         if check.problems:
             raise SubmissionInvalid(check.problems)
@@ -376,7 +387,14 @@ def transition(
         estimate = cast(Decimal, row["estimate"])
         entry_id = cast(int | None, row["reservation_entry_id"])
         if (held and held.project_id != row["project_id"]) or (
-            row["project_id"] is not None and (held is None or held.remaining != estimate)
+            row["project_id"] is not None
+            and (
+                held is None
+                or held.remaining != estimate
+                # E30-S02: a live reservation never keeps codes the requisition has left behind.
+                or (held.department_code, held.ledger_account_code)
+                != (row["department_code"], row["ledger_account_code"])
+            )
         ):
             release_live(conn, scope, row, "resubmit", actor_id=actor_id)
             round = cast(int, row["funding_round"]) + 1
@@ -489,12 +507,13 @@ def stop_approved(
 ) -> bool:
     """Withdraw, cancel or expire an approved requisition: release once, abandon its sub-project.
 
-    Lock order: any running instance (a pending amendment), project_balance, requisition.
+    Lock order: the latest approval instance, project_balance, requisition.
     With `system_actor` (the expiry job) a requisition that moved on or whose sourcing has
     started is skipped (False) instead of refused.
     """
     with tenant_transaction(cast(RlsSession, conn), scope):
         repo = RequisitionRepository(conn, scope)
+        lock_instance(conn, scope, "requisition", id)
         if active_instance(conn, scope, doc_type(conn, scope, id), id) is not None:
             withdraw(
                 conn,
@@ -627,7 +646,7 @@ def available(
                 authorize(row, to, actor_id, permitted)
                 if to == "approval_pending":
                     check = routing_check(
-                        conn, scope, id, check_submission(conn, scope, id, lock=False)
+                        conn, scope, id, check_submission(conn, scope, id, lock=False), actor_id
                     )
                     reasons.extend(p.message for p in check.problems)
             except ProblemError as exc:

@@ -9,10 +9,11 @@ import psycopg
 from flo.kernel.errors import ProblemError, conflict
 from flo.kernel.tenancy.context import Scope
 from flo.kernel.tenancy.rls import RlsSession, tenant_transaction
-from flo.modules.approvals.service import rebase_digest
-from flo.modules.budget.service import lock_balance, reservation_remaining
+from flo.modules.approvals.service import lock_instance, rebase_digest, record_contributor
 from flo.modules.org.service import MasterCodeUnusable, assert_usable, codes_read, today
 from flo.modules.projects.service import ProjectService, generated_for
+from flo.modules.requisitions import revisions
+from flo.modules.requisitions.funding import lock_funding, recode
 from flo.modules.requisitions.lifecycle import read_row
 from flo.modules.requisitions.models import RequisitionRepository
 from flo.modules.requisitions.schemas import invalid
@@ -69,40 +70,59 @@ def _plan(
     return changes
 
 
+def lock_requisition(conn: Conn, scope: Scope, requisition_id: UUID) -> dict[str, object]:
+    """Lock balances then the requisition (P7); the caller already holds the approval instance."""
+    repo = RequisitionRepository(conn, scope)
+    before = read_row(repo, requisition_id)
+    lock_funding(conn, scope, before)
+    row = read_row(repo, requisition_id, lock=True)
+    if row["reservation_entry_id"] != before["reservation_entry_id"]:
+        raise conflict("stale_version", "The requisition's funding changed. Reload it and retry.")
+    return row
+
+
 def _write(
     conn: Conn,
     scope: Scope,
     actor_id: UUID,
     row: dict[str, object],
     changes: dict[str, str],
-    reason: str | None,
+    reason: str,
 ) -> None:
+    """Store the substitutes and re-post the live reservation under them (E30-S02).
+
+    Never called with an amendment pending: its revision is immutable.
+    """
     from flo.modules.requisitions.service import RequisitionService
 
-    repo = RequisitionRepository(conn, scope)
     keys = ("department_code", "ledger_account_code")
-    after = {k: changes.get(k, row[k]) for k in keys}
-    repo.execute(
+    before = {k: row[k] for k in keys}
+    after = {k: cast(str, changes.get(k, row[k])) for k in keys}
+    RequisitionRepository(conn, scope).execute(
         "UPDATE requisition SET department_code=%(department_code)s,"
         "ledger_account_code=%(ledger_account_code)s,updated_at=now() "
         "WHERE org_id=%(org_id)s AND id=%(id)s",
         {"id": row["id"]} | after,
     )
-    if row["pending_amendment_id"] is not None:
-        # The running proposal must carry the corrected codes, or applying it would undo them.
-        for field, value in changes.items():
-            repo.execute(
-                "UPDATE requisition_revision SET snapshot=jsonb_set(snapshot,"
-                "ARRAY['header',%(field)s],to_jsonb(%(value)s::text)) "
-                "WHERE org_id=%(org_id)s AND id=%(id)s",
-                {"id": row["pending_amendment_id"], "field": field, "value": value},
-            )
     RequisitionService(conn, scope, actor_id)._audit(
         "requisition.code_substitute",
         cast(UUID, row["id"]),
-        {k: row[k] for k in keys},
-        after | ({"reason": reason} if reason else {}),
+        before,
+        {**after, "reason": reason},
     )
+    recode(conn, scope, row, actor_id=actor_id, **after)
+
+
+def _check_proposal(conn: Conn, scope: Scope, revision_id: object, wanted: dict[str, str]) -> None:
+    """A pending amendment is immutable, so its codes are corrected by returning it, not here."""
+    header = revisions.pending_header(RequisitionRepository(conn, scope), revision_id)
+    states = codes_read(conn, scope, header["department_code"], header["ledger_account_code"])
+    if states.expired or wanted:
+        raise conflict(
+            "code_expired",
+            "Codes cannot be substituted on an amendment. Return it so the requester can choose "
+            "a usable code, or reject it.",
+        )
 
 
 def prepare_approval(
@@ -111,18 +131,15 @@ def prepare_approval(
     """Called inside the decision transaction, before the decision takes effect (any step)."""
     repo = RequisitionRepository(conn, scope)
     row = read_row(repo, document_id)
+    if row["pending_amendment_id"] is not None:
+        _check_proposal(conn, scope, row["pending_amendment_id"], wanted)
+        return
     changes = _plan(conn, scope, row, wanted, approving=True)
     if not changes:
         return
-    if row["reservation_entry_id"] is not None:
-        # Lock order after the instance: project_balance, then the requisition.
-        lock_balance(
-            conn,
-            scope,
-            reservation_remaining(conn, scope, cast(int, row["reservation_entry_id"])).project_id,
-        )
-    row = read_row(repo, document_id, lock=True)
+    row = lock_requisition(conn, scope, document_id)
     _write(conn, scope, actor_id, row, changes, "Substituted at approval")
+    record_contributor(conn, scope, "requisition", document_id, actor_id, while_approving=True)
 
 
 def substitute_requisition(
@@ -150,6 +167,7 @@ def substitute_project(
         if source is not None:
             _apply(conn, scope, actor_id, source, wanted, reason, project_id)
             return
+        lock_instance(conn, scope, "project", project_id)
         locked = projects.lock(project_id)  # lock first, then plan against the locked row
         current = {
             "department_code": locked.department_code,
@@ -157,6 +175,7 @@ def substitute_project(
         }
         changes = _plan(conn, scope, current, wanted, approving=False)
         projects.substitute_codes(project_id, changes, reason)
+        record_contributor(conn, scope, "project", project_id, actor_id)
 
 
 def _blocker(row: dict[str, object]) -> ProblemError | None:
@@ -204,15 +223,17 @@ def _apply(
     reason: str,
     project_id: UUID | None,
 ) -> None:
-    """Lock order: approval instance, requisition, project. The plan runs on the locked row, so
-    two concurrent substitutions of one expired code cannot both validate it."""
+    """Lock order: approval instance, balances, requisition, project. The plan runs on the locked
+    row, so two concurrent substitutions of one expired code cannot both validate it."""
 
     def mutate() -> None:
-        locked = read_row(RequisitionRepository(conn, scope), requisition_id, lock=True)
+        locked = lock_requisition(conn, scope, requisition_id)
         _guard(locked)
         changes = _plan(conn, scope, locked, wanted, approving=False)
         _write(conn, scope, actor_id, locked, changes, reason)
+        record_contributor(conn, scope, "requisition", requisition_id, actor_id)
         if project_id is not None:
             ProjectService(conn, scope, actor_id).substitute_codes(project_id, changes, reason)
 
+    lock_instance(conn, scope, "requisition", requisition_id)
     rebase_digest(conn, scope, "requisition", requisition_id, mutate)

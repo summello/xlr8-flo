@@ -8,6 +8,7 @@ import type { VendorCopyRead } from "../api";
 const NEVER_SENT = ["Chartfields (project, department, ledger account)", "Budget figures", "Internal notes", "Uploaded files: not sent until scanning is available"];
 
 type Address = NonNullable<VendorCopyRead["vendor_copy"]["ship_to"]>;
+const COLUMNS = ["#", "Description", "Qty", "Unit price", "Price", "Tax", "Freight", "Total"] as const;
 const address = (a: Address) => [a.line1, a.line2, [a.city, a.region, a.postal_code].filter(Boolean).join(" "), a.country].filter(Boolean).join("\n");
 
 /** The supplier's email and PDF, drawn only from `VendorCopyRead` (PO-014, EML-005): the page holds nothing the server withheld. */
@@ -31,11 +32,11 @@ export default function VendorCopyView({ copy, poId }: { copy: VendorCopyRead; p
         {c.ship_to && <div><h5>Ship To</h5><p className="po-pre">{address(c.ship_to)}</p></div>}
         <div className="po-vc-scroll"><table className="vendor-table po-lines">
           <caption className="visually-hidden">Lines</caption>
-          <thead><tr>{["#", "Description", "Qty", "Unit price", "Price", "Tax", "Freight", "Total"].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-          <tbody>{c.lines.map(l => <tr key={l.line_no}>
-            <td data-numeric>{l.line_no}</td><td>{l.description}</td><td data-numeric>{l.quantity} {l.uom_code}</td>
-            <td data-numeric>{money(l.unit_price)}</td><td data-numeric>{money(l.price)}</td><td data-numeric>{money(l.tax)}</td><td data-numeric>{money(l.freight)}</td><td data-numeric>{money(l.line_total)}</td>
-          </tr>)}</tbody>
+          <thead><tr>{COLUMNS.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+          <tbody>{c.lines.map(l => {
+            const cells = [l.line_no, l.description, `${l.quantity} ${l.uom_code}`, money(l.unit_price), money(l.price), money(l.tax), money(l.freight), money(l.line_total)];
+            return <tr key={l.line_no}>{cells.map((cell, i) => <td key={COLUMNS[i]} data-label={COLUMNS[i]} data-numeric={i === 1 ? undefined : true}>{cell}</td>)}</tr>;
+          })}</tbody>
         </table></div>
         {/* help={null}: this is a facsimile of the vendor's PDF; a help control would misrepresent what the vendor receives. */}
         <dl className="po-totals">

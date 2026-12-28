@@ -31,7 +31,14 @@ DEMO_CAP_ERROR = "demo tenant: daily email cap reached"
 # D-68: PO transmissions are never counted or blocked by a plan (nor is mail with no org_id:
 # sign-in, MFA, reset, signup). Literal because the kernel imports no module; a test keeps it
 # equal to purchasing/transmission.py.
-UNMETERED_EMAIL_TEMPLATES = ("po-issued-v1", "po-cancelled-v1")
+# E30-S09: the trial notices go even when the trial's own email limit is used up.
+UNMETERED_EMAIL_TEMPLATES = (
+    "po-issued-v1",
+    "po-cancelled-v1",
+    "trial-ending-v1",
+    "trial-ended-v1",
+    "trial-deletion-v1",
+)
 _UNMETERED = ", ".join(f"'{name}'" for name in UNMETERED_EMAIL_TEMPLATES)
 # Organizations at or over their monthly email limit (TEN-004): sent since the month began,
 # plus rows in flight.

@@ -5,24 +5,32 @@ from __future__ import annotations
 import ipaddress
 import logging
 import secrets
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
 from typing import NewType, Protocol, cast
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from starlette.requests import Request
 
-from flo.kernel.identity.port import IdentityId
+from flo.kernel.audit.writer import ActorKind, AuditActor, AuditConnection, audit_event
+from flo.kernel.ids import IdentityId
 from flo.kernel.session.client_address import trusted_client_host
+from flo.kernel.tenancy.context import Scope
+from flo.kernel.tenancy.rls import RlsSession, set_local_org
 
 _logger = logging.getLogger(__name__)
 
 SessionId = NewType("SessionId", UUID)
 Clock = Callable[[], datetime]
+
+# E30-S14 P7: a bearer token or nothing. The session middleware ignores the cookie here, and CSRF
+# (which protects the cookie) does not ask for its token.
+COOKIELESS_PATHS = frozenset({"/api/v1/oauth/token", "/api/v1/oauth/revoke", "/api/v1/mcp"})
 
 
 class RotationReason(StrEnum):
@@ -118,7 +126,7 @@ def revoke_all_sessions(
     org_id: UUID | None = None,
 ) -> int:
     """Revoke an identity's sessions (one organization's when `org_id` is given) inside the
-    caller's active transaction."""
+    caller's active transaction. Its AI assistant connections end with them (E30-S14 P9)."""
 
     result = connection.execute(
         """
@@ -129,7 +137,55 @@ def revoke_all_sessions(
         """,
         (revoked_at, identity_id, org_id, org_id),
     )
+    # After the update, which waits for a consent under way: its connection is then seen here.
+    delete_assistant_connections(connection, identity_id, org_id)
     return result.rowcount
+
+
+def delete_assistant_connections(
+    connection: SessionConnection, identity_id: IdentityId, org_id: UUID | None = None
+) -> None:
+    """End one person's connections, in every organization unless `org_id` is given."""
+
+    ended = connection.execute(
+        """
+        DELETE FROM assistant_connection
+         WHERE identity_id = %s AND (%s::uuid IS NULL OR org_id = %s)
+        RETURNING org_id, id, client_id, connected_at
+        """,
+        (identity_id, org_id, org_id),
+    ).fetchall()
+    audit_ended_connections(connection, ended)
+
+
+def audit_ended_connections(
+    connection: SessionConnection, ended: Sequence[Sequence[object] | Mapping[str, object]]
+) -> None:
+    """One `assistant.disconnected` row in each connection's own organization (AUD-002).
+
+    `ended` holds (org_id, id, client_id, connected_at). One person's connections can span
+    organizations, so the tenant is set for each and the caller's is put back.
+    """
+    rows = [cast(Sequence[object], row) for row in ended]
+    connected = sorted((row for row in rows if row[3] is not None), key=lambda r: (str(r[0]), r[1]))
+    if not connected:
+        return
+    caller = cast(
+        Sequence[object],
+        connection.execute("SELECT coalesce(current_setting('app.org_id', true), '')").fetchone(),
+    )[0]
+    for org_id, connection_id, client_id, _ in connected:
+        set_local_org(cast(RlsSession, connection), cast(UUID, org_id))
+        audit_event(
+            cast(AuditConnection, connection),
+            Scope(cast(UUID, org_id)),
+            actor=AuditActor(ActorKind.SYSTEM),
+            action="assistant.disconnected",
+            target_type="assistant_connection",
+            target_id=cast(UUID, connection_id),
+            after={"client_host": urlsplit(str(client_id)).hostname or ""},
+        )
+    connection.execute("SELECT set_config('app.org_id', %s, true)", (caller,))
 
 
 def _ip_prefix(address: str | None) -> str | None:
@@ -485,7 +541,8 @@ class SessionStore:
         return result.rowcount == 1
 
     def revoke_others(self, identity_id: IdentityId, current_id: SessionId) -> int:
-        """Revoke every session for an identity except the current row."""
+        """Revoke every session for an identity except the current row, and its assistants: one
+        may have been connected from a session the person is now ending."""
 
         now = self._clock()
         with self._connection.transaction():
@@ -497,6 +554,7 @@ class SessionStore:
                 """,
                 (now, identity_id, current_id),
             )
+            delete_assistant_connections(self._connection, identity_id)
         return result.rowcount
 
     def revoke_all(self, identity_id: IdentityId) -> int:

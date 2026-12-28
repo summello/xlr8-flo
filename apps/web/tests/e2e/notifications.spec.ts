@@ -73,3 +73,25 @@ test("page: tabs query, empty state copy", async ({ page }) => {
   expect(seen.gets.some((u) => u.searchParams.get("unread") === "true" && u.searchParams.get("page_size") === "20")).toBe(true);
   await expect(page.getByRole("link", { name: "Notification Settings" })).toHaveAttribute("href", "/settings/preferences#notifications");
 });
+
+test("E30-S13: marking all read in the bell updates the open inbox, and the Unread tab empties", async ({ page }) => {
+  await stubNotifications(page, items);
+  await page.goto("/notifications");
+  const inbox = page.getByRole("region", { name: "Notification inbox" });
+  await expect(inbox.getByText("Unread", { exact: true })).toHaveCount(3); // the tab and two rows
+  await page.getByRole("button", { name: "Notifications, 2 unread" }).click();
+  await page.getByRole("region", { name: "Notifications", exact: true }).getByRole("button", { name: "Mark All as Read" }).click();
+  await expect(inbox.getByText("Unread", { exact: true })).toHaveCount(1);
+  await expect(inbox.getByRole("listitem")).toHaveCount(3);
+});
+
+test("E30-S13: marking all read from the Unread tab leaves nothing in it", async ({ page }) => {
+  await stubNotifications(page, items);
+  await page.goto("/notifications");
+  const inbox = page.getByRole("region", { name: "Notification inbox" });
+  await inbox.getByRole("tab", { name: "Unread" }).click();
+  await expect(inbox.getByRole("listitem")).toHaveCount(2);
+  await inbox.getByRole("button", { name: "Mark All as Read" }).click();
+  await expect(inbox.getByText("You're all caught up.")).toBeVisible();
+  await expect(inbox.getByRole("listitem")).toHaveCount(0);
+});

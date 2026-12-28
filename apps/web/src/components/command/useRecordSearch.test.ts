@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -9,6 +8,7 @@ import {
   type RecordSearch,
   type SearchType,
 } from "./useRecordSearch";
+import { DYNAMIC_PATTERNS, pathPattern } from "../../routes/route-paths";
 
 type Reply = Awaited<ReturnType<Parameters<typeof createRecordSearch>[2] & object>>;
 
@@ -85,22 +85,17 @@ describe("record search pacing", () => {
 });
 
 describe("search routes", () => {
-  const root = readFileSync(new URL("../../routes/__root.tsx", import.meta.url), "utf8");
-  const pattern = (name: string) => {
-    const source = new RegExp(`^const ${name} = /(.+)/;$`, "m").exec(root)?.[1];
-    if (source === undefined) throw new Error(`${name} is not in __root.tsx`);
-    return new RegExp(source);
-  };
   const id = "11111111-1111-4111-8111-111111111111";
 
-  it.each<[SearchType, string]>([
-    ["project", "PROJECT_PATH"],
-    ["requisition", "REQUISITION_PATH"],
-    ["rfq", "RFQ_PATH"],
-    ["purchase_order", "PO_PATH"],
-    ["vendor", "VENDOR_PATH"],
+  // __root.tsx matches detail screens from these same patterns (E30-S07).
+  it.each<[SearchType, keyof typeof DYNAMIC_PATTERNS]>([
+    ["project", "project"],
+    ["requisition", "requisition"],
+    ["rfq", "rfq"],
+    ["purchase_order", "po"],
+    ["vendor", "vendor"],
   ])("sends a %s hit to its detail route", (type, name) => {
-    expect(pattern(name).exec(SEARCH_ROUTES[type](id))?.[1]).toBe(id);
+    expect(pathPattern(DYNAMIC_PATTERNS[name]).exec(SEARCH_ROUTES[type](id))?.[1]).toBe(id);
   });
 });
 

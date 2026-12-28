@@ -428,12 +428,7 @@ def export_tags(
     connection: Connection, scope: Scope, document_type: str, document_id: UUID, permits: Permits
 ) -> list[DocumentTagRead]:
     """`read_tags` minus sensitive groups: the only tag source for an export."""
-    permits = cache(permits)
-    return [
-        DocumentTagRead.model_validate(row)
-        for row in _held(connection, scope, document_type, document_id)
-        if not row["sensitive"] and _readable(row, permits)
-    ]
+    return export_tags_many(connection, scope, document_type, [document_id], permits)[document_id]
 
 
 def export_tags_many(

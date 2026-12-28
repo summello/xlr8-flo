@@ -353,7 +353,7 @@ def test_sponsor_change_is_audited_before_and_after(header_db):
     assert last[0]["sponsor_ids"] == [str(db[3])] and last[1]["sponsor_ids"] == [str(person)]
 
 
-def test_aggregate_excludes_an_abandoned_request_project_itself_and_as_a_child(lifecycle_db):
+def test_aggregate_excludes_an_abandoned_child_and_shows_an_abandoned_project_itself(lifecycle_db):
     from flo.modules.budget.aggregate import aggregate_balance
     from flo.modules.projects.schemas import ProjectCreate
     from tests.requisitions.test_approval_effects import fund
@@ -366,7 +366,7 @@ def test_aggregate_excludes_an_abandoned_request_project_itself_and_as_a_child(l
     created = sql(db, "SELECT id FROM project WHERE source_requisition_id=%s", (row.id,))[0][0]
     cancel(db, row)
     alone = aggregate_balance(db[0], Scope(db[1]), created, granted=every)
-    assert alone.totals == [] and alone.node_count == 0
+    assert alone.totals[0].own.allocated == "60.0000"  # opened itself, it shows its own figures
     parent = project(db, unit(db, uuid4().hex))
     fund(db, parent, "100")
     child = ProjectService(db[0], Scope(db[1]), db[3]).create(
@@ -386,14 +386,8 @@ def test_aggregate_excludes_an_abandoned_request_project_itself_and_as_a_child(l
         return totals[0].descendants.allocated
 
     assert child_allocated() == "40.0000"
-    # An abandoned child that is not a Project Request project still counts.
+    # Any abandoned child leaves the total, a Project Request's or not (D-75).
     sql(db, "UPDATE project SET status='abandoned' WHERE id=%s RETURNING 1", (child.id,))
-    assert child_allocated() == "40.0000"
-    sql(
-        db,
-        "UPDATE project SET source_requisition_id=%s WHERE id=%s RETURNING 1",
-        (row.id, child.id),
-    )
     assert child_allocated() == "0.0000"
     assert aggregate_balance(db[0], Scope(db[1]), parent.id, granted=every).node_count == 1
 

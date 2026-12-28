@@ -11,7 +11,6 @@ import httpx
 from fastapi import FastAPI
 
 from tests.isolation.sweep_engine import (
-    DOCUMENT_FAMILY,
     ID_FAMILY,
     NOT_A_RECORD,
     REFERENCE_FAMILY,
@@ -36,6 +35,7 @@ from tests.isolation.sweep_engine import (
     untyped_fields,
     uuid_fields,
     uuid_kind,
+    variants,
 )
 from tests.isolation.sweep_world import World, write_headers
 
@@ -55,13 +55,29 @@ EXEMPT: dict[str, str] = {
             "reset-request",
         )
     },
+    "POST /api/v1/auth/google/start": "pre-tenant, or the caller's own link; selects no tenant record",
+    "GET /api/v1/auth/google/callback": "the state and the browser cookie are the credential; off (404) here",
+    "POST /api/v1/auth/google/disconnect": "acts on the caller's own identity",
     "DELETE /api/v1/auth/mfa": "acts on the caller's own identity",
     "DELETE /api/v1/auth/sessions": "revokes the caller's own sessions",
     "PATCH /api/v1/auth/me": "edits the caller's own profile",
     "POST /api/v1/signup": "public, pre-tenant (E18-S02)",
     "POST /api/v1/signup/resend": "public, pre-tenant (E18-S02)",
     "POST /api/v1/signup/verify": "public, pre-tenant (E18-S02)",
+    "GET /api/v1/signup/google": "public, pre-tenant: the browser's own attempt (E30-S09)",
+    "POST /api/v1/signup/google": "public, pre-tenant: creates a new tenant (E30-S09)",
     "POST /api/v1/invitations/accept": "public: the invitation token is the credential",
+    **{
+        f"POST /api/v1/oauth/{name}": "public: the code or token sent is the credential (E30-S14)"
+        for name in ("token", "revoke")
+    },
+    **{
+        f"POST /api/v1/oauth/{name}": "a query about an outside client; it writes for the caller's "
+        "own session and names no record (E30-S14)"
+        for name in ("request", "consent")
+    },
+    "POST /api/v1/mcp": "the bearer token is the credential, no session; another organization's ids "
+    "sent to every tool: test_mcp.py::test_another_organizations_records_are_not_there (E30-S15)",
     "POST /api/v1/webhooks/email": "provider webhook: signature is the credential, no session",
     **{
         f"POST /internal/jobs/{name}": "cron route behind the origin and job secrets, no session"
@@ -74,6 +90,7 @@ EXEMPT: dict[str, str] = {
             "notification-digest",
             "requisition-expiry",
             "tick",
+            "trials",
             "vendor-document-expiry",
         )
     },
@@ -84,6 +101,7 @@ NO_REFERENCE_WRITES: frozenset[str] = frozenset(
     {
         "POST /api/v1/admin/sending-domain/check",
         "POST /api/v1/admin/vendor-questionnaires",
+        "POST /api/v1/budget/pool/funding",
         "POST /api/v1/feedback",
         "POST /api/v1/fiscal/years/{fiscal_year}:generate",
         "POST /api/v1/imports",
@@ -96,6 +114,7 @@ NO_REFERENCE_WRITES: frozenset[str] = frozenset(
         "PUT /api/v1/me/notification-preferences/{event}",
         "PUT /api/v1/org/base-currency",
         "PUT /api/v1/org/tenant-label",
+        "PUT /api/v1/organization/ai-assistants",
     }
 )
 
@@ -414,7 +433,7 @@ async def sweep_routes(
 
         async def one(route: Route) -> None:
             async with gate:
-                for document in DOCUMENT_FAMILY if "document_type" in route.params else [None]:
+                for document in variants(route):
                     await check(route, document)
 
         async def check(route: Route, document: str | None) -> None:
@@ -666,7 +685,7 @@ async def sweep_nested(
     path ids, and a child id of A's behind B's own parent. Nothing is skipped without a listing."""
     spec, failures = app.openapi(), []
     for route in routes:
-        ids = [n for n in route.params if n not in SELECTORS]
+        ids = [n for n in route.params if n not in SELECTORS and n != "type"]  # the Bin's type
         if route.key in EXEMPT or not ids:
             continue
         mine = path_values(route, world, foreign=False, own=True)

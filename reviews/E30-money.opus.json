@@ -1,0 +1,40 @@
+{
+  "story": "E30-money",
+  "reviewer": "opus",
+  "verdict": "approve",
+  "ran_tests": false,
+  "findings": [
+    {
+      "severity": "major",
+      "file": "apps/api/src/flo/modules/vendors/approval.py",
+      "line": 83,
+      "requirement": "APR-019",
+      "problem": "The rule of E30-S17 (nobody approves changes they made themselves) is not applied to vendor requests, the one document type here that several people edit. The snapshot passes only requested_by as requester_id and never creator_id, and no vendors/ function calls record_contributor. Traced: (1) A creates a draft vendor, B (vendor.edit) submits it: requested_by and the recorded submitter are both B, so A may approve the vendor they created. (2) A creates and submits, B (vendor.edit) edited its contacts, identifiers or documents through can_write_draft before the submit: B may approve. (3) While a suspend or reactivate request waits, can_write_draft lets B change that evidence; _evidence_changed (E30-S12) only raises the revision, so B reloads and approves their own change. The guard test test_every_function_that_writes_a_document_records_or_says_why_not cannot see this: its CONTENT list has no vendor table and gives no reason for leaving them out.",
+      "fix": "Pass vendor.created_by as creator_id for the create request. Record editors of the vendor and count them on its pending or next vendor_change (the contributor key is the change id, which does not exist yet while the vendor is a draft, so key it by vendor or copy the rows at submit). Add the vendor tables to CONTENT in the guard test. If vendors are meant to be exempt, say so there and in the approver message."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/requisitions/lifecycle.py",
+      "line": 390,
+      "requirement": "REQ-012",
+      "problem": "E30-S02 re-posts the reservation when a substitution or an amendment changes a code, but resubmitting a returned requisition does not. RETURNED keeps the reservation, RequisitionService.update lets the draft's department or ledger account change, and this condition compares only project and amount. With the same estimate the live reservation keeps the old codes through the whole second approval. Final approval corrects it, because _fund_sub_project releases it and reserves again with the requisition's codes, and a release always uses the entry's own codes, so no amount is wrong; the reservation is only attributed to the wrong code until then.",
+      "fix": "Also re-reserve when (held.department_code, held.ledger_account_code) differs from the row's codes, or call funding.recode in that case."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/requisitions/approval.py",
+      "line": 321,
+      "requirement": "REQ-012",
+      "problem": "A code change on an approved Project Request never reaches the project it created. generated_for finds only generated sub-projects; the project a standalone request creates is stored with generated_by_requisition_id NULL and is found by requested_for, as stop_approved does. After an amendment the requisition and its reservation carry the new codes while the project, and every later allocation posted with project.department_code, keeps the old ones. codes.substitute_requisition has the same gap, and codes.substitute_project on such a project changes the project but not the requisition or its reservation.",
+      "fix": "Resolve the project once for both callers as generated_for(...) or requested_for(...), and in substitute_project follow source_requisition_id for a project a request created."
+    },
+    {
+      "severity": "minor",
+      "file": "apps/api/src/flo/modules/budget/service.py",
+      "line": 172,
+      "requirement": "BUD-007",
+      "problem": "Reversal and adjustment treat budget from before the pool differently. pool.lock_if_moved says budget from before the pool was turned on is outside it, so reversing it returns nothing. A negative adjustment of the same budget always calls pool.move, so an adjustment of -40 on a project allocated before the pool was on leaves funded 0, drawn -40, available 40: the pool gains money nobody funded and nothing drew. No test covers a negative adjustment of budget that predates the pool, so the intended rule is unverified.",
+      "fix": "Decide which rule holds. If old budget stays outside the pool, limit what a negative adjustment returns to what the project drew; otherwise state in pool.py that an adjustment does bring it in, and add a test."
+    }
+  ]
+}

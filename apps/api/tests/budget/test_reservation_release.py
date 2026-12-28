@@ -318,7 +318,12 @@ def test_reservation_state_reads_original_and_remaining_scoped(posting_db, proje
     entry = reservation(db, project)
     release(db, entry, amount=Decimal(40))
     assert reservation_remaining(db.connection, Scope(db.org_a), entry.id) == ReservationState(
-        project.id, Decimal(100), Decimal(60), "USD"
+        project.id,
+        Decimal(100),
+        Decimal(60),
+        "USD",
+        entry.department_code,
+        entry.ledger_account_code,
     )
     for scope, id in [(Scope(db.org_b), entry.id), (Scope(db.org_a), allocation.id)]:
         with pytest.raises(ProblemError) as error:

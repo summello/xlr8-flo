@@ -12,6 +12,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from flo.kernel.errors import ErrorCode, ProblemError
 from flo.kernel.errors.handler import problem_exception_handler
+from flo.kernel.session.store import COOKIELESS_PATHS
 
 CSRF_COOKIE_NAME = "flo_csrf"
 CSRF_HEADER_NAME = "X-CSRF-Token"
@@ -78,7 +79,7 @@ class CsrfMiddleware:
             await send(message)
 
         try:
-            if request.method in UNSAFE_METHODS:
+            if request.method in UNSAFE_METHODS and scope["path"] not in COOKIELESS_PATHS:
                 header_token = Headers(scope=scope).get(CSRF_HEADER_NAME, "")
                 if not cookie_token or not hmac.compare_digest(cookie_token, header_token):
                     raise ProblemError(

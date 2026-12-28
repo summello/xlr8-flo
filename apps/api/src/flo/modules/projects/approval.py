@@ -71,6 +71,7 @@ class ProjectAdapter:
                         "ledger_account_code",
                     )
                 },
+                creator_id=ProjectRepository(conn, scope).creator(document_id),
             )
 
     def summaries(

@@ -58,6 +58,7 @@ const problem = (status: number) => ({ status, contentType: "application/problem
 async function stub(page: Page, answer: () => { status: number; body?: unknown }) {
   const seen = { reads: 0, logouts: 0 };
   await page.route("**/api/v1/auth/sessions", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+  await page.route("**/api/v1/auth/csrf", (route) => route.fulfill({ status: 204 }));
   await page.route("**/api/v1/auth/logout", (route) => {
     seen.logouts += 1;
     return route.fulfill({ status: 204 });
@@ -156,11 +157,11 @@ test("loading, then an error that Try Again recovers from", async ({ page }) => 
     await route.fallback();
   });
   await page.goto(URL);
-  await expect(page.getByRole("status", { name: "Loading graduation figures" })).toBeVisible();
+  await expect(page.getByRole("status", { name: "Loading" })).toBeVisible();
   await axe(page);
   release();
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Graduation figures could not be loaded. Nothing was changed. Try again.");
+  await expect(alert).toContainText("This page could not be loaded. Nothing was changed. Try again.");
   await expect(alert).toContainText("ref-123");
   await axe(page);
   status = 200;

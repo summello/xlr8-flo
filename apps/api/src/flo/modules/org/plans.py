@@ -48,8 +48,10 @@ _USED = {
     # generated sub-projects come from approvals and are never counted or blocked
     "projects": "SELECT count(*) FROM project WHERE org_id = %(org_id)s AND status <> 'deleted' "
     "AND generated_by_requisition_id IS NULL AND source_requisition_id IS NULL",
-    "storage": "SELECT COALESCE(sum(size_bytes), 0)::bigint FROM attachment_version "
-    "WHERE org_id = %(org_id)s",
+    # attachment versions plus import source files (the stored object exists in every status)
+    "storage": "SELECT (SELECT COALESCE(sum(size_bytes), 0) FROM attachment_version "
+    "WHERE org_id = %(org_id)s)::bigint + (SELECT COALESCE(sum(file_size), 0) "
+    "FROM import_batch WHERE org_id = %(org_id)s)::bigint",
 }
 
 

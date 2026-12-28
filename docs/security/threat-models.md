@@ -9,9 +9,9 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 
 ## Authentication
 
-- **Assets:** passwords, TOTP seeds, recovery codes, session cookies, reset and invitation tokens.
+- **Assets:** passwords, TOTP seeds, recovery codes, session cookies, reset and invitation tokens, the Google client secret.
 - **Entry points:** `/api/v1/auth/login`, `/reset-request`, `/reset`, `/mfa/*`, `/api/v1/invitations/accept`,
-  `/api/v1/signup/*`.
+  `/api/v1/signup/*`, `/api/v1/auth/google/*` (off by default).
 - **Trust boundary:** unauthenticated internet to identity.
 
 | Threat | Existing control (path) | Residual | Rating |
@@ -21,6 +21,9 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 | S/E: session theft or fixation | Opaque 256-bit token, hash at rest, `__Host-` cookie, rotation on every privilege change (`apps/api/src/flo/kernel/session/store.py`) | A stolen live cookie works until idle (8 h) or absolute (12 h) expiry | low |
 | I: account enumeration | Identical answers and floor timing (`apps/api/src/flo/kernel/identity/local.py`, `apps/api/src/flo/api/signup.py`) | Timing differs for an unrehashed password after an Argon2 parameter change | low |
 | I: enrolment secrets copied into replay storage | `/auth/mfa/enroll` bypasses idempotency storage (`apps/api/src/flo/kernel/idempotency/middleware.py`), fixed in E19-S02 | Rows written before the fix expire with the 24 h idempotency cleanup | low |
+| S: account takeover through Google | Key is `sub`, never the email; an existing address is never linked automatically; `state`, `nonce`, PKCE, a single-use row bound to the browser cookie (`apps/api/src/flo/kernel/identity/google.py`) | ID token signature not checked: it is read only from Google's token endpoint over verified TLS | low |
+| S/E: a Google link added by someone holding the session | Recent authentication to connect or disconnect, audit row and security email (`apps/api/src/flo/api/auth.py`) | A password reset does not remove a link; the person disconnects it in settings | medium |
+| I: authorization code in logs | Callback query dropped from the access log; PKCE and the client secret make a logged code useless | Cloudflare and Cloud Run request logs may keep the URL | low |
 | T: cross-site request forgery | Double-submit token on every unsafe method (`apps/api/src/flo/kernel/session/csrf.py`), no CORS | CSRF cookie has no `__Host-` prefix (3.3.1) | low |
 
 ## Authorization
@@ -116,11 +119,29 @@ secret, `apps/api/src/flo/api/origin_auth.py`) → Postgres, R2, Resend.
 | S: operator route used by a tenant user | Operator allow-list from configuration (`apps/api/src/flo/api/operator.py`) | Depends on the configured addresses | low |
 | T: a vulnerable or unreviewed build deployed | Image scan, immutable digest, federated CI identity (`.github/workflows/ci.yml`) | No written remediation time frames (15.1.1) | low |
 
+## AI assistant connection
+
+- **Assets:** access and refresh tokens, authorization codes, everything the consenting person can read.
+- **Entry points:** `/.well-known/oauth-*`, `/api/v1/oauth/*`, `/connect-assistant`, the assistant's bearer token.
+- **Trust boundary:** a client nobody registered, described only by a document it hosts.
+
+| Threat | Existing control (path) | Residual | Rating |
+|---|---|---|---|
+| S: stolen token | Hashed at rest; access 1 h; refresh single-use, reuse deletes the connection; ended with sessions (a consent under way included), second-factor reset and switch-off; person and administrator can disconnect (`apps/api/src/flo/kernel/session/assistants.py`) | A stolen access token reads for up to an hour | medium |
+| S: look-alike client | The verified website is shown beside the untrusted name; loopback clients get a warning (`apps/web/src/features/assistants/ConnectAssistant.tsx`) | A person can still agree to a convincing host | medium |
+| S: redirect abuse | The redirect address must match the client's document exactly (any port on loopback); an unverified client gets no address; a faulty request leaves our site only when the person presses the button that names the host (RFC 9700 4.11.2); PKCE `S256` | Low | low |
+| I: server-side request forgery through the client document | HTTPS only, every resolved address must be public, the connection is pinned to it, no redirects, 64 KB, one 5 s deadline over lookup, connection and body, at most 8 lookups under way (`apps/api/src/flo/kernel/client_metadata.py`) | Low | low |
+| E: consent for the wrong organization | The session's organization is shown, and consent is refused if the session has moved to another one since (`apps/api/src/flo/api/oauth.py`); recent sign-in; CSRF; the connection is bound to it | Low | low |
+| T: hostile content in records steering the assistant | No tool writes and PostgreSQL holds each call read-only; record text appears only as values of named fields, cut at 500 characters, never in a tool description or error (`apps/api/src/flo/api/mcp_tools.py`) | The assistant is outside our control | medium |
+| I: an assistant reads more than its person | Each tool runs the screen's own GET handler behind that route's permission check; output fields are listed one by one (`apps/api/src/flo/api/mcp_tools.py`, `apps/api/tests/api/test_mcp.py`) | Low | low |
+| D: bulk reading or token guessing | 30 calls a minute a connection, 1,000 a day an organization, 60 refused tokens a minute an address; 64 KB body (`apps/api/src/flo/api/mcp.py`) | Counts are per process | low |
+
 ## Security facts relied on by the assessment
 
 **Sign-in pathways** (6.1.3): password plus optional TOTP (`/auth/login`, `/auth/mfa/verify`, recovery code);
 invitation acceptance, which issues a session for a new identity and still requires MFA where the role does; signup
-verification and password reset, neither of which signs the user in. There is no SSO and no API key.
+verification and password reset, neither of which signs the user in. An AI assistant gets a read-only
+bearer token through OAuth, only after a signed-in person agrees; it is not a session. There is no enterprise SSO and no API key.
 
 **Throttling** (6.1.1): sign-in, 10 failures per email and 30 per client in 15 minutes
 (`login_identity_max_failures`, `login_client_max_failures`, `login_window_seconds`); MFA, 5 failures in 5 minutes

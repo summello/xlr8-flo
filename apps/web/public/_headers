@@ -10,5 +10,21 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
 
+/verify
+  Referrer-Policy: no-referrer
+
 /invite/*
+  Referrer-Policy: no-referrer
+
+/reset
+  Referrer-Policy: no-referrer
+
+# Their addresses carry an assistant's `state` and challenge, or a `return` that holds them.
+/connect-assistant
+  Referrer-Policy: no-referrer
+
+/sign-in
+  Referrer-Policy: no-referrer
+
+/sign-in/*
   Referrer-Policy: no-referrer

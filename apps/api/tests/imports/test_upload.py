@@ -123,6 +123,10 @@ def test_valid_upload(imports_db, storage, format):
             ).fetchone()[0]
             == 1
         )
+        # Left behind, the daily purge would delete the file of a finished upload.
+        assert (
+            imports_db.connection.execute("SELECT storage_key FROM pending_object").fetchall() == []
+        )
     assert request(imports_db, storage, "GET", "/" + batch["id"]).json() == batch
 
 

@@ -131,6 +131,10 @@ test("a stale cursor returns to the first page and says so", async ({ page }) =>
   await expect(page.getByText("The page list changed. Showing the first page.")).toBeVisible();
   await expect(page.getByRole("table", { name: "Business Units" })).toBeVisible();
   await expect(page).not.toHaveURL(/cursor=/);
+  // What else the address said is kept.
+  await page.goto("/reporting?grain=quarter&cursor=gone");
+  await expect(page.getByText("The page list changed. Showing the first page.")).toBeVisible();
+  await expect(page).toHaveURL(/\/reporting\?grain=quarter&period=fiscal_year$/);
 });
 
 test("absent, never zero", async ({ page }) => {

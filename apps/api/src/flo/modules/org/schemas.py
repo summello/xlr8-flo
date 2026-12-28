@@ -261,8 +261,45 @@ class SignupVerifyRequest(BaseModel):
     accept_terms: Any = Field(default=None, json_schema_extra={"type": "boolean"})
 
 
+class TrialOffer(BaseModel):
+    days: int
+    users: int
+    projects: int
+    storage_bytes: int
+
+
+class TrialLimits(BaseModel):
+    users: int
+    projects: int
+    storage_bytes: int
+    monthly_emails: int
+
+
+class TrialStatus(BaseModel):
+    ends_at: datetime
+    ended: bool
+    delete_not_before: datetime
+    limits: TrialLimits
+
+
+class SignupGoogle(BaseModel):
+    """Who Google says is finishing a trial (E30-S09)."""
+
+    email: str
+    full_name: str
+
+
+class SignupGoogleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    company: str = ""
+    # Untyped on the wire: only the literal ``true`` is agreement.
+    accept_terms: Any = Field(default=None, json_schema_extra={"type": "boolean"})
+
+
 class SignupConfig(BaseModel):
     enabled: bool
+    trial: TrialOffer | None = None
 
 
 class SignupVerified(BaseModel):

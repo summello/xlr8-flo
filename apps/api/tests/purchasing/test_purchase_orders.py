@@ -346,7 +346,7 @@ def amended(db, row):
         "UPDATE requisition SET status='sourcing_in_progress' WHERE id=%s RETURNING 1",
         (row.id,),
     )
-    amend(db, state(db, row.id), "100")
+    amend(db, state(db, row.id), "95", quantity="10")  # an award took all 10
     sql(db, "UPDATE requisition SET status=%s WHERE id=%s RETURNING 1", (status, row.id))
     assert sql(db, "SELECT pending_amendment_id FROM requisition")[0][0] is not None
 
@@ -692,7 +692,7 @@ def test_a_create_waits_on_the_requisition_lock_and_is_refused_by_the_amendment_
     )
     draft = opened(db, state(db, row.id))
     # left in `sourcing_in_progress`, where a submit is allowed, like a requisition part-awarded
-    draft = propose(db, row, draft.revision_no, draft.version, price="100")
+    draft = propose(db, row, draft.revision_no, draft.version, quantity="10", price="95")
     request = body(db, rfq, a, award_id, "3")  # built here: `db[0]` is not thread-safe
     url, held, waiting = connection_url(db[0]), Event(), Event()
 

@@ -153,6 +153,7 @@ def build_world(template: tuple[str, str], mp: pytest.MonkeyPatch) -> Iterator[W
     mp.setenv("FLO_IDENTITY_ARGON2_TIME_COST", "1")
     mp.setenv("FLO_IDENTITY_ARGON2_MEMORY_COST_KIB", "8192")
     mp.setenv("ORIGIN_SHARED_SECRET", ORIGIN_SECRET)
+    mp.setenv("FLO_AI_ASSISTANTS_ENABLED", "true")
     mp.setattr(data, "ORG_NAME", data.ORG_NAME)  # restored on teardown
     for attribute in (
         "UNITS",
@@ -173,6 +174,7 @@ def build_world(template: tuple[str, str], mp: pytest.MonkeyPatch) -> Iterator[W
             seeded = demo.seed(conn, settings(conn), storage, password=PASSWORD, org_code="DEMO")  # type: ignore[arg-type]
             b = create(conn, "SECOND", B_EMAIL)
         world = World(clone_url, marker, seeded["org_id"], b.org_id, storage, conn)  # type: ignore[arg-type]
+        _connect_assistants(world)
         yield world
     finally:
         conn.close()
@@ -181,6 +183,25 @@ def build_world(template: tuple[str, str], mp: pytest.MonkeyPatch) -> Iterator[W
         app.middleware_stack = None
         with psycopg.connect(url, autocommit=True) as admin:
             admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(clone)))
+
+
+def _connect_assistants(world: World) -> None:
+    """Assistants on for both, and one connected for each administrator: connecting for real
+    needs a client document from outside."""
+    world.conn.execute("UPDATE organization_code SET ai_assistants = true")
+    for org, email, name in (
+        (world.a_org, A_EMAIL, f"Assistant {world.marker}"),
+        (world.b_org, B_EMAIL, "Assistant B"),
+    ):
+        world.conn.execute(
+            "WITH c AS (INSERT INTO assistant_connection (id, org_id, identity_id, client_id, "
+            "client_name, created_at, connected_at) SELECT gen_random_uuid(), %s, i.id, "
+            "'https://assistant.example/' || lower(split_part(%s, ' ', 2)), %s, now(), now() "
+            "FROM identity i WHERE i.email = %s RETURNING id) "
+            "INSERT INTO assistant_token (token_hash, connection_id, kind, created_at, expires_at) "
+            "SELECT id::text, id, 'refresh', now(), now() + interval '30 days' FROM c",
+            (org, name, name, email),
+        )
 
 
 def browser(app: object) -> httpx.AsyncClient:
@@ -252,6 +273,7 @@ FAMILY_SQL = {
     "user_role": "SELECT id FROM user_role WHERE org_id=%s LIMIT 1",
     "identity": "SELECT m.identity_id FROM identity_membership m JOIN identity i ON i.id=m.identity_id "
     "WHERE m.org_id=%s AND i.email <> '" + A_EMAIL + "' ORDER BY i.email LIMIT 1",
+    "assistant_connection": "SELECT id FROM assistant_connection WHERE org_id=%s LIMIT 1",
     "auth_session": "SELECT id FROM auth_session WHERE org_id=%s LIMIT 1",
     "approval_delegation": "SELECT id FROM approval_delegation WHERE org_id=%s LIMIT 1",
     "budget_change_request": "SELECT id FROM budget_change_request WHERE org_id=%s LIMIT 1",

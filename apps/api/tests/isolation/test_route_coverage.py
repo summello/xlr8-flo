@@ -22,6 +22,7 @@ from flo.api.invitations import router as invitations_router
 from flo.api.labels import router as labels_router
 from flo.api.master import router as master_router
 from flo.api.notifications import router as notifications_router
+from flo.api.oauth import router as oauth_router
 from flo.api.org import router as org_router
 from flo.api.preferences import router as preferences_router
 from flo.api.projects import router as projects_router
@@ -131,6 +132,40 @@ SUBSCRIPTION_ROUTES = (
 )
 TAG_ROUTES = "customfields/test_document_tag_routes.py::test_tag_routes_foreign_tenant_is_404"
 COVERED = {
+    ("POST", "/api/v1/mcp"): "api/test_mcp.py::test_another_organizations_records_are_not_there",
+    ("GET", "/.well-known/oauth-authorization-server"): (
+        "identity/test_assistants.py::test_discovery_documents"
+    ),
+    ("GET", "/.well-known/oauth-protected-resource/api/v1/mcp"): (
+        "identity/test_assistants.py::test_discovery_documents"
+    ),
+    ("POST", "/api/v1/oauth/request"): (
+        "identity/test_assistants.py::test_the_organization_switch"
+    ),
+    ("POST", "/api/v1/oauth/consent"): (
+        "identity/test_assistants.py::test_access_ends_with_the_person"
+    ),
+    ("POST", "/api/v1/oauth/token"): (
+        "identity/test_assistants.py::test_access_ends_with_the_person"
+    ),
+    ("POST", "/api/v1/oauth/revoke"): (
+        "identity/test_assistants.py::test_connect_refresh_use_and_disconnect"
+    ),
+    ("GET", "/api/v1/auth/assistants"): (
+        "identity/test_assistants.py::test_disconnect_your_own_and_an_administrators"
+    ),
+    ("DELETE", "/api/v1/auth/assistants/{id}"): (
+        "identity/test_assistants.py::test_disconnect_your_own_and_an_administrators"
+    ),
+    ("GET", "/api/v1/organization/ai-assistants"): (
+        "identity/test_assistants.py::test_disconnect_your_own_and_an_administrators"
+    ),
+    ("PUT", "/api/v1/organization/ai-assistants"): (
+        "identity/test_assistants.py::test_the_organization_switch"
+    ),
+    ("DELETE", "/api/v1/organization/ai-assistants/{id}"): (
+        "identity/test_assistants.py::test_disconnect_your_own_and_an_administrators"
+    ),
     ("GET", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
     ("PUT", "/api/v1/documents/{document_type}/{document_id}/tags"): TAG_ROUTES,
     (
@@ -630,6 +665,11 @@ COVERED = {
         "/api/v1/projects/{id}/risk-indicators",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
     ("GET", "/api/v1/budget/summary"): "budget/test_summary.py::test_foreign_summary_unit",
+    ("GET", "/api/v1/budget/pool"): "budget/test_pool.py::test_pool_is_invisible_to_another_tenant",
+    (
+        "POST",
+        "/api/v1/budget/pool/funding",
+    ): "budget/test_pool.py::test_pool_is_invisible_to_another_tenant",
     ("POST", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/organization/export"): TENANT_EXPORT_ROUTES,
     ("GET", "/api/v1/organization/export/{id}/parts/{n}"): TENANT_EXPORT_ROUTES,
@@ -796,6 +836,23 @@ COVERED = {
     ("GET", "/api/v1/auth/csrf"): "session/test_http.py::test_csrf_bootstrap_ignores_foreign_org",
     (
         "GET",
+        "/api/v1/auth/google",
+    ): (
+        "security/test_google_sign_in.py::"
+        "test_connect_and_disconnect_need_recent_auth_and_leave_one_audit_and_email_each"
+    ),
+    ("POST", "/api/v1/auth/google/start"): (
+        "security/test_google_sign_in.py::test_link_needs_a_complete_session_at_both_ends"
+    ),
+    ("GET", "/api/v1/auth/google/callback"): (
+        "security/test_google_sign_in.py::test_a_sub_of_someone_else_fails_the_link"
+    ),
+    (
+        "POST",
+        "/api/v1/auth/google/disconnect",
+    ): ("security/test_google_sign_in.py::test_disconnect_without_a_password_is_refused"),
+    (
+        "GET",
         "/api/v1/imports/templates",
     ): "imports/test_upload.py::test_template_collection_and_download_are_guarded",
     (
@@ -868,6 +925,10 @@ COVERED = {
         "GET",
         "/api/v1/projects/{id}/tree",
     ): "projects/test_risk_indicators.py::test_foreign_dashboard_reads",
+    ("GET", "/api/v1/bin"): "bin/test_bin.py::test_foreign_tenant_bin_is_empty_and_restore_404",
+    ("POST", "/api/v1/bin/{type}/{id}/restore"): (
+        "bin/test_bin.py::test_foreign_tenant_bin_is_empty_and_restore_404"
+    ),
     ("DELETE", "/api/v1/requisitions/{id}"): (
         "requisitions/test_soft_delete.py::test_foreign_tenant_delete_routes_are_404"
     ),
@@ -1010,6 +1071,12 @@ COVERED = {
             ("POST", "/api/v1/signup/verify"),
         )
     },
+    ("GET", "/api/v1/signup/google"): (
+        "org/test_trial.py::test_the_company_step_answers_only_its_own_browser"
+    ),
+    ("POST", "/api/v1/signup/google"): (
+        "org/test_trial.py::test_two_trials_cannot_see_each_others_records"
+    ),
 }
 
 
@@ -1020,6 +1087,8 @@ NO_PATH_ID_ROUTES = {
     ("POST", "/api/v1/signup"),
     ("POST", "/api/v1/signup/resend"),
     ("POST", "/api/v1/signup/verify"),
+    ("GET", "/api/v1/signup/google"),  # pre-tenant: the browser's own Google attempt
+    ("POST", "/api/v1/signup/google"),
     ("GET", "/api/v1/operator/graduation"),  # platform totals; every tenant user gets 404
     ("GET", "/api/v1/projects/custom-field-columns"),
     ("GET", "/api/v1/projects/custom-field-values"),
@@ -1069,6 +1138,7 @@ def test_every_id_route_has_a_named_foreign_tenant_case() -> None:
                 budget_router,
                 imports_router,
                 invitations_router,
+                oauth_router,
                 approvals_router,
                 workflows_router,
                 requisitions_router,
