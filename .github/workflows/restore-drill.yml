@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 45
     services:
       postgres:
-        image: mirror.gcr.io/library/postgres:17
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: drill
@@ -61,7 +61,7 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
 
-      - name: Install postgresql-client-17 and age
+      - name: Install postgresql-client-18 and age
         run: |
           set -euo pipefail
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -70,7 +70,7 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-17 age
+          sudo apt-get install -y -qq postgresql-client-18 age
 
       - name: Download the latest backup and verify its hash
         run: |

@@ -52,7 +52,7 @@ jobs:
             esac
           done
 
-      - name: Install postgresql-client-17, age and rclone
+      - name: Install postgresql-client-18, age and rclone
         run: |
           set -euo pipefail
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -61,7 +61,7 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-17 age rclone
+          sudo apt-get install -y -qq postgresql-client-18 age rclone
 
       - name: Derive the direct Neon URL (pg_dump needs a session, not the pooler)
         run: |

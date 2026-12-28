@@ -59,6 +59,13 @@ def test_lifecycle_rules_are_verified_each_night() -> None:
     assert 'db/daily/" and .d == 30' in BACKUP and 'db/monthly/" and .d == 365' in BACKUP
 
 
+def test_the_postgres_tools_match_the_production_major() -> None:
+    # Production is Postgres 18 (Neon), and pg_dump refuses a server newer than itself.
+    for text in (BACKUP, DRILL):
+        assert set(re.findall(r"postgresql-client-(\d+)", text)) == {"18"}
+    assert re.findall(r"library/postgres:(\d+)", DRILL) == ["18"]
+
+
 def test_no_shell_tracing() -> None:
     for text in (BACKUP, DRILL):
         assert not re.search(r"set -\w*x|set -o xtrace", text)
